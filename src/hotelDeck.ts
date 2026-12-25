@@ -162,9 +162,9 @@ export function hotelTerrace(g: Batch, near: boolean) {
 export function hotelWater(lake: T.ShaderMaterial) {
   const g = new Batch()
   g.cap(jacintoPool.ring, jacintoPool.water, 0xffffff)
-  const { waves, solar, clock, dusk } = lake.uniforms
+  const { waves, solar, clock, dusk, hazeEdge, skyDeck } = lake.uniforms
   const mat = new T.ShaderMaterial({
-    uniforms: { waves, solar, clock, dusk },
+    uniforms: { waves, solar, clock, dusk, hazeEdge, skyDeck },
     side: T.DoubleSide,
     vertexShader: `
  #include <logdepthbuf_pars_vertex>
@@ -179,7 +179,8 @@ export function hotelWater(lake: T.ShaderMaterial) {
  varying vec3 p;
  uniform sampler2D waves;
  uniform float clock,dusk;
- uniform vec3 solar;
+ uniform vec3 solar,hazeEdge;
+ uniform vec4 skyDeck;
  void main(){
  #include <logdepthbuf_fragment>
  vec3 eye=normalize(cameraPosition-p);
@@ -191,10 +192,11 @@ export function hotelWater(lake: T.ShaderMaterial) {
  float f=.035+.965*pow(1.-clamp(dot(eye,n),0.,1.),5.);
  vec3 sunlit=mix(vec3(.025,.37,.41),vec3(.003,.045,.068),dusk);
  vec3 sky=mix(vec3(.48,.68,.84),vec3(.018,.042,.092),dusk);
+ sky=mix(sky,hazeEdge,skyDeck.w);
  float shimmer=pow(max(0.,1.-abs(a.y+b.y)),12.);
  vec3 floorLight=sunlit*(.96+.12*a.x+.29*shimmer);
  vec3 env=sky*(.26+.7*smoothstep(.035,.26,r.y));
- float shine=pow(max(dot(solar,r),0.),285.)*smoothstep(.0,.15,solar.y);
+ float shine=pow(max(dot(solar,r),0.),285.)*smoothstep(.0,.15,solar.y)*skyDeck.y;
  gl_FragColor=vec4(mix(floorLight,env,f)+vec3(1.,.92,.75)*shine*2.4,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
