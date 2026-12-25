@@ -46,6 +46,11 @@
  "zombie-death": 4,
  "player-hurt": 5,
  "step": 8,
+ "step-grass": 6,
+ "step-brush": 5,
+ "step-gravel": 6,
+ "step-wood": 4,
+ "step-wet": 3,
  "step-water": 6,
  "car-door": 3,
  "door": 3,
@@ -74,6 +79,7 @@
  "wing-wind": 3,
  "fire-loop": 3,
  "ambience-lake": 3,
+ "ambience-creek": 3,
  "jingle": 3,
  "mariachi": 3
 }

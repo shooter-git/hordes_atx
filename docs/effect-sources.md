@@ -19,6 +19,8 @@ Every row links to its publisher's [CC0](https://creativecommons.org/publicdomai
 | 0771 | [Broken glass](https://bigsoundbank.com/broken-glass-s0771.html) | Joseph Sardin | Studio | glass |
 | 0829 | [4 church bells](https://bigsoundbank.com/4-church-bells-s0829.html) | Joseph Sardin | Outdoor, Tascam DR-40 + Sennheiser ME66 | bells |
 | 0830 | [1 church bell](https://bigsoundbank.com/1-church-bell-s0830.html) | Joseph Sardin | Outdoor, Tascam DR-40 + Sennheiser ME66 | bells |
+| 0854 | [Steps in the short grass](https://bigsoundbank.com/steps-in-the-short-grass-s0854.html) | Joseph Sardin | | step-grass |
+| 0855 | [Steps in the long grass](https://bigsoundbank.com/steps-in-the-long-grass-s0855.html) | Joseph Sardin | | step-brush |
 | 0966 | [Small gasoline engine](https://bigsoundbank.com/small-gasoline-engine-s0966.html) | Joseph Sardin | Studio, Tascam DR-40 + Sennheiser ME66 | motor-idle, motor-start |
 | 0982 | [Chainsaw (Starting)](https://bigsoundbank.com/chainsaw-starting-s0982.html) | Joseph Sardin | Outdoor, Tascam DR-40 | chainsaw |
 | 0994 | [Church Bells 10 Hours](https://bigsoundbank.com/church-bells-10-hours-s0994.html) | Joseph Sardin | Outdoor, Tascam DR-40 + Sennheiser ME66 | bells |
@@ -93,6 +95,7 @@ Every row links to its publisher's [CC0](https://creativecommons.org/publicdomai
 | 2596 | [Gore (pepper) #4](https://bigsoundbank.com/gore-pepper-4-s2596.html) | Joseph Sardin | Indoor | gorger-crunch |
 | 2597 | [Gore (grapefruit) #3](https://bigsoundbank.com/gore-grapefruit-3-s2597.html) | Joseph Sardin | Indoor | gorger-eat |
 | 3171 | [Megaphone, alarm #6](https://bigsoundbank.com/megaphone-alarm-6-s3171.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | siren |
+| 3202 | [Footsteps on gravels #3](https://bigsoundbank.com/footsteps-on-gravels-3-s3202.html) | Joseph Sardin | | step-gravel |
 | 3259 | [National Alert Signal](https://bigsoundbank.com/national-alert-signal-s3259.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | siren |
 | 3411 | [Evacuation Alarm #1](https://bigsoundbank.com/evacuation-alarm-1-s3411.html) | Axeline T. | Indoor | alarm |
 | 3525 | [Tram, Interior #1](https://bigsoundbank.com/tram-interior-1-s3525.html) | Joseph Sardin and Axeline T. | Indoor, Zoom H4e | motor-idle, motor-run |
@@ -102,7 +105,8 @@ Every row links to its publisher's [CC0](https://creativecommons.org/publicdomai
 
 ## Additional recorded sources
 
-- [Wind and lake water](district-audio.md) use three wind recordings and three excerpts from a lakeshore recording by kvgarlic.
+- [Wind and lake water](district-audio.md) use three wind recordings and three excerpts from a lakeshore recording by kvgarlic. The creeks use one brook, below.
+- [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) by rubberduck, CC0, supplies the boards (`step-wood`: sfx100v2_footstep_wood_01, sfx100v2_footstep_wood_02, sfx100v2_footstep_wood_03 and sfx100v2_footstep_wood_04), wet ground (`step-wet`: sfx100v2_footstep_wet_01, sfx100v2_footstep_wet_02 and sfx100v2_footstep_wet_03) and the running creeks (`ambience-creek`: sfx100v2_loop_water_02).
 - [Recorded shots](shot-recordings.md) include bow releases, nailer and stapler actions, a second revolver and distant blast tails.
 - [Lures and sirens](lure-recordings.md) include three loops each for vehicle sirens, building alarms and bells.
 - [Street effects](street-recordings.md) cover doors, clicks, the Howler and blade impacts.

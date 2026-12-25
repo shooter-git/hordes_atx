@@ -3,11 +3,16 @@
 // browser. pipeline/ground_cover.py compares it with the City's survey.
 //
 //   node bench/paving-map.mjs [out]    writes out.bin and out.json, .cache/paving by default
+//   node bench/paving-map.mjs .cache/kinds --kinds
+//     Everything laid, the surveyed sheets too, by what it is to walk on:
+//     1 hard, 2 grass or soil, 3 the loose granite of the trail. For
+//     pipeline/footing.ts.
 import { build } from 'esbuild'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+const kinds = process.argv.includes('--kinds')
 const out = resolve(process.argv[2] ?? '.cache/paving')
 mkdirSync(dirname(out), { recursive: true })
 const file = out + '.city.mjs'
@@ -27,7 +32,7 @@ await build({
   outfile: file,
   logLevel: 'error',
   // The sheets made from this map are left out of it.
-  plugins: [
+  plugins: kinds ? [] : [
     {
       name: 'without the ground cover',
       setup: (b) =>
@@ -59,8 +64,19 @@ const city = new Downtown(sim)
 const box = { x: -3400, z: -1900, w: 4900, h: 5400, step: 0.5 }
 const cols = box.w / box.step,
   rows = box.h / box.step
-const map = new Uint8Array(cols * rows)
+const map = new Uint8Array(cols * rows),
+  high = kinds && new Float32Array(cols * rows).fill(-99)
 let triangles = 0
+// Lawns and beds laid by hand are told from paving by their colour: green, or
+// the brown of bare soil. The blue-green of a tennis court is neither.
+const shown = (v) => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)
+function kindOf(colour, ids) {
+  if (!colour) return 1
+  const [r, g, b] = [0, 1, 2].map((j) => shown(ids.reduce((s, i) => s + colour.getComponent(i, j), 0) / 3))
+  const green = g > r + 4 && g > b + 20 && b < r + 15,
+    soil = r > g + 10 && g > b + 10 && r < 130
+  return green || soil ? 2 : 1
+}
 function lay(root) {
   root.updateMatrixWorld?.()
   root.traverse((o) => {
@@ -81,12 +97,16 @@ function lay(root) {
       // Verges are drawn with the walks and told apart by where they read the texture.
       // Asphalt reads it by its place on the map, which can be as far along.
       const asphalt = uv && Math.abs(uv.getY(a) - (p.getZ(a) + o.position.z) / 6) < 0.01
-      if (uv && !asphalt && uv.getY(a) >= 31 && uv.getY(b) >= 31 && uv.getY(c) >= 31) continue
+      const verge = uv && !asphalt && uv.getY(a) >= 31 && uv.getY(b) >= 31 && uv.getY(c) >= 31
+      if (verge && !kinds) continue
+      // The hike and bike trail alone reads its grain by its place on the map.
+      const trail = uv && Math.abs(uv.getX(a) - 22000 - p.getX(a)) < 0.01 && Math.abs(uv.getY(a) - p.getZ(a)) < 0.01
       const x = (ax + bx + cx) / 3,
         z = (az + bz + cz) / 3,
         y = (p.getY(a) + p.getY(b) + p.getY(c)) / 3 + o.position.y
       if (Math.abs(y - city.ground(x, z) - 0.1) > 0.3) continue
       triangles++
+      const kind = kinds && (trail ? 3 : verge ? 2 : kindOf(o.geometry.attributes.color, [a, b, c]))
       const at = (q, from) => (q - from) / box.step
       const X = [at(ax, box.x), at(bx, box.x), at(cx, box.x)],
         Z = [at(az, box.z), at(bz, box.z), at(cz, box.z)]
@@ -108,7 +128,16 @@ function lay(root) {
         }
         const from = Math.max(0, Math.ceil(lo - 0.5)),
           to = Math.min(cols, Math.ceil(hi - 0.5))
-        if (to > from) map.fill(1, r * cols + from, r * cols + to)
+        if (!kinds) {
+          if (to > from) map.fill(1, r * cols + from, r * cols + to)
+          continue
+        }
+        // The highest sheet is the one that is seen.
+        for (let i = r * cols + from; i < r * cols + to; i++)
+          if (y >= high[i] - 0.004) {
+            high[i] = y
+            map[i] = kind
+          }
       }
     }
   })
