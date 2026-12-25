@@ -30,7 +30,7 @@ const line = 0xd9dcd2
 const surfaces: Record<string, [number[], number]> = {
   turf: [[0x4a5f45, 0x4d6348], 0.08],
   grass: [[0x4b6340, 0x4e6643], 0.084],
-  lawn: [[0x66734a, 0x626f46], 0.076],
+  lawn: [[0x7c8052, 0x787c4e], 0.076],
   track: [[0x7f574c, 0x7b5449, 0x835b50], 0.072],
   court: [[0x67785f, 0x64745c], 0.075],
   wall: [[0x4d5a4c], 0.078],
@@ -228,8 +228,8 @@ const pitches: Record<string, (g: Batch, ground: Ground, near: boolean, f: Frame
   hoops(g, ground, near, f, l, w) {
     if (near) {
       const m = marker(g, ground, f, 0.112)
-      m.box(-l, -w, l, w, 0.07)
-      m.stroke(0, -w, 0, w, 0.07)
+      m.box(-l, -w, l, w, 0.1)
+      m.stroke(0, -w, 0, w, 0.1)
       m.arc(0, 0, 1.8, 0, Math.PI * 2, 0.07, 16)
       for (const s of [-1, 1]) {
         m.box(s * l, -1.83, s * (l - 5.8), 1.83, 0.07)
