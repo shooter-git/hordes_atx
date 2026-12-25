@@ -683,7 +683,7 @@ def bake(it):
         rows, idx, seen, known = [], [], {}, {}
         for number, (s, (tris, rims)) in enumerate(skins):
             rim = Rims(rims)
-            tris = split(tris, 30 if it.low else s.fine, rim)
+            tris = split(tris, max(30, s.fine) if it.low else s.fine, rim)
             inverse = s.frame.inverted()
             size = [max(v[0][i] for t in tris for v in t) - min(v[0][i] for t in tris for v in t) for i in range(3)] if tris else [0]
             axis = 'xyz'.index(s.grain) if s.grain else size.index(max(size))

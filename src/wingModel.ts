@@ -1,5 +1,6 @@
 import { animateLeg, pilotLeg, lap } from './pilotLeg'
 import * as T from 'three'
+import { fill, modelled, twofold } from './filling'
 import { Batch, type V } from './mesh'
 import { glove, upperLength, upperSleeve } from './gloves'
 import type { Vehicle } from './sim'
@@ -56,7 +57,24 @@ function webbing() {
   return mesh
 }
 
+// The motor, its cage and the harness: the model from pipeline/arsenal, or the
+// plainer one below until it is here. The propeller turns by itself.
 function powerplant(interior: boolean) {
+  const pack = new T.Group()
+  pack.name = 'pack'
+  return fill(pack, () => {
+    const made = interior ? modelled('Paramotor') : twofold('Paramotor', 28),
+      prop = made && modelled('Paramotor prop')
+    if (!made || !prop) return pack.add(...(plain[+interior] ??= standIn(interior)).map((m) => m.clone()))
+    // The pilot's own view is from in front of the backrest.
+    if (interior) made.getObjectByName('back')!.position.z = 0.09
+    prop.name = 'pusher'
+    prop.position.set(0, 0.86, 0.478)
+    pack.add(made, prop)
+  })
+}
+const plain: T.Mesh[][] = []
+function standIn(interior: boolean) {
   const g = new Batch()
   const rim = (a: number, r: number, z: number): V => [Math.sin(a) * r, 0.86 + Math.cos(a) * r, z]
   // Twin segmented safety hoops, welded spreaders and a radial net.
@@ -175,10 +193,7 @@ function powerplant(interior: boolean) {
   const prop = blade.mesh()
   prop.name = 'pusher'
   prop.position.set(0, 0.86, 0.478)
-  const frame = g.mesh()
-  frame.name = 'pack'
-  frame.add(prop)
-  return frame
+  return [g.mesh(), prop]
 }
 
 // The underside is the pilot's view. Loft each cell between arched ribs,
@@ -376,12 +391,15 @@ export function wingModel(interior: boolean) {
     const frame = new T.Group()
     frame.name = 'rig'
     if (interior) frame.position.y = -wingEye
-    frame.add(powerplant(interior), sail(), pilot(interior), webbing(), leaders())
+    frame.add(sail(), pilot(interior), webbing(), leaders())
     model.add(frame)
     model.userData.footprint = [1.48, 0.82]
     patterns.set(interior, model)
   }
-  return model.clone()
+  // The motor may still be on its way: each copy waits for its own.
+  const made = model.clone()
+  made.children[0].add(powerplant(interior))
+  return made
 }
 
 const guide = new T.Vector3(),

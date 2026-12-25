@@ -1,7 +1,8 @@
 import { Coated } from './coatings'
 import { acoustic } from './strings'
 import { weather } from './patina'
-import { arsenalReady, assemble, loadArsenal, type Level } from './arsenal'
+import { assemble, loadArsenal, type Level } from './arsenal'
+import { fill, modelled, refill } from './filling'
 import {livery,studio} from './propArt'
 import { finish } from './gloves'
 import * as T from 'three'
@@ -24,17 +25,6 @@ const models=new Map<string,T.Group>()
 const shorts=new Set(['Pistol','Revolver','Flare gun','Nail gun'])
 
 // The modelled weapons (src/arsenal.ts) take over once their file is here.
-const sculpted=new Map<string,T.Group>()
-function modelled(name:string,level:Level){
- const key=name+'/'+level
- let g=sculpted.get(key)
- if(!g){
-  g=assemble(name,level)
-  if(!g)return
-  sculpted.set(key,g)
- }
- return g.clone()
-}
 export function model(name:string,level:Level='full'){
  const better=modelled(name,level)
  if(better)return better
@@ -307,16 +297,10 @@ function cacheStandIn(full:boolean){
  mesh.castShadow=mesh.receiveShadow=false
  return mesh
 }
-// What was made before the models came, and how to make it again.
-const waiting:[T.Group,()=>void][]=[]
-function fill(group:T.Group,make:()=>void){
- make()
- if(!arsenalReady())waiting.push([group,make])
-}
 /** Fetch the modelled weapons and give them to whatever is already lying about. */
 export async function loadGear(){
  if(!await loadArsenal())return false
- for(const [group,make] of waiting.splice(0)){group.clear();make()}
+ refill()
  return true
 }
 export function pickup(name:string){

@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 import { sayName } from '../src/friends/protocol'
+import { unseen } from './unseen'
 
 type Pos = { x: number; y: number; z: number }
 declare const atx: {
@@ -12,6 +13,7 @@ const shoot = (page: Page, name: string) => (shots ? page.screenshot({ path: `${
 
 async function visit(browser: Browser, hash = '', options: BrowserContextOptions = {}) {
   const context = await browser.newContext({ viewport: { width: 640, height: 480 }, ...options })
+  if (!shots) await unseen(context)
   const page = await context.newPage()
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(String(e)))
@@ -26,6 +28,14 @@ const apart = async (a: Page, b: Page, id: string) => {
   const [p, q] = [await place(a, id), await place(b, id)]
   return p && q ? Math.hypot(p.x - q.x, p.z - q.z) : Infinity
 }
+/** This page's own player looks at another. The controls hold the way they look, and take it from here. */
+const face = (page: Page, id: string) => page.evaluate((id) => {
+  const { players } = atx.sim.state,
+    p = players[atx.local],
+    q = players[id]
+  p.yaw = Math.atan2(q.x - p.x, p.z - q.z)
+  atx.bind(atx.local)
+}, id)
 // A quiet city: this is about the friends in it.
 const calm = (page: Page) => page.evaluate(() => {
   const s = atx.sim.state
@@ -302,8 +312,8 @@ test('a host who quits to the menu leaves the whole city to their friend, and no
   await host.page.keyboard.press('Escape')
   if (!(await host.page.locator('#quit').isVisible())) await host.page.keyboard.press('Escape')
   await host.page.locator('#quit').click()
-  await guest.page.waitForFunction(() => !atx.sim.puppet, undefined, { timeout: 5_000 })
-  await guest.page.waitForFunction(() => Object.keys(atx.sim.state.players).join() === 'p2', undefined, { timeout: 5_000 })
+  await guest.page.waitForFunction(() => !atx.sim.puppet, undefined, { timeout: 60_000 })
+  await guest.page.waitForFunction(() => Object.keys(atx.sim.state.players).join() === 'p2', undefined, { timeout: 60_000 })
   const now = await guest.page.evaluate((id) => ({ x: atx.sim.state.vehicles.find((v) => v.id === id)!.x, zombies: atx.sim.state.zombies.length }), left.id)
   expect(Math.abs(now.x - left.x)).toBeLessThan(0.01)
   expect(now.zombies).toBe(left.zombies)
@@ -341,12 +351,6 @@ test('names over friends and on the map; down, helped up from a phone, and their
     Object.assign(p2, atx.sim.free(p1.x + 1.3, p1.z), { inside: '', roof: '', hp: 100 })
   })
   await expect.poll(() => apart(host.page, phone.page, 'p2')).toBeLessThan(0.6)
-  const face = (page: Page, id: string) => page.evaluate((id) => {
-    const { players } = atx.sim.state,
-      p = players[atx.local],
-      q = players[id]
-    p.yaw = Math.atan2(q.x - p.x, p.z - q.z)
-  }, id)
   await face(host.page, 'p2')
   await face(phone.page, 'p1')
   await expect(host.page.locator('.mate')).toContainText(names.phone)
@@ -436,8 +440,8 @@ test('classes picked with keys and by touch: a medic heals and a mechanic mends,
   await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
   await calm(host.page)
   await expect(phone.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
-  await phone.page.waitForFunction(() => Object.keys(atx.sim.state.players).length === 2)
-  for (const { page } of [host, phone]) expect(await page.evaluate(() => [atx.sim.state.players.p1.role, atx.sim.state.players.p2.role])).toEqual(['mechanic', 'medic'])
+  // A page that stood still for long while loading drops out, and comes back.
+  for (const { page } of [host, phone]) await expect.poll(() => page.evaluate(() => [atx.sim.state.players.p1?.role, atx.sim.state.players.p2?.role]), { timeout: 90_000 }).toEqual(['mechanic', 'medic'])
 
   // The host is hurt, and the phone holds Heal beside them.
   await host.page.evaluate(() => {
@@ -447,6 +451,9 @@ test('classes picked with keys and by touch: a medic heals and a mechanic mends,
     Object.assign(p2, atx.sim.free(p1.x + Math.sin(p1.yaw) * 1.9, p1.z - Math.cos(p1.yaw) * 1.9), { inside: '', roof: '', hp: 100 })
     Object.assign(p1, { hp: 60, hurt: 4 })
   })
+  // Beside a parked car as well, it is the friend if that is where the medic looks.
+  await expect.poll(() => apart(host.page, phone.page, 'p2')).toBeLessThan(0.6)
+  await face(phone.page, 'p1')
   const heal = phone.page.locator('#touch .use')
   await expect(heal).toHaveText('Heal')
   await expect(phone.page.locator('#prompt')).toContainText('Hold to patch up')

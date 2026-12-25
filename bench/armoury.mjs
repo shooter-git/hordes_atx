@@ -11,7 +11,7 @@ if (!dir) {
   dir = process.env.ATX_TURN_BUNDLE ?? '.cache/armoury'
   mkdirSync(dir, { recursive: true })
   await build({ entryPoints: ['bench/armoury.ts'], bundle: true, format: 'esm', outfile: join(dir, 'page.js'), logLevel: 'warning', define: { 'import.meta.env.BASE_URL': '"/"' } })
-  cpSync('public/models/arsenal/arsenal.bin', join(dir, 'arsenal.bin'))
+  for (const name of ['arsenal.bin', 'gear.bin']) cpSync('public/models/arsenal/' + name, join(dir, name))
   writeFileSync(join(dir, 'index.html'), '<!doctype html><body style="margin:0"><script type="module" src="page.js"></script>')
   if (process.env.ATX_TURN_BUNDLE) process.exit()
 }

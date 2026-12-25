@@ -211,7 +211,8 @@ test('the model faces its nose forward with the fixed M249 under the nose, as th
   const model = grackleModel()
   model.updateMatrixWorld(true)
   const gun = model.getObjectByName('gun')!
-  const gunBox = new T.Box3().setFromObject(gun)
+  // The gun alone: the upgrades beside it are there too, out of sight until fitted.
+  const gunBox = new T.Box3().setFromObject(gun.children[0])
   const frame = new T.Box3().setFromObject(model.children[0])
   // Nose fairing and LED tip are at the front (-z); the seat back and tail behind.
   assert.ok(frame.min.z < -1.15 && frame.max.z > 1.0)

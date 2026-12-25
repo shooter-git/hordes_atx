@@ -34,7 +34,7 @@ The relay lets through only the classes listed in `src/friends/protocol.ts`, so 
 
 Set `VITE_RELAY` to the relay's `wss://` address when building to turn this on. Without it the menu has no **Play with friends** and the build leaves the code out. The Pages workflow reads it from the repository variable `ATX_RELAY`.
 
-`npm test` covers the relay, the handover of a run and fighting each kind of infected as a friend (`tests/coop.test.ts`), and helping up, difficulty and what friends keep (`tests/coop-features.test.ts`), and the classes (`tests/classes.test.ts`). `npm run smoke:friends` plays it in real pages with a relay between them.
+`npm test` covers the relay, the handover of a run and fighting each kind of infected as a friend (`tests/coop.test.ts`), and helping up, difficulty and what friends keep (`tests/coop-features.test.ts`), and the classes (`tests/classes.test.ts`). `npm run smoke:friends` plays it in real pages with a relay between them. Those pages do everything but paint (`tests/unseen.ts`): GitHub's machines have no graphics card, and drawing several cities in software made pages stand still for up to half a minute. `ATX_SHOTS=<folder>` draws them and keeps pictures.
 
 ## Local protocol
 
