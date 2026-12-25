@@ -112,8 +112,8 @@ function parapet(file: File, { a, b, h }: (typeof parapets)[number]) {
         if (near) for (let k = 0.6; k < f.length; k += 1.52) skin(f, 'plain', tint(stone, 0.8), k - 0.2, Math.min(f.length, k + 0.2), deck + 0.36, deck + 0.53)
       }
       const [d, t, D, T] = across ? [Math.min(p[0][0], p[1][0]), p[0][1] - w, Math.max(p[0][0], p[1][0]), p[0][1] + w] : [p[0][0] - w, Math.min(p[0][1], p[1][1]), p[0][0] + w, Math.max(p[0][1], p[1][1])]
-      sheet(g, d, t, D, T, deck + 0.85, tint(stone, 1.08))
       if (near) {
+        sheet(g, d, t, D, T, deck + 0.85, tint(stone, 1.08))
         ceiling(g, d, t, D, T, deck + 0.53, tint(stone, 0.6))
         sheet(g, d, t, D, T, deck + 0.36, tint(stone, 0.75))
       }
@@ -133,7 +133,7 @@ function descent(file: File) {
   }
   // The lower court, with the doors of the auditorium under the plaza.
   file(...place(49, -30), (g, ground, near) => {
-    const m = near ? 9 : 3,
+    const m = near ? 9 : 1,
       { d, D, t, T } = court,
       y = (a: number, b: number) => ground(...place(a, b)) + 0.07
     for (let i = 0; i < m; i++)
@@ -186,7 +186,7 @@ function flags(file: File) {
       if (near) g.cyl(granite, ...at(d, t, top + 0.12), 0.45, 0.24)
       const long = 3.6,
         drop = 2.4,
-        n = near ? 8 : 3
+        n = near ? 8 : 2
       const cloth = (k: number, h: number): V => {
         const s = (k * long) / n
         return at(d + 0.12 + s * 0.94, t + 0.28 * Math.sin(k * (8 / n) * 0.9 + i) * (s / long) + s * 0.2, top + high - 0.35 - drop * h - s * 0.12)
@@ -207,7 +207,7 @@ function flags(file: File) {
         piece(third, n, 0, 0.5, 0xe9e6df)
         piece(third, n, 0.5, 1, 0xa82832)
       } else {
-        const m = near ? 13 : 5
+        const m = near ? 13 : 3
         for (let k = 0; k < m; k++) piece(k / m < 0.53 ? third : 0, n, k / m, (k + 1) / m, k % 2 ? 0xe9e6df : 0xa82832)
         piece(0, third, 0, near ? 7 / 13 : 0.6, 0x26365f)
       }
@@ -219,7 +219,7 @@ function flags(file: File) {
 function basin(file: File) {
   const { x, z, r, rim, jet } = fountain
   file(x, z, (g, _, near, bare) => {
-    const n = near ? 48 : 24
+    const n = near ? 64 : 16
     const spot = (i: number, R: number, y?: number): V => {
       const a = (i * 2 * Math.PI) / n,
         [u, v] = [x + R * Math.cos(a), z + R * Math.sin(a)]
@@ -234,17 +234,20 @@ function basin(file: File) {
       // Water runs down the polished wall and lightens it here and there.
       g.quad([b[0], b[1] - 0.4, b[2]], [a[0], a[1] - 0.4, a[2]], spot(i, r, rim - 0.12), spot(i + 1, r, rim - 0.12), brown)
       g.quad(spot(i + 1, r, rim - 0.12), spot(i, r, rim - 0.12), spot(i, r - 0.04, rim), spot(i + 1, r - 0.04, rim), 0x8b6c4b)
+      if (!near) continue
       // The trough round its foot, and its dark kerb.
       g.quad(spot(i, r + 0.9), spot(i, r), spot(i + 1, r), spot(i + 1, r + 0.9), 0x24302f)
       const lift = (p: V): V => [p[0], p[1] + 0.07, p[2]]
       g.quad(lift(spot(i, r + 1.25)), lift(spot(i, r + 0.9)), lift(spot(i + 1, r + 0.9)), lift(spot(i + 1, r + 1.25)), 0x2e2f31)
     }
     // The water, lighter where the jet falls back.
-    ring(r - 0.04, 8.6, rim, rim, 0x7fae97)
-    ring(8.6, 6.6, rim, rim, 0x77a68f)
-    ring(6.6, 3.4, rim, rim, 0x86b49e)
-    ring(3.4, 1.5, rim, rim, 0x97bfad)
-    ring(1.5, 0, rim, rim, 0xa9c8bb)
+    if (near) {
+      ring(r - 0.04, 8.6, rim, rim, 0x7fae97)
+      ring(8.6, 6.6, rim, rim, 0x77a68f)
+      ring(6.6, 3.4, rim, rim, 0x86b49e)
+      ring(3.4, 1.5, rim, rim, 0x97bfad)
+      ring(1.5, 0, rim, rim, 0xa9c8bb)
+    } else ring(r - 0.04, 0, rim, rim, 0x81ae98)
     // The jet: a slim core and streaks of spray, close in the middle, loose above.
     const streak = (a: number, R: number, y: number, Y: number, w: number, c: number, out = 0) => {
       const [u, v] = [x + R * Math.cos(a), z + R * Math.sin(a)],
@@ -256,8 +259,8 @@ function basin(file: File) {
     }
     // The column in the middle, ragged at its edge, then the spray that falls
     // round it: dense and close above, thin and wide below.
-    const m = near ? 12 : 6,
-      rows = near ? 18 : 7,
+    const m = near ? 12 : 5,
+      rows = near ? 18 : 4,
       core = (i: number, j: number): V => {
         const h = i / rows,
           a = (j * 2 * Math.PI) / m + i * 0.35,
@@ -266,7 +269,7 @@ function basin(file: File) {
       }
     for (let i = 0; i < rows; i++)
       for (let j = 0; j < m; j++) g.quad(core(i, j + 1), core(i, j), core(i + 1, j), core(i + 1, j + 1), [0xf4f8f8, 0xe6eeef, 0xdbe6e8][hash(`${i}|${j}`) % 3])
-    for (let k = 0; k < (near ? 900 : 130); k++) {
+    for (let k = 0; k < (near ? 900 : 12); k++) {
       const id = `spray/${k}`,
         h = roll(id) ** 0.9,
         wide = 0.35 + 3 * (1 - h) ** 0.6,
@@ -274,7 +277,7 @@ function basin(file: File) {
         R = wide * out,
         y = rim + 0.1 + jet * h * (1 - 0.12 * out * out),
         l = 0.25 + 1.2 * roll(id + 'l') * (1 - 0.5 * out)
-      streak(roll(id + 'a') * 6.283, R, Math.max(rim, y - l), y, ((near ? 0.05 : 0.13) + 0.07 * roll(id + 's')) * (1.25 - 0.6 * out), [0xf6fafa, 0xe4eeee, 0xd4e2e3][k % 3], -0.1)
+      streak(roll(id + 'a') * 6.283, R, Math.max(rim, y - l), y, ((near ? 0.05 : 0.34) + 0.07 * roll(id + 's')) * (1.25 - 0.6 * out), [0xf6fafa, 0xe4eeee, 0xd4e2e3][k % 3], -0.1)
     }
   })
 }
