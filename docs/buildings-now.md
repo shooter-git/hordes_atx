@@ -40,6 +40,7 @@ No photograph, aerial or logo is in the repository. For 333 plain boxes that hav
 - **Older saves** load. Anyone who stood in or on a building that has changed is set down on its new roof or on the ground, once. So are vehicles, crates and the infected.
 - **Garages** at five addresses had decks above their real roofs, or roofs below their decks. Both now agree.
 - **Walls nobody can see**, where one roof level meets a higher one, are no longer drawn.
+- **They hide what stands behind them**, so that is not drawn either. Plain boxes always did. Buildings with their own model did so only near Congress, because the hidden walls that count for this began at its height. They begin under the lake now (`src/congressWalls.ts`).
 
 `tests/buildings-now.test.ts` checks this, building by building.
 
