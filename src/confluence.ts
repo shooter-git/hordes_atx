@@ -3,6 +3,8 @@ import type { Ground } from './lavacaDetails'
 import { hash, type Batch, type V } from './mesh'
 import { courses } from './creekBeds'
 import { canopy, onConfluence, paving, piers, strips, terraces, walls, type Strip } from './confluencePlan'
+import { creekStreet } from './creekStreets'
+import type { Planting } from './trees'
 import { wall } from './parks'
 import { rod } from './substation'
 import { pairs } from './sportsPlan'
@@ -170,7 +172,7 @@ function courseWork(g: Batch, s: Strip, from: number, to: number, near: boolean,
         drop = 0.04 + k * high + (near ? 0.05 * roll(id + 'h') : 0),
         foot = bare(...s.at(m, side * out)),
         top = s.height(m) - drop
-      if (k && top < foot - 0.02) break
+      if (k && top < foot + 0.1) break
       const last = top - high < bare(...s.at(m, side * (out + high / lean))) - 0.02
       block(
         g,
@@ -251,27 +253,78 @@ function terrace(file: File, [rows, apart, lean, ...q]: number[]) {
   }
 }
 
-/** A boulder: seven sides, split and pale. */
+/** A boulder, split and pale, every side a face of its own. */
 function boulder(g: Batch, x: number, y: number, z: number, r: number, k: string, near: boolean) {
-  const n = near ? 7 : 5,
-    first = g.pos.length / 3,
-    c = pick([0xa89880, 0x9c8d76, 0xb3a48b, 0xa58f77], k),
+  const n = near ? (r > 0.5 ? 6 : 5) : 4,
+    c = pick([0xc3b59d, 0xb7a88f, 0xccbfa8, 0xbda78c], k),
     turn = roll(k) * 6.28,
-    high = r * (0.55 + 0.45 * roll(k + 'h'))
+    high = r * (0.5 + 0.45 * roll(k + 'h')),
+    lean = (roll(k + 'l') - 0.5) * 0.5 * r
+  const ring = (wide: number, h: number, m: string): V[] =>
+    Array.from({ length: n }, (_, j) => {
+      const t = turn + ((j + 0.35 * roll(`${k}/${j}${m}`)) / n) * Math.PI * 2,
+        w = r * wide * (0.85 + 0.3 * roll(`${k}/${j}/${m}`))
+      return [x + Math.cos(t) * w + (h > 0 ? lean * h : 0), y + high * h * (0.9 + 0.2 * roll(`${k}${j}${m}`)) - (h < 0 ? 0.35 * r : 0), z + Math.sin(t) * w * 0.8]
+    })
+  const foot = ring(1, -0.01, 'a'),
+    waist = near ? ring(0.98, 0.5, 'b') : foot,
+    top = ring(0.6, 1, 'c')
   for (let j = 0; j < n; j++) {
-    const t = turn + (j / n) * Math.PI * 2,
-      wide = r * (0.82 + 0.36 * roll(`${k}/${j}`)),
-      [a, b] = [Math.cos(t) * wide, Math.sin(t) * wide * 0.8]
-    g.vertex(x + a, y - 0.35 * r, z + b, 0x6a604f, 1)
-    g.vertex(x + a * 0.94, y + high * (0.42 + 0.25 * roll(`${k}/${j}m`)), z + b * 0.94, c, 1, 0, 0.9)
-    g.vertex(x + a * 0.52, y + high * (0.86 + 0.2 * roll(`${k}/${j}t`)), z + b * 0.52, c, 1)
+    const i = (j + 1) % n,
+      tone = roll(`${k}/${j}`) * 0.16
+    if (near) g.quad(foot[i], foot[j], waist[j], waist[i], c, 1, 1, 0.66 + tone)
+    g.quad(waist[i], waist[j], top[j], top[i], c, 1, 1, 0.82 + tone)
   }
-  for (let j = 0; j < n; j++) {
-    const a = first + j * 3,
-      b = first + ((j + 1) % n) * 3
-    g.idx.push(a, a + 1, b, b, a + 1, b + 1, a + 1, a + 2, b + 1, b + 1, a + 2, b + 2)
+  const first = g.pos.length / 3
+  for (const q of top) g.vertex(...q, c, 1)
+  for (let j = 1; j < n - 1; j++) g.idx.push(first, first + j + 1, first + j)
+}
+/** A clump of long grass. */
+function tuft(g: Batch, x: number, y: number, z: number, r: number, k: string) {
+  const turn = roll(k) * 6.28,
+    dry = roll(k + 'd') > 0.6
+  for (let j = 0; j < 7; j++) {
+    const t = turn + j * 2.39996,
+      [u, v] = [Math.cos(t), Math.sin(t)],
+      w = 0.04 + r * 0.06,
+      [a, b] = [x + u * r * 0.3, z + v * r * 0.3],
+      first = g.pos.length / 3
+    g.vertex(a + w * v, y - 0.15, b - w * u, 0x3c4a2b)
+    g.vertex(a - w * v, y - 0.15, b + w * u, 0x465430)
+    g.vertex(a + u * r * 0.35, y + r * (0.6 + 0.8 * roll(`${k}${j}`)), b + v * r * 0.35, dry ? 0xa39a56 : 0x748a45)
+    g.idx.push(first, first + 1, first + 2)
   }
-  for (let j = 1; j < n - 1; j++) g.idx.push(first + 2, first + 3 * j + 5, first + 3 * j + 2)
+}
+
+/** Where the banks are planted: x, z, breadth, and whether with grass. */
+let planted: [number, number, number, boolean, string][] | undefined
+function plants() {
+  if (planted) return planted
+  planted = []
+  const clear = (x: number, z: number) =>
+    !onConfluence(x, z, 0.9) &&
+    creekStreet(x, z) === undefined &&
+    piers.every(([a, b]) => Math.hypot(a - x, b - z) > 1.4)
+  for (const course of courses)
+    course.forEach((s, i) => {
+      if (s.x < -30 || s.x > 326 || s.z < 1200 || s.z > 1522) return
+      for (const e of [-1, 1])
+        for (let k = 0; k < 7; k++) {
+          const id = `plant/${i}/${e}/${k}`,
+            o = e * ((e < 0 ? s.left : s.right) + 0.2 + 6.5 * roll(id) ** 1.6),
+            t = (roll(id + 't') - 0.5) * 5,
+            [x, z] = [s.x + s.u * t - s.v * o, s.z + s.v * t + s.u * o]
+          if (roll(`gap/${Math.floor(i / 2)}/${e}`) < 0.18 || !clear(x, z)) continue
+          planted!.push([x, z, 0.45 + 0.6 * roll(id + 'r'), roll(id + 'g') < 0.5, id])
+        }
+    })
+  return planted
+}
+/** The shrubs of one cell of 240 metres, in the planting the other small green shares. */
+export function creekside(x: number, z: number, planting: Planting, bare: Ground) {
+  const cell = (n: number) => Math.floor(n / 240)
+  for (const [a, b, r, grass, id] of plants())
+    if (!grass && cell(a) === cell(x) && cell(b) === cell(z)) planting.shrub([a, bare(a, b) - 0.08, b], r, r * (1 + 0.7 * roll(id + 'h')))
 }
 
 /** The Canopy Walk: a floor and a roof that wind alike, on four tall piers. */
@@ -353,6 +406,11 @@ export function confluenceWorks(file: File, lay: Lay) {
       const y = bare(x, z) - 0.5
       g.box(concrete, x, (y + canopyRoof) / 2, z, 0.95, canopyRoof - y, 1.15, 0.35)
     })
+  for (const [x, z, r, grass, id] of plants())
+    if (grass)
+      file(x, z, (g, _, near, bare) => {
+        if (near) tuft(g, x, bare(x, z), z, r, id)
+      })
   // Boulders along the creek's edges, more of them where the photographs show most.
   for (const course of courses)
     course.forEach((s, i) => {

@@ -6,13 +6,14 @@ import { Batch, type V } from './mesh'
 // abutments, footways, rails, and walls along the approaches. The street
 // renderer lays asphalt, kerbs and paint on top. Plan and levels are measured
 // (creekStreets.ts). Girders, piers and rails are estimates, one plain kind for
-// all but the two streets seen in photographs: see docs/creek-streets.md.
+// all but the three streets seen in photographs: see docs/creek-streets.md.
 const cast = 0xb8b1a3,
   castShade = 0x938c80,
   walk = 0xbab5aa,
   dark = 0x4b4f50,
   white = 0xd9d8d0,
-  metal = 0xaeb3b2
+  metal = 0xaeb3b2,
+  tan = 0xc2b49c
 
 // The 10 m squares of terrain under the raised streets, redrawn at 1 m so that
 // no slope comes up through the asphalt. One box to a 10 m row.
@@ -71,6 +72,27 @@ function bar(g: Batch, a: V, b: V, w: number, h: number, tint: number) {
   g.box(tint, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, w, h, Math.hypot(x, y, z) + 0.01, Math.atan2(x, z), -Math.atan2(y, Math.hypot(x, z)))
 }
 
+/** East Third over Waller Creek kept its old rail, seen in photographs of August 2026. */
+const balusters = (c: CreekStreet) => c.name === 'E 3RD ST'
+function balustrade(g: Batch, c: CreekStreet, side: number) {
+  const edge = side ? c.right - 0.15 : c.left + 0.15,
+    at = (s: number, h: number): V => {
+      const [x, z] = c.at(s, edge)
+      return [x, c.height(s, edge) + h, z]
+    },
+    row = stations(c.start(edge), c.stop(edge), 2.9)
+  for (let i = 0; i < row.length; i++) {
+    const [p, q] = [at(row[Math.max(0, i - 1)], 0), at(row[Math.min(row.length - 1, i + 1)], 0)],
+      turn = Math.atan2(q[0] - p[0], q[2] - p[2])
+    g.box(tan, ...at(row[i], 0.58), 0.34, 1.22, 0.42, turn)
+    if (!i) continue
+    const [a, b] = [row[i - 1], row[i]]
+    bar(g, at(a, 0.06), at(b, 0.06), 0.36, 0.6, tan)
+    bar(g, at(a, 1.05), at(b, 1.05), 0.32, 0.22, tan)
+    for (const s of stations(a + 0.42, b - 0.42, 0.34)) g.box(tan, ...at(s, 0.65), 0.15, 0.6, 0.15, turn)
+  }
+}
+
 function draw(g: Batch, c: CreekStreet, taken: (x: number, z: number) => boolean) {
   const at = (s: number, d: number, h: number): V => {
     const [x, z] = c.at(s, d)
@@ -116,6 +138,20 @@ function draw(g: Batch, c: CreekStreet, taken: (x: number, z: number) => boolean
       const back = k ? 0.35 : -0.35
       bar(g, at(s(c.left) + back, c.left, -deep / 2 - 0.12), at(s(c.right) + back, c.right, -deep / 2 - 0.12), 0.8, deep, cast)
     } else if (c.passable) {
+      if (balusters(c)) {
+        // Broad columns with arms, each like a T.
+        const arms = Math.max(2, Math.round((c.right - c.left) / 6.5)),
+          wide = (c.right - c.left) / arms
+        for (let j = 0; j < arms; j++) {
+          const d = c.left + wide * (j + 0.5)
+          bar(g, at(s(d - wide * 0.42), d - wide * 0.42, -0.86), at(s(d + wide * 0.42), d + wide * 0.42, -0.86), 0.85, 0.42, tan)
+          bar(g, at(s(d - wide * 0.27), d - wide * 0.27, -1.2), at(s(d + wide * 0.27), d + wide * 0.27, -1.2), 0.85, 0.34, tan)
+          const [x, y, z] = at(s(d), d, -1.3 - deep / 2),
+            [u, , v] = at(s(d + 1), d + 1, 0)
+          g.box(tan, x, y, z, 0.8, deep, 1.35, Math.atan2(u - x, v - z))
+        }
+        continue
+      }
       bar(g, at(s(c.left), c.left + 0.4, -0.95), at(s(c.right), c.right - 0.4, -0.95), 0.8, 0.55, cast)
       for (const d of stations(c.left + 1.4, c.right - 1.4, 4.5)) {
         const [x, y, z] = at(s(d), d, -0.9 - deep / 2)
@@ -126,6 +162,10 @@ function draw(g: Batch, c: CreekStreet, taken: (x: number, z: number) => boolean
   // Kerb beams and rails along both edges.
   for (const side of [0, 1]) {
     if (!c.rails[side]) continue
+    if (balusters(c)) {
+      balustrade(g, c, side)
+      continue
+    }
     const edge = side ? c.right - 0.15 : c.left + 0.15,
       a = c.start(edge),
       b = c.stop(edge),

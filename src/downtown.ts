@@ -184,6 +184,7 @@ import { offPlay, onPlay, sportPosts } from './sportsPlan'
 import { powerPosts } from './substationPlan'
 import { parkPosts, underSail } from './parksPlan'
 import { confluencePosts, onConfluence, replacesTrail } from './confluencePlan'
+import { creekside } from './confluence'
 import { avenueLevel, avenueTerrain, isRefined, refineAvenue } from './eastAvenueLevel'
 import avenueCrowns from './data/eastAvenueTrees.json'
 import { crowns } from './eastAvenuePack'
@@ -1743,6 +1744,7 @@ export class Downtown extends T.Group {
       roadsideWorks(c.x, c.z, mat, lighting, this.ground, near)
       playing(c.x, c.z, mat, this.ground, near, this.bank)
       if (near) verge(c.x, c.z, planting, this.ground)
+      if (near) creekside(c.x, c.z, planting, this.bank)
     }
     if (near || plain)
       for (const r of c.roads) {
