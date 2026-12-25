@@ -2,6 +2,7 @@ import { northPlan } from './northPlan'
 import type { Batch } from './mesh'
 import { ninthPlates, ninthWest } from './ninthPlan'
 import { bakery, offices, rect, tenthPlates } from './tenthPlan'
+import { isStand } from './sportsPlan'
 import type { Building, Point } from './world'
 
 // Retain the occlusion and effect surfaces of replaced procedural walls.
@@ -16,6 +17,8 @@ export function congressWalls(b: Building, g: Batch) {
       g.quad([x, -3, z], [X, -3, Z], [X, top, Z], [x, top, z], 0xffffff)
     }
   }
+  // One looks through under the seats of a stand.
+  if (isStand(b.id)) return
   const plates = northPlan(b.id)
   if (plates) {
     for (const [p, base, top] of plates(b)) if (base === null) shell(p, top - 0.04)

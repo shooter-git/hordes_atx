@@ -10,6 +10,7 @@ import data from '../src/data/buildingsNow.json'
 import { current, isAdded, isGone, isNow, nowHeight, nowRows, standing } from '../src/nowPlan'
 import { parkingPoint, parkingSites } from '../src/parkingSites'
 import { createSim, sky } from '../src/sim'
+import { sports } from '../src/sportsPlan'
 import { streetModel } from '../src/streetModels'
 import { styleOf } from '../src/uptownLooks'
 import { uptownPlates } from '../src/uptownPlan'
@@ -20,6 +21,7 @@ const city = new City(world)
 const built = city.world.buildings.filter((b) => isNow(b.id) && !isGone(b.id))
 const lost = city.world.buildings.filter((b) => isGone(b.id))
 const fresh = built.filter((b) => isAdded(b.id))
+const added = [...data.new, ...sports.stands]
 const area = (p: Point[]) => Math.abs(p.reduce((s, [x, z], i) => s + (x * p[(i + 1) % p.length][1] - z * p[(i + 1) % p.length][0]) / 2, 0))
 /** A place well inside an outline, whatever its shape. */
 function middle(p: Point[]): Point {
@@ -36,10 +38,10 @@ function middle(p: Point[]): Point {
 }
 
 test('the register keeps its order and its ids, with the new buildings after it', () => {
-  assert.deepEqual([lost.length, fresh.length], [data.gone.length, data.new.length])
+  assert.deepEqual([lost.length, fresh.length], [data.gone.length, added.length])
   assert.deepEqual(
     city.world.buildings.map((b) => b.id),
-    [...world.buildings.map((b) => b.id), ...data.new.map((b) => b.id)]
+    [...world.buildings.map((b) => b.id), ...added.map((b) => b.id)]
   )
   assert.equal(new Set(city.world.buildings.map((b) => b.id)).size, city.world.buildings.length)
   const all = { ...world, buildings: standing(world) }
