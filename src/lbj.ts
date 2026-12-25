@@ -6,7 +6,7 @@ import { lettering } from './rioLetters'
 import { edgeFace, equipment, facing, pane, skin, slope, tint, type Stage } from './uptownKit'
 import { uptownPlates } from './uptownPlan'
 import { beds, bed, body, cheek, court, dome, foot, fountain, front, hall, inner, overhang, parapets, place, plinth, end, poles, ramp, rampLevel, roof, top, west, back } from './lbjPlan'
-import { rod } from './substation'
+import { flagpole } from './flags'
 import type { Planting } from './trees'
 
 // The LBJ Library, its plaza and the fountain on the lawn, from open
@@ -179,40 +179,9 @@ export function lbjPlanting(x: number, z: number, planting: Planting) {
 
 /** The flags of the country and the state on two tall dark poles. */
 function flags(file: File) {
-  poles.forEach(([d, t], i) =>
-    file(...place(d, t), (g, _, near) => {
-      const high = 22
-      rod(g, slate, at(d, t, top), at(d, t, top + high), near ? 0.2 : 0.3)
-      if (near) g.cyl(granite, ...at(d, t, top + 0.12), 0.45, 0.24)
-      const long = 3.6,
-        drop = 2.4,
-        n = near ? 8 : 2
-      const cloth = (k: number, h: number): V => {
-        const s = (k * long) / n
-        return at(d + 0.12 + s * 0.94, t + 0.28 * Math.sin(k * (8 / n) * 0.9 + i) * (s / long) + s * 0.2, top + high - 0.35 - drop * h - s * 0.12)
-      }
-      const piece = (k: number, K: number, h: number, H: number, c: number) => {
-        for (let j = k; j < K; j++) {
-          const q = [cloth(j, H), cloth(j + 1, H), cloth(j + 1, h), cloth(j, h)] as const
-          const [s, t] = [j, j + 1].map((k) => 13000 + (k / n) * 1.9)
-          g.quad(...q, c)
-          g.uv.splice(-8, 8, s, i, t, i, t, i, s, i)
-          g.quad(q[1], q[0], q[3], q[2], tint(c, 0.86))
-          g.uv.splice(-8, 8, t, i, s, i, s, i, t, i)
-        }
-      }
-      const third = Math.round(n * 0.38)
-      if (i) {
-        piece(0, third, 0, 1, 0x1f3566)
-        piece(third, n, 0, 0.5, 0xe9e6df)
-        piece(third, n, 0.5, 1, 0xa82832)
-      } else {
-        const m = near ? 13 : 3
-        for (let k = 0; k < m; k++) piece(k / m < 0.53 ? third : 0, n, k / m, (k + 1) / m, k % 2 ? 0xe9e6df : 0xa82832)
-        piece(0, third, 0, near ? 7 / 13 : 0.6, 0x26365f)
-      }
-    })
-  )
+  const [o, a, b] = [place(0, 0), place(1, 0), place(0, 1)],
+    way = (p: Point): Point => [p[0] - o[0], p[1] - o[1]]
+  poles.forEach(([d, t], i) => file(...place(d, t), (g, _, near) => flagpole(g, near, place(d, t), top, 22, slate, way(a), way(b), i, i ? 'state' : 'country')))
 }
 
 /** A round basin filled to the brim, spilling into a dark trough, and one tall jet. */

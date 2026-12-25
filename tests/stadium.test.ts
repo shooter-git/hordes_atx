@@ -2,14 +2,21 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { createSim } from '../src/sim'
+import { areas } from '../src/groundsPlan'
 import { shoalBarrier } from '../src/shoalSpans'
+import { inside } from '../src/siteFrame'
 import { links, nodes, stadiumWay } from '../src/stadiumRoute'
 import { footing, reaches } from '../src/stepNet'
-import { bowl, field, goals, high, low, mid, onField, southEnd, stacks, west, yard } from '../src/stadiumPlan'
+import { bowl, field, goals, high, low, mid, onField, rounds, southEnd, stacks, west, yard } from '../src/stadiumPlan'
+import { ammo, crowd, finds } from '../src/stadiumCrowd'
 import type { World } from '../src/world'
 
 const world = JSON.parse(readFileSync(new URL('../public/data/world.json', import.meta.url), 'utf8')) as World,
   sim = await createSim(world, ['p'], 'runner')
+
+let toured: ReturnType<typeof walk> | undefined
+/** The walk from San Jacinto, which several tests ask about. */
+const tour = () => (toured ??= walk(580, -980))
 
 /** Every place a walker comes to from here in half-metre steps, and where one could fall. */
 function walk(x: number, z: number, y?: number) {
@@ -46,7 +53,7 @@ function walk(x: number, z: number, y?: number) {
 const middle = (p: readonly (readonly number[])[], k: number) => p.reduce((s, q) => s + q[k], 0) / p.length
 
 test('one walks from San Jacinto to the grass, every ramp and the highest row, and falls from nowhere', () => {
-  const { has, falls } = walk(580, -980)
+  const { has, falls } = tour()
   assert.ok(has(716, -990, field), 'the grass')
   for (const s of stacks) for (let k = 0; k < s.turns; k++) assert.ok(has(...at(s, k), s.top - s.fall * (k + 0.5)), `${s.id} ${k}`)
   const kinds = new Map<string, [number, number]>()
@@ -61,6 +68,23 @@ test('one walks from San Jacinto to the grass, every ramp and the highest row, a
   assert.deepEqual(falls, [])
 })
 const at = (s: (typeof stacks)[number], _: number) => [s.at[0] + s.u[0] * (s.half + s.tower / 2), s.at[1] + s.u[1] * (s.half + s.tower / 2)] as const
+
+test('one can walk all over every plaza from San Jacinto', () => {
+  const { has } = tour()
+  for (const [i, { kind, p }] of areas.entries()) {
+    let [free, reached] = [0, 0]
+    const [xs, zs] = [p.map((a) => a[0]), p.map((a) => a[1])]
+    for (let x = Math.min(...xs); x < Math.max(...xs); x++)
+      for (let z = Math.min(...zs); z < Math.max(...zs); z++) {
+        const y = sim.ground(x, z, 20)
+        // Closed masses under the stairs and ramps, and the drums, are no part of a plaza.
+        if (x < 571 || x > 869 || z < -1174 || z > -816 || !inside(x, z, p) || sim.blocked(x, z, 0.5) || shoalBarrier(x, z, y, 0.5) || yard.decks(x, z).length || rounds.some((r) => Math.hypot(x - r.at[0], z - r.at[1]) < r.r)) continue
+        free++
+        if (has(x, z, y)) reached++
+      }
+    assert.ok(!free || reached / free > 0.97, `${i} ${kind}: ${reached} of ${free}`)
+  }
+})
 
 test('the field is as long and wide as a field, level, with a goal at each end', () => {
   for (let u = -54; u <= 54; u += 6) for (const v of [-24, 0, 24]) assert.ok(Math.abs(sim.ground(...onField(u, v)) - field) < 0.05, [u, v].join())
@@ -121,4 +145,49 @@ test('the stadium stands in the city as its own floors and masses, not as the ol
   // One sees and shoots over the grass, not through the west side.
   assert.ok(sim.visible({ x: 700, y: field + 1.6, z: -960 }, { x: 735, y: field + 1.6, z: -1030 }))
   assert.ok(!sim.visible({ x: 585, y: 30, z: -1000 }, { x: 700, y: field + 1.6, z: -1000 }))
+})
+
+test('the last crowd and the finds stand on floors one can walk to, in new games and in older saves', async () => {
+  const { has } = tour()
+  for (const [x, z, y] of [...crowd, ...[...finds, ...ammo].map((f) => f.slice(-3) as [number, number, number])]) {
+    assert.ok(!sim.blocked(x, z, 0.4) && Math.abs(sim.ground(x, z, y + 0.3) - y) < 0.2, [x, z, y, sim.ground(x, z, y + 0.3)].join())
+    assert.ok(has(x, z, y), [x, z, y].join())
+  }
+  const inside = sim.state.zombies.filter((m) => crowd.some(([x, z]) => m.x === x && m.z === z))
+  assert.equal(inside.length, crowd.length)
+  const saved = JSON.parse(sim.save())
+  saved.bedRevision = saved.roofRevision = 4
+  const ours = (a: { id: string }) => a.id.startsWith('dkr:')
+  for (const k of ['pickups', 'caches', 'vehicles']) saved.state[k] = saved.state[k].filter((a: { id: string }) => !ours(a))
+  const next = await createSim(world, ['p'], 'runner')
+  next.load(JSON.stringify(saved))
+  for (const s of [sim.state, next.state]) assert.deepEqual([s.pickups, s.caches, s.vehicles].map((l) => l.filter(ours).length), [finds.length, ammo.length, 1])
+  // A second load brings nothing twice.
+  next.load(next.save())
+  assert.equal(next.state.pickups.filter(ours).length, finds.length)
+})
+
+test('any car can be driven down the tunnel to the grass and out again', async () => {
+  const drive = await createSim(world, ['p'], 'runner'),
+    s = drive.state,
+    p = s.players.p,
+    [v] = s.vehicles
+  s.vehicles = [v]
+  s.infiltration = false
+  const way = [[731.6, -1150], [730.5, -1134], [727.9, -1105], [727, -1064], [729, -1046], [720, -1020], [714, -950]]
+  for (const name of ['Sedan', 'City bus', 'Fire truck'])
+    for (const [y, line] of [[31, way], [field, [...way].reverse()]] as const) {
+      const [[x, z], ...path] = line
+      Object.assign(v, { name, x, z, y: drive.ground(x, z, y), yaw: Math.atan2(path[0][0] - x, z - path[0][1]), hp: 100, speed: 0 })
+      Object.assign(p, { x, z, y: v.y, vehicle: v.id, hp: 100 })
+      let k = 0
+      for (let t = 0; t < 2700 && k < path.length; t++) {
+        const [a, b] = [path[k][0] - v.x, v.z - path[k][1]]
+        if (Math.hypot(a, b) < 3.5) k++
+        const turn = ((Math.atan2(a, b) - v.yaw + 9 * Math.PI) % (2 * Math.PI)) - Math.PI
+        s.zombies = []
+        drive.step({ p: { forward: v.speed > 7 ? 0 : 1, right: Math.max(-1, Math.min(1, turn * 3)) } })
+      }
+      assert.equal(k, path.length, [name, v.x, v.z, v.y].join())
+    }
 })

@@ -1,4 +1,6 @@
 import type { Point } from './world'
+import { booths } from './groundsPlan'
+import { corners as rectangle } from './sportsPlan'
 import { pieces, slab, Track, upto, Yard, type Bank, type Block, type End, type Hole, type Look, type Skin, type Slab, type V, type Wall } from './stadiumKit'
 
 // Darrell K Royal-Texas Memorial Stadium, to walk in: the field, the horseshoe
@@ -777,6 +779,7 @@ export const entry = { glass: [bay[0], bay[1]] as [Point, Point], face: [bay[3],
   screen(ring, tunnel.t[0], tunnel.t[1], 72.5, [], (p, q) => upright(p, q, 36, high - 0.6, 'none'))
 }
 piers.forEach(({ p, lo, hi, skin }, i) => mass(`pier-${i}`, p, lo, hi, skin, false))
+booths.forEach(([x, z, l, w, turn], i) => mass(`booth-${i}`, rectangle(x, z, l, w, turn), deep, 40.4, 'stone'))
 /** Where a goal's post stands, a couple of metres behind each end line. */
 export const pitchFrame = { at: [718.2, -994.6] as Point, u: [0.0819, -0.9966] as Point, v: [0.9966, 0.0819] as Point }
 export const onField = (u: number, v: number): Point => [pitchFrame.at[0] + pitchFrame.u[0] * u + pitchFrame.v[0] * v, pitchFrame.at[1] + pitchFrame.u[1] * u + pitchFrame.v[1] * v]

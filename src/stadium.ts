@@ -27,7 +27,7 @@ const concrete = 0x9d978c,
   grey = 0x7f8486,
   cream = 0xcabd9d,
   white = 0xcbc7bc,
-  brick = 0xb07a4a,
+  brick = 0xa37a5e,
   lime = 0xcfc4ac,
   dark = 0x20282c
 const chance = (k: number) => {

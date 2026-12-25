@@ -12,6 +12,7 @@ import { parkWorks } from './parks'
 import { confluenceWorks } from './confluence'
 import { lbjWorks } from './lbj'
 import { stadiumWorks } from './stadium'
+import { groundsWorks } from './stadiumGrounds'
 import { substation } from './substation'
 import { yard } from './substationPlan'
 
@@ -56,6 +57,9 @@ const surfaces: Record<string, [number[], number]> = {
   play: [[0x5d6883, 0x616c87], 0.081],
   leaf: [[0x71906a], 0.081],
   maze: [[0x86766b, 0x807066], 0.08],
+  tar: [[0x5b5a58, 0x575655], 0.07],
+  bike: [[0x8f5442, 0x88503f], 0.08],
+  yellow: [[0xc9a227], 0.08],
   pit: [[0x7b7870, 0x75726a], 0.1],
 }
 const middle = (q: Point[]): Point => [q.reduce((s, p) => s + p[0], 0) / q.length, q.reduce((s, p) => s + p[1], 0) / q.length]
@@ -421,6 +425,7 @@ function collect() {
   confluenceWorks(file, lay)
   lbjWorks(file)
   stadiumWorks(file)
+  groundsWorks(file, lay)
   for (const [kind, ...q] of sports.areas) {
     const p = pairs(q)
     file(...middle(p), (g, ground, near) => lay(g, ground, near, p, kind, kind === 'fairway' ? 0 : 0.004))

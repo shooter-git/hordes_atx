@@ -12,6 +12,7 @@ import { freewayCell } from './freeway'
 import { inBed } from './creekBeds'
 import { onPlay } from './sportsPlan'
 import { onTerrace, paved } from './lbjPlan'
+import { onGrounds } from './groundsPlan'
 import { byCreekStreet } from './creekStreets'
 import { byLamar, straddles } from './lamarPlan'
 import { isGone } from './nowPlan'
@@ -149,6 +150,8 @@ function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, 
           if (straddles(r) || ((kind === 3 || inBed(...at)) && onPlay(...at))) continue
           // The LBJ Library's plaza, court and fountain have paving of their own.
           if (r.some((p) => onTerrace(...p, 0.05)) || paved(...at)) continue
+          // So have the plazas round the stadium.
+          if (onGrounds(...at) && r.every((p) => onGrounds(...p))) continue
           const k = r.map(put)
           for (let n = 2; n < k.length; n++) if (k[0] !== k[n - 1] && k[n - 1] !== k[n] && k[n] !== k[0]) g.idx.push(k[0], k[n - 1], k[n])
         }
