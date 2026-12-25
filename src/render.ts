@@ -52,8 +52,9 @@ import { dist, clamp } from './city'
 import { ammoCrate, attitude, gunAim, payload, type Pickup, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
 import { roost } from './roost'
 import { lightRoost, roostModel } from './roostModel'
-import { animateGrackle, chargePad, kitModel, lookThrough, supplyCrate } from './grackle'
-import { dressKits, kitCase, speakerModel, winchLine } from './kitArt'
+import { Burden } from './burden'
+import { animateGrackle, chargePad, lookThrough, show, speck, supplyCrate } from './grackle'
+import { dressKits, kitCase, speakerModel, streetEntrance, winchLine } from './kitArt'
 import { kitByName, mariachi } from './upgrades'
 import { Parachute } from './parachute'
 import { cfg, $, mobile } from './input'
@@ -98,6 +99,7 @@ export class GameView {
   hands = new Hands()
   // Shrinks the picture of the hands as the street is magnified.
   private grip = new T.Group()
+  private burden = new Burden()
   focus = new CameraFocus()
   props = new Map<string, T.Group>()
   private interiors = new RoomCache(this.scene)
@@ -180,7 +182,7 @@ export class GameView {
     )
     this.beam.frustumCulled = this.pool.frustumCulled = false
     this.lampBeam.frustumCulled = this.lampPool.frustumCulled = false
-    this.grip.add(this.hands)
+    this.grip.add(this.hands, this.burden)
     this.camera.add(this.grip, this.headlamp)
     this.lamps = new SteadyLights(this.city.dome, this.headlamp, this.hands.light, this.effects.burst)
     this.stillLights.group = this.lamps
@@ -384,7 +386,7 @@ export class GameView {
   }
   private loot(a: Pickup) {
     const kit = kitByName.get(a.name)
-    return this.prop(a.id + a.name, () => (a.name === mariachi ? speakerModel() : kit === 'flame' || kit === 'pod' ? kitModel(kit) : kit ? kitCase(kit) : pickup(a.name)))
+    return this.prop(a.id + a.name, () => (a.name === mariachi ? speakerModel() : kit ? kitCase(kit) : pickup(a.name)))
   }
   place(sim: Simulation, p: Player, dt: number) {
     for (const o of this.props.values()) o.visible = false
@@ -483,8 +485,15 @@ export class GameView {
         lightRoost(o, night.value, this.elapsed)
       }
       const powered = sim.powered(c)
-      o.getObjectByName('on')!.visible = powered
-      o.getObjectByName('off')!.visible = !powered
+      show(o, 'on', powered)
+      show(o, 'off', !powered)
+    }
+    // Close by, the way into a building is more than the shape in the street's mesh.
+    for (const a of p.inside ? [] : sim.access) {
+      if (!a.front || dist(a.front, p) > 120) continue
+      const o = prop('door' + a.id, streetEntrance)
+      o.position.set(a.front.x, a.front.y, a.front.z)
+      o.rotation.y = a.front.yaw
     }
     // Mariachi speakers playing where they landed, bouncing to the beat.
     for (const a of sim.state.speakers ?? []) {
@@ -509,8 +518,7 @@ export class GameView {
         const o = prop(a.id + a.name, supplyCrate)
         o.position.set(a.x, a.y + 0.01, a.z)
         o.rotation.y = (hash(a.id) % 360) * rad
-        const strobe = o.getObjectByName('strobe')
-        if (strobe) strobe.visible = this.elapsed % 1.2 < 0.12
+        show(o, 'strobe', this.elapsed % 1.2 < 0.12)
         continue
       }
       if (a.inside !== p.inside || dist(a, p) > 45) continue
@@ -801,7 +809,7 @@ export class GameView {
     // One of each thing that may walk or drive into view, and a driver's seat.
     const gorger = new GorgerBody(),
       extras = new T.Group()
-    extras.add(gorger.object, sampler(), roostModel(), balloonModel(), this.horde.sample(), this.hands.sample(handheld ? p.gear.map((g) => g.name) : undefined))
+    extras.add(gorger.object, sampler(), roostModel(), balloonModel(), speck(), this.horde.sample(), this.hands.sample(handheld ? p.gear.map((g) => g.name) : undefined))
     extras.traverse((o) => (o.frustumCulled = false))
     this.scene.add(extras)
     const pictures = new Set<T.Texture>()
@@ -961,7 +969,8 @@ export class GameView {
     // A narrow viewport crops the foreground at a fixed vertical FOV.
     // Pull the resting pose inward without stretching it or changing aim.
     if (cam.aspect < 1) this.hands.position.x *= T.MathUtils.lerp(Math.max(0.6, Math.sqrt(cam.aspect)), 1, sway.aim)
-    if (this.focus.concealed || p.helping) this.hands.visible = false
+    this.burden.update(p, dt, sway.aim, cam.aspect)
+    if (this.focus.concealed || p.helping) this.hands.visible = this.burden.visible = false
     // The simulation shoots from the eye. What others are seen to fire leaves their barrels.
     const leaves = (id: string, out: T.Vector3) => {
       const q = sim.state.players[id]

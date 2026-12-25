@@ -47,6 +47,10 @@
       "license": "own"
     },
     {
+      "path": "public/models/arsenal/gear.bin",
+      "license": "own"
+    },
+    {
       "path": "public/models/creatures/brood-whole-color.ktx2",
       "license": "own"
     },

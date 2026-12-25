@@ -2,6 +2,7 @@ import type { Point, World } from './world'
 import { avenue, inAvenue } from './avenuePlan'
 import rows from './data/westGround'
 import { byCreekStreet, creekStreet, creekStreetBarrier } from './creekStreets'
+import { byConfluence, confluenceBarrier, confluenceDeck } from './confluencePlan'
 import { byLamar, lamarBarrier, lamarDeck } from './lamarPlan'
 
 // Five streets over lower Shoal Creek. The county raster has no bridge
@@ -180,8 +181,8 @@ function deckAt(x: number, z: number) {
 // The street surface. A walker on the creek trail keeps the ground below.
 export function shoalDeck(x: number, z: number, level?: number) {
   const deck = deckAt(x, z)
-  // North Lamar's own two bridges, west of the creek, and the plainer streets.
-  if (!deck) return lamarDeck(x, z, level) ?? creekStreet(x, z, level)
+  // North Lamar's own two bridges, west of the creek, the plainer streets, and the walks that pass under them.
+  if (!deck) return lamarDeck(x, z, level) ?? creekStreet(x, z, level) ?? confluenceDeck(x, z, level)
   const s = deck.along(x, z),
     y = deck.height(s)
   if (level !== undefined && level < y - clearance && deck.over(s)) return
@@ -212,9 +213,9 @@ export function shoalBarrier(x: number, z: number, y: number, r: number) {
     )
       return true
   }
-  return lamarBarrier(x, z, y, r) || creekStreetBarrier(x, z, y, r)
+  return lamarBarrier(x, z, y, r) || creekStreetBarrier(x, z, y, r) || confluenceBarrier(x, z, y, r)
 }
-export const byShoal = (x: number, z: number) => byLamar(x, z) || byCreekStreet(x, z) || decks.some((d) => d.near(x, z))
+export const byShoal = (x: number, z: number) => byLamar(x, z) || byCreekStreet(x, z) || byConfluence(x, z) || decks.some((d) => d.near(x, z))
 
 // The hotel block that was an open pit in the source raster.
 export function byFill(x: number, z: number) {

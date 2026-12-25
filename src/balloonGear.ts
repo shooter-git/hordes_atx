@@ -2,7 +2,6 @@ import * as T from 'three'
 import type { Bag } from './balloon'
 import { hung, parked, rail, railAt, tube } from './balloonKits'
 import { basket } from './basket'
-import { drawGun, machineGun } from './grackle'
 import { Batch, type V } from './mesh'
 import type { Vehicle } from './sim'
 import { gear, type Kit } from './upgrades'
@@ -218,57 +217,6 @@ function shell(material: T.Material) {
   bottle(g)
   return (made = g.mesh(material).geometry)
 }
-// What make draws, moved, turned and made smaller.
-function shrunk(g: Batch, k: number, x: number, y: number, z: number, make: () => void, rx = 0, ry = 0) {
-  const from = g.pos.length,
-    m = new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, 0, 'YXZ')).scale(new T.Vector3(k, k, k)).setPosition(x, y, z),
-    p = new T.Vector3()
-  make()
-  for (let i = from; i < g.pos.length; i += 3) {
-    p.fromArray(g.pos, i).applyMatrix4(m)
-    p.toArray(g.pos, i)
-  }
-}
-/** The part of a kit shown on its case. y: the top of the lid. */
-export function sample(kit: Kit, g: Batch, y: number) {
-  switch (kit) {
-    case 'rimgun':
-      // The gun without its trolley, across the lid, and a length of rail.
-      shrunk(g, 0.8, 0.16, y + 0.07, 0.02, () => drawGun(g), 0, -Math.PI / 2 + 0.2)
-      rod(g, steel, [-0.29, y + 0.025, 0.16], [0.29, y + 0.025, 0.16], 0.021, 8)
-      break
-    case 'bombs':
-      for (const x of [-0.17, 0.17]) shrunk(g, 0.85, x, y + 0.205, 0, () => bottle(g))
-      break
-    case 'fireworks':
-      for (let n = 0; n < 5; n++) sky(g, paints[n], [-0.22 + n * 0.11, y + 0.05, 0.05], 0, Math.PI)
-      for (let n = 0; n < 4; n++) sky(g, paints[(n + 3) % 5], [-0.165 + n * 0.11, y + 0.135, 0.05], 0, Math.PI)
-      break
-    case 'fans':
-      shrunk(g, 0.62, 0, y + 0.06, 0, () => {
-        fan(g)
-        blades(g)
-      }, Math.PI / 2)
-      break
-    case 'anchor':
-      g.cyl(rope, -0.12, y + 0.05, 0, 0.14, 0.09, 0, 0, 18)
-      for (let i = 0; i < 3; i++) g.add(loop, i % 2 ? 0xc7b68c : rope, -0.12, y + 0.02 + i * 0.03, 0, 1, 1, 1, Math.PI / 2)
-      shrunk(g, 0.8, 0.2, y + 0.13, 0.13, () => grapnel(g), -Math.PI / 2 - 0.33)
-      break
-    case 'tough':
-      // A bolt of the cloth with its webbing, rolled.
-      g.cyl(0xdc3f34, 0, y + 0.1, 0, 0.1, 0.5, 0, Math.PI / 2, 18)
-      for (const x of [-0.18, -0.06, 0.06, 0.18]) g.cyl(0xf0e6cc, x, y + 0.1, 0, 0.1025, 0.03, 0, Math.PI / 2, 18)
-      for (const x of [-0.252, 0.252]) g.cyl(0x8a2a24, x, y + 0.1, 0, 0.07, 0.01, 0, Math.PI / 2, 14)
-      g.box(0xf0e6cc, 0, y + 0.012, 0.13, 0.46, 0.016, 0.1)
-      break
-    default:
-      return false
-  }
-  return true
-}
-const loop = new T.TorusGeometry(0.135, 0.02, 5, 22)
-
 const near = 260
 /** Adds every kit's parts to the model, unseen until they are fitted. */
 export function rig(model: T.Group, cloth: T.Material) {
@@ -281,10 +229,10 @@ export function rig(model: T.Group, cloth: T.Material) {
     into.add(m)
     return m
   }
-  const group = (name: string) => {
+  const group = (name: string, into: T.Object3D = model) => {
     const o = new T.Group()
     o.name = name
-    model.add(o)
+    into.add(o)
     return o
   }
   for (const [kit, make] of Object.entries(pieces)) mesh('kit-' + kit, make)
@@ -307,10 +255,8 @@ export function rig(model: T.Group, cloth: T.Material) {
   }
   const gun = group('gun')
   mesh('trolley', trolley, gun)
-  const barrel = machineGun()
-  barrel.name = 'barrel'
-  barrel.position.y = 0.15
-  gun.add(barrel)
+  // The machine gun itself: each balloon gets its own (balloonModel.ts).
+  group('barrel', gun).position.y = 0.15
   for (const s of [-1, 1]) {
     const o = group('fan' + s)
     o.position.set(s * post, 2.36 + reach + 0.09, 0)

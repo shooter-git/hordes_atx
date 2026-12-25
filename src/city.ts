@@ -72,6 +72,7 @@ import {resolveBikeway} from './bikeway'
 import {mendGround,shoalDeck} from './shoalSpans'
 import {byLamar,lamarGrade} from './lamarPlan'
 import {byLattice,latticeDeck,replacesLattice} from './lattice'
+import {onConfluence} from './confluencePlan'
 import {riverDeck,byRiver} from './riverGrade'
 import {riverFor} from './riverPlan'
 import {creekDeck,creekRoad,isCreekSpan} from './creekSpans'
@@ -101,6 +102,7 @@ import {houses,pavilionTop,obstacles as northCourt} from './extensionPlan'
 import {pool,chains,fountainTop,fountainWalls} from './fountainPlan'
 import type { World, Point, Building, Road } from './world'
 import type { Pos, Access } from './sim'
+import { hang, plainDoor, strides, type Front } from './entrances'
 import { hotelId } from './jacintoWaterfrontPlan'
 import { terraceFixtures, poolGrade, nearPool } from './hotelDeckPlan'
 import {inSite,longCenterId,palmerId,palmerRoof,siteGround} from './longCenterPlan'
@@ -335,7 +337,11 @@ export class City {
   }
   if(this.creeks){
    const y=creekDeck(x,z,level)??creekRoad(x,z,level)??shoalDeck(x,z,level)
-   if(y!==undefined)return y
+   if(y!==undefined){
+    // The Corgan crossing runs above the lower path of the Confluence.
+    const above=this.waterfront?latticeDeck(x,z,level):undefined
+    return above!==undefined&&above>y&&(level===undefined||level>above-1.45)?above:y
+   }
   }
   if(this.hasCapitol){
    const y=waterlooDeck(x,z,level)
@@ -896,7 +902,7 @@ export class City {
     const [ax,az]=path[i-1],[bx,bz]=path[i],dx=bx-ax,dz=bz-az
     const t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,cut?1-cut/Math.hypot(dx,dz):1)
     const u=ax+t*dx,v=az+t*dz,d=Math.hypot(u-x,v-z)
-    if(d<best && !this.blocked(u,v,2)&&!this.wet(u,v)){
+    if(d<best && !this.blocked(u,v,2)&&!this.wet(u,v)&&!onConfluence(u,v,2)){
      const dir=!lane&&dz>0?-1:1
      best=d; goal={...this.pos(u,v),yaw:Math.atan2(dx*dir,-dz*dir)}
     }
@@ -920,14 +926,25 @@ export class City {
    const x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
    const x=(x0+x1)/2,z=(z0+z1)/2
    if(!b.landmark && (!within(x,z,b.p)||Math.min(x1-x0,z1-z0)<spec.minimum || b.h<4 || !within(x,z,edge)||this.access.some(a=>dist(a,{x,z})<spec.distance)))continue
-   let door:Pos|undefined,best=-1
+   let door:Pos|undefined,front:Front|undefined,best=-1
+   const plain=plainDoor({id:b.id,name:b.landmark??''})
    for(let i=0,j=b.p.length-1;i<b.p.length;j=i++){
     const [ax,az]=b.p[i],[bx,bz]=b.p[j],l=Math.hypot(ax-bx,az-bz)
     if(l<=best) continue
     for(const s of [1.4,-1.4]){
      const u=(ax+bx)/2+(bz-az)*s/l,v=(az+bz)/2-(bx-ax)*s/l
-     if(!this.blocked(u,v,.6)&&!this.wet(u,v)){door=this.pos(u,v);best=l;break}
+     if(this.blocked(u,v,.6)||this.wet(u,v))continue
+     door=this.pos(u,v);best=l
+     if(plain)front={x:(ax+bx)/2,y:0,z:(az+bz)/2,yaw:Math.atan2((bz-az)*s,(ax-bx)*s)}
+     break
     }
+   }
+   if(front){
+    front={...hang(b.id,front),y:0}
+    const nx=Math.sin(front.yaw),nz=Math.cos(front.yaw),before=(n:number)=>[front!.x+nx*n,front!.z+nz*n] as const
+    front.y=this.ground(...before(.4))
+    const n=strides.find(n=>!this.blocked(...before(n),.6)&&!this.wet(...before(n)))
+    if(n)door=this.pos(...before(n))
    }
    if(b.id==='466199')door=this.pos(...avenue(-806.14,581.925))
    if(b.id===austonian)door=this.pos(...austonianDoor)
@@ -944,7 +961,7 @@ export class City {
    const roofX=landingSheet?landingSheet.point[0]:b.id===austonian?austonianLanding[0]:b.id===frostId?frostLanding[0]:b.id===countyGarage?landing[0]:x+(deck?.x??0),roofZ=landingSheet?landingSheet.point[1]:b.id===austonian?austonianLanding[1]:b.id===frostId?frostLanding[1]:b.id===countyGarage?landing[1]:z+(deck?.z??0)
    const roofY=landingSheet?landingSheet.y:b.id===austonian?austonianDeckY:b.id===frostId?frostDeckY:b.id===countyGarage?westY:b.id===plant?plantDeck.top:y+(deck?.rise??(b.h*(deck?.factor??1)+(deck?.offset??0)))
    this.roofs.set(b.id,b)
-   this.access.push({x,y,z,id:b.id,name:b.landmark??'Lobby',door:door??this.free(x,z),roofX,roofY,roofZ,w:Math.min(spec.width,x1-x0),d:Math.min(b.landmark==='garage'?spec.garageDepth:spec.depth,z1-z0)})
+   this.access.push({x,y,z,id:b.id,name:b.landmark??'Lobby',door:door??this.free(x,z),...front?{front}:{},roofX,roofY,roofZ,w:Math.min(spec.width,x1-x0),d:Math.min(b.landmark==='garage'?spec.garageDepth:spec.depth,z1-z0)})
   }
  }
 }

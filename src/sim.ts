@@ -45,6 +45,7 @@ import parking from './data/parking'
 import {plant} from './roofPlan'
 import {mallRise} from './universityPlan'
 import {lawnRise} from './sanAntonioPlan'
+import type { Front } from './entrances'
 import type { World } from './world'
 import { beaten, press, type Blow, type Dent } from './dents'
 import { crashed, impact, share, type Cause } from './toughness'
@@ -115,7 +116,8 @@ export type Pickup=Pos & {id:string,name:string,inside:string}
 // A street ammo cache can be used again once it has been restocked.
 export type Cache=Pos & {id:string,inside:string,ready:number}
 export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:boolean}
-export type Access=Pos & {id:string,name:string,door:Pos,roofX:number,roofY:number,roofZ:number,w:number,d:number}
+// door: where a player stands to go in. front: the plain doors on the wall there.
+export type Access=Pos & {id:string,name:string,door:Pos,front?:Front,roofX:number,roofY:number,roofZ:number,w:number,d:number}
 export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam'|'dust'|'music'|'beast'|'foley'|'blow',id:string,name:string,gain?:number,rate?:number}
 // A launched body in flight: bullet, bolt, flare or thrown stock. cone widens
 // the hit radius with distance for spread charges and aim assist.

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { armoury, thinned } from './arsenalShade'
+import { fill, modelled, twofold } from './filling'
 import { Batch, lit, type V } from './mesh'
 
 // The Grackle, a fictional single-seat personal eVTOL in the proportions of
@@ -8,7 +10,8 @@ import { Batch, lit, type V } from './mesh'
 // stacked motor pairs (eight two-blade props) and tubular skids. 2.7 x 1.6 x
 // 1.12 m overall. No maker's name or emblem appears on it. An M249 is
 // hard-mounted under the nose, boresighted 3 degrees down, with its 200-round
-// box. Model space: metres, +y up, nose -z.
+// box. Model space: metres, +y up, nose -z. What is drawn comes from
+// pipeline/arsenal/aircraft.py; the plainer shapes here stand in until it does.
 const frame = 0x16181a, carbon = 0x232527, white = 0xe9ebea, cushion = 0xf1f1ee
 const motor = 0x1d1f21, metal = 0x8d9296, strap = 0x101112
 const gunBlack = 0x1c1d1e, olive = 0x4a4f33, brass = 0xa8803a
@@ -249,12 +252,16 @@ function propeller() {
 
 // M249 in a fixed-gun configuration: no stock, feed cover up top, carry
 // handle, heat shield, gas tube, folded bipod and the 200-round box on the left.
-export function machineGun() {
-  const g = new Batch()
-  drawGun(g)
-  return g.mesh(shell)
+export function machineGun(): T.Group {
+  const o = new T.Group()
+  return fill(o, () => {
+    const g = new Batch()
+    const made = modelled('M249')
+    if (!made) drawGun(g)
+    o.add(made ?? g.mesh(shell))
+  })
 }
-export function drawGun(g: Batch) {
+function drawGun(g: Batch) {
   // Receiver, rear grip and buffer.
   g.box(gunBlack, 0, 0, 0.02, 0.07, 0.11, 0.38)
   g.box(gunBlack, 0, 0.065, 0.0, 0.074, 0.03, 0.3)
@@ -283,61 +290,37 @@ export function drawGun(g: Batch) {
   for (const s of [-1, 1]) g.box(metal, s * 0.05, 0.02, -0.05, 0.012, 0.08, 0.06)
 }
 
-// AN-M14 TH3 incendiary grenade: a 6.4 cm by 14.6 cm grey can with a
-// purple band and lettering, a fuze and spoon on top.
-const grenadeShape = (() => {
-  const g = new Batch()
-  g.cyl(0x6e7274, 0, 0, 0, 0.032, 0.12, 0, 0, 14)
-  g.cyl(0x5b3a6e, 0, 0.035, 0, 0.0325, 0.022, 0, 0, 14)
-  g.cyl(0x8d9296, 0, 0.07, 0, 0.012, 0.022, 0, 0, 8)
-  g.box(0x8d9296, 0.017, 0.045, 0, 0.006, 0.06, 0.012)
-  return g.mesh(shell)
-})()
-export function thermiteGrenade(): T.Object3D {
-  return grenadeShape.clone()
+/** One incendiary grenade off the rack: a 6.4 cm grey can with a purple band. */
+export function thermiteGrenade() {
+  return part('Thermite grenade')
 }
-// A release rack under the seat: two rails and six grenades hanging spoon-up.
+// A piece that is only there once its model is.
+function part(name: string) {
+  const g = new T.Group()
+  return fill(g, () => {
+    const made = modelled(name)
+    if (made) g.add(made)
+  })
+}
+// A release rack under the tail: two rails and six grenades hanging spoon-up.
 function thermiteRack() {
   const rack = new T.Group()
   rack.name = 'rack'
-  const g = new Batch()
-  for (const x of [-0.07, 0.07]) g.box(frame, x, 0.27, 0.05, 0.02, 0.02, 0.62)
-  for (const z of [-0.22, 0.32]) g.box(frame, 0, 0.27, z, 0.18, 0.02, 0.02)
-  rack.add(g.mesh(shell))
+  rack.add(part('Thermite rack'))
   for (let i = 0; i < 6; i++) {
     const can = thermiteGrenade()
     can.name = 'grenade'
-    can.position.set(i % 2 ? 0.07 : -0.07, 0.195, -0.17 + Math.floor(i / 2) * 0.22)
+    can.position.set(i % 2 ? 0.2 : -0.2, 0.222, 0.67 + Math.floor(i / 2) * 0.13)
     rack.add(can)
   }
   return rack
 }
-// A Throwflame TF-19 WASP-style drone flamethrower: a one-gallon fuel bottle,
-// a pump body and a nozzle with its igniter, clamped beside the gun.
-function flamethrower() {
-  const g = new Batch()
-  g.cyl(0xb23a2a, 0.02, 0, 0.12, 0.062, 0.3, pi / 2, 0, 16)
-  g.cyl(0x2b2d2f, 0.02, 0, -0.04, 0.064, 0.02, pi / 2, 0, 16)
-  g.box(0x2b2d2f, 0.02, -0.005, -0.09, 0.07, 0.07, 0.09)
-  g.cyl(0x8d9296, 0.02, 0.0, -0.33, 0.012, 0.42, pi / 2, 0, 10)
-  g.cyl(0x3a3d40, 0.02, 0.0, -0.55, 0.02, 0.05, pi / 2, 0, 10)
-  g.cyl(0xd9a24a, 0.045, -0.02, -0.52, 0.006, 0.06, pi / 2, 0, 6)
-  for (const z of [0.02, 0.22]) g.box(metal, -0.04, 0, z, 0.06, 0.02, 0.02)
-  return g.mesh(shell)
-}
-// A helicopter-class searchlight: lamp head, finned back and yoke. The lens
-// glows when it is on.
+// The searchlight's lens glows when it is on.
 function searchlight() {
   const group = new T.Group()
-  const g = new Batch()
-  g.cyl(0x2b2d2f, 0, 0, 0, 0.09, 0.2, pi / 2, 0, 18)
-  g.cyl(0x1d1f21, 0, 0, 0.12, 0.07, 0.06, pi / 2, 0, 18)
-  for (let i = 0; i < 6; i++) g.box(0x1d1f21, 0, 0, 0.16 + i * 0.012, 0.15, 0.15, 0.004)
-  g.box(metal, 0.1, 0, 0.0, 0.02, 0.03, 0.08)
-  g.cyl(0xdfe6ea, 0, 0, -0.101, 0.078, 0.004, pi / 2, 0, 18)
-  group.add(g.mesh(shell))
+  group.add(part('Searchlight'))
   const lens = new T.Mesh(
-    new T.CircleGeometry(0.078, 18),
+    new T.CircleGeometry(0.082, 24),
     new T.MeshBasicMaterial({ color: 0xfff6e0, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false })
   )
   lens.name = 'lens'
@@ -347,50 +330,30 @@ function searchlight() {
   group.add(lens)
   return group
 }
-// A long-range siren horn with its driver, under the tail.
-function siren() {
-  const g = new Batch()
-  g.cyl(0x2b2d2f, 0, 0, 0, 0.05, 0.14, pi / 2, 0, 14)
-  g.cyl(0x3a3d40, 0, 0, 0.13, 0.11, 0.12, pi / 2, 0, 18)
-  g.cyl(0x101112, 0, 0, 0.19, 0.1, 0.004, pi / 2, 0, 18)
-  g.box(0x2b2d2f, 0, 0.06, -0.02, 0.12, 0.05, 0.16)
-  return g.mesh(shell)
-}
-// An upgrade kit as found: the unit strapped to a hard case lid.
-export function kitModel(kit: 'flame' | 'pod'): T.Group {
-  const group = new T.Group()
-  const g = new Batch()
-  g.box(0x2f3a2c, 0, 0.09, 0, 0.62, 0.18, 0.42)
-  g.box(0x232a20, 0, 0.185, 0, 0.64, 0.012, 0.44)
-  for (const x of [-0.18, 0.18]) g.box(0x101112, x, 0.19, 0, 0.04, 0.012, 0.45)
-  group.add(g.mesh(shell))
-  const unit = kit === 'flame' ? flamethrower() : searchlight()
-  unit.position.set(0, kit === 'flame' ? 0.27 : 0.29, 0)
-  unit.rotation.y = pi / 2
-  group.add(unit)
-  if (kit === 'pod') {
-    const horn = siren()
-    horn.position.set(0.1, 0.25, 0.12)
-    group.add(horn)
-  }
-  group.userData.footprint = [0.64, 0.44]
-  return group
-}
 
-let base: T.Group | undefined
-export function grackleModel(): T.Group {
-  if (!base) {
+// The plain airframe, made once.
+let plain: T.Mesh[] | undefined
+function standIn() {
+  if (!plain) {
     const g = new Batch(),
       l = new Batch()
     airframe(g, l)
-    base = new T.Group()
-    base.name = 'Grackle'
-    base.add(g.mesh(shell))
-    const glow = l.mesh(lit)
-    glow.castShadow = false
-    base.add(glow)
-    const blade = propeller(),
-      disc = new T.CircleGeometry(radius, 32).rotateX(-pi / 2)
+    plain = [g.mesh(shell), l.mesh(lit)]
+    plain[1].castShadow = false
+  }
+  return plain.map((m) => m.clone())
+}
+let blade: T.Mesh | undefined
+const disc = new T.CircleGeometry(radius, 32).rotateX(-pi / 2)
+export function grackleModel(): T.Group {
+  const o = new T.Group()
+  o.name = 'Grackle'
+  return fill(o, () => {
+    // One node for the airframe, whichever it is.
+    const body = new T.Group()
+    const made = twofold('Grackle', 26)
+    body.add(...(made ? [made] : standIn()))
+    o.add(body)
     for (const [i, [x, z]] of hubs.entries()) {
       for (const [j, y] of [upperY, lowerY].entries()) {
         const rotor = new T.Group()
@@ -399,13 +362,13 @@ export function grackleModel(): T.Group {
         rotor.userData.dir = (i % 2 === (i < 2 ? 0 : 1) ? 1 : -1) * (j ? -1 : 1)
         rotor.position.set(x, y, z)
         rotor.rotation.y = (i * 1.3 + j * 0.7) % pi
-        rotor.add(blade.clone())
+        rotor.add(modelled('Grackle prop', 'low') ?? (blade ??= propeller()).clone())
         const blur = new T.Mesh(disc, blurMaterial)
         blur.name = 'blur'
         blur.renderOrder = 2
         blur.visible = false
         rotor.add(blur)
-        base.add(rotor)
+        o.add(rotor)
       }
     }
     const mount = new T.Group()
@@ -414,46 +377,41 @@ export function grackleModel(): T.Group {
     mount.rotation.x = -3 * (pi / 180)
     mount.add(machineGun())
     // Upgrades ride the same mount and point with the gun. They show once fitted.
-    const flame = flamethrower()
+    const flame = part('Flamethrower')
     flame.name = 'flame-kit'
-    flame.position.set(0.13, -0.02, 0)
-    flame.visible = false
+    flame.position.set(0.15, -0.02, 0)
     const lamp = searchlight()
     lamp.name = 'pod-lamp'
-    lamp.position.set(-0.22, 0.01, -0.12)
-    lamp.visible = false
+    lamp.position.set(-0.3, 0.01, -0.12)
     mount.add(flame, lamp)
-    base.add(mount)
-    const horn = siren()
+    const horn = part('Siren')
     horn.name = 'pod-siren'
-    horn.position.set(0, 0.17, 0.62)
-    horn.visible = false
-    base.add(horn)
-    base.add(thermiteRack())
-    // Post from the chin to the gun cradle.
-    const post = new Batch()
-    post.cyl(metal, 0, 0.29, -0.98, 0.02, 0.09)
-    post.box(frame, 0, 0.33, -0.98, 0.08, 0.02, 0.1)
-    base.add(post.mesh(shell))
-  }
-  return base.clone()
+    horn.position.set(0, 0.2, 0.72)
+    flame.visible = lamp.visible = horn.visible = false
+    o.add(mount, horn, thermiteRack())
+  })
 }
 
-// The pilot's own airframe, drawn through a separate material so it can thin
+// The pilot's own airframe, drawn through materials of its own so it can thin
 // out when the pilot looks down past the nose at the street below.
 export function cockpitFrame(): T.Group {
-  const frame = grackleModel(),
-    own = shell.clone()
-  own.transparent = true
-  frame.traverse((o) => {
-    if (o instanceof T.Mesh && o.material === shell && o.parent?.name !== 'rotor') o.material = own
+  const frame = new T.Group()
+  return fill(frame, () => {
+    const own = new Map<T.Material, T.Material>()
+    frame.add(...grackleModel().children)
+    frame.traverse((o) => {
+      if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial) || o.material.transparent || o.parent?.name === 'rotor') return
+      if (!own.has(o.material)) own.set(o.material, thinned(o.material))
+      o.material = own.get(o.material)!
+    })
+    frame.userData.own = [...own.values()]
   })
-  frame.userData.own = own
-  return frame
 }
+/** A speck in the finish that thins out, for its shader to be made early. */
+export const speck = () => new T.Mesh(new T.CircleGeometry(0.001, 3), thinned(armoury))
 export function lookThrough(frame: T.Group, pitch: number) {
-  const own = frame.userData.own as T.MeshStandardMaterial | undefined
-  if (own) own.opacity = T.MathUtils.clamp(1 - (-pitch - 0.22) * 1.9, 0.18, 1)
+  const opacity = T.MathUtils.clamp(1 - (-pitch - 0.22) * 1.9, 0.18, 1)
+  for (const m of (frame.userData.own ?? []) as T.Material[]) m.opacity = opacity
 }
 // Spin the props with motor power (0 parked to 1 full), fading the blades
 // into a disc.
@@ -471,67 +429,50 @@ export function animateGrackle(o: T.Group, power: number, dt: number) {
   }
 }
 
-// Air-drop crate: olive ammunition box under a collapsed canopy with an
-// orange VS-17 marker panel and a strobe for pilots.
-let crate: T.Group | undefined
+/** Air-dropped belts: a ribbed container under a collapsed canopy, with an
+ * orange marker panel and a strobe for pilots. */
 export function supplyCrate(): T.Group {
-  if (!crate) {
+  const o = new T.Group()
+  o.name = 'supply'
+  // Contact shading reads the resting footprint of every pickup.
+  o.userData.footprint = [0.94, 0.6]
+  return fill(o, () => {
+    const made = twofold('Supply crate', 30)
+    if (made) return o.add(made)
     const g = new Batch(),
       l = new Batch()
-    g.box(0x4d5236, 0, 0.24, 0, 0.9, 0.46, 0.56)
-    g.box(0x3c402a, 0, 0.475, 0, 0.94, 0.03, 0.6)
-    for (const x of [-0.36, 0.36]) g.box(0x3c402a, x, 0.24, 0, 0.04, 0.47, 0.58)
-    g.box(0xd8d2b4, 0.1, 0.3, 0.282, 0.36, 0.12, 0.004)
-    for (const s of [-1, 1]) g.box(0x2a2c1f, s * 0.48, 0.3, 0, 0.04, 0.05, 0.22)
-    // Strapped belts of linked 5.56 on top.
-    for (let i = 0; i < 5; i++) g.cyl(0xa8803a, -0.2 + i * 0.1, 0.5, 0.05, 0.006, 0.36, pi / 2, 0, 6)
-    // Marker panel beside the crate and the slack parachute.
-    g.box(0xff5a2c, 1.15, 0.01, 0.1, 1.8, 0.01, 0.6, 0.3)
-    g.oval(0x8c8f78, -0.85, 0.08, 0.35, 0.7, 0.09, 0.55, 0, 0.5)
-    for (const s of [-1, 1]) tube(g, 0xc9c3a8, [-0.45, 0.45, s * 0.25], [-0.75, 0.12, 0.35 + s * 0.3], 0.006)
-    l.oval(0xffffff, 0.3, 0.53, -0.18, 0.035, 0.035, 0.035)
-    crate = new T.Group()
-    crate.name = 'supply'
-    // Contact shading reads the resting footprint of every pickup.
-    crate.userData.footprint = [0.94, 0.6]
-    crate.add(g.mesh(shell))
+    g.box(0x5d6642, 0, 0.24, 0, 0.9, 0.48, 0.56)
+    l.oval(0xffffff, 0.32, 0.52, -0.16, 0.03, 0.03, 0.03)
     const strobe = l.mesh(lit)
     strobe.name = 'strobe'
-    crate.add(strobe)
-  }
-  return crate.clone()
+    o.add(g.mesh(shell), strobe)
+  })
 }
 
-// Charging pad: a painted landing square with a charger pedestal and cable.
-// The pedestal lamp is green with power and red without.
-let pad: T.Group | undefined
+/** A painted landing square with a charger post beside it. The post's lamp is
+ * green with power and red without. */
 export function chargePad(): T.Group {
-  if (!pad) {
+  const o = new T.Group()
+  o.name = 'charger'
+  return fill(o, () => {
+    const made = twofold('Charging pad', 34, false)
+    if (made) return o.add(made)
     const g = new Batch(),
       on = new Batch(),
       off = new Batch()
-    g.box(0x5b5d5f, 0, 0.02, 0, 5.2, 0.04, 5.2)
-    for (const s of [-1, 1]) {
-      g.box(0xf2c230, s * 2.45, 0.045, 0, 0.18, 0.012, 5.0)
-      g.box(0xf2c230, 0, 0.045, s * 2.45, 5.0, 0.012, 0.18)
-    }
-    // A lightning flash painted in the middle.
-    g.quad([-0.5, 0.05, -1.4], [0.35, 0.05, -1.4], [0.05, 0.05, 0.1], [-0.6, 0.05, 0.1], 0xf2c230)
-    g.quad([-0.05, 0.05, -0.1], [0.6, 0.05, -0.1], [0.5, 0.05, 1.5], [-0.35, 0.05, 0.1], 0xf2c230)
-    g.box(0x2d3134, 3.3, 0.75, 0, 0.45, 1.5, 0.35)
-    g.box(0x8d9296, 3.3, 1.52, 0, 0.5, 0.06, 0.4)
-    tube(g, 0x141516, [3.08, 1.1, 0.12], [2.7, 0.05, 0.6], 0.02)
-    tube(g, 0x141516, [2.7, 0.05, 0.6], [2.2, 0.05, 1.2], 0.02)
+    g.box(0x6d7072, 0, 0.02, 0, 5.2, 0.04, 5.2)
+    g.box(0xe4e6e5, 3.3, 0.76, 0, 0.45, 1.52, 0.35)
     on.box(0x55f08a, 3.07, 1.2, 0, 0.02, 0.14, 0.14)
     off.box(0xff3a28, 3.07, 1.2, 0, 0.02, 0.14, 0.14)
-    pad = new T.Group()
-    pad.name = 'charger'
-    pad.add(g.mesh(shell))
-    const a = on.mesh(lit),
-      b = off.mesh(lit)
-    a.name = 'on'
-    b.name = 'off'
-    pad.add(a, b)
-  }
-  return pad.clone()
+    const lamps = [on.mesh(lit), off.mesh(lit)]
+    lamps[0].name = 'on'
+    lamps[1].name = 'off'
+    o.add(g.mesh(shell), ...lamps)
+  })
+}
+/** Turns a named lamp on or off, in the near copy and the far one. */
+export function show(o: T.Object3D, name: string, on: boolean) {
+  o.traverse((m) => {
+    if (m.name === name) m.visible = on
+  })
 }

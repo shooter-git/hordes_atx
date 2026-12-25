@@ -1,7 +1,7 @@
 import type { V } from './mesh'
 import { siteFrame } from './siteFrame'
 import { siteProps } from './siteProps'
-import { boxOf, canopies, fascia, pavilionPosts, pavilions, pumpColumns, strip, vault, vaultRise } from './eastAvenuePlan'
+import { boothId, boxOf, canopies, fascia, payBooth, pavilionPosts, pavilions, pumpColumns, strip, vault, vaultRise } from './eastAvenuePlan'
 import { edgeFace, facing, ledge, pane, pitchedRoof, skin, slope, tint, type Look, type Stage } from './uptownKit'
 import { wallTop } from './uptownPlan'
 import { patch } from './eastAvenueGround'
@@ -56,6 +56,12 @@ const canopy = (index: number) => (s: Stage) => {
       }
     }
     if (near) for (const k of [-1.75, 1.75]) prop.box(0xd9a72e, u + k, y + 0.62, v, 0.13, 0.95, 0.13)
+  }
+  if (b.id === boothId) {
+    const { rect, h } = payBooth(b),
+      y = Math.min(...rect.map(([x, z]) => s.ground(x, z)))
+    prop.block(0xd8d5c9, rect, y - 0.3, y + h)
+    prop.block(paint, rect, y + h, y + h + 0.14)
   }
   const n = Math.max(2, Math.round(l / 2.6))
   for (let i = 0; i < n; i++)

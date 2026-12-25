@@ -46,6 +46,15 @@ export function pumpColumns(b: Building) {
     .flat()
     .map(([u, v]) => ({ u, v, p: f.point(u, v) }))
 }
+/** The shop of this station lies beyond the edge of the map. Its way in is a pay
+ * booth under the canopy, on the side toward the street. */
+export const boothId = '508206'
+export function payBooth(b: Building) {
+  const { f, w } = boxOf(b.p),
+    side = f.point(0, w)[0] < f.point(0, -w)[0] ? 1 : -1,
+    [near, far] = [side * (w - 0.2), side * (w - 2.3)]
+  return { rect: f.rect(-1.45, Math.min(near, far), 1.45, Math.max(near, far)), door: f.point(0, near), out: f.point(0, near + side), h: 3.3 }
+}
 function canopy(b: Building): Plates {
   const row = strip[b.id],
     { f } = boxOf(b.p),
@@ -53,6 +62,7 @@ function canopy(b: Building): Plates {
   return [
     [outward(b.p), top - fascia, top],
     ...pumpColumns(b).map(({ u, v }) => solid(f.rect(u - 0.55, v - 0.45, u + 0.55, v + 0.45), top - fascia)),
+    ...(b.id === boothId ? [solid(payBooth(b).rect, row.y + payBooth(b).h)] : []),
   ]
 }
 
