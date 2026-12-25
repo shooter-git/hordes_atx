@@ -1,17 +1,60 @@
 # Waterloo Park and the blocks around it
 
-December 2026. Horizontal positions come from the City of Austin 2023 building register and © OpenStreetMap contributors ([ODbL](https://www.openstreetmap.org/copyright)). Roofs of buildings that stood in 2017 are medians from the [USGS Central Texas lidar flight](https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/). Photographs were used to look at, never traced, copied or sampled for texture. No Google imagery was used.
+December 2026. The park is drawn as it stands in late 2026. The blocks around it follow the City of Austin 2023 building register and © OpenStreetMap contributors ([ODbL](https://www.openstreetmap.org/copyright)), with roofs that stood in 2017 from the [USGS Central Texas lidar flight](https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/). No photograph or aerial is in the repository, and no Google imagery was used.
 
 ## The park
 
-The park reopened in 2021, after the lidar flight. Its outlines are measured from OpenStreetMap and from public-domain [USGS NAIP](https://www.usgs.gov/centers/eros/science/usgs-eros-archive-aerial-photography-national-agriculture-imagery-program-naip) imagery of 2022. Record 716259 carries everything in `src/waterlooPlan.ts` and `src/waterloo.ts`.
+Moody Amphitheater and the park round it opened in August 2021. Nothing was found that says it was rebuilt since: the City's aerial of early 2025, the photographs of August 2026 and the venue's own plan for 2026 agree.
 
-- **Amphitheater.** Stage, green room, splayed planted walls and the white lattice canopy ([way 958516771](https://www.openstreetmap.org/way/958516771)). Canopy height, 9.5 m above the stage, and the column grid are inferred from photographs. The columns block movement.
-- **Raised walk** ([way 855449621](https://www.openstreetmap.org/way/855449621)) and the [creek bridge](https://www.openstreetmap.org/way/970507263). Both decks can be walked on and passed beneath. Deck levels are inferred from the ground at each end.
-- **Tunnel inlet.** The round screened intake and its service hall stand in a pond held by two low weirs. The pond level is inferred.
-- **Lawns, paths, plaza and play area** follow the mapped outlines. The play area is reduced to woodchips and timber posts.
+| Part | What is there |
+|---|---|
+| Stage | A concrete floor 1.3 m above the hard ground before it, with six broad steps along the whole front, and a curved wall behind |
+| Canopy | Nine great beams and six across, 6.1 m apart and turned 18 degrees, with several layers of thin white tubes, on thin white columns. Its underside is 7.7 m above the stage |
+| Rooms | Under the plaza north of the stage: a lounge with a glass front on the court, a dressing room, a door to the stage and one to the yard |
+| Yard | The sunken yard behind the rooms, open to the north by a gate: a walled plant, racks of barriers, a tour bus |
+| Plaza and terrace | The roofs of the rooms and the ground west of the stage, 3.4 m above the stage, with the oaks of the Tree Deck |
+| Lawn | Three pieces between two paths, a kerb, granite paving with chairs, and the control desk under its black cloth |
+| Hill | Held by a ring-shaped path on a wall over the pond |
+| Pond and inlet | The round intake with its open roof, the service hall, two concrete spits, walls all round, loose stone on the west bank |
+| Skywalk and bridge | Both can be walked on and passed beneath |
+| Play area, Lebermann Plaza, gardens | Climbing logs, limestone blocks, beds of shrubs and agaves, the oak with its steel ring, a food truck |
 
-Photographs, all on Commons: Moody Amphitheater, Waller Creek Tunnel Inlet, Suzanne Deal Booth Skywalk and Playscape (Austin, Texas 2026).
+### Files
+
+- `src/waterlooPlan.ts` holds the plan: walls, doors, levels, paving, trees, what one stands on (`waterlooDeck`), what stops a body (`waterlooBarrier`) and what stops a look or a shot (`parkShut`).
+- `src/waterloo.ts` draws it, near and far.
+- `pipeline/waterloo-ground.mjs` writes `src/data/waterloo.json`, 20 KB: the ground dug and filled for the park. `src/waterlooGround.ts` reads it. Run it again after a change to walls or levels. It needs the City's contours in `raw/real-austin/contours21`, as fetched by `pipeline/creek_beds.py`.
+- `src/waterlooWay.ts` sends the infected round the walls, through the doors and onto the walks. Its list of places comes from `pipeline/waterloo-ways.mjs`, about two minutes. Run that again after a change to walls.
+
+### Where it comes from
+
+| Source | Date | Used for |
+|---|---|---|
+| [City of Austin aerial](https://data.austintexas.gov/stories/s/ranj-cccq) | early 2025 | Lines of walls, beams, paths, lawns, beds, pond, yard and trees |
+| [City of Austin two-foot contours](https://services.arcgis.com/0L95CJ0VTaxqcmED/arcgis/rest/services/ELEVATION_contours_2021/FeatureServer/0), public domain | flown March 2021 | The ground, the plaza at 23.2 m, the pond's walls. The park was all but finished then |
+| Photographs by Nv8200pa, CC BY 4.0: [amphitheater](https://commons.wikimedia.org/wiki/File:Moody_Amphitheater_Waterloo_Park_Austin_Texas_2026.jpg), [oaks](https://commons.wikimedia.org/wiki/File:Oak_Trees_Waterloo_Park_Austin_Texas_2026.jpg), [playscape](https://commons.wikimedia.org/wiki/File:Playscape_Waterloo_Park_Austin_Texas_2026.jpg), [skywalk](https://commons.wikimedia.org/wiki/File:Suzanne_Deal_Booth_Skywalk_Austin_Texas_2026.jpg), [inlet](https://commons.wikimedia.org/wiki/File:Waller_Creek_Tunnel_Inlet_Austin_Texas_2026.jpg), [creek](https://commons.wikimedia.org/wiki/File:Waller_Creek_Waterloo_Park_Austin_Texas_2026.jpg) | 19 August 2026 | Heights of stage, walls and canopy, the columns before and on the stage, ivy, railings, chairs, surfaces |
+| © OpenStreetMap contributors, ODbL: [canopy](https://www.openstreetmap.org/way/958516771), [skywalk](https://www.openstreetmap.org/way/855449621), [bridge](https://www.openstreetmap.org/way/970507263) | December 2026 | Names, lines of the walks |
+| The venue's [seating programme](https://cdn.prod.website-files.com/602e8a6244132fbe18e04337/691f5f6763f4178a958b9252_Moody_Amphitheater_PSS_Deck_2026-2.pdf) and [information](https://www.waterlooparkamp.com/information/) | 2026 | Which part is what: Tree Deck, terrace, lounge, control place, entrances |
+| [Architectural Record](https://www.architecturalrecord.com/articles/15387-moody-amphitheater-and-waterloo-greenway), [the engineers](https://www.sgh.com/project/waterloo-greenway-moody-amphitheater/), [Waterloo Greenway](https://waterloogreenway.org/a-look-at-moody-amphitheater-construction/) | 2021 | How the canopy is built, what lies under the plaza |
+
+Heights of the stage (19.8 m), the foot before it (18.5), the walls (24.5) and the underside of the canopy (27.5) were solved from the photograph of the amphitheater, with the camera fitted to places known from the aerial. All levels are metres above the game's lake.
+
+### How it plays
+
+- **The stage is open.** Its steps run the whole front, a door in the wing leads to the rooms, and from there one gets to the court or the yard. The other wing is shut by the ivy wall.
+- **Upstairs** the plaza and the Tree Deck look down on the stage and the lawn over the heads of the walls. One can fire over them, not jump them: the ways down are the stairs and the paths round the outside.
+- **The walls are real cover.** They stop bodies, looks and shots, though they are only 45 cm thick.
+- **The infected get everywhere** a player can: tests walk 756 pairs of places, and real ones come at a player on the stage, in the rooms, on the plaza, on the skywalk and in the pond.
+- **The pond** can be waded. One gets out by the creek at its north end.
+- Cars can use the lawn, the wide paths, the bridge and the yard. Walls, rails, columns and trees stop them.
+
+### Not exact
+
+- **Behind the walls** the layout is ours: the rooms, their doors and what stands in them. Only the glass front and the doors to the yard are seen from outside.
+- **Columns.** The real canopy stands on 45. Here are 31: fifteen read off the photograph, the rest where beams cross on the plaza.
+- **The night after a show** is made up: loudspeakers, lamps, drums, cases, the bus. On the photograph the stage is empty. So are the name on the north wall and the park signs.
+- Tree heights and the exact place of single logs, blocks and lamps are estimates. Plants are of the kinds the game has.
+- The kitchens, bars and toilets that come for concerts are missing, apart from tents at the Red River entrance.
 
 ## Hospital, health buildings and Symphony Square
 

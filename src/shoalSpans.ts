@@ -5,6 +5,7 @@ import { byCreekStreet, creekStreet, creekStreetBarrier } from './creekStreets'
 import { byConfluence, confluenceBarrier, confluenceDeck } from './confluencePlan'
 import { byTerrace, terraceDeck } from './lbjPlan'
 import { byLamar, lamarBarrier, lamarDeck } from './lamarPlan'
+import { byPark, waterlooBarrier } from './waterlooPlan'
 
 // Five streets over lower Shoal Creek. The county raster has no bridge
 // decks, so Second Street used to drop ten metres to the water and climb
@@ -215,9 +216,9 @@ export function shoalBarrier(x: number, z: number, y: number, r: number) {
     )
       return true
   }
-  return lamarBarrier(x, z, y, r) || creekStreetBarrier(x, z, y, r) || confluenceBarrier(x, z, y, r)
+  return lamarBarrier(x, z, y, r) || creekStreetBarrier(x, z, y, r) || confluenceBarrier(x, z, y, r) || waterlooBarrier(x, z, y, r)
 }
-export const byShoal = (x: number, z: number) => byLamar(x, z) || byCreekStreet(x, z) || byConfluence(x, z) || byTerrace(x, z) || decks.some((d) => d.near(x, z))
+export const byShoal = (x: number, z: number) => byLamar(x, z) || byCreekStreet(x, z) || byConfluence(x, z) || byTerrace(x, z) || byPark(x, z) || decks.some((d) => d.near(x, z))
 
 // The hotel block that was an open pit in the source raster.
 export function byFill(x: number, z: number) {

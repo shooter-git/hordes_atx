@@ -142,6 +142,8 @@ The [Seaholm substation, the Alliance Children's Garden and Kingsbury Commons](d
 
 [The Confluence](docs/confluence.md) on lower Waller Creek is original procedural geometry on lines from OpenStreetMap (© OpenStreetMap contributors, ODbL). Four Wikimedia Commons photographs (CC BY 4.0 and CC0, credited there) and the City's aerial of 2025 were looked at for levels, parts and colours. None of them is included.
 
+[Moody Amphitheater and Waterloo Park](docs/waterloo-park.md) are original procedural geometry, laid out from the City of Austin's aerial of 2025 with OpenStreetMap (© OpenStreetMap contributors, ODbL). The ground comes from the City's public-domain contours of 2021. Six Wikimedia Commons photographs of August 2026 (CC BY 4.0, credited there) were looked at for levels, parts and colours. None of them is included. They add no image, texture or model.
+
 [The LBJ Library's terrace](docs/lbj.md), the library, Sid Richardson Hall and the fountain are original procedural geometry. The ground comes from the public-domain 1 m grid of the USGS 3D Elevation Program, places from the City's outlines and its aerial of 2025. Four Wikimedia Commons photographs (CC BY 4.0 and public domain, credited there) were looked at for shapes and colours. None of them is included.
 
 [West Fifteenth's viaduct](docs/fifteenth-viaduct.md) is original procedural geometry too, fitted to the same returns. Four Mapillary photographs (CC BY-SA 4.0, linked there) were looked at for its parts. Neither they nor the aerial are included.

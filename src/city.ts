@@ -27,7 +27,7 @@ import {westWalk} from './bremondPlan'
 import {plazaGrade as countyPlazaGrade} from './plazaGrade'
 import {plazaFixtures,plazaRoof} from './justicePlan'
 import {cathedralWalk} from './cathedralSteps'
-import {inPond,pondBed,waterlooDeck} from './waterlooPlan'
+import {onPark,parkShut,waterlooDeck} from './waterlooPlan'
 import {streetSheet,updateStreetHeights} from './streetSheets'
 import {byCourts,byPolice,guardedGround,hasGuarded} from './guardedGround'
 import {avenueLevel} from './eastAvenueLevel'
@@ -413,7 +413,6 @@ export class City {
   const a=t.heights
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)+(this.freeway?avenueLevel(x,z):0)
-  if(this.hasCapitol&&deck===undefined&&surface<pondBed&&inPond(x,z))return pondBed
   if(this.creeks&&deck===undefined&&byLamar(x,z))return lamarGrade(x,z,surface)
   if(this.guarded&&deck===undefined&&(byCourts(x,z)||byPolice(x,z)))return guardedGround(x,z,surface)
   if(this.hasCapitol&&deck===undefined){
@@ -579,9 +578,9 @@ export class City {
   if(!this.blocked(a,b,r)&&!this.wet(a,b))return this.pos(a,b)
  }
  // Whether a building at this place has gone, come or been measured anew, or
- // the substation's wall and frames or the LBJ Library's terrace now stand here.
+ // the substation's wall and frames, the LBJ Library's terrace or Waterloo Park's now stand here.
  protected rebuilt(x:number,z:number,r=0){
-  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||onTerrace(x,z,1+r)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
+  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||onTerrace(x,z,1+r)||onPark(x,z)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
  }
  protected recoverWalker(x:number,z:number){
   const aisle=this.recoverTrailer(x,z,.35)
@@ -619,7 +618,7 @@ export class City {
   return false
  }
  visible(from:Pos,to:Pos,ignore=''){
-  if(this.freeway&&freewayCrosses(from,to))return false
+  if(this.freeway&&freewayCrosses(from,to)||this.hasCapitol&&parkShut(from,to))return false
   // The pool and sub-metre wing walls need finer visibility samples.
   const garden=this.hasBasin&&Math.max(from.x,to.x)>16&&Math.min(from.x,to.x)<58&&Math.max(from.z,to.z)> -1043&&Math.min(from.z,to.z)< -1000
   const civic=this.hasCivic&&Math.max(from.x,to.x)>-610&&Math.min(from.x,to.x)<-455&&Math.max(from.z,to.z)>130&&Math.min(from.z,to.z)<330&&dist(from,to)<38

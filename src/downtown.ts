@@ -19,7 +19,8 @@ import {westSixthHillBeds,westSixthHillSigns,westSixthHillSignPosts} from './wes
 import {westSeventhHillSigns,westSeventhHillSignPosts} from './westSeventhHillSigns'
 import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
 import {westNinthSigns,westNinthSignPosts} from './westNinthSigns'
-import { isWaterloo, waterlooPosts } from './waterlooPlan'
+import { waterlooPlanting } from './waterloo'
+import { isWaterloo, parkTrees, waterlooCleared, waterlooPosts } from './waterlooPlan'
 import { isRaineyRow, raineyRowPosts } from './raineyRowPlan'
 import { eastSixthPosts, isEastSixth } from './eastSixthPlan'
 import {westSixthHillStripes} from './westSixthHillStreet'
@@ -966,6 +967,7 @@ export class Downtown extends T.Group {
     }
     if (w.buildings.some((b) => b.id === catholicCenter))
       for (const t of chapelOaks) cell(t).trees.push(t)
+    if (w.buildings.some((b) => isWaterloo(b.id))) for (const [x, z, h, r] of parkTrees) cell([x, z]).trees.push([x, z, h, r, 0])
     if (w.buildings.some((b) => b.id === stacks))
       for (const t of libraryTrees) cell([t[0], t[1]]).trees.push(t)
     if (w.buildings.some((b) => b.id === churchId)) for (const t of cornerTrees) cell(t).trees.push(t)
@@ -1008,12 +1010,12 @@ export class Downtown extends T.Group {
       const under = (x: number, z: number) => onPlay(x, z) || onConfluence(x, z, 0.7) || onTerrace(x, z, 0.7) || sites.some((a) => x > a.x && x < a.X && z > a.z && z < a.Z && within(x, z, a.p))
       for (const c of this.cells.values()) {
         c.trees = c.trees.filter((t) => !felled(t[0], t[1]) && !under(t[0], t[1]))
-        c.planted = c.planted.filter((t) => !felled(...t) && !under(...t))
+        c.planted = c.planted.filter((t) => !felled(...t) && !under(...t) && !waterlooCleared(t))
       }
       yield
       const taken = [...this.cells.values()].flatMap((c) => [...c.trees, ...c.signs.map((s) => [s[0], s[1]]), ...c.fixtures.map((f) => [f.row[0], f.row[1]])])
       for (const t of yield* rooting(w, sim, taken))
-        if (!onPlay(t[0], t[1]) && !onConfluence(t[0], t[1], 0.7) && !onTerrace(t[0], t[1], 0.7) && !underSail(t[0], t[1]) && !(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]) || stream(t[0], t[1], 0.35) !== undefined)))
+        if (!onPlay(t[0], t[1]) && !onConfluence(t[0], t[1], 0.7) && !onTerrace(t[0], t[1], 0.7) && !waterlooCleared(t) && !underSail(t[0], t[1]) && !(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]) || stream(t[0], t[1], 0.35) !== undefined)))
           cell([t[0], t[1]]).trees.push(t)
     }
     yield
@@ -1469,6 +1471,7 @@ export class Downtown extends T.Group {
         if(near)thirdWalk(b.id,mat,lighting,this.ground)
         if(near)fourthWalk(b.id,mat,lighting,this.ground)
         if(b.id==='503676')posadaPlanting(planting)
+        if(near&&isWaterloo(b.id))waterlooPlanting(planting,this.ground)
         rioGrounds(b.id,mat,this.ground,near)
         bremondGrounds(b.id,mat,this.ground,near)
         yield
