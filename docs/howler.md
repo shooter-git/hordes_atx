@@ -45,8 +45,16 @@ Hits to a slack lung only bruise it. The head takes 1.8 times the damage.
 | Lash | 0.74 s, microphone round its head | 14 at 3.2 m | Step back |
 | Clutch | 0.5 s, both arms out | 11 at 1.7 m | Don't corner it by hand |
 
+He swings at who he can reach, and runs from anybody further off. His shriek
+throws you just past his reach, so what follows it is him leaving, unless you go
+after him or he has nowhere to run.
+
 It dies two ways: deflating to its knees on one long flat note, or, caught
 mid-call, bursting.
+
+The breath before a call is two real ones, half way and then full, over his ribs
+stretching. He gasps before the shriek, the cable whirls before the lash, and the
+clutch comes with a snarl. The microphone and his arms are heard going by when they miss.
 
 ## The body
 
@@ -60,6 +68,6 @@ hair hang (`carcass.ts`).
 ## Recordings it still wants
 
 Its calls are the game's one howl at different pitches, layered. Better, once
-recorded: a long wet breath drawn in (its tell); a sung low call, a hunting call
+recorded: a sung low call, a hunting call
 and a broken one, each a different voice of the same throat; gut strings let go
 one after another (cut off mid-call); a bellows tearing.

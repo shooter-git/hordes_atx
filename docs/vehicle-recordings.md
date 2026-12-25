@@ -11,7 +11,9 @@ Every vehicle has its own voice. All but the kayak, the paramotor and the balloo
 - An electric car hums at a crawl, then its motor's note climbs with speed. The two Teslas share recordings three to four semitones apart.
 - The quiet motor kit still silences whatever it is fitted to.
 
-Each of these 34 engine recordings loads on its own when a vehicle that needs it comes within 70 m, so a walk past a parked bus costs that bus and nothing else. With the skids and air brakes, the clips take 1.21 MB in both formats together, 0.38 MB more than the three groups they replaced.
+Each of these 34 engine recordings loads on its own when a vehicle that needs it comes within 70 m, so a walk past a parked bus costs that bus and nothing else. With the skids and air brakes, the clips take 1.29 MB in both formats together, 0.46 MB more than the three groups they replaced.
+
+A loop with one loud moment in it gives itself away each time round. The cuts are the steadiest stretches of their recordings, and those of the pickup's and the tram's idle are levelled as well.
 
 ## Recordings
 
@@ -38,11 +40,11 @@ Each source page showed [CC0 1.0](https://creativecommons.org/publicdomain/zero/
 | `motor-run-6` | Fire truck | [FORD LTL 9000 back up and engine shutdown](https://freesound.org/people/YellowJacketStudios/sounds/435667/) | YellowJacketStudios | A 1980s Ford diesel tractor unit, engine raised | 21.00–25.00 |
 | `motor-run-7` | Pontoon boat | [River boat with outboard engine (at a constant speed)](https://freesound.org/people/nomadas/sounds/690161/) | nomadas | A flat-bottomed boat on the Loire | 30.00–35.50 |
 | `motor-run-8` | Grackle | [Drone #2](https://bigsoundbank.com/drone-2-s3546.html) | Joseph Sardin | A hovering drone | 12.00–17.00 |
-| `motor-run-9` | Teslas | [Trackless Trolley](https://freesound.org/people/nomerodin1/sounds/652360/) | nomerodin1 | Inside a trolleybus, standing and under way | 55.00–60.00 |
+| `motor-run-9` | Teslas | [Trackless Trolley](https://freesound.org/people/nomerodin1/sounds/652360/) | nomerodin1 | Inside a trolleybus, standing and under way | 56.75–61.75 |
 | `motor-run-10` | Cybertruck | [BR Class 319 GEC G315BZ (GTO Thyristor) Traction Motor](https://freesound.org/people/tijaylfs/sounds/676747/) | tijaylfs | An electric train above its motors | 45.00–50.50 |
-| `motor-run-11` | Waymo | [Tram, Interior #1](https://bigsoundbank.com/tram-interior-1-s3525.html) | Joseph Sardin and Axeline T. | Inside a tram, standing and under way | 110.00–115.50 |
+| `motor-run-11` | Waymo | [Tram, Interior #1](https://bigsoundbank.com/tram-interior-1-s3525.html) | Joseph Sardin and Axeline T. | Inside a tram, standing and under way | 129.00–134.50 |
 | `motor-run-12` | Zoox | [electric bus](https://freesound.org/people/Rahmmovie/sounds/857713/) | Rahmmovie | Inside an electric bus | 96.00–101.50 |
-| `motor-run-13` | Cybercab | [Walking to electric car in underground parking lot and driving away](https://freesound.org/people/evsecrets/sounds/380301/) | evsecrets | An electric car leaving a garage | 33.50–39.00 |
+| `motor-run-13` | Cybercab | [Walking to electric car in underground parking lot and driving away](https://freesound.org/people/evsecrets/sounds/380301/) | evsecrets | An electric car leaving a garage | 34.50–40.00 |
 | `motor-run-14` | Bike, pedalled | [Bicycle Pedalling Rolling Braking_01](https://freesound.org/people/Rudmer_Rotteveel/sounds/719482/) | Rudmer Rotteveel | A bicycle pedalled, then rolling | 2.00–7.50 |
 | `motor-run-15` | Bike, freewheeling | [Bicycle Pedalling Rolling Braking_01](https://freesound.org/people/Rudmer_Rotteveel/sounds/719482/) | Rudmer Rotteveel | A bicycle pedalled, then rolling | 9.30–12.40 |
 | `motor-run-16` | Pedicab | [ChainBike](https://freesound.org/people/melliug/sounds/390139/) | melliug | A bicycle chain | 8.00–13.50 |

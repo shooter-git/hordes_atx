@@ -31,6 +31,8 @@ export type FleshUniforms = {
   lit: { value: T.Color }
   /** How far the skin rises with a breath, in the packed mesh's units, and where in the breath it is (radians). */
   breath: { value: T.Vector2 }
+  /** Light running down a limb, and through it: its first bone, how many it has, how strong, and how far down it has come, 0 to 1. */
+  lamp: { value: T.Vector4 }
 }
 
 /**
@@ -64,6 +66,8 @@ attribute vec2 part;
 uniform float wound[${regions}];
 uniform int gone;
 uniform vec2 breath;
+uniform vec4 lamp;
+varying float vLamp;
 varying float vKind;
 varying float vWound;
 varying float vGone;
@@ -81,6 +85,15 @@ bool torn = limb < 8 ? ((gone >> limb) & 1) == 1 : limb < 16 ? ((gone >> (limb -
 vGone = torn ? 1. : 0.;
 vStump = limb >= 8 && limb < 16 ? 1. : 0.;
 vKind = limb == 17 ? 1. : limb == 18 ? 2. : 0.;
+vLamp = 0.;
+#ifdef USE_SKINNING
+if (lamp.z > 0.) {
+  vec4 link = skinIndex - lamp.x;
+  vec4 on = step(-.5, link) * step(link, vec4(lamp.y - .5)) * skinWeight;
+  float down = dot(on, link + 1.) / lamp.y;
+  vLamp = lamp.z * dot(on, vec4(1.)) * (.3 + .7 * down * down) * smoothstep(down - .3, down, lamp.w * 1.05);
+}
+#endif
 if (breath.x > 0. && limb < 17) transformed += normal * breath.x * (.5 + .5 * sin(breath.y + 5. * position.x + 7. * position.y + 3. * position.z));
 `
 const fragmentHead = `
@@ -90,6 +103,7 @@ uniform sampler2D detail;
 uniform float wet, drained, pores, pulse, distant;
 varying vec3 vRest;
 uniform vec3 lit;
+varying float vLamp;
 varying float vKind;
 varying float vWound;
 varying float vGone;
@@ -171,6 +185,8 @@ vec3 blood = mix(vec3(.70, .105, .050), vec3(1.0, .13, .055), pulse);
 outgoingLight *= 1. - .35 * away;
 outgoingLight += (1. - away) * edge * edge * .4 * (reflectedLight.indirectDiffuse + .35 * reflectedLight.directDiffuse);
 if (vKind > 1.5) outgoingLight += diffuseColor.rgb * lit;
+// As a hand shows held over a torch: brightest through the middle, the veins and creases dark.
+if (vLamp > 0.) outgoingLight += vec3(1., .40, .11) * vLamp * (.06 + .94 * pow(facing, 3.)) * (.12 + .88 * tile.b * hollow) * (1. - .7 * raw);
 `
 
 let blank: T.DataTexture | undefined
@@ -194,11 +210,12 @@ export function flesh(sheets: { map: T.Texture | null; normalMap: T.Texture | nu
     distant: { value: 0 },
     lit: { value: new T.Color(0, 0, 0) },
     breath: { value: new T.Vector2() },
+    lamp: { value: new T.Vector4() },
   }
   const mat = new T.MeshStandardMaterial({ map: sheets.map, normalMap: sheets.normalMap, metalness: 0 })
   // The sheets' first row is their top, which turns the relief's green over.
   mat.normalScale.set(1, -1)
-  mat.customProgramCacheKey = () => 'creature-flesh-v8'
+  mat.customProgramCacheKey = () => 'creature-flesh-v9'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { detail: sheets.detail, hearth })
     light.lend(s.uniforms)

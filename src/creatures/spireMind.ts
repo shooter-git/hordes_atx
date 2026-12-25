@@ -63,21 +63,26 @@ const bound = new Set(['alert', 'coil', 'leap', 'land', 'rake', 'unfold', 'shove
 
 addCues({
   // The harness it can't take off: you hear it before you see it.
-  'spire-clink': { sounds: [['casing', 0.55, 0.62], ['casing', 0.3, 0.5, 0.14]], every: 2.2 },
+  'spire-clink': { sounds: [['beast-gear', 1, 0.92]], every: 2.2 },
   'spire-step': { sounds: [['step', 0.35, 1.5]], every: 0.11 },
   'spire-scrape': { sounds: [['glass', 0.13, 1.9], ['step', 0.4, 0.7]], every: 0.3 },
-  'spire-wake': { sounds: [['zombie-growl', 0.7, 0.52], ['rack', 0.3, 0.6, 0.1], ['rack', 0.25, 0.75, 0.34]] },
-  'spire-coil': { sounds: [['rack', 0.5, 0.55], ['glass', 0.22, 1.6, 0.16], ['zombie-growl', 0.8, 0.62, 0.2], ['rack', 0.5, 0.8, 0.5]] },
+  'spire-wake': { sounds: [['zombie-growl', 0.7, 0.52], ['beast-crack', 0.6, 0.75, 0.1], ['beast-crack', 0.5, 0.9, 0.4]] },
+  // Every joint of it folds, one after another.
+  'spire-coil': { sounds: [['beast-crack', 1.2, 0.7], ['beast-stretch', 0.8, 0.9, 0.1], ['glass', 0.22, 1.6, 0.16], ['zombie-growl', 0.8, 0.62, 0.2], ['beast-crack', 1, 0.85, 0.48]] },
   'spire-leap': { sounds: [['zombie-attack', 1, 0.6], ['swing', 0.9, 0.5]] },
   'spire-land': { sounds: [['body-fall', 0.9, 0.7], ['casing', 0.5, 0.6, 0.05], ['debris', 0.35, 1.2]], shake: 0.35, dust: [7, 1.1] },
-  'spire-swing': { sounds: [['swing', 0.9, 0.62]] },
-  'spire-crack': { sounds: [['rack', 0.6, 0.5], ['swing', 0.7, 0.9, 0.06]] },
+  // Up on its hind legs with the harness swinging; folded small; or arms drawn back to push.
+  'spire-rake-back': { sounds: [['zombie-snarl', 0.9, 0.62], ['beast-gear', 0.8, 0.8, 0.04], ['beast-crack', 0.8, 0.8, 0.22]] },
+  'spire-unfold-back': { sounds: [['zombie-growl', 0.9, 0.7], ['beast-crack', 1.4, 0.62], ['beast-stretch', 1.1, 1.05, 0.08], ['beast-crack', 1.4, 0.78, 0.34]] },
+  'spire-shove-back': { sounds: [['zombie-heave', 0.9, 0.62], ['beast-gear', 0.7, 0.9, 0.1]] },
+  'spire-swing': { sounds: [['beast-rush', 1, 0.75], ['swing', 0.8, 0.62]] },
+  'spire-dart': { sounds: [['beast-rush', 1.1, 1], ['beast-crack', 0.9, 1.1], ['zombie-attack', 0.7, 0.7]] },
   'spire-hit': { sounds: [['hit-blade', 1, 0.8], ['hit-flesh', 0.7, 0.8]] },
   'spire-mount': { sounds: [['glass', 0.3, 1.4], ['debris', 0.4, 1.4], ['casing', 0.5, 0.6, 0.1]], dust: [4, 0.6] },
   'spire-metal': { sounds: [['breach', 0.8, 1.3], ['glass', 0.5, 1.1]], shake: 0.4 },
   'spire-hurt': { sounds: [['zombie-growl', 1, 1.35], ['zombie-attack', 0.6, 1.2, 0.05]], every: 0.5 },
   'spire-arm': { sounds: [['hit-flesh', 1, 0.6], ['bolt', 0.7, 0.6], ['glass', 0.6, 1]], spray: [22, 0x5a0908, 4] },
-  'spire-death': { sounds: [['zombie-death', 1, 0.62], ['rack', 0.6, 0.5, 0.3], ['rack', 0.5, 0.7, 0.55], ['body-fall', 0.9, 0.8, 0.9]] },
+  'spire-death': { sounds: [['zombie-death', 1, 0.62], ['beast-crack', 0.9, 0.6, 0.3], ['beast-crack', 0.8, 0.75, 0.6], ['body-fall', 0.9, 0.8, 0.9]] },
 })
 
 const into = (yaw: number) => [Math.sin(yaw), -Math.cos(yaw)] as const
@@ -542,7 +547,7 @@ function hunt(a: Arena, m: Zombie, t: Mark) {
     m.speed = 0
     m.yaw = turn(m.yaw + Math.max(-a.dt * 4, Math.min(a.dt * 4, turn(toward(m, t.at) - m.yaw))))
     if (a.tick - n.ledge === 150) {
-      a.cue('spire-crack', m)
+      a.cue('spire-unfold-back', m)
       return begin(b, spireMoves, 'unfold', t.p.id)
     }
     return play(b, 'idle', t.p.id)
@@ -571,7 +576,7 @@ function hunt(a: Arena, m: Zombie, t: Mark) {
     }
     const pick = edge && d < k.shove.reach ? 'shove' : d < 2.3 && roll(b) < 0.7 ? 'rake' : 'unfold'
     begin(b, spireMoves, pick, t.p.id)
-    a.cue(pick === 'unfold' ? 'spire-crack' : 'spire-swing', m)
+    a.cue(`spire-${pick}-back`, m)
     n.blows = (n.blows ?? 0) + 1
     return
   }
@@ -669,7 +674,7 @@ function act(a: Arena, m: Zombie, t: Mark, move: string) {
   for (const when of blow) {
     if (!passes(b, when, a.dt)) continue
     const spec = move === 'rake' ? k.rake : move === 'unfold' ? k.unfold : k.shove
-    if (move === 'rake') a.cue('spire-swing', m)
+    a.cue(move === 'unfold' ? 'spire-dart' : 'spire-swing', m)
     for (const p of a.players) {
       if (p.hp <= 0 || p.inside || p.vehicle || p.seat || Math.abs(p.y - m.y) > 1.8) continue
       const d = flat(m, p)

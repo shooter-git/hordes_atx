@@ -123,6 +123,11 @@ function think(a: Arena, m: Zombie, players: Player[]) {
     begin(b, drownedMoves, move, b.aim, to)
     mind.hurt = 0
   }
+  // It lets out its air to sink, and that comes up: all there is to say it is coming.
+  const dive = (move: string, to?: Pos) => {
+    go(move, to)
+    if (move === 'coil' || move === 'gather') a.cue('drowned-sink', at)
+  }
   const flee = (rest: number) => {
     go('flee')
     mind.cool = rest
@@ -233,7 +238,7 @@ function think(a: Arena, m: Zombie, players: Player[]) {
       if (passes(b, dt, dt)) mind.wait = ((wild ? 1.2 : 1.9) + 1.8 * roll(b)) * (boat ? 1.35 : 1)
       if (!afloat || d > 14) go('stalk')
       else if (b.t > (mind.wait ?? 3) && !mind.cool && mine && (boat || d < 6.2))
-        go(boat ? (roll(b) < 0.4 && !flat ? 'under' : 'hand') : 'coil', p)
+        dive(boat ? (roll(b) < 0.4 && !flat ? 'under' : 'hand') : 'coil', p)
       break
     }
     case 'under': {
@@ -296,6 +301,7 @@ function think(a: Arena, m: Zombie, players: Player[]) {
         break
       }
       // Two swipes, each with the arm drawn back first.
+      if (passes(b, 0.8, dt) || passes(b, 2.15, dt)) a.cue('drowned-draw', { x: m.x, y: m.y + 1.5, z: m.z, id: m.id })
       if (passes(b, 1.55, dt) || passes(b, 2.85, dt)) {
         a.cue('drowned-swipe', { x: p.x, y: 0.6, z: p.z, id: m.id })
         a.wreck(boat, k.swipe, p)
@@ -367,6 +373,7 @@ function think(a: Arena, m: Zombie, players: Player[]) {
         a.cue('drowned-loose', at)
       } else if (b.t > 1 && !mind.beat) {
         mind.beat = 0.5
+        if ((mind.air = mind.air ? 0 : 1)) a.cue('drowned-air', at)
         a.hurt(p, k.drown / 2, m, 'drowning')
       }
       break
@@ -377,8 +384,7 @@ function think(a: Arena, m: Zombie, players: Player[]) {
       level(k.peer - 0.12, 0.7)
       if (afloat || d > 14) go('stalk')
       else if (d < k.bankReach + 0.6 && !mind.cool && mine && !p.vehicle) {
-        go('gather')
-        a.cue('drowned-breath', at)
+        dive('gather')
       } else if (d > 3) swim(yaw + 0.9 * side, 0.7) // keeps level with them
       break
     case 'gather':
@@ -506,6 +512,21 @@ addCues({
       ['zombie-growl', 0.4, 0.5, 0.35],
     ],
     every: 3,
+  },
+  'drowned-sink': {
+    sounds: [
+      ['beast-bubbles', 0.9, 0.92],
+      ['zombie-growl', 0.5, 0.5, 0.1],
+    ],
+    spray: [10, 0xb9cfcb, 1.6],
+  },
+  'drowned-air': { sounds: [['beast-bubbles', 0.7, 1.05]] },
+  'drowned-draw': {
+    sounds: [
+      ['beast-gargle', 1.1, 0.7],
+      ['beast-gargle', 0.9, 0.85, 0.35],
+      ['step-water', 0.5, 0.8, 0.05],
+    ],
   },
   'drowned-knock': {
     sounds: [

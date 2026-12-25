@@ -19,6 +19,10 @@ export type LairUniforms = {
   wilt: { value: number }
   /** 0 calm, 1 heaving: a birth, a cry, a new stage. */
   heave: { value: number }
+  /** Where on the floor a blow is about to land: from (x, z), and the way it reaches from there (nothing for a ring), in the room's metres. */
+  mark: { value: T.Vector4 }
+  /** How wide that is either side, how bright, and how far it has come, 0 to 1. */
+  threat: { value: T.Vector3 }
 }
 
 const vertex = `
@@ -27,12 +31,14 @@ varying vec3 vHearth;
 attribute vec3 grown;
 uniform float beat, wilt, heave;
 varying vec3 vGrown;
+varying vec3 vPlace;
 varying vec2 vMetre;
 `
 // grown: how thick it is here, how far along from the core (metres), and what it is: flesh 0, net 1, cord 2, sac 3.
 const swell = `
 #include <begin_vertex>
 vGrown = grown;
+vPlace = position;
 // Laid over floor, mound, wall and ceiling alike, with no seam and little stretch.
 vMetre = vec2(position.x - .55 * position.y * tanh(position.x * .4), position.z - .81 * position.y);
 // Cords and sacs carry their own, wound round them.
@@ -47,7 +53,10 @@ uniform vec4 hearth;
 varying vec3 vHearth;
 uniform sampler2D skin;
 uniform float beat, glow, wilt;
+uniform vec4 mark;
+uniform vec3 threat;
 const float raw = 0.;
+varying vec3 vPlace;
 varying vec3 vGrown;
 varying vec2 vMetre;
 uniform sampler2D actorLamps;
@@ -99,6 +108,18 @@ vec3 ember = vec3(1., .47, .13);
 // Only down the middle of each cord, as a lamp through a finger.
 float vein = pow(ridge(m * 1.15), 13.) + .45 * pow(ridge(m * 3.1 + 5.), 15.);
 outgoingLight += ember * glow * vein * (along * .95 + .05) * (.30 + .55 * close) * (1. - .6 * net) * (1. - wilt);
+// The cords light up where it is about to strike, running out from it.
+if (threat.y > 0. && vPlace.y < 2.2) {
+  vec2 off = vPlace.xz - mark.xy;
+  float span = dot(mark.zw, mark.zw);
+  float ring = span > 0. ? threat.x : threat.x * max(.05, threat.z);
+  if (span > 0.) off -= mark.zw * clamp(dot(off, mark.zw) / span, 0., threat.z);
+  // It follows the cords, so its edge is as ragged as they are; what is lit is what will be hit.
+  float rim = (length(off) - ring) / .45 + .9 * (grain(vMetre * 1.9 + 4.) - .5);
+  float within = 1. - smoothstep(-.7, .5, rim);
+  float lines = pow(ridge(m * 1.15), 4.) + .6 * pow(ridge(m * 3.1 + 5.), 4.);
+  outgoingLight += vec3(1., .42, .10) * threat.y * within * (.035 + 1.25 * lines) * (.55 + .6 * tile.b) * (1. - wilt);
+}
 vec3 rayOut = normalize(vViewPosition);
 // Far off the cords are finer than a pixel: the same light, spread over the flesh.
 float afar = smoothstep(16., 60., length(vViewPosition));
@@ -113,9 +134,9 @@ outgoingLight += rimmed * .14 * (reflectedLight.indirectDiffuse + ember * glow *
 `
 
 export function tissue(actors: ActorLight) {
-  const u: LairUniforms = { beat: { value: 0 }, glow: { value: 1 }, wilt: { value: 0 }, heave: { value: 0 } }
+  const u: LairUniforms = { beat: { value: 0 }, glow: { value: 1 }, wilt: { value: 0 }, heave: { value: 0 }, mark: { value: new T.Vector4() }, threat: { value: new T.Vector3() } }
   const mat = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.34, metalness: 0 })
-  mat.customProgramCacheKey = () => 'brood-tissue-v10'
+  mat.customProgramCacheKey = () => 'brood-tissue-v11'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { skin: skinDetail(), hearth })
     actors.lend(s.uniforms)
