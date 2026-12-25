@@ -2,9 +2,10 @@ import type { Point } from './world'
 import type { Ground } from './lavacaDetails'
 import { hash, type Batch, type V } from './mesh'
 import { wall, type Face } from './frontage'
+import { lettering } from './rioLetters'
 import { edgeFace, equipment, facing, pane, skin, slope, tint, type Stage } from './uptownKit'
 import { uptownPlates } from './uptownPlan'
-import { beds, bed, body, foot, fountain, front, hall, inner, overhang, parapets, place, plinth, end, poles, ramp, rampLevel, roof, top, west, back } from './lbjPlan'
+import { beds, bed, body, cheek, court, foot, fountain, front, hall, inner, overhang, parapets, place, plinth, end, poles, ramp, rampLevel, roof, top, west, back } from './lbjPlan'
 import { rod } from './substation'
 import type { Planting } from './trees'
 
@@ -29,7 +30,10 @@ const sheet = (g: Batch, d: number, t: number, D: number, T: number, y: number, 
 /** And one seen from below. */
 const ceiling = (g: Batch, d: number, t: number, D: number, T: number, y: number, c: number) => g.quad(at(d, t, y), at(d, T, y), at(D, T, y), at(D, t, y), c, 1, 1, 0.8)
 
-const pitch = 4.55,
+// Paler level stone would wear through to asphalt, as the city's old lane paint does.
+const floor = 0xa9a599,
+  square = [0x716c65, 0x69645e, 0x787269],
+  pitch = 4.55,
   tile = 3
 /** The squares of the plaza: pale joints a metre and a half wide, darker stone between. */
 function paving(file: File) {
@@ -49,7 +53,7 @@ function paving(file: File) {
     for (let i = 0; i < n; i++)
       for (let j = 0; j < m; j++) {
         const [a, b, A, B] = [d + ((D - d) * i) / n, t + ((T - t) * j) / m, d + ((D - d) * (i + 1)) / n, t + ((T - t) * (j + 1)) / m]
-        file(...place((a + A) / 2, (b + B) / 2), (g) => sheet(g, a, b, A, B, top + 0.012, 0xc4beb1))
+        file(...place((a + A) / 2, (b + B) / 2), (g) => sheet(g, a, b, A, B, top + 0.012, floor))
       }
   }
   base(west, inner, hall, back)
@@ -57,7 +61,7 @@ function paving(file: File) {
   base(plinth, end, hall, inner)
   for (const [d, t] of squares)
     file(...place(d, t), (g, _, near) => {
-      const tone = [0x8d877e, 0x857f77, 0x948e84][hash(`${d.toFixed(1)}/${t.toFixed(1)}`) % 3],
+      const tone = square[hash(`${d.toFixed(1)}/${t.toFixed(1)}`) % 3],
         y = top + (near ? 0.02 : 0.06),
         w = tile / 2
       sheet(g, d - w, t - w, d + w, t + w, y, tone)
@@ -117,19 +121,19 @@ function descent(file: File) {
     const [d, D] = [i, i + 1].map((k) => ramp[0] + ((ramp[1] - ramp[0]) * k) / n),
       [y, Y] = [rampLevel(d) + 0.015, rampLevel(D) + 0.015]
     file(...place((d + D) / 2, (front + inner) / 2), (g, _, near) => {
-      g.quad(at(d, front, y), at(D, front, Y), at(D, inner, Y), at(d, inner, y), i % 2 ? 0xbdb6a8 : 0xc3bcae)
+      g.quad(at(d, front, y), at(D, front, Y), at(D, inner, Y), at(d, inner, y), i % 2 ? 0xa5a094 : floor)
       if (near) g.quad(at(D - 0.05, front, Y + 0.012), at(D, front, Y + 0.004), at(D, inner, Y + 0.004), at(D - 0.05, inner, Y + 0.012), joint)
     })
   }
   // The lower court, with the doors of the auditorium under the plaza.
   file(...place(49, -30), (g, ground, near) => {
-    const m = near ? 5 : 2,
-      [d, D, t, T] = [37.8, plinth - 0.3, -41, inner - 0.3],
-      y = (a: number, b: number) => ground(...place(a, b)) + 0.05
+    const m = near ? 9 : 3,
+      { d, D, t, T } = court,
+      y = (a: number, b: number) => ground(...place(a, b)) + 0.07
     for (let i = 0; i < m; i++)
       for (let j = 0; j < m; j++) {
         const [a, A, b, B] = [d + ((D - d) * i) / m, d + ((D - d) * (i + 1)) / m, t + ((T - t) * j) / m, t + ((T - t) * (j + 1)) / m]
-        g.quad(at(a, b, y(a, b)), at(A, b, y(A, b)), at(A, B, y(A, B)), at(a, B, y(a, B)), (i + j) % 2 ? 0xb39f82 : 0xbaa689)
+        g.quad(at(a, b, y(a, b)), at(A, b, y(A, b)), at(A, B, y(A, B)), at(a, B, y(a, B)), (i + j) % 2 ? 0xa39279 : 0xa8977d)
       }
     const f = face(g, 41, inner - 0.27, 57, inner - 0.27)
     skin(f, 'plain', slate, 0, f.length, foot - 0.2, foot + 3)
@@ -184,8 +188,11 @@ function flags(file: File) {
       const piece = (k: number, K: number, h: number, H: number, c: number) => {
         for (let j = k; j < K; j++) {
           const q = [cloth(j, H), cloth(j + 1, H), cloth(j + 1, h), cloth(j, h)] as const
+          const [s, t] = [j, j + 1].map((k) => 13000 + (k / n) * 1.9)
           g.quad(...q, c)
+          g.uv.splice(-8, 8, s, i, t, i, t, i, s, i)
           g.quad(q[1], q[0], q[3], q[2], tint(c, 0.86))
+          g.uv.splice(-8, 8, t, i, s, i, s, i, t, i)
         }
       }
       const third = Math.round(n * 0.38)
@@ -217,7 +224,7 @@ function basin(file: File) {
     }
     for (let i = 0; i < n; i++) {
       const [a, b] = [spot(i, r), spot(i + 1, r)],
-        brown = [0x5b4531, 0x644c35, 0x523e2d][hash(`basin/${i}`) % 3]
+        brown = [0x57422f, 0x5d4732, 0x523e2d][hash(`basin/${i}`) % 3]
       // Water runs down the polished wall and lightens it here and there.
       g.quad([b[0], b[1] - 0.4, b[2]], [a[0], a[1] - 0.4, a[2]], spot(i, r, rim - 0.12), spot(i + 1, r, rim - 0.12), brown)
       g.quad(spot(i + 1, r, rim - 0.12), spot(i, r, rim - 0.12), spot(i, r - 0.04, rim), spot(i + 1, r - 0.04, rim), 0x8b6c4b)
@@ -227,11 +234,11 @@ function basin(file: File) {
       g.quad(lift(spot(i, r + 1.25)), lift(spot(i, r + 0.9)), lift(spot(i + 1, r + 0.9)), lift(spot(i + 1, r + 1.25)), 0x2e2f31)
     }
     // The water, lighter where the jet falls back.
-    ring(r - 0.04, 8.6, rim, rim, 0x9fcab4)
-    ring(8.6, 6.6, rim, rim, 0x91bfaa)
-    ring(6.6, 3.4, rim, rim, 0xa6d0bb)
-    ring(3.4, 1.5, rim, rim, 0xc6e2d4)
-    ring(1.5, 0, rim, rim, 0xe6f2ec)
+    ring(r - 0.04, 8.6, rim, rim, 0x7fae97)
+    ring(8.6, 6.6, rim, rim, 0x77a68f)
+    ring(6.6, 3.4, rim, rim, 0x86b49e)
+    ring(3.4, 1.5, rim, rim, 0x97bfad)
+    ring(1.5, 0, rim, rim, 0xa9c8bb)
     // The jet: a slim core and streaks of spray, close in the middle, loose above.
     const streak = (a: number, R: number, y: number, Y: number, w: number, c: number, out = 0) => {
       const [u, v] = [x + R * Math.cos(a), z + R * Math.sin(a)],
@@ -241,18 +248,26 @@ function basin(file: File) {
         g.quad([u + q[0], y, v + q[1]], [u + p[0], y, v + p[1]], [U + p[0] * 0.35, Y, W + p[1] * 0.35], [U + q[0] * 0.35, Y, W + q[1] * 0.35], c)
       }
     }
-    for (let k = 0; k < (near ? 9 : 4); k++) {
-      const a = k * 2.4
-      streak(a, 0.12 + 0.05 * k, rim, rim + jet * (0.62 + 0.36 * roll(`core/${k}`)), 0.3 - 0.015 * k, k % 2 ? 0xf3f8f7 : 0xe2ecec, 0.25)
-    }
-    for (let k = 0; k < (near ? 190 : 34); k++) {
+    // The column in the middle, ragged at its edge, then the spray that falls
+    // round it: dense and close above, thin and wide below.
+    const m = near ? 11 : 6,
+      rows = near ? 14 : 6,
+      core = (i: number, j: number): V => {
+        const h = i / rows,
+          a = (j * 2 * Math.PI) / m + i * 0.35,
+          R = (0.2 + 0.62 * Math.sin(Math.PI * Math.min(1, h * 0.75 + 0.16)) ** 2) * (h > 0.99 ? 0.05 : 0.72 + 0.56 * roll(`core/${i}/${j % m}`))
+        return [x + R * Math.cos(a), rim + jet * h, z + R * Math.sin(a)]
+      }
+    for (let i = 0; i < rows; i++)
+      for (let j = 0; j < m; j++) g.quad(core(i, j + 1), core(i, j), core(i + 1, j), core(i + 1, j + 1), [0xf4f8f8, 0xe6eeef, 0xdbe6e8][hash(`${i}|${j}`) % 3])
+    for (let k = 0; k < (near ? 620 : 110); k++) {
       const id = `spray/${k}`,
-        h = roll(id) ** 0.75,
-        wide = 0.35 + 2 * (1 - h) ** 0.8 * (0.35 + 0.65 * roll(id + 'w')),
-        R = wide * roll(id + 'r') ** 0.6,
-        y = rim + 0.2 + jet * 0.95 * h,
-        l = 0.5 + 1.5 * roll(id + 'l')
-      streak(roll(id + 'a') * 6.283, R, Math.max(rim, y - l), y, (near ? 0.055 : 0.12) + 0.06 * roll(id + 's'), [0xf6fafa, 0xe4eeee, 0xd4e2e3][k % 3], -0.08)
+        h = roll(id) ** 1.15,
+        wide = 0.5 + 2.5 * (1 - h) ** 0.75,
+        R = wide * roll(id + 'r') ** 0.8,
+        y = rim + 0.1 + jet * (1.02 - 0.03 * R) * h,
+        l = 0.35 + 1.1 * roll(id + 'l')
+      streak(roll(id + 'a') * 6.283, R, Math.max(rim, y - l), y, (near ? 0.035 : 0.09) + 0.05 * roll(id + 's') * (1.3 - R / 3), [0xf6fafa, 0xe4eeee, 0xd4e2e3][k % 3], -0.08)
     }
   })
 }
@@ -298,7 +313,7 @@ export function library({ g, near }: Stage) {
     [top + 16, 0],
     [crown, 0],
   ]
-  const thick = 2.3
+  const thick = cheek
   for (const s of [-1, 1]) {
     const f = s > 0 ? face(g, d1, t0, d1, t1) : face(g, d0, t1, d0, t0),
       n = near ? 6 : 1
@@ -323,6 +338,10 @@ export function library({ g, near }: Stage) {
       ])
         if (s > 0) g.quad(at(e, U, y), at(e, t, y), at(e, t, Y), at(e, U, Y), tint(stone, 0.86))
         else g.quad(at(e, t, y), at(e, U, y), at(e, U, Y), at(e, t, Y), tint(stone, 0.86))
+    }
+    if (near && s > 0) {
+      lettering(f, 'THE LYNDON BAINES JOHNSON', 6.6, top + 3.35, 0.5, 0.36, 0x4a453d)
+      lettering(f, 'LIBRARY AND MUSEUM', 6.6, top + 2.8, 0.52, 0.36, 0x4a453d)
     }
     // Dark glass between the wall and the storey above.
     skin(f, 'plain', slate, 0, f.length, crown, overhang + 2, -0.3)
@@ -444,6 +463,11 @@ export function richardson(s: Stage) {
         g.quad(f.at(T, y, 0), f.at(T, y, -deep), f.at(T, Y, -deep), f.at(T, Y, 0), tint(concrete, 0.84))
         g.quad(f.at(t, y, -deep), f.at(t, y, 0), f.at(t, Y, 0), f.at(t, Y, -deep), tint(concrete, 0.8))
       }
+    }
+    // The school's name on the band, towards the library.
+    if (near && L > 60 && f.at(0, 0, 1)[0] < f.at(0, 0, 0)[0]) {
+      lettering(f, 'LYNDON B. JOHNSON', L * 0.5, (d + e) / 2 + 0.24, 0.04, 0.3, 0x5a554b)
+      lettering(f, 'SCHOOL OF PUBLIC AFFAIRS', L * 0.5, (d + e) / 2 - 0.24, 0.04, 0.3, 0x5a554b)
     }
     pane(f, 0x232d31, 0, L, lo - 0.3, e, -1.2, Math.max(1, Math.round(L / 1.9)), 0, 5300 + i)
     ceilingOf(f, 0, L, e, -1.2, 0)

@@ -11,7 +11,7 @@ import { isRefined, pitch } from './eastAvenueLevel'
 import { freewayCell } from './freeway'
 import { inBed } from './creekBeds'
 import { onPlay } from './sportsPlan'
-import { onTerrace } from './lbjPlan'
+import { onTerrace, paved } from './lbjPlan'
 import { byCreekStreet } from './creekStreets'
 import { byLamar, straddles } from './lamarPlan'
 import { isGone } from './nowPlan'
@@ -147,8 +147,8 @@ function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, 
           // The skate bowl was taken for a pool, and its slab lies too steep to cover old paving.
           const at = [middle(r, 0), middle(r, 1)] as const
           if (straddles(r) || ((kind === 3 || inBed(...at)) && onPlay(...at))) continue
-          // The LBJ Library's plaza and fountain have paving of their own.
-          if (r.some((p) => onTerrace(...p, 0.05))) continue
+          // The LBJ Library's plaza, court and fountain have paving of their own.
+          if (r.some((p) => onTerrace(...p, 0.05)) || paved(...at)) continue
           const k = r.map(put)
           for (let n = 2; n < k.length; n++) if (k[0] !== k[n - 1] && k[n - 1] !== k[n] && k[n] !== k[0]) g.idx.push(k[0], k[n - 1], k[n])
         }

@@ -20,6 +20,7 @@ const spots = {
   behind: [10, 80],
   northeast: [52, 78],
   under: [15, -31],
+  doors: [18.8, 7.4],
   plinth: [62.4, -60],
 } as const
 
@@ -108,10 +109,10 @@ test('a game saved before the terrace puts nobody in a wall or under the floor',
   }
 })
 
-test('the library is entered at its own wall under the overhang, and its roof is as high as before', async () => {
+test('the library is entered by the low front of its south end, and its roof is as high as before', async () => {
   const sim = await createSim(world, ['p'], 'runner'),
     a = sim.access.find((a) => a.id === library)!
-  const [d] = local(a.door.x, a.door.z)
-  assert.ok(d > 0.5 && d < body[0][0] - 1 && a.door.y === top && a.roofY === 77.03, [d, a.door.y, a.roofY].join())
+  const [d, t] = local(a.door.x, a.door.z)
+  assert.ok(Math.abs(d - 18.8) < 0.1 && t > body[0][1] && t < body[0][1] + 5 && a.door.y === top && a.roofY === 77.03, [d, t, a.door.y, a.roofY].join())
   for (const { x, z, r } of polePosts()) assert.ok(byTerrace(x, z) && r > 0.1 && !city.blocked(x, z, 0.1))
 })

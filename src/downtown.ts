@@ -934,7 +934,7 @@ export class Downtown extends T.Group {
     const upper = upperWalks(side)
     yield
     for (const r of middleWalks(upper)) if (r.p.length) for (const part of freeway ? outsideFreeway(r, true) : [r]) cell(part.p[0]).walks.push(part)
-    if (w.buildings.some((b) => b.id === '655373')) for (const r of uptownWalks) cell(r.p[0]).walks.push(r)
+    if (w.buildings.some((b) => b.id === '655373')) for (const r of uptownWalks) if (!onTerrace((r.p[0][0] + r.p[1][0]) / 2, (r.p[0][1] + r.p[1][1]) / 2)) cell(r.p[0]).walks.push(r)
     yield
     if(w.buildings.some(b=>b.id===civicBlock))
       for(const tree of oaks)cell([tree[0],tree[1]]).trees.push(tree)

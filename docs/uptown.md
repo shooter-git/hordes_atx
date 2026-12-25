@@ -26,7 +26,7 @@ Fifteen of the game's walkable garages stand under these roofs. Their deck count
 |Stadium 655373|seventeen sections: terraces 32 to 49.6, decks 62 to 72 and 58.6 to 80, lights to 98|brick bays, round stair towers, light bank|bay widths, window layout, seat colours|
 |South end 504014|outline only|video board, brick and stone|57 m roof, all openings|
 |Moody Center 726134|outline only|tilted oval roof, timber soffit, dark fins, glass hall|roof heights 62.5 to 52.5 and the 9 m overhang|
-|LBJ Library 590259|roof 77.03|blank stone, overhanging top storey|recesses at the base|
+|[LBJ Library](lbj.md) 590259|roof 77.03|swelling travertine walls set back under one overhanging storey|inner walls and overhang, to half a metre|
 |University Baptist Church 699548|nave and wing ridges at 61.3|none found|stone, arched windows|
 |Guadalupe shops|roof tiers|two-storey brick and stone fronts, a gabled bookstore|front widths, colours and order of trades|
 

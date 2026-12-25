@@ -90,7 +90,30 @@ export const terraceVolumes = [
     p: Array.from({ length: 24 }, (_, i): Point => [fountain.x + (fountain.r + 0.2) * Math.cos((i * Math.PI) / 12), fountain.z + (fountain.r + 0.2) * Math.sin((i * Math.PI) / 12)]),
   },
 ]
-export const bodyWalls = { id: 'lbj-body', h: overhang + 0.5, p: rect(body[0][0], body[0][1], body[1][0], body[1][1]) }
+/** The end walls stand back between the two long ones, and the doors a little further. */
+export const cheek = 2.3,
+  porch = 5.6
+const [[d0, t0], [d1, t1]] = body
+export const bodyWalls = {
+  id: 'lbj-body',
+  h: overhang + 0.5,
+  p: (
+    [
+      [d0, t0],
+      [d0 + cheek, t0],
+      [d0 + cheek, t0 + porch],
+      [d1 - cheek, t0 + porch],
+      [d1 - cheek, t0],
+      [d1, t0],
+      [d1, t1],
+      [d1 - cheek, t1],
+      [d1 - cheek, t1 - porch],
+      [d0 + cheek, t1 - porch],
+      [d0 + cheek, t1],
+      [d0, t1],
+    ] as Point[]
+  ).map(([d, t]) => place(d, t)),
+}
 export const polePosts = () => poles.map(([d, t]) => ({ x: place(d, t)[0], z: place(d, t)[1], r: 0.2 }))
 
 /** Whether trees and paths of the older map have to give way here. */
@@ -99,6 +122,16 @@ export function onTerrace(x: number, z: number, reach = 0) {
   if (!byTerrace(x, z)) return false
   const [d, t] = local(x, z)
   return d > west - reach && d < hall && t < back + reach && (t > inner - reach || (d < ramp[1] + reach && t > front - reach) || (d > plinth - reach && t > end))
+}
+
+/** The lower court, at the foot of the ramp. */
+export const court = { d: ramp[1] - 0.1, D: plinth - 0.3, t: -41, T: inner - 0.3 }
+/** Whether older paving gives way here to the terrace's own. */
+export function paved(x: number, z: number) {
+  if (onTerrace(x, z, 0.05)) return true
+  if (!byTerrace(x, z)) return false
+  const [d, t] = local(x, z)
+  return d > court.d && d < court.D && t > court.t && t < court.T
 }
 
 const ring = (p: Point[]): Wall[] => p.map((a, i) => ({ a, b: p[(i + 1) % p.length] }))

@@ -10,6 +10,7 @@ Source: USGS 3D Elevation Program, public domain, asked for as one small image.
 Run: python pipeline/lbj_terrace.py, writes src/data/lbj.json. See docs/lbj.md.
 """
 
+import functools
 import json
 import math
 import urllib.request
@@ -92,10 +93,12 @@ def level(d, t):
             near.append((math.hypot(d - 37.5, max(0, t - INNER)), (d, INNER - 2.6)))
         if d > PLINTH - 0.1 and t < INNER + 4:
             near.append((math.hypot(d - PLINTH, max(0, t - INNER)), (PLINTH - 2.6, min(t, INNER - 2.6))))
+        # And below the ramp, as far as its next post.
+        most = 50.05 if t > INNER + 3 or d > 41 else min(50.05, max(43.98, 50.42 - 6.27 / 38 * max(0, d + 3.6) - 0.4))
         gap, spot = min(near, default=(99, None))
         if gap < 4:
-            return min(seen(*spot), 50.1) - 0.05
-        return min(land(*place(d, t)), 50.05)
+            return min(seen(*spot) - 0.05, most)
+        return min(land(*place(d, t)), most)
     # A metre and a half from a wall the survey still holds part of the wall.
     if t < NORTH and WEST - 2.4 < d <= WEST:
         d = WEST - 2.4
@@ -117,18 +120,24 @@ def weight(d, t):
 x0, z0, side, n, pitch, step = -2000, -1800, 10, 4, 2.5, 0.05
 cells, cuts = [], []
 corners = [place(d, t) for d in (-34, 72) for t in (-112, 70)]
-for row in range(int((min(c[1] for c in corners) - z0) // side), int((max(c[1] for c in corners) - z0) // side) + 1):
-    for col in range(int((min(c[0] for c in corners) - x0) // side), int((max(c[0] for c in corners) - x0) // side) + 1):
-        block = []
-        for j in range(n):
-            for i in range(n):
-                x, z = x0 + col * side + i * pitch, z0 + row * side + j * pitch
-                d, t = local(x, z)
-                w = weight(d, t)
-                block.append(round((level(d, t) - land(x, z)) * w / step) if w > 0 else 0)
-        if any(abs(c) > 2 for c in block):
+
+
+@functools.cache
+def cut(i, j):
+    """At one post of the raster, in steps of five centimetres. The smallest are left out."""
+    x, z = x0 + i * pitch, z0 + j * pitch
+    d, t = local(x, z)
+    w = weight(d, t)
+    c = round((level(d, t) - land(x, z)) * w / step) if w > 0 else 0
+    return c if abs(c) > 1 else 0
+
+
+for row in range(int((min(c[1] for c in corners) - z0) // side) - 1, int((max(c[1] for c in corners) - z0) // side) + 1):
+    for col in range(int((min(c[0] for c in corners) - x0) // side) - 1, int((max(c[0] for c in corners) - x0) // side) + 1):
+        # A square whose far edge belongs to the next is needed too, or a gap opens between them.
+        if any(cut(col * n + i, row * n + j) for i in range(n + 1) for j in range(n + 1)):
             cells.append(row * 1000 + col)
-            cuts += block
+            cuts += [cut(col * n + i, row * n + j) for j in range(n) for i in range(n)]
 gaps = [cells[0]] + [b - a for a, b in zip(cells, cells[1:])]
 out = root / "src/data/lbj.json"
 out.write_text(json.dumps({"cells": gaps, "cuts": cuts}, separators=(",", ":")) + "\n")
