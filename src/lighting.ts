@@ -187,7 +187,7 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
         `
    #include <begin_vertex>
    alt=position.y; vLightUV=(position.xz+vec2(2100.,1500.))/vec2(3600.,4650.);
-   ${land ? 'vPark=vec2(step(' + (parkMark * 0.7).toFixed(1) + ',uv.y),normal.y);' : ''}
+   ${land ? 'vPark=vec2(step(' + (parkMark * 0.7).toFixed(1) + ',uv.y),uv.y>' + (parkMark * 1.5).toFixed(1) + '?.6:normal.y);' : ''}
   `
       )
     s.fragmentShader =

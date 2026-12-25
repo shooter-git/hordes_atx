@@ -37,19 +37,19 @@ export function creekMaterial(mirror: T.ShaderMaterial) {
     shader.uniforms.streamTime = mirror.uniforms.clock
     shader.uniforms.streamWaves = mirror.uniforms.waves
     shader.vertexShader =
-      'varying vec3 streamPoint;\n' +
+      'varying vec4 streamPoint;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `
     #include <begin_vertex>
-    streamPoint=vec3(position.xz,uv.y);
+    streamPoint=vec4(position.xz,uv.yx);
    `
       )
     shader.fragmentShader =
       `
      uniform float streamTime;
      uniform sampler2D streamWaves;
-     varying vec3 streamPoint;
+     varying vec4 streamPoint;
    ` +
       shader.fragmentShader
         .replace(
@@ -65,6 +65,18 @@ export function creekMaterial(mirror: T.ShaderMaterial) {
     diffuseColor.rgb=mix(vec3(.062,.088,.058),vec3(.19,.176,.118),shore);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.079,.061,.035),wet);
     diffuseColor.rgb*=1.+.16*ripple.z+(.22+.66*shore)*gravel.z;
+    // Barton Springs tells its depth, a metre more than it is: pale over the
+    // gravel, green over the weed, and blue where it is deep.
+    if(streamPoint.w>.5){
+      float deep=streamPoint.w-1.;
+      vec4 broad=texture2D(streamWaves,flow/71.)-.502,patches=texture2D(streamWaves,flow/17.+ripple.xy*.03)-.502;
+      float weed=smoothstep(-.06,.2,broad.x+.7*patches.y+.25*gravel.x),rock=smoothstep(.1,.34,broad.z+.6*patches.w+.3*gravel.y);
+      vec3 floor=mix(vec3(.21,.215,.15),vec3(.045,.085,.028),weed);
+      floor=mix(floor,vec3(.36,.37,.29),rock*(1.-.6*weed))*(1.+.5*gravel.z);
+      vec3 through=exp(-deep*vec3(.92,.2,.25));
+      diffuseColor.rgb=floor*through+vec3(.004,.058,.056)*(1.-through.g)*1.35;
+      shore=0.;wet=0.;
+    }
    `
         )
         .replace(

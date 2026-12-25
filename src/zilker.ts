@@ -146,8 +146,10 @@ export class Zilker {
   }
   /** The bare ground, whoever's it is: bridges and the first map left out. */
   bare(x: number, z: number) {
-    const pool = springsGround(x, z)
-    if (pool !== undefined) return pool
+    return springsGround(x, z) ?? this.lawn(x, z)
+  }
+  /** The same without the floors and the bed of Barton Springs Pool. */
+  lawn(x: number, z: number) {
     return this.onRock(x, z) ? this.read(this.rock, this.rock.heights, x, z) : this.read(this.grid, this.heights, x, z)
   }
   /** A height as surveyed, by its place in the grid. */

@@ -8,6 +8,8 @@ import { parkMark, sheet } from './parkSheet'
 import { rtin } from './rtin'
 import { grove } from './trees'
 import type { Crown, Deck, Zilker } from './zilker'
+import { SpringsArt, paintSprings } from './springs'
+import { frame as springs } from './springsPlan'
 import { landmarks, moonlight, tower } from './zilkerSites'
 
 // Draws Zilker Park. Two sheets of ground from the same heights, one within a
@@ -24,6 +26,8 @@ export interface ParkMaterials {
   paint: T.Material
   lamps: T.Material
   distant: T.Material
+  /** The creeks' water, for the pool. */
+  water?: T.Material
 }
 type Heights = (x: number, z: number) => number
 
@@ -56,6 +60,8 @@ class Surface {
     const { x, z, step } = this.park.grid,
       X = x + c * step,
       Z = z + r * step
+    // Barton Springs Pool has a sheet of its own (src/springsSheet.ts).
+    if (X > springs.x && X < springs.X && Z > springs.z && Z < springs.Z) return -6
     let y = this.park.post(c, r)
     if (this.sunk(X, Z, every * step + 0.1)) y -= 2.4
     if (c % stride === 0 && r % stride === 0) {
@@ -88,6 +94,7 @@ export class ZilkerArt extends T.Group {
   private cells?: Set<number>
   private kerbs = new Map<number, [number, number][][]>()
   private sites = new T.Group()
+  private springs?: SpringsArt
   private painted = false
   private laid = false
   private lights?: T.Object3D
@@ -491,6 +498,7 @@ export class ZilkerArt extends T.Group {
       ctx.fill('evenodd')
     }
     fill('lawn', 'rgb(0,0,255)')
+    paintSprings(ctx, 'lawn')
     // Shade and litter spread a little past the leaves above them.
     for (const [spread, tone] of [
       [1.45, 'rgba(0,0,0,.2)'],
@@ -506,6 +514,7 @@ export class ZilkerArt extends T.Group {
     }
     ctx.globalCompositeOperation = 'lighter'
     fill('light', 'rgb(0,255,0)')
+    paintSprings(ctx, 'walk')
     fill('paved', 'rgb(255,0,0)')
     const t = new T.CanvasTexture(canvas)
     t.flipY = false
@@ -565,8 +574,10 @@ export class ZilkerArt extends T.Group {
     if (!this.laid) {
       yield* this.lay()
       this.add(yield* landmarks(this.park, this.material))
+      this.add((this.springs = yield* SpringsArt.build(this.park, this.material)))
       changed = true
     }
+    changed = (this.springs?.stream(x, z, quality) ?? false) || changed
     const close = off < 900
     if (close && !this.painted) {
       this.paint()

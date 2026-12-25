@@ -4,6 +4,8 @@ import { rim } from './rtin'
 
 /** Added to a vertex's second pattern coordinate, marks the park's ground for the shader. */
 export const parkMark = 1024
+/** The same for bare limestone, however level it lies. */
+export const rockMark = 2048
 
 /** A sheet of ground with walls down from its open edges to hide the seams. */
 export function sheet(
