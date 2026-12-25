@@ -63,7 +63,41 @@ function oct(x, y, z) {
   return [Math.round(u * 32767), Math.round(v * 32767)]
 }
 
-function thin(v, index, error, prune) {
+// Lettering and other flat prints: every piece of surface that faces one way
+// throughout. The rest comes first.
+function prints(v, index) {
+  const ids = new Map(),
+    root = [],
+    at = new Uint32Array(v.length / C)
+  for (let i = 0; i < at.length; i++) {
+    const r = i * C,
+      key = `${Math.round(v[r] * 1e6)},${Math.round(v[r + 1] * 1e6)},${Math.round(v[r + 2] * 1e6)}`
+    if (!ids.has(key)) {
+      root.push(ids.size)
+      ids.set(key, ids.size)
+    }
+    at[i] = ids.get(key)
+  }
+  const top = (i) => {
+    while (root[i] !== i) i = root[i] = root[root[i]]
+    return i
+  }
+  for (let t = 0; t < index.length; t += 3) for (const k of [1, 2]) root[top(at[index[t + k]])] = top(at[index[t]])
+  const faces = new Map(),
+    solid = new Set()
+  for (const i of index) {
+    const k = top(at[i]),
+      n = v.subarray(i * C + NX, i * C + NX + 3),
+      first = faces.get(k)
+    if (!first) faces.set(k, n)
+    else if (first[0] * n[0] + first[1] * n[1] + first[2] * n[2] < 0.9999) solid.add(k)
+  }
+  const sorts = [[], []]
+  for (let t = 0; t < index.length; t += 3) sorts[solid.has(top(at[index[t]])) ? 0 : 1].push(index[t], index[t + 1], index[t + 2])
+  return sorts.map((list) => new Uint32Array(list))
+}
+
+function thin(v, index, error, prune, print) {
   const n = v.length / C,
     pos = new Float32Array(n * 3),
     att = new Float32Array(n * 9)
@@ -73,7 +107,7 @@ function thin(v, index, error, prune) {
     att.set([r[NX], r[NX + 1], r[NX + 2], r[AO], r[EDGE], r[STAIN], r[RED] / 255, r[RED + 1] / 255, r[RED + 2] / 255], i * 9)
   }
   // A tenth of a shade weighs as much as a millimetre out of place.
-  const w = 0.012
+  const w = print ? 0.0004 : 0.012
   return MeshoptSimplifier.simplifyWithAttributes(index, pos, 3, att, 9, [w * 0.5, w * 0.5, w * 0.5, w * 1.5, w * 2.5, w, w * 2, w * 2, w * 2], null, 3, error, prune ? ['ErrorAbsolute', 'Prune'] : ['ErrorAbsolute'])[0]
 }
 
@@ -144,14 +178,21 @@ function thinned(data, level, parts, most) {
     for (const sort of ['', '/clear', '/glow']) {
       const mine = []
       for (let t = 0; t < idx.length; t += 3) if (layer[v[idx[t] * C + KIND]] === sort) mine.push(idx[t], idx[t + 1], idx[t + 2])
-      if (mine.length) pieces.push([part + sort, v, new Uint32Array(mine)])
+      if (!mine.length) continue
+      // Letters would lose their shape long before a door does: they keep to a
+      // tenth of a millimetre whatever the rest comes to.
+      const [body, print] = prints(v, new Uint32Array(mine))
+      pieces.push([part + sort, v, body, print.length ? thin(v, print, 0.0001, false, true) : print])
     }
   }
   // Loose bits, such as raised letters, only ever thin to a box each. Where that
   // is still too many, the smallest go.
   let prune = false
   const at = (step) => {
-    const list = pieces.map(([key, v, index]) => [key, v, thin(v, index, (level === 'low' ? 0.0003 : 0.00003) * 1.4 ** step, prune)])
+    const list = pieces.map(([key, v, body, print]) => {
+      const less = body.length ? thin(v, body, (level === 'low' ? 0.0003 : 0.00003) * 1.4 ** step, prune) : body
+      return [key, v, Uint32Array.from([...less, ...print])]
+    })
     return { list, total: list.reduce((n, [, , less]) => n + less.length / 3, 0) }
   }
   let coarse = 0,
