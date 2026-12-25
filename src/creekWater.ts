@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { courses } from './creekBeds'
 import { Batch } from './mesh'
-import { inPond } from './waterlooPlan'
+import { stillWater } from './waterlooPlan'
 import type { World } from './world'
 
 /** The creeks' water: level across, reaching a little into both banks. */
@@ -21,8 +21,8 @@ export function creekWater(w: World) {
         [right + 0.5, 0.35, 1],
       ])
         g.vertex(x - d * v, y - h, z + d * u, 0x517477, 0, e)
-      // Waterloo Park's pond has still water of its own.
-      if (i && !(inPond(x, z) && inPond(course[i - 1].x, course[i - 1].z)))
+      // Waterloo Park's pond has still water of its own, a step lower.
+      if (i && !stillWater(x, z))
         for (const e of [0, 1, 2, 3]) g.idx.push(k + e - 5, k + e, k + e - 4, k + e - 4, k + e, k + e + 1)
     })
   return g

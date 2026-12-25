@@ -921,7 +921,8 @@ function gardens(g: Batch, ground: Ground, near: boolean, l?: Batch) {
       const a = Math.min(...X) + (Math.max(...X) - Math.min(...X)) * noise(i, seed, 2),
         b = Math.min(...Z) + (Math.max(...Z) - Math.min(...Z)) * noise(i, seed, 1),
         s = 0.7 + 0.9 * noise(i, seed, 3)
-      if (!inside(a, b, p)) continue
+      // Not on the edge of the pond's wall, nor through it.
+      if (!inside(a, b, p) || nearest(a, b, westBank.line).far < 1.1) continue
       g.box([0xa49c8c, 0x91897a, 0xb3ac9e][i % 3], a, ground(a, b) + 0.06, b, s * 1.5, 0.42, s, i, 0.36 * (noise(i, seed, 4) - 0.5), 0.5 * (noise(i, seed, 5) - 0.5))
     }
   }

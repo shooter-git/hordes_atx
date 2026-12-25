@@ -24,7 +24,8 @@ Moody Amphitheater and the park round it opened in August 2021. Nothing was foun
 - `src/waterlooPlan.ts` holds the plan: walls, doors, levels, paving, trees, what one stands on (`waterlooDeck`), what stops a body (`waterlooBarrier`) and what stops a look or a shot (`parkShut`).
 - `src/waterloo.ts` draws it, near and far.
 - `pipeline/waterloo-ground.mjs` writes `src/data/waterloo.json`, 20 KB: the ground dug and filled for the park. `src/waterlooGround.ts` reads it. Run it again after a change to walls or levels. It needs the City's contours in `raw/real-austin/contours21`, as fetched by `pipeline/creek_beds.py`.
-- `src/waterlooWay.ts` sends the infected round the walls, through the doors and onto the walks. Its list of places comes from `pipeline/waterloo-ways.mjs`, about two minutes. Run that again after a change to walls.
+- `src/waterlooCrowd.ts` lists the crowd and the finds.
+- `src/waterlooWay.ts` sends the infected round the walls, through the doors and onto the walks. Its list of places comes from `pipeline/waterloo-ways.mjs`, about four minutes. Run that again after a change to walls.
 
 ### Where it comes from
 
@@ -45,6 +46,8 @@ Heights of the stage (19.8 m), the foot before it (18.5), the walls (24.5) and t
 - **Upstairs** the plaza and the Tree Deck look down on the stage and the lawn over the heads of the walls. One can fire over them, not jump them: the ways down are the stairs and the paths round the outside.
 - **The walls are real cover.** They stop bodies, looks and shots, though they are only 45 cm thick.
 - **The infected get everywhere** a player can: tests walk 756 pairs of places, and real ones come at a player on the stage, in the rooms, on the plaza, on the skywalk and in the pond.
+- **A last crowd** of 14 is still here: on the stage, before it, on the lawn, in the court, on the plaza and the terrace, under the oaks, in the rooms and in the yard. They are drawn from the two districts beside the park, so the city holds as many as before.
+- **Finds:** a guitar in the dressing room, a scoped rifle on the terrace, a pipe bomb by the inlet, and ammunition in the alley behind the racks of the yard. Older saves gain these, not the crowd.
 - **The pond** can be waded. One gets out by the creek at its north end.
 - Cars can use the lawn, the wide paths, the bridge and the yard. Walls, rails, columns and trees stop them.
 - **Older saves load.** Whoever and whatever stood here is set on the floors and the ground of today, once (`bedRevision` and `roofRevision` 6).

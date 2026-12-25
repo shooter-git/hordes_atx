@@ -16,8 +16,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 const out = new URL('../src/data/waterloo.json', import.meta.url)
 writeFileSync(out, '{"cells":[],"cuts":[]}\n')
 const plan = await import('../src/waterlooPlan.ts')
-const { bedCut } = await import('../src/creekBeds.ts')
-const { inside, nearest, parkWalls, doors, bands, southBand, rooms, pond, pondLevel, waterlooDeck, skywalk, bridge, onSpan, floor, yard, courtFloor, crescent, stage, ramps } = plan
+const { bedCut, courses } = await import('../src/creekBeds.ts')
+const { inside, nearest, parkWalls, doors, bands, southBand, rooms, pond, pondLevel, drum, waterlooDeck, skywalk, bridge, onSpan, floor, yard, court, courtFloor, crescent, creekWalk, stillWater, stage, ramps } = plan
 
 // The contours in the game's metres above the lake.
 const foot = 1200 / 3937,
@@ -88,30 +88,55 @@ function old(x, z) {
     [h, c] = [world.heights, world.cols]
   return (h[i] * (1 - s) + h[i + 1] * s) * (1 - q) + (h[i + c] * (1 - s) + h[i + c + 1] * s) * q + bedCut(x, z)
 }
+// Within a wall nothing was filled in.
+const free = (x, z) => !shut[Math.floor((z - Z) / pitch) * W + Math.floor((x - X) / pitch)] && !covered(x, z)
 /** Straight away from the edge of what is built, on its low side. */
 function below(x, z) {
   let best
   for (let r = 0.5; r < 7 && !best; r += 0.5)
     for (let k = 0; k < 24; k++) {
       const [a, b] = [x + r * Math.cos((k * Math.PI) / 12), z + r * Math.sin((k * Math.PI) / 12)]
-      if (covered(a, b) || inside(a, b, rooms) || off(a, b, drops) < 0.5) continue
+      if (!free(a, b) || inside(a, b, rooms) || off(a, b, drops) < 0.5) continue
       const y = seen(a, b)
       if (!best || y < best) best = y
     }
   return best
 }
+/** A post right at a wall takes the ground of its own side, but for the yard and the court, which are level up to their walls. */
+function beside(x, z) {
+  if (!plan.byPark(x, z) || free(x, z)) return seen(x, z)
+  if (covered(x, z)) {
+    if (!shut[Math.floor((z - Z) / pitch) * W + Math.floor((x - X) / pitch)]) return seen(x, z)
+    // Below the lowest level near it.
+    let y = waterlooDeck(x, z)
+    for (let k = 0; k < 16; k++) y = Math.min(y, waterlooDeck(x + 2.5 * Math.cos((k * Math.PI) / 8), z + 2.5 * Math.sin((k * Math.PI) / 8)) ?? y)
+    return y - 0.4
+  }
+  if (nearest(x, z, [...yard, yard[0]]).far < 1.2) return 19.4
+  if (nearest(x, z, [...courtFloor, courtFloor[0]]).far < 1.2) return court
+  for (let r = 0.25; r < 2.5; r += 0.25)
+    for (let k = 0; k < 24; k++) {
+      const [a, b] = [x + r * Math.cos((k * Math.PI) / 12), z + r * Math.sin((k * Math.PI) / 12)]
+      if (free(a, b)) return seen(a, b)
+    }
+  return seen(x, z)
+}
+// The middle of Waller Creek past the park.
+const creek = courses.find((c) => c.some((p) => stillWater(p.x, p.z))).filter((p) => p.z > -90 && p.z < 60).map((p) => [p.x, p.z])
 function level(x, z) {
-  let y = seen(x, z)
+  let y = beside(x, z)
   // The creek runs shallow over its bed, and the pond can be waded.
   if (inside(x, z, pond)) y = pondLevel - 0.46
-  else if (x > 424 && x < 452 && z < 62 && y < 14.5) y = 14.2
+  // Its banks stand a hand above its water, down to the apron before the pond.
+  else if (x > 424 && x < 452 && z < 62 && y < 14.62) y = z < 42 && nearest(x, z, creek).far > 1.6 ? 14.62 : 14.2
   // The yard behind the rooms is one sheet of concrete, whatever the walls and racks on it did to the contours.
   if (inside(x, z, yard)) y = 19 + 0.6 * Math.max(0, Math.min(1, (-24 - z) / 14))
   // The paving before the walls is level: what the contours have there is the wall itself.
-  if (inside(x, z, courtFloor) || inside(x, z, crescent)) y = Math.min(y, 19.7)
+  if (inside(x, z, courtFloor) || (z < 4 && nearest(x, z, [...courtFloor, courtFloor[0]]).far < 2.2)) y = court
+  if (inside(x, z, crescent)) y = Math.min(y, 19.7)
   // Where the pond's east wall ends the bank goes on at the same slope.
   const [ex, ez, ey] = bands[2].line.at(-1)
-  if (Math.hypot(x - ex, z - ez) < 5 && !covered(x, z)) y = Math.min(y, ey + 0.5 * Math.max(0, x - ex))
+  if (Math.hypot(x - ex, z - ez) < 5 && !covered(x, z)) y = Math.min(y, x < ex ? ey - 1.2 : ey + 0.5 * (x - ex))
   // Before both ends of a free walk one steps straight onto it.
   for (const s of [skywalk, bridge])
     for (const [t, u] of [[0, 1], [s.length, -1]]) {
@@ -122,17 +147,25 @@ function level(x, z) {
     }
   const deck = waterlooDeck(x, z)
   if (deck === undefined || !covered(x, z)) {
+    // Nothing of the earth shows inside the inlet.
+    if (Math.hypot(x - drum.x, z - drum.z) < drum.r) return pondLevel - 0.46
     // Level with the inner side of the ring and of the east bank where the slope starts, not already over it.
     for (const band of [bands[0], bands[2]]) {
       const { far, inner, right } = nearest(x, z, band.line)
       if (right && far < band.wide + 2.8 && y < inner + 1.7) y = Math.min(y, inner - 0.02)
     }
+    // The walk along the creek does not lean with the bank.
+    if (!inside(x, z, pond) && nearest(x, z, creekWalk).far < 3.3) return 17.1
+    // Behind the path over the pond a bank of grass, not a step of a metre.
+    const { far, y: path, right } = nearest(x, z, bands[3].line)
+    if (right && far > bands[3].wide && far < bands[3].wide + 4.5) y = Math.max(y, path - 0.1 - 0.33 * (far - bands[3].wide))
     return y
   }
   // Beside an edge the ground of its far side, so that the bank between two
   // posts lies beneath the level and never outside.
   if (off(x, z, drops) < 3.7) y = Math.min(y, (below(x, z) ?? 99) - 0.05)
   if (nearest(x, z, [...rooms, rooms[0]]).far < 3.7 || inside(x, z, rooms)) y = Math.min(y, floor - 0.4)
+  for (const [sheet, h] of [[courtFloor, court], [yard, 19]]) if (nearest(x, z, [...sheet, sheet[0]]).far < 3.7) y = Math.min(y, h)
   // And no higher than a lower floor beside it: the stage before the plaza, the
   // stairs below the wall of the south bank but for their head, a wall of the pond under the ring.
   const raised = bands.findIndex((b) => nearest(x, z, b.line).far <= b.wide)
@@ -172,6 +205,28 @@ function cut(i, j) {
   memo.set(key, c)
   return c
 }
+// Between a post in the pond and one under its wall the earth would stand out of the
+// water before the wall. Those under the walls go down, each no further than it must.
+const covers = new Set()
+for (let pass = 0; pass < 60; pass++)
+  for (let x = 385; x < 450; x += 0.25)
+    for (let z = 48; z < 170; z += 0.25) {
+      if (!inside(x, z, pond) || waterlooDeck(x, z) !== undefined) continue
+      const u = (x - x0) / 2.5,
+        v = (z - z0) / 2.5,
+        [i, j] = [Math.floor(u), Math.floor(v)],
+        posts = [[i, j, (1 - u + i) * (1 - v + j)], [i + 1, j, (u - i) * (1 - v + j)], [i, j + 1, (1 - u + i) * (v - j)], [i + 1, j + 1, (u - i) * (v - j)]],
+        over = old(x, z) - pondLevel + 0.05 + posts.reduce((sum, [a, b, part]) => sum + cut(a, b) * step * part, 0)
+      if (over <= 0) continue
+      const under = posts.filter(([a, b, part]) => part > 0 && covered(x0 + a * 2.5, z0 + b * 2.5)),
+        all = under.reduce((sum, [, , part]) => sum + part * part, 0)
+      for (const [a, b, part] of under) {
+        const least = Math.floor((pondLevel - 0.46 - old(x0 + a * 2.5, z0 + b * 2.5)) / step)
+        memo.set(b * 1e4 + a, Math.min(cut(a, b), Math.max(least, Math.floor(cut(a, b) - (over * part) / all / step))))
+        covers.add(b * 1e4 + a)
+      }
+    }
+console.log(covers.size, 'posts lowered under the walls of the pond')
 const cells = [],
   cuts = []
 for (let row = Math.floor((-80 - z0) / side); row <= Math.floor((215 - z0) / side); row++)

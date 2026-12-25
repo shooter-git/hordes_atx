@@ -35,6 +35,8 @@ import {seatFreeway} from './freewaySeats'
 import {onTerrace} from './lbjPlan'
 import {bowl,byStadium} from './stadiumPlan'
 import * as gameDay from './stadiumCrowd'
+import {inletId} from './waterlooPlan'
+import * as lastShow from './waterlooCrowd'
 import {freewayRoutes} from './freewayRoute'
 import {uniformAt} from './posts'
 import {PostGrid,type Post} from './postGrid'
@@ -609,7 +611,8 @@ export class Simulation extends City{
   if(this.freeway)this.seatAll(true)
   yield
   this.openPark(origin.street)
-  this.openStadium(origin.street)
+  this.openPlace(bowl,gameDay,origin.street)
+  this.openPlace(inletId,lastShow,origin.street)
   this.recount()
  }
  // Where the players begin: a street point, a lawn beside the Grackle or a
@@ -1160,7 +1163,8 @@ export class Simulation extends City{
   // The beds of the creeks lay metres higher.
   if(this.creeks&&(bedRevision??0)<6)this.lowerToBeds()
   if((roofRevision??0)<6)this.standOnRoofs(roofRevision??0)
-  if((bedRevision??0)<5)this.openStadium()
+  if((bedRevision??0)<5)this.openPlace(bowl,gameDay)
+  if((bedRevision??0)<6)this.openPlace(inletId,lastShow)
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){
@@ -1226,20 +1230,20 @@ export class Simulation extends City{
   }
   this.stale=true
  }
- // Memorial Stadium opened later still. What lies there has IDs of its own; its
- // crowd are infected of the districts beside it, so roster, IDs and RNG stay.
- private openStadium(start?:Pos){
+ // Memorial Stadium opened later still, and Waterloo Park after it. What lies there
+ // has IDs of its own; the crowd are infected of the districts beside it, so roster, IDs and RNG stay.
+ private openPlace(id:string,place:Omit<typeof gameDay,'cart'>&Partial<typeof gameDay>,start?:Pos){
   const s=this.state
-  if(!this.creeks||!this.world.buildings.some(b=>b.id===bowl))return
+  if(!this.creeks||!this.world.buildings.some(b=>b.id===id))return
   // The heights as listed name the floor; stand each thing on it exactly, as loading a save does.
-  for(const [id,name,x,z,y] of gameDay.finds)if(!s.pickups.some(a=>a.id===id))s.pickups.push({id,x,y:this.ground(x,z,y),z,name,inside:''})
-  for(const [id,x,z,y] of gameDay.ammo)if(!s.caches.some(a=>a.id===id))s.caches.push({id,x,y:this.ground(x,z,y),z,inside:'',ready:0})
-  this.parkAt(gameDay.cart)
+  for(const [id,name,x,z,y] of place.finds)if(!s.pickups.some(a=>a.id===id))s.pickups.push({id,x,y:this.ground(x,z,y),z,name,inside:''})
+  for(const [id,x,z,y] of place.ammo)if(!s.caches.some(a=>a.id===id))s.caches.push({id,x,y:this.ground(x,z,y),z,inside:'',ready:0})
+  if(place.cart)this.parkAt(place.cart)
   if(!start)return
-  const beside=s.sectors.flatMap((a,i)=>gameDay.districts.includes(a.name)?[i]:[])
+  const beside=s.sectors.flatMap((a,i)=>place.districts.includes(a.name)?[i]:[])
   const pool=s.zombies.filter(m=>m.kind!=='drowned'&&!special.has(m.kind)&&!m.roof&&!m.inside&&!m.wall&&dist(start,m)>140&&beside.includes(this.district(m)))
-  const stride=Math.max(1,pool.length/gameDay.crowd.length)
-  for(const [i,[x,z,y]] of gameDay.crowd.entries()){
+  const stride=Math.max(1,pool.length/place.crowd.length)
+  for(const [i,[x,z,y]] of place.crowd.entries()){
    const m=pool[Math.floor(i*stride)]
    if(!m)break
    if(dist(start,{x,z})<60)continue
