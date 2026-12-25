@@ -335,7 +335,11 @@ export class City {
   }
   if(this.creeks){
    const y=creekDeck(x,z,level)??creekRoad(x,z,level)??shoalDeck(x,z,level)
-   if(y!==undefined)return y
+   if(y!==undefined){
+    // The Corgan crossing runs above the lower path of the Confluence.
+    const above=this.waterfront?latticeDeck(x,z,level):undefined
+    return above!==undefined&&above>y&&(level===undefined||level>above-1.45)?above:y
+   }
   }
   if(this.hasCapitol){
    const y=waterlooDeck(x,z,level)
