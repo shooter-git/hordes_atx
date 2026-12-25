@@ -3,6 +3,7 @@ import type { NowRow } from './nowPlan'
 import { inside } from './siteFrame'
 import { yard } from './substationPlan'
 import data from './data/sports'
+import { parkGround } from './waterlooGround'
 
 // Playing fields, courts, greens and stands: pipeline/sports.py and
 // docs/sports.md. Nothing here may import the renderer.
@@ -73,7 +74,12 @@ function levels(id: string): NowRow {
   }
   return { y: foot, t }
 }
-export const sports = { ...drawn, rows: { ...drawn.rows, ...Object.fromEntries(drawn.stands.map((b) => [b.id, levels(b.id)])) } }
+export const sports = {
+  ...drawn,
+  // The ground of Waterloo Park goes into the same layer of the raster.
+  bed: { cells: [...drawn.bed.cells, ...parkGround.cells], cuts: [...drawn.bed.cuts, ...parkGround.cuts] },
+  rows: { ...drawn.rows, ...Object.fromEntries(drawn.stands.map((b) => [b.id, levels(b.id)])) },
+}
 
 /** The outline of the seats on the slope. */
 function bankRing() {
