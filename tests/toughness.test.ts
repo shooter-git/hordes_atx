@@ -103,6 +103,44 @@ test('the wall takes what the numbers say, less for a glance, and the body is be
   assert.ok(Math.abs(d[3] / 10 - (100 - head.hp)) < 0.2)
 })
 
+test('a vehicle stops at its nose, not once it is in the wall, and can always leave', async () => {
+  for (const name of ['Sedan', 'City bus', 'Fire truck', 'Bike']) {
+    const v = await drive(name, 20, 0),
+      [, front] = hulls[name]
+    assert.ok(v.hp < 100, name + ' struck it')
+    assert.ok(v.x + front < 50.6 && v.x + front > 48.5, `${name}: its nose is at ${v.x + front}, the wall at 50`)
+    // Swung into it, as a turn beside a wall can: it still backs out.
+    if (front - 0.7 < vehicles[name].r + 0.1) continue
+    const { sim, s, v: stuck, p } = await street(name)
+    Object.assign(stuck, { x: 50 - front + 0.7, z: 0, y: v.y, yaw: Math.PI / 2, driver: 'p' })
+    Object.assign(p, { x: stuck.x, z: 0, y: v.y, vehicle: stuck.id, inside: '', roof: '' })
+    for (let i = 0; i < 240; i++) {
+      p.hp = 100
+      sim.step({ p: { forward: -1 } })
+      s.zombies = []
+    }
+    assert.ok(stuck.x < 50 - front - 3, name + ' backs out')
+  }
+})
+
+test('two cars meet nose to nose', async () => {
+  const { sim, s, v, p } = await street('Sedan')
+  const front = hulls.Sedan[1],
+    other = { ...structuredClone(v), id: 'other', x: 20, z: 0, yaw: -Math.PI / 2, y: 3 }
+  Object.assign(v, { x: 20 - 2 * front - 4, z: 0, y: 3, yaw: Math.PI / 2, driver: 'p', speed: 9 })
+  Object.assign(p, { x: v.x, z: 0, y: 3, vehicle: v.id, inside: '', roof: '' })
+  s.vehicles.push(other)
+  for (let i = 0; i < 120 && v.hp === 100; i++) {
+    p.hp = 100
+    sim.step({ p: { forward: 1 } })
+    s.zombies = []
+  }
+  assert.ok(v.hp < 100 && Math.abs(v.hp - other.hp) < 0.5, 'alike, they fare alike')
+  const gap = other.x - v.x - 2 * front
+  assert.ok(gap > -0.6 && gap < 0.6, 'bumpers ' + gap + ' m apart')
+  assert.ok(v.dents![0][1] < -15 && other.dents![0][1] < -15, 'both on the nose')
+})
+
 test('it takes a crowd, not a few bodies, to stop a car, and guns, bombs and big ones still count', async () => {
   for (const [name, fewest, most] of [['Sedan', 60, 110], ['City bus', 130, 260], ['Bike', 30, 80]] as const) {
     const bodies = 100 / (impact.ram * share(name, 'ram'))

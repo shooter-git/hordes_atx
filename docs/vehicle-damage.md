@@ -31,6 +31,7 @@ Health lost, or how much it takes to destroy one. The old figures were the same 
 In automatic drives through the city a sedan loses 11 health a minute, down from 31, and 28 while hunting the infected, down from 78.
 
 - **Crashes** cost by the square of the speed into the wall, as energy does. Along a wall only the part of the speed that goes into it counts. When two vehicles meet, the lighter one takes more.
+- **The nose stops.** A vehicle used to stop only when its middle came near a wall, so its nose went in: over a metre on a sedan, four on a bus. Now the middle of its nose or tail stops it. The corners can still go in, as they could before. A nose that has swung into a wall in a turn is let go, so nobody gets stuck.
 - **Difficulty.** Speed, crowds, the big ones and bombs still end any of them. A crash at 60 mph costs a car more than it did.
 - **Upgrades** multiply what is left: the bumper, plow, armor and run-flat tires take off the same share as before. So does a Mechanic aboard (35% less).
 - **Aircraft and the balloon** are as they were.
@@ -60,4 +61,5 @@ Each struck vehicle gets a cage of 450 weights joined by springs (108 for a bike
 
 - `node --import tsx bench/toughness.ts` prints the tables above. `SRC=<another checkout>/src` measures an older version, and `ONLY=drive` runs only the city drives.
 - `node bench/turntable.mjs <out.png> <views.json>` draws a damaged vehicle: give a view `hp`, `dents` and, to see it mid-crash, `after` in seconds.
+- `node bench/aloft.mjs <dist> <out> High crash film:crash-film crash-cost` drives cars into a wall in the built game, films one and times the frames (`bench/crash-scenes.mjs`).
 - `tests/toughness.test.ts` and `tests/softBody.test.ts` hold the numbers and the shapes.

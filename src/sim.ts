@@ -356,6 +356,8 @@ export const hulls:Record<string,[number,number,number,number]>={
  Waymo:[.98,2.34,2.34,1.6],Zoox:[.95,1.76,1.76,1.95],'State trooper SUV':[1.08,2.88,2.76,1.96],
 }
 const walker=.3
+// How much of the middle of a vehicle's nose meets a wall.
+const nosing=.4
 // Signed clearance from a point to a vehicle's outline, negative inside it.
 export function hullGap(v:Vehicle,x:number,z:number){
  const [w,front,rear]=hulls[v.name]??[vehicles[v.name].r,vehicles[v.name].r,vehicles[v.name].r]
@@ -2052,12 +2054,21 @@ export class Simulation extends City{
   beaten(v,was,v.hp)
   return v.hp
  }
+ // The middle of the end that leads would go into a wall with this step. One
+ // that has been swung into it already is let go, so nobody is stuck.
+ private nosed(v:Vehicle,dx:number,dz:number){
+  const [,front,rear]=hulls[v.name],end=(v.speed>0?front:rear)-nosing
+  if(end<=vehicles[v.name].r)return false
+  const tip={...offset(v,v.yaw,Math.sign(v.speed)*end),y:v.y}
+  return !this.blocked(tip.x,tip.z,nosing)&&(this.blocked(tip.x+dx,tip.z+dz,nosing)||this.sweep(tip,dx,dz,nosing))
+ }
  // How squarely a vehicle stopped by a wall was going at it: the sine of the
  // least turn that would have taken it clear, and which side the wall is on.
  private graze(v:Vehicle,r:number){
   // Tried a car's length on, not one step: a hair short of a wall, a slight turn
-  // always leaves room for one more step.
-  const far=Math.sign(v.speed)*Math.max(1.5,Math.abs(v.speed)*dt*4)
+  // always leaves room for one more step. As its nose has met it, far enough
+  // that its middle would at sixty degrees.
+  const [,front,rear]=hulls[v.name],far=Math.sign(v.speed)*(2*Math.max(0,(v.speed>0?front:rear)-r)+Math.max(1.5,Math.abs(v.speed)*dt*4))
   const clear=(q:number)=>{
    const b=offset(v,v.yaw+q,far)
    return !(this.blocked(b.x,b.z,r)||this.wet(b.x,b.z)!==this.wet(v.x,v.z)||this.sweep(v,b.x-v.x,b.z-v.z,r)||this.freeway&&freewayStops(v,b.x,b.z,Math.min(r,1.7)))
@@ -2084,7 +2095,10 @@ export class Simulation extends City{
   v.speed=clamp(v.speed,-k.speed*.4,k.speed)
   v.yaw+=turn*dt*clamp(v.speed/3)*(2.45-1.38*Math.abs(v.speed/k.speed))
   const a=offset(v,v.yaw,v.speed*dt),speed=Math.abs(v.speed)
-  let obstacle=this.state.vehicles.find(o=>o.id!==v.id&&sameLevel(o,v)&&dist(o,a)<k.r+vehicles[o.name].r &&dist(o,a)<dist(o,v))
+  const [,front,rear]=hulls[v.name],end=(v.speed>0?front:-rear)*.92,tip=offset(v,v.yaw,end),next=offset(a,v.yaw,end)
+  let obstacle=this.state.vehicles.find(o=>o.id!==v.id&&sameLevel(o,v)&&(dist(o,a)<k.r+vehicles[o.name].r &&dist(o,a)<dist(o,v)||
+   // Its nose meets the other's side before their middles are that near.
+   !aloft(o)&&Math.abs(o.x-v.x)<15&&Math.abs(o.z-v.z)<15&&hullGap(o,next.x,next.z)<nosing&&hullGap(o,next.x,next.z)<hullGap(o,tip.x,tip.z)))
   // A plow blade shoves a car in the way ahead of it.
   if(obstacle&&plow&&speed>.5&&!obstacle.air&&!obstacle.wing&&this.budge(obstacle,(a.x-v.x)*1.6,(a.z-v.z)*1.6)){
    if(this.state.tick%20===0)this.fx('crash',obstacle,'Shove',.2)
@@ -2094,10 +2108,10 @@ export class Simulation extends City{
   const freewayWall=!k.water&&this.freeway&&freewayStops(v,a.x,a.z,Math.min(k.r,1.7))
   // Trees, lamp and sign posts never give; a fixture still standing holds too.
   const post=!k.water&&this.rams(v,a,speed)
-  if(post||obstacle||leavesDeck||freewayWall||this.river&&riverBarrier(a.x,a.z,v.y,k.r)||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.creeks&&shoalBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
+  if(post||obstacle||leavesDeck||freewayWall||this.river&&riverBarrier(a.x,a.z,v.y,k.r)||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.creeks&&shoalBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||!k.water&&this.nosed(v,a.x-v.x,a.z-v.z)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
    const way=Math.sign(v.speed)
    if(speed>3){
-    const [wide,front,rear]=hulls[v.name],soft=bump?gear.bumper.crash:plow?gear.plow.crash:1
+    const [wide]=hulls[v.name],soft=bump?gear.bumper.crash:plow?gear.plow.crash:1
     // Along a wall it scrapes; a post or another vehicle it meets head on.
     const {square,side}=post||obstacle||leavesDeck?{square:1,side:0}:this.graze(v,k.r)
     // The wall lies aslant when it wasn't square on.
