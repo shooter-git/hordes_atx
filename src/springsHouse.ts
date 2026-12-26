@@ -118,11 +118,11 @@ export function rooms(g: Batch, film: Batch, l: Batch) {
   // Its new name beside the way in, and the exhibition's banner.
   const strip = front(46.8, -1, 26.4, -1, g),
     d = wallThick / 2 + 0.02
-  lettering(strip, 'JOAN MEANS KHABELE', 11.2, 9.5, d, 0.27, 0x3b3a36, undefined, 0.7)
-  lettering(strip, 'BATHHOUSE', 11.2, 9.08, d, 0.27, 0x3b3a36, undefined, 0.7)
+  lettering(strip, 'JOAN MEANS KHABELE', 11.2, 9.5, d, 0.27, 0x3b3a36, undefined, 0.7, true)
+  lettering(strip, 'BATHHOUSE', 11.2, 9.08, d, 0.27, 0x3b3a36, undefined, 0.7, true)
   strip.plate(0x2f6f73, 6.4, 9.15, d, 0.95, 1.9)
   strip.plate(0x86b8a0, 6.4, 8.6, d + 0.005, 0.95, 0.62)
-  lettering(strip, 'SPLASH', 6.4, 9.72, d + 0.01, 0.15, 0xe9ede2, undefined, 0.8)
+  lettering(strip, 'SPLASH', 6.4, 9.72, d + 0.01, 0.15, 0xe9ede2, undefined, 0.8, true)
   // The hall's glass: thin bars, and panes that the light falls through.
   for (const line of glass)
     line.forEach((a, i) => {
@@ -167,7 +167,7 @@ export function rooms(g: Batch, film: Batch, l: Batch) {
     for (const s of [1, -1]) {
       const o = s > 0 ? w : wall(g, house(c, e), house(a, b), 0)
       o.plate(0x2f5a60, o.m, 10.12, wallThick / 2 + 0.03, 1.5, 0.34)
-      lettering(o, word, o.m, 10.12, wallThick / 2 + 0.05, 0.2, 0xe9e6da, undefined, 0.8)
+      lettering(o, word, o.m, 10.12, wallThick / 2 + 0.05, 0.2, 0xe9e6da, undefined, 0.8, true)
     }
   }
   exhibition(g)
@@ -186,8 +186,8 @@ function exhibition(g: Batch) {
     const w = front(a, b, c, d, g),
       ink = 0xe8e4d4
     w.plate([0x23555c, 0x4a4f3a, 0x6b4436, 0x2c4a3c][k], w.m, f + 1.42, 0.09, w.length - 0.3, 1.75)
-    lettering(w, word, w.m, f + 2, 0.1, Math.min(0.24, (w.length - 0.8) / word.length), ink, undefined, 0.8)
-    lettering(w, line, w.m, f + 1.68, 0.1, 0.12, 0xb9c9b4, undefined, 0.7)
+    lettering(w, word, w.m, f + 2, 0.1, Math.min(0.24, (w.length - 0.8) / word.length), ink, undefined, 0.8, true)
+    lettering(w, line, w.m, f + 1.68, 0.1, 0.12, 0xb9c9b4, undefined, 0.7, true)
     // Bands of water, of rock, or of bank below the words.
     for (let i = 0; i < 26; i++) {
       const t = 0.4 + ((w.length - 0.8) * (i + 0.5)) / 26,
@@ -223,7 +223,7 @@ function piece(g: Batch, film: Batch, { a, b, u, v, h, look }: Low) {
     put(0x2b3032, -1.4, 0, f + h + 0.14, 0.42, 0.3, 0.38, 0.2)
     put(0xb9b4a6, 0.9, 0.05, f + h + 0.05, 0.5, 0.1, 0.36, -0.15)
     const w2 = front(a + 1.6, b - w - 0.24, a - 1.6, b - w - 0.24, g)
-    lettering(w2, 'ADMISSION', w2.m, f + 0.6, 0.06, 0.24, 0x35322c, undefined, 0.8)
+    lettering(w2, 'ADMISSION', w2.m, f + 0.6, 0.06, 0.24, 0x35322c, undefined, 0.8, true)
   } else if (look === 'lockers') {
     const n = Math.round((size * 2) / 0.4)
     for (let i = 0; i < n; i++) {
@@ -316,7 +316,7 @@ function terrace(g: Batch) {
   const w = front(87.9, 26.42, 83, 26.12, g)
   w.box(fascia, w.m, 10.45, 0, w.length + 1.4, 0.24, 2.6)
   w.box(0x9fb3b3, w.m, 9.95, 0, w.length, 0.66, 0.06)
-  for (const o of [w, wall(g, house(83, 26.12), house(87.9, 26.42), 0)]) lettering(o, 'BARTON SPRINGS', o.m, 9.97, 0.05, 0.3, 0x1f4c56, undefined, 0.85)
+  for (const o of [w, wall(g, house(83, 26.12), house(87.9, 26.42), 0)]) lettering(o, 'BARTON SPRINGS', o.m, 9.97, 0.05, 0.3, 0x1f4c56, undefined, 0.85, true)
   tube(g, spot(87.9, 26.42, terraceLevel - 0.6), spot(87.9, 26.42, 10.35), 0.12, steel)
   for (const [a, b, s] of [[84, 26.2, -0.35], [87.6, 26.4, 0.35]]) for (let i = 0; i <= 11; i++) tube(g, spot(a + s * (i / 11), b + 0.14 * i, terraceLevel - 0.15), spot(a + s * (i / 11), b + 0.14 * i, terraceLevel + 1.85), 0.028, 0x23282a)
   // What it costs and what is forbidden, on the wall beside it.
@@ -326,7 +326,7 @@ function terrace(g: Batch) {
     e.plate(c, t, 9.1, wallThick / 2 + 0.03, 0.82, 1.07)
     for (let i = 0; i < 6; i++) e.plate(c === 0x2f5a60 ? 0xd9d6c6 : 0x55605f, t, 9.42 - i * 0.13, wallThick / 2 + 0.035, 0.6 - 0.2 * dice(i, t), 0.045)
   }
-  lettering(e, 'RULES', 2.4, 9.55, wallThick / 2 + 0.04, 0.1, 0x2f3a3a, undefined, 0.9)
+  lettering(e, 'RULES', 2.4, 9.55, wallThick / 2 + 0.04, 0.1, 0x2f3a3a, undefined, 0.9, true)
 }
 /** A picnic table with its two benches. */
 export function table(g: Batch, x: number, z: number, y: number, r: number, c = 0x6d6353) {

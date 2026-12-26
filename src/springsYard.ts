@@ -69,11 +69,13 @@ export function yardFar(g: Batch, l: Batch) {
   for (let i = 0; i < 12; i++) {
     const z = spill.from + ((i + 0.5) * (spill.to - spill.from)) / 12,
       w = 0.13,
-      x = -2825.2,
+      // Where the pool's side of the dam is here.
+      x = -2827.64 + (z - 1164.9) * 0.1159,
       c = [0xd5e0dc, 0x9fb9b4, 0xe6ece8, 0xb6c9c4][i % 4],
       out = 1.1 + 2.6 * dice(i, 3)
-    g.quad([x - 1.4, waterline + 0.02, z - w], [x - 1.4, waterline + 0.02, z + w], [x + 0.5, waterline - 0.1, z + w], [x + 0.5, waterline - 0.1, z - w], c)
-    g.quad([x + 0.5, waterline - 0.1, z - w], [x + 0.5, waterline - 0.1, z + w], [x + 1.6, 1.09, z + w * 1.4], [x + 1.6, 1.09, z - w * 1.4], c)
+    // As dark as the pool on the crest, and white from there down.
+    g.quad([x - 0.6, waterline, z - w], [x - 0.6, waterline, z + w], [x + 0.5, waterline - 0.08, z + w], [x + 0.5, waterline - 0.08, z - w], [0x33564c, 0x2b4a42, 0x3d6459][i % 3])
+    g.quad([x + 0.5, waterline - 0.08, z - w], [x + 0.5, waterline - 0.08, z + w], [x + 1.6, 1.09, z + w * 1.4], [x + 1.6, 1.09, z - w * 1.4], c)
     g.quad([x + 1.6, 1.09, z - w * 1.4], [x + 1.6, 1.09, z + w * 1.4], [x + 1.6 + out, 1.07, z + w * 2 + 0.4], [x + 1.6 + out, 1.07, z + 0.3], c)
   }
   // Where the creek, led past the pool under the north walk, comes out again.
@@ -244,7 +246,7 @@ function engine(g: Batch) {
     for (const s of [-1, 1]) {
       ahead.plate(0x0f161b, ahead.m + s * 0.3, 2.0, 0.02, 0.5, 0.28)
       ahead.plate(0xe6e8e4, ahead.m + s * 0.27, 2.34, 0.13, 0.27, 0.13)
-      lettering(ahead, '512', ahead.m + s * 0.27, 2.34, 0.14, 0.085, 0x23282c, undefined, 0.9)
+      lettering(ahead, '512', ahead.m + s * 0.27, 2.34, 0.14, 0.085, 0x23282c, undefined, 0.9, true)
       g.cyl(0xe0852a, ...at(-2.17, s * 0.39, 1.66), 0.06, 0.05, 0, Math.PI / 2 - trainTurn, 8)
       tubes(g, 0.05, white, at(-half + 0.1, s * 0.66, 0.5), at(-half + 0.1, s * 0.66, 1.78), at(-half + 0.55, s * 0.68, 1.94), at(cab, s * 0.68, 1.82))
       tube(g, at(-half + 0.55, s * 0.68, 0.8), at(-half + 0.55, s * 0.68, 1.94), 0.05, white)
@@ -269,7 +271,7 @@ function engine(g: Batch) {
       for (const h of [0.98, 1.42]) f.plate(0xe4e7e4, along((cab + half) / 2), h, 0.02, half - cab - 0.04, 0.03)
       f.plate(0x0f161b, along((cab + hood) / 2), 1.86, 0.02, 0.6, 0.44)
       f.plate(0x122c5c, along(hood), 1.5, 0.018, 0.025, 1.25)
-      lettering(f, 'ZILKER EAGLE', along((hood + half) / 2), 1.74, 0.025, 0.25, 0xeef0ee, undefined, 0.62)
+      lettering(f, 'ZILKER EAGLE', along((hood + half) / 2), 1.74, 0.025, 0.25, 0xeef0ee, undefined, 0.62, true)
     }
   }
 }
@@ -391,7 +393,7 @@ function walks(g: Batch) {
         [x, z] = [o.x + n * 0.85, o.z + m * 0.85]
       if (shapeAt(x, z)?.floor?.kind !== 'walk') continue
       // Read by one who stands at the edge and looks away from the water.
-      lettering(lying(g, x, foot(x, z) + 0.014, z, Math.atan2(n, -m) + Math.PI), words[k++ % words.length], 0, 0, 0, 0.3, 0xd5d3c9, undefined, 0.9)
+      lettering(lying(g, x, foot(x, z) + 0.014, z, Math.atan2(n, -m) + Math.PI), words[k++ % words.length], 0, 0, 0, 0.3, 0xd5d3c9, undefined, 0.9, true)
     }
   }
   // Rails of the stairs into the water.
@@ -444,8 +446,8 @@ function sign(g: Batch, x: number, y: number, z: number, t: number, a: string, b
   for (const w of [wall(g, [x - u * 0.6, z - v * 0.6], [x + u * 0.6, z + v * 0.6], y), wall(g, [x + u * 0.6, z + v * 0.6], [x - u * 0.6, z - v * 0.6], y)]) {
     w.plate(0xd8d6cb, 0.6, 1.55, 0.035, 1.2, 0.95)
     w.plate(0x23576a, 0.6, 1.87, 0.04, 1.2, 0.3)
-    lettering(w, a, 0.6, 1.87, 0.045, 0.1, 0xe8e6da, undefined, 0.9)
-    lettering(w, b, 0.6, 1.62, 0.045, Math.min(0.09, 1.05 / b.length), 0x9d2f28, undefined, 0.9)
+    lettering(w, a, 0.6, 1.87, 0.045, 0.1, 0xe8e6da, undefined, 0.9, true)
+    lettering(w, b, 0.6, 1.62, 0.045, Math.min(0.09, 1.05 / b.length), 0x9d2f28, undefined, 0.9, true)
     for (let i = 0; i < 4; i++) w.plate(0x6a7270, 0.6 - 0.1 * dice(i, x), 1.46 - i * 0.09, 0.04, 0.9 - 0.2 * dice(i, x), 0.035)
   }
 }
@@ -491,8 +493,8 @@ function plaza(g: Batch, ground: Ground) {
     const n = g.pos.length / 3
     for (const v of [o.at(m + 0.95 * tip, 3.47, 0.03), o.at(m + 0.95 * tip, 4.41, 0.03), o.at(m + 1.35 * tip, 3.94, 0.03)]) g.vertex(...v, 0x7e92a2)
     g.triangle(n, n + 1, n + 2)
-    lettering(o, 'BARTON', m, 4.13, 0.045, 0.27, 0x20282d, undefined, 0.95)
-    lettering(o, 'SPRINGS', m, 3.76, 0.045, 0.25, 0x20282d, undefined, 0.95)
+    lettering(o, 'BARTON', m, 4.13, 0.045, 0.27, 0x20282d, undefined, 0.95, true)
+    lettering(o, 'SPRINGS', m, 3.76, 0.045, 0.25, 0x20282d, undefined, 0.95, true)
   }
   for (const [a, b, u, h, v] of [[-2979.4, 1157, 1.6, 0.95, 1.2], [-2977, 1158, 1.1, 0.6, 0.9], [-2981.6, 1157.8, 0.9, 0.45, 0.7], [-2976.6, 1156, 0.7, 0.4, 0.6]]) boulder(g, a, ground(a, b) - 0.05, b, u, h, v, a, 0xaca18a)
   const bronze = 0x3a3226
@@ -631,7 +633,7 @@ function counters(g: Batch) {
           f.plate(0x3a4a4c, t - 0.55, y + 1.55, 0.045, 0.06, 1.15)
         }
         if (!i) continue
-        lettering(f, 'CONCESSIONS', f.length / 2, y + 2.75, 0.05, 0.34, 0x2f5a60, undefined, 0.85)
+        lettering(f, 'CONCESSIONS', f.length / 2, y + 2.75, 0.05, 0.34, 0x2f5a60, undefined, 0.85, true)
       }
       for (const [i, t] of [[1, 6], [2, 2.6]]) {
         const f = wall(g, p[(i + 1) % 4], p[i], 0)
@@ -650,7 +652,7 @@ function counters(g: Batch) {
       for (let i = 0; i < 4; i++) for (const f of [wall(g, p[(i + 1) % 4], p[i], 0), wall(g, p[i], p[(i + 1) % 4], 0)]) {
         f.plate(0x1f2628, f.m, y + 1.55, 0.03, f.length - 1.3, 0.95)
         f.box(0x8a8374, f.m, y + 1.03, 0.1, f.length - 1.1, 0.07, 0.3)
-        if (i === 2) lettering(f, 'TICKETS', f.m, y + 2.24, 0.05, 0.24, 0x2f4a50, undefined, 0.8)
+        if (i === 2) lettering(f, 'TICKETS', f.m, y + 2.24, 0.05, 0.24, 0x2f4a50, undefined, 0.8, true)
       }
     } else if (o.look === 'depot') {
       const f = side(0).at(0, 0, 1)[1] === 0 ? wall(g, p[0], p[1], 0) : side(0),
@@ -668,9 +670,9 @@ function counters(g: Batch) {
       const s = wall(g, [w.at(0.9, 0, 1.3)[0], w.at(0.9, 0, 1.3)[2]], [w.at(5.9, 0, 1.3)[0], w.at(5.9, 0, 1.3)[2]], o.h)
       s.box(0x2a3b8a, s.m, 0.5, 0, s.length, 0.9, 0.06)
       for (const [t, c] of [[0.5, 0xc2357f], [1, 0x6b3fa0], [4, 0x9c3f97], [4.5, 0x2f9fb4]]) s.plate(c, t, 0.5, 0.034, 0.5, 0.88)
-      lettering(s, 'ZILKER EAGLE', s.m, 0.5, 0.045, 0.34, 0xe9ecec, undefined, 0.6)
+      lettering(s, 'ZILKER EAGLE', s.m, 0.5, 0.045, 0.34, 0xe9ecec, undefined, 0.6, true)
       w.plate(0x2f7f6a, 5.9, y + 2.4, 0.05, 1.2, 0.26)
-      lettering(w, 'TICKETS', 5.9, y + 2.4, 0.06, 0.14, 0xe9ecec, undefined, 0.9)
+      lettering(w, 'TICKETS', 5.9, y + 2.4, 0.06, 0.14, 0xe9ecec, undefined, 0.9, true)
     }
   }
 }
@@ -684,7 +686,7 @@ function boats(g: Batch, ground: Ground) {
   w.plate(0x23282a, w.m, y + 1.9, 0.03, 2.8, 1.2)
   w.box(0xa8a294, w.m, y + 1.25, 0.2, 3.1, 0.07, 0.44)
   w.box(0x23576a, w.m, y + 3.1, 0.32, 4.4, 0.62, 0.06)
-  lettering(w, 'BOAT RENTAL', w.m, y + 3.1, 0.36, 0.33, 0xe8e6da, undefined, 0.85)
+  lettering(w, 'BOAT RENTAL', w.m, y + 3.1, 0.36, 0.33, 0xe8e6da, undefined, 0.85, true)
   const tones = [0xb23a2e, 0x2f6d4a, 0xc79a2a, 0x9aa1a2, 0x2d5f96]
   for (let i = 0; i < 3; i++)
     for (let k = 0; k < 5; k++) {

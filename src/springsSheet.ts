@@ -141,6 +141,29 @@ export function* springsSheet(park: Zilker): Generator<void, Sheet> {
   type Piece = { p: P2[]; at: ReturnType<typeof shapeAt> }
   const under = (at: Piece['at'], x: number, z: number) => (!at ? lawn(x, z) : at.floor ? at.floor.y(x, z) : poolBed(x, z))
   const rocky = (at: Piece['at']) => !at || !at.floor || at.floor.kind === 'rock'
+  /** From one shape's edge down to whatever lies lower against it, on the side that `u, v` points to. */
+  const skirt = (at: Piece['at'], other: Piece['at'], a: P2, b: P2, hi: number[], u: number, v: number) => {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (other === at || l < 0.004) return
+    const floor = other && !other.floor ? Math.min(waterline - 0.5, poolBed((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) : undefined,
+      lo = [a, b].map(([x, z]) => floor ?? under(other, x, z))
+    if (hi[0] - lo[0] < 0.015 && hi[1] - lo[1] < 0.015) return
+    const low = lo.map((h, k) => Math.min(h - 0.04, hi[k]))
+    if (rocky(at) && rocky(other)) {
+      const n = [u, 0, v],
+        [q, r, s, t] = [put(a[0], hi[0], a[1], n, rockMark, 1), put(b[0], hi[1], b[1], n, rockMark, 1), put(b[0], low[1], b[1], n, rockMark, 1), put(a[0], low[0], a[1], n, rockMark, 1)]
+      index.push(q, r, s, q, s, t)
+    } else {
+      const m = made.pos.length / 3,
+        w = formed + ((((a[0] - X) * -v + (a[1] - Z) * u) % 150) + 150) % 150
+      made.vertex(a[0], hi[0], a[1], wallTone, w, hi[0])
+      made.vertex(b[0], hi[1], b[1], wallTone, w + l, hi[1])
+      made.vertex(b[0], low[1], b[1], wallTone, w + l, low[1], 0.78)
+      made.vertex(a[0], low[0], a[1], wallTone, w, low[0], 0.78)
+      made.triangle(m, m + 1, m + 2)
+      made.triangle(m, m + 2, m + 3)
+    }
+  }
   const face = (piece: Piece) => {
     const { p, at } = piece,
       kind = at?.floor?.kind
@@ -167,33 +190,32 @@ export function* springsSheet(park: Zilker): Generator<void, Sheet> {
       for (let i = 2; i < p.length; i++) wet.index.push(j, j + i, j + i - 1)
     }
     // Down to whatever is lower beside it.
-    p.forEach((a, i) => {
-      const b = p[(i + 1) % p.length],
-        l = Math.hypot(b[0] - a[0], b[1] - a[1])
-      if (l < 0.02) return
-      let [u, v] = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]
-      const mid: P2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+    p.forEach((from, i) => {
+      const to = p[(i + 1) % p.length],
+        long = Math.hypot(to[0] - from[0], to[1] - from[1])
+      if (long < 0.02) return
+      let [u, v] = [(to[1] - from[1]) / long, -(to[0] - from[0]) / long]
+      const spot = (t: number): P2 => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t],
+        mid = spot(0.5)
       if (Math.hypot(mid[0] + u - centre(p)[0], mid[1] + v - centre(p)[1]) < Math.hypot(mid[0] - u - centre(p)[0], mid[1] - v - centre(p)[1])) [u, v] = [-u, -v]
-      const other = shapeAt(mid[0] + u * 0.02, mid[1] + v * 0.02)
-      if (other === at) return
-      const floor = other && !other.floor ? Math.min(waterline - 0.5, poolBed(...mid)) : undefined,
-        lo = [a, b].map(([x, z]) => floor ?? under(other, x, z)),
-        hi = [y[i], y[(i + 1) % p.length]]
-      if (hi[0] - lo[0] < 0.015 && hi[1] - lo[1] < 0.015) return
-      const low = lo.map((h, k) => Math.min(h - 0.04, hi[k]))
-      if (rocky(at) && rocky(other)) {
-        const n = [u, 0, v],
-          [q, r, s, t] = [put(a[0], hi[0], a[1], n, rockMark, 1), put(b[0], hi[1], b[1], n, rockMark, 1), put(b[0], low[1], b[1], n, rockMark, 1), put(a[0], low[0], a[1], n, rockMark, 1)]
-        index.push(q, r, s, q, s, t)
-      } else {
-        const m = made.pos.length / 3,
-          w = formed + ((((a[0] - X) * -v + (a[1] - Z) * u) % 150) + 150) % 150
-        made.vertex(a[0], hi[0], a[1], wallTone, w, hi[0])
-        made.vertex(b[0], hi[1], b[1], wallTone, w + l, hi[1])
-        made.vertex(b[0], low[1], b[1], wallTone, w + l, low[1], 0.78)
-        made.vertex(a[0], low[0], a[1], wallTone, w, low[0], 0.78)
-        made.triangle(m, m + 1, m + 2)
-        made.triangle(m, m + 2, m + 3)
+      const beside = (t: number) => shapeAt(spot(t)[0] + u * 0.02, spot(t)[1] + v * 0.02),
+        n = Math.ceil(long / 0.3)
+      // One side of a square can lie against several floors.
+      for (let k = 0, start = 0; k < n; k++) {
+        const other = beside((k + 0.5) / n)
+        let end = (k + 1) / n
+        if (k + 1 < n) {
+          if (beside((k + 1.5) / n) === other) continue
+          let [lo, hi] = [(k + 0.5) / n, (k + 1.5) / n]
+          for (let q = 0; q < 8; q++) {
+            const t = (lo + hi) / 2
+            if (beside(t) === other) lo = t
+            else hi = t
+          }
+          end = lo
+        }
+        skirt(at, other, spot(start), spot(end), [start, end].map((t) => y[i] + (y[(i + 1) % p.length] - y[i]) * t), u, v)
+        start = end
       }
     })
   }

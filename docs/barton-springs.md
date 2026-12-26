@@ -73,14 +73,15 @@ The gravel that the lidar of 2017 has under the north walk's edge is gone from t
 
 ## The edge of play
 
-It used to run north of the pool. Now it follows what stops a person there: the south bank of the creek, the fence at the top of the south lawn, the gully west of it, the steep wooded brink of the cliff, and the creek bed above the upper dam.
+It used to run north of the pool. Now it follows what stops a person there: the south bank of the creek, the fence at the top of the south lawn, the gully west of it, the rock face behind the cliff's shelf, whose wooded brink one looks up at, and the creek bed above the upper dam.
 
 ## How it plays
 
-- **Water.** It is the lake's kind of water at a level of its own: one swims at 0.9 and climbs out wherever the edge is less than 0.85 m above the surface, so nearly all round. The wall below the west stairs and the cliff are too high; there one uses the stairs, the ramp or the beach. The infected swim after you.
+- **Water.** It is the lake's kind of water at a level of its own: one swims at 0.9 and climbs out wherever the edge is less than 0.85 m above the surface, so nearly all round. The north walk at the shallow end, the wall below the west stairs and the cliff are too high; there one uses the stairs, the ramp or the beach. The infected swim after you.
 - **Walls.** The bathhouse, its doors and roofs are volumes of the city, so shots and sight stop there. Glass, fences and rails stop a body only. No car gets past a door or a gate.
 - **The infected** go by a net of 1,180 places (`pipeline/springs-routes.mjs`), as at the stadium. Anyone on a way round now turns three times as quickly, and faces the way at once when held up at a corner: at five metres a second they used to circle a corner of the net for good.
 - **The last swimmers.** 17 of the park's own infected stand on the walks and lawns, in the water, in the bathhouse and by the train. So the city holds as many as before. A fire axe, a compound bow, a pipe bomb, a crate and a golf cart have IDs of their own.
+- **Sound.** Steps are hard on the walks, floors and rock, soft on the lawns and the trodden earth, loose on the gravel, and wade or paddle in the water. The pool stands still and makes no sound. The gap in the lower dam is heard from about 14 m, with the brook that the creeks use (`src/waterside.ts`, `pipeline/footing.ts`).
 - **Saves.** `poolRevision: 1` marks a save that knows the pool. An older one gains the finds, and whoever stood where something is now is set beside it. `bedRevision` and `roofRevision` stay at 6.
 
 ## Files
@@ -95,4 +96,4 @@ It used to run north of the pool. Now it follows what stops a person there: the 
 | `src/springsHouse.ts`, `src/springsYard.ts`, `src/springsKit.ts`, `src/springs.ts` | What is drawn: the bathhouse, everything round it, their shapes, near and far |
 | `src/springsCrowd.ts` | Who stands there and what lies there |
 
-After a change to the plan run `node --import tsx pipeline/springs-ground.mjs`, then `node --import tsx pipeline/springs-routes.mjs`. The heights of `zilker.bin` are untouched: the pool's are laid over them when the park is unpacked.
+After a change to the plan run `node --import tsx pipeline/springs-ground.mjs`, then `node --import tsx pipeline/springs-routes.mjs`, and write the map of the ground again as the head of `pipeline/footing.ts` says. The heights of `zilker.bin` are untouched: the pool's are laid over them when the park is unpacked.

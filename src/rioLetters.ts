@@ -24,7 +24,8 @@ export function lettering(
   size: number,
   c: number,
   light?: Batch,
-  weight = 0.368
+  weight = 0.368,
+  mitred = false
 ) {
   const s = size / 6
   for (let i = 0; i < word.length; i++) {
@@ -36,13 +37,26 @@ export function lettering(
           h = y + s * (Number(line[j - 1]) - 3)
         const a = s * (Number(line[j]) - Number(line[j - 2])),
           b = s * (Number(line[j + 1]) - Number(line[j - 1]))
-        const w = (s * weight) / Math.hypot(a, b),
+        const l = Math.hypot(a, b),
+          w = (s * weight) / l,
           X = w * a,
           Y = w * b
-        const p = f.at(t - X + Y, h - Y - X, d),
-          q = f.at(t + a + X + Y, h + b + Y - X, d),
-          r = f.at(t + a + X - Y, h + b + Y + X, d),
-          u = f.at(t - X - Y, h - Y + X, d)
+        // Heavy strokes poke out past each other where a letter turns by less
+        // than a right angle. Mitred, they reach only as far as they meet.
+        const shut = line.slice(0, 2) === line.slice(-2),
+          reach = (k: number) => {
+            const m = k >= 0 && k + 3 < line.length ? k : shut ? (k < 0 ? line.length - 4 : 0) : -1
+            if (!mitred || m < 0) return 1
+            const u = Number(line[m + 2]) - Number(line[m]),
+              v = Number(line[m + 3]) - Number(line[m + 1])
+            return Math.min(1, Math.tan(Math.abs(Math.atan2(a * v - b * u, a * u + b * v)) / 2))
+          },
+          from = reach(j - 4),
+          to = reach(j)
+        const p = f.at(t - X * from + Y, h - Y * from - X, d),
+          q = f.at(t + a + X * to + Y, h + b + Y * to - X, d),
+          r = f.at(t + a + X * to - Y, h + b + Y * to + X, d),
+          u = f.at(t - X * from - Y, h - Y * from + X, d)
         f.g.quad(p, q, r, u, c)
         light?.quad(
           f.at(t - X + Y, h - Y - X, d + 0.006),
