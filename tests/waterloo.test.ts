@@ -4,11 +4,13 @@ import { readFileSync } from 'node:fs'
 import { City } from '../src/city'
 import { bedCut } from '../src/creekBeds'
 import { creekWater } from '../src/creekWater'
+import { Batch } from '../src/mesh'
 import { createSim } from '../src/sim'
 import { shoalBarrier } from '../src/shoalSpans'
+import { waterlooExterior } from '../src/waterloo'
 import { ammo, crowd, finds } from '../src/waterlooCrowd'
 import {
-  bridge, court, creekLevel, doors, drum, flatRock, floor, front, inRooms, inside, isWaterloo, nearest, onPark, onSpan, parkTrees, parkWalls, paved, pier, pond, pondLevel, rim, ring, rooms, rubbleBar, service, shores,
+  bridge, court, creekLevel, doors, drum, flatRock, gravelBar, floor, front, inRooms, inside, isWaterloo, nearest, onPark, onSpan, parkTrees, parkWalls, paved, pier, pond, pondLevel, rim, ring, rooms, rubbleBar, service, shores,
   skywalk, spits, steps, top, waterlooDeck, waterlooPlates, waterlooPosts, weir,
 } from '../src/waterlooPlan'
 import { layersAt, parkWay, stops } from '../src/waterlooWay'
@@ -163,14 +165,82 @@ test('no earth stands above a floor of the park, nor out of the walls of the pon
   }
 })
 
-test('the sheets of the creek end where the park draws its own water', () => {
-  const { pos, idx } = creekWater(world),
-    near = [...idx].filter((i) => pos[i * 3] > 393 && pos[i * 3] < 450).map((i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]),
-    ends = near.filter(([, , z]) => z > weir - 2 && z < 150)
-  // Its last vertices lie across the crest, a little above the water that goes on from there, and none beyond.
-  assert.ok(ends.length > 4 && ends.every(([x, , z]) => Math.abs(z - weir) < 1 && x > 430 && x < 438.5), JSON.stringify(ends.slice(0, 9)))
-  const step = Math.max(...ends.map(([, y]) => y)) - creekLevel(434, weir)
-  assert.ok(step > 0 && step < 0.06, String(step))
+/** Edges that only one triangle has: where a sheet ends, or has come open. */
+function rims(idx: ArrayLike<number>, of: (i: number) => boolean) {
+  const count = new Map<string, number>()
+  for (let i = 0; i < idx.length; i += 3) {
+    if (![0, 1, 2].every((k) => of(idx[i + k]))) continue
+    for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) {
+      const key = [idx[i + a], idx[i + b]].sort((p, q) => p - q).join()
+      count.set(key, (count.get(key) ?? 0) + 1)
+    }
+  }
+  assert.ok(count.size > 40)
+  return [...count].filter(([, n]) => n === 1).map(([key]) => key.split(',').map(Number))
+}
+test('the creek is one water from the old course to the pond', () => {
+  const { pos, idx, uv } = creekWater(world),
+    at = (i: number) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]],
+    inPark = ([x, , z]: number[]) => x > 392.9 && x < 450 && z > -76 && z < 168,
+    // The mark for creekMaterial: none on any other creek, 0 to -1 above the weir, -1 to -2 below it.
+    ours = (i: number) => uv[i * 2] <= -1
+  for (const i of new Set(idx)) {
+    const p = at(i)
+    assert.ok(uv[i * 2] <= 0 && uv[i * 2] >= -2 && (uv[i * 2] === 0 || inPark(p)), `${uv[i * 2]} at ${p}`)
+    if (inPark(p) && p[2] > weir + 0.5 && p[2] < 150) assert.ok(ours(i), `the old course at ${p}`)
+  }
+  let [fast, clear, top] = [0, 0, -99]
+  // It comes open nowhere but at the banks, the crest and the pond, all of it on the level of the plan.
+  for (const [a, b] of rims(idx, (i) => ours(i) && at(i)[2] < 57.01 && at(i)[0] > 428)) {
+    const [p, q] = [at(a), at(b)],
+      [x, z] = [(p[0] + q[0]) / 2, (p[2] + q[2]) / 2],
+      [w, e] = shores(z)
+    if (z < weir + 0.8 && p[1] === q[1]) top = p[1]
+    assert.ok(Math.min(Math.abs(x - w), Math.abs(x - e)) < 1.5 || z > 56.9 || p[1] === top, `open at ${x}, ${z}`)
+  }
+  for (let i = 0; i < pos.length / 3; i++) {
+    const [x, y, z] = at(i)
+    if (!ours(i) || !inPark([x, y, z])) continue
+    if (z > 40) assert.equal(y, pondLevel)
+    else if (z > weir + 2.2) assert.ok(Math.abs(y - creekLevel(x, z)) < (z < -48 ? 0.5 : 0.16), `${y} at ${x}, ${z}`)
+    if (z > 40 || (z < -14 && z > -42)) assert.ok(uv[i * 2] > -1.05, `white water at ${x}, ${z}`)
+    if (z > -53 || z < -56.5) continue
+    if (uv[i * 2] < -1.6) fast++
+    else clear++
+  }
+  // White and green lie side by side in the weir, and at its crest the two sheets meet.
+  assert.ok(fast > 40 && clear > 40, [fast, clear].join())
+  const crest = new Set<number>()
+  for (let i = 0; i < idx.length; i += 3) {
+    const t = [idx[i], idx[i + 1], idx[i + 2]]
+    if (t.some(ours) && !t.every(ours)) for (const k of t) if (ours(k)) crest.add(at(k)[1])
+  }
+  assert.ok(crest.size && Math.abs(Math.max(...crest) - top) < 0.005, [...crest, top].join())
+})
+test('no turf shows in the gravel above the bridge, nor in the rubble under it', () => {
+  const g = new Batch(),
+    ground = (x: number, z: number) => city.ground(x, z, 13)
+  waterlooExterior(world.buildings.find((b) => isWaterloo(b.id))!, g, ground, true, 0.5, new Batch())
+  for (const [bar, tone] of [[gravelBar, 0xa39a86], [rubbleBar, 0x665f4c]] as const) {
+    const own = new Batch()
+    own.vertex(0, 0, 0, tone)
+    const sheet = (i: number) => own.rgb.every((c, k) => g.rgb[i * 3 + k] === c) && nearest(g.pos[i * 3], g.pos[i * 3 + 2], [...bar, bar[0]]).far < 5
+    // Its pieces share their edges.
+    for (const [a, b] of rims(g.idx, sheet)) {
+      const [x, z] = [(g.pos[a * 3] + g.pos[b * 3]) / 2, (g.pos[a * 3 + 2] + g.pos[b * 3 + 2]) / 2]
+      assert.ok(nearest(x, z, [...bar, bar[0]]).far < 0.9, `slit at ${x}, ${z}`)
+    }
+    // And no bump of the ground comes up through one.
+    for (let i = 0; i < g.idx.length; i += 3) {
+      const t = [g.idx[i], g.idx[i + 1], g.idx[i + 2]]
+      if (!t.every(sheet)) continue
+      for (let a = 0; a <= 8; a++)
+        for (let b = 0; a + b <= 8; b++) {
+          const [x, y, z] = [0, 1, 2].map((k) => (a * g.pos[t[0] * 3 + k] + b * g.pos[t[1] * 3 + k] + (8 - a - b) * g.pos[t[2] * 3 + k]) / 8)
+          assert.ok(y - ground(x, z) > 0.02, `the ground stands ${(ground(x, z) - y).toFixed(2)} m over the sheet at ${x}, ${z}`)
+        }
+    }
+  }
 })
 
 test('posts and trees stand clear of walls, paving and water', () => {

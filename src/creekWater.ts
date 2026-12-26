@@ -1,10 +1,12 @@
 import * as T from 'three'
 import { courses } from './creekBeds'
 import { Batch } from './mesh'
+import { skyGlsl, skyUniforms } from './skyLight'
+import { bottom, clearWater, nearing, wallerWater } from './wallerWater'
 import { stillWater, weir } from './waterlooPlan'
 import type { World } from './world'
 
-/** The creeks' water: level across, reaching a little into both banks. */
+/** The creeks' water: level across, reaching a little into both banks, and that of Waterloo Park. */
 export function creekWater(w: World) {
   const g = new Batch()
   if (!w.creeks?.length || w.terrain.step !== 10) return g
@@ -12,11 +14,12 @@ export function creekWater(w: World) {
     course.forEach((p, i) => {
       const last = course[i - 1],
         still = stillWater(p.x, p.z),
-        // Waterloo Park's pond and the creek up to its weir have still water of their own.
+        // Waterloo Park's pond and the creek up to its weir have a course of their own.
         ends = still && last && !stillWater(last.x, last.z) && last.z < p.z,
         t = ends ? (weir - last.z) / (p.z - last.z) : 1,
         { x, z, y, left, right, u, v } = ends ? { ...last, x: last.x + (p.x - last.x) * t, z: weir } : p
-      const k = g.pos.length / 3
+      const k = g.pos.length / 3,
+        clear = nearing(x, z)
       // The last number is how near the bank it is, for creekMaterial. The rim
       // goes down into the bank, so that no light shows under it.
       for (const [d, h, e] of [
@@ -26,9 +29,10 @@ export function creekWater(w: World) {
         [right, 0, 0.93],
         [right + 0.5, 0.35, 1],
       ])
-        g.vertex(x - d * v, y - h, z + d * u, 0x517477, 0, e)
+        g.vertex(x - d * v, y - h, z + d * u, clear ? bottom(x - d * v, z) : 0x517477, -clear, e)
       if (i && (ends || !still))
         for (const e of [0, 1, 2, 3]) g.idx.push(k + e - 5, k + e, k + e - 4, k + e - 4, k + e, k + e + 1)
+      if (ends) wallerWater(g, [[x - right * v, z + right * u], [x + left * v, z - left * u], y])
     })
   return g
 }
@@ -41,20 +45,22 @@ export function creekMaterial(mirror: T.ShaderMaterial) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.streamTime = mirror.uniforms.clock
     shader.uniforms.streamWaves = mirror.uniforms.waves
+    Object.assign(shader.uniforms, skyUniforms)
     shader.vertexShader =
-      'varying vec3 streamPoint;\n' +
+      'varying vec4 streamPoint;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `
     #include <begin_vertex>
-    streamPoint=vec3(position.xz,uv.y);
+    streamPoint=vec4(position.xz,uv.yx);
    `
       )
     shader.fragmentShader =
       `
      uniform float streamTime;
      uniform sampler2D streamWaves;
-     varying vec3 streamPoint;
+     varying vec4 streamPoint;
+     ${skyGlsl}
    ` +
       shader.fragmentShader
         .replace(
@@ -87,6 +93,7 @@ export function creekMaterial(mirror: T.ShaderMaterial) {
     roughnessFactor+=wet*.45;
    `
         )
+    clearWater(shader)
   }
   return material
 }

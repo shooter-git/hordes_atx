@@ -48,11 +48,9 @@ import {
   northWall,
   parked,
   parkWalls,
-  pastSill,
   pavers,
   pier,
   playLawn,
-  pond,
   pondLevel,
   promenade,
   rampBank,
@@ -75,11 +73,11 @@ import {
   top,
   walks,
   waterlooDeck,
-  weir,
   yard,
   yardSouth,
 } from './waterlooPlan'
 import type { Building, Point } from './world'
+import { boulders, mix, stones, surface } from './wallerWater'
 import { ShapeUtils, Vector2 } from 'three'
 import type { Strip } from './confluencePlan'
 import type { Planting } from './trees'
@@ -140,6 +138,8 @@ export function smooth<T extends number[]>(line: T[], passes = 2): T[] {
 }
 // A sheet that follows the ground. It is cut along the lines on which the
 // terrain bends, as finely as it bends there, so that it never dips under.
+// Where a finer piece meets a coarser one, the coarser takes up its corners:
+// otherwise a slit opens between them, and the turf shows in it.
 function lay(g: Batch, ground: Ground, p: Point[], c: number, lift: number, near: boolean, turf = false) {
   const ring = p.map(([x, z]) => new Vector2(x, z)),
     known = new Map<number, number>()
@@ -171,20 +171,71 @@ function lay(g: Batch, ground: Ground, p: Point[], c: number, lift: number, near
       return Math.abs(ground(x, z) - y - (h * (m * V - n * U) + H * (u * n - v * m)) / turn) < (near ? 0.026 : 0.12)
     }))
   }
+  const pieces: Point[][] = [],
+    corners = new Map<number, Point[]>(),
+    cell = (x: number, z: number) => Math.floor(x / 5) * 1e4 + Math.floor(z / 5)
   const cut = (q: Point[], step: number) => {
-    const finer = step > (near ? 2.5 : 5) ? drape(q, step / 2) : []
-    if (finer.length > 1 && !flat(q, finer)) return finer.forEach((r) => cut(r, step / 2))
-    const k = q.map(vertex)
+    // Tested at every post of the ground, not only at those of the next step:
+    // a single one between them would come up through the sheet.
+    const finest = near ? 2.5 : 5
+    if (step > finest && !flat(q, drape(q, finest))) return drape(q, step / 2).forEach((r) => cut(r, step / 2))
+    pieces.push(q)
+    for (const p of q) {
+      const k = cell(...p)
+      corners.set(k, [...(corners.get(k) ?? []), p])
+    }
+  }
+  const between = (a: Point, b: Point) => {
+    const [u, v] = [b[0] - a[0], b[1] - a[1]],
+      l = Math.hypot(u, v),
+      on: [number, Point][] = []
+    if (l < 0.01) return []
+    for (let i = Math.floor((Math.min(a[0], b[0]) - 0.02) / 5); i <= (Math.max(a[0], b[0]) + 0.02) / 5; i++)
+      for (let j = Math.floor((Math.min(a[1], b[1]) - 0.02) / 5); j <= (Math.max(a[1], b[1]) + 0.02) / 5; j++)
+        for (const p of corners.get(i * 1e4 + j) ?? []) {
+          const [x, z] = [p[0] - a[0], p[1] - a[1]],
+            s = (x * u + z * v) / l
+          if (s > 0 && s < l && Math.abs(x * v - z * u) / l < 0.012 && [a, b, ...on.map(([, q]) => q)].every((q) => vertex(q) !== vertex(p))) on.push([s, p])
+        }
+    return on.sort((c, d) => c[0] - d[0]).map(([, p]) => p)
+  }
+  const turn = (a: Point, b: Point, d: Point) => (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0])
+  const draw = (q: Point[]) => {
+    const all = q.flatMap((a, i) => [a, ...between(a, q[(i + 1) % q.length])]).filter((a, i, l) => vertex(a) !== vertex(l[(i + 1) % l.length])),
+      n = all.length
+    if (n < 3) return
+    // With corners along its sides it is drawn from the middle.
+    const p = all.some((a, i) => Math.abs(turn(all[(i + n - 1) % n], a, all[(i + 1) % n])) < 3e-3) ? [[all.reduce((s, [x]) => s + x / n, 0), all.reduce((s, [, z]) => s + z / n, 0)] as Point, ...all, all[0]] : all,
+      k = p.map(vertex)
     for (let i = 2; i < k.length; i++) {
-      const [a, b, d] = [q[0], q[i - 1], q[i]],
-        turn = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0])
-      if (Math.abs(turn) < 1e-4) continue
-      if (turn < 0) g.idx.push(k[0], k[i - 1], k[i])
+      const way = turn(p[0], p[i - 1], p[i])
+      // The smallest are drawn as well: each one left out is a pinhole.
+      if (k[0] === k[i - 1] || k[0] === k[i] || Math.abs(way) < 1e-6) continue
+      if (way < 0) g.idx.push(k[0], k[i - 1], k[i])
       else g.idx.push(k[0], k[i], k[i - 1])
     }
   }
   for (const t of ShapeUtils.triangulateShape(ring, [])) for (const q of drape(t.map((i) => p[i]), 10)) cut(q, 10)
+  pieces.forEach(draw)
 }
+/** An outline without its points: every corner is cut off, and what is left of it again. */
+const blunt = (p: Point[], times = 2): Point[] =>
+  times ? blunt(p.flatMap(([x, z], i): Point[] => {
+    const [u, v] = p[(i + 1) % p.length]
+    return [[0.75 * x + 0.25 * u, 0.75 * z + 0.25 * v], [0.25 * x + 0.75 * u, 0.25 * z + 0.75 * v]]
+  }), times - 1) : p
+/** An outline as earth has it: in and out by a hand's breadth, and round. */
+const frayed = (p: Point[], seed: number) =>
+  blunt(blunt(p, 1).flatMap((a, i, all): Point[] => {
+    const b = all[(i + 1) % all.length],
+      [u, v] = [b[0] - a[0], b[1] - a[1]],
+      l = Math.hypot(u, v),
+      n = Math.max(1, Math.round(l / 1.4))
+    return Array.from({ length: n }, (_, j): Point => {
+      const by = (Math.min(0.5, 0.35 * l) * (noise(i, j, seed) - 0.5)) / l
+      return [a[0] + (u * j) / n + v * by, a[1] + (v * j) / n - u * by]
+    })
+  }), 1)
 function ribbon(g: Batch, ground: Ground, line: Point[], w: number, c: number, lift: number, near: boolean) {
   const rows = along(smooth(line, near ? 2 : 1), near ? 5 : 12)
   for (let i = 1; i < rows.length; i++) {
@@ -310,131 +361,8 @@ function agaves(g: Batch, ground: Ground) {
       }
 }
 
-const still = 0x26352f
-const mix = (a: number, b: number, t: number) => {
-  const k = Math.max(0, Math.min(1, t)),
-    q = (s: number) => Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k) << s
-  return q(16) | q(8) | q(0)
-}
-/** What shows through the clear water of the creek at a place: green depth above the sill, pale concrete with algae below it, rubble by the bridge and the weir. */
-function bottom(x: number, z: number) {
-  const [w, e] = shores(z),
-    past = pastSill(x, z),
-    // Streaks along the stream, softer than the grid.
-    streak = (wide: number, long: number, seed: number) => {
-      const [u, v] = [(x + 0.12 * z) / wide, z / long],
-        [i, j] = [Math.floor(u), Math.floor(v)],
-        at = (a: number, b: number) => noise(i + a + 900, j + b + 900, seed)
-      return (at(0, 0) * (1 + i - u) + at(1, 0) * (u - i)) * (1 + j - v) + (at(0, 1) * (1 + i - u) + at(1, 1) * (u - i)) * (v - j)
-    },
-    near = (a: number, b: number, r: number) => 1 - Math.hypot(x - a, (z - b) * 0.55) / r
-  if (z < -50) return mix(0x39431f, 0x4a4a36, streak(1.1, 2, 3))
-  // Stones show at the edge of the earth banks and in the riffle.
-  let c = mix(mix(0x35441b, 0x4f5a22, streak(2.4, 7, 5)), 0x77702f, 1.3 * near(440.4, 6, 5) * (0.5 + streak(1.6, 5, 6)))
-  if (z < -1) c = mix(c, 0x5d5a40, 1 - Math.abs(z + 6) / 5)
-  c = mix(c, 0x6d6748, 0.8 - Math.min(x - w, z < 17 ? e - x : 9) / 1.5)
-  if (past < 0) return c
-  let floor = mix(0x3b4236, 0x67675a, streak(1.2, 9, 1) * 1.5 - 0.3)
-  floor = mix(floor, 0x2b332c, streak(0.9, 6, 2) * 1.8 - 0.8)
-  floor = mix(floor, 0x47561f, 1.5 * near(431.6, 45, 4.2) + 0.7 * streak(1, 5, 4) - 0.4)
-  floor = mix(floor, 0x2a4527, 1.6 * near(443.6, 45, 4) + 0.8 * streak(0.8, 5, 7) - 0.4)
-  // Bare concrete below the rock, and fine threads of weed over all of it.
-  floor = mix(floor, 0x8a7a5f, 1.4 * near(435.8, 38, 2.6) * (0.3 + streak(0.7, 4, 8)))
-  floor = mix(floor, 0x1f261f, 1.7 * streak(0.55, 3.4, 9) - 0.95)
-  floor = mix(floor, 0x7b7a62, 1.6 * streak(0.6, 2.6, 10) - 1.05)
-  return mix(mix(c, floor, past / 1.2), still, (z - 48) / 9)
-}
-/**
- * Waller Creek above the pond: the same still water from wall to wall, and up
- * between its banks to the weir. It comes down in level panes, for a mirror as
- * flat as this shows every slope as a facet. Answers with the white water.
- */
-function creek(g: Batch, near: boolean) {
-  // Finer over the concrete floor, whose streaks are drawn on it.
-  const fine = (row: number) => (!near ? 5 : row > 28 ? 16 : 10),
-    rows: number[] = [],
-    foam: [V, V, V, V, number][] = [],
-    pane = (row: number) => {
-      const [base, step] = row > -3 ? [pondLevel, 0.06] : row > -50 ? [pondLevel + 0.06, 0.0475] : [pondLevel + 0.25, 0.09]
-      return base + Math.round((creekLevel(431.1, row) - base) / step) * step
-    },
-    hump = (row: number, at: number) => Math.max(0, Math.min(1, 2 - Math.abs(row - at) / 2.5))
-  for (let z = 57; z > weir - 0.8; z -= near ? (z > 30 ? 1.1 : (z < -2 && z > -10) || z < -52 ? 0.6 : z > 25 ? 0.9 : 3) : z > 26 ? 3.75 : 6) rows.push(z)
-  rows.push(weir - 0.8)
-  const line = (row: number, n: number) => {
-      // The rows by the sill lie aslant as it does, those in fast water uneven.
-      const slant = 0.32 * Math.max(0, 1 - Math.abs(row - 31.2) / 14),
-        rough = near ? hump(row, -6) + hump(row, -55.5) : 0,
-        at = (x: number) => row - slant * (x - 431.1) + rough * (0.3 * Math.sin(1.7 * x + 0.25 * row) + 0.11 * Math.sin(4.3 * x + 2.6 * row)),
-        edge = (k: 0 | 1) => {
-          const x = shores(at(shores(row)[k]))[k],
-            z = at(x)
-          // At the crest it ends between the rocks, below the sheet that comes down to it.
-          if (row < weir + 0.4) return k ? 437.3 : 431.3
-          // Under the earth of a bank, and up to the face of a wall.
-          return k ? x + (z < 16.8 ? 0.9 : 0.08) : x - (z < 31 ? 0.9 : 0.08)
-        },
-        [w, e] = [edge(0), edge(1)]
-      return Array.from({ length: n + 1 }, (_, i): Point => {
-        const x = w + ((e - w) * i) / n
-        return [x, at(x)]
-      })
-    },
-    push = (l: Point[], y: number, c?: (i: number) => number) => {
-      const k = g.pos.length / 3
-      l.forEach(([x, z], i) => g.vertex(x, y, z, c ? c(i) : bottom(x, z)))
-      return k
-    },
-    join = (a: number, b: number, n: number) => {
-      for (let i = 0; i < n; i++) g.idx.push(a + i, b + i + 1, b + i, a + i, a + i + 1, b + i + 1)
-    }
-  let n = fine(rows[0]),
-    was = line(rows[0], n),
-    y = pondLevel,
-    last = push(was, y)
-  for (let j = 1; j < rows.length; j++) {
-    const Y = pane((rows[j - 1] + rows[j]) / 2)
-    if (Y > y + 0.001) {
-      const fall = (i: number) => (rows[j] < -2 ? mix(0x5f716b, 0xcfd9d4, 1.3 * noise(i, j, 67) - 0.1) : 0x59665c)
-      n = fine(rows[j])
-      was = line(rows[j - 1], n)
-      join(push(was, y, fall), push(was, Y, fall), n)
-      if (rows[j] < -2)
-        for (let i = 0; i < n; i++) {
-          const [from, to] = [was[i], was[i + 1]],
-            t = 0.6 * noise(i, j, 68),
-            mid = (t: number): Point => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t],
-            [a, b] = [mid(t), mid(t + 0.4)],
-            l = (Y - y) * (0.6 + 4.5 * noise(i, j, 63) ** 2),
-            q = l * (0.4 + noise(i, j, 64))
-          if (noise(i, j, 65) > 0.55) foam.push([[a[0], y + 0.015, a[1]], [a[0], y + 0.015, a[1] + l], [b[0], y + 0.015, b[1] + q], [b[0], y + 0.015, b[1]], mix(0x7f918b, 0xd9e0dc, noise(i, j, 66))])
-        }
-      last = push(was, Y)
-      y = Y
-    }
-    was = line(rows[j], n)
-    const k = push(was, y)
-    join(last, k, n)
-    last = k
-  }
-  // The joints in the floor.
-  if (near)
-    for (const [x, z, X, Z] of [[438.9, 31.4, 440.4, 48.6], [430.2, 40.2, 447.4, 40.6], [436.2, 46.4, 447.6, 46.6]]) {
-      const [u, v] = Z - z > 5 ? [0.022, 0] : [0, 0.022]
-      g.quad([x - u, pondLevel + 0.02, z - v], [x + u, pondLevel + 0.02, z + v], [X + u, pondLevel + 0.02, Z + v], [X - u, pondLevel + 0.02, Z - v], 0x2e352d)
-    }
-  return foam
-}
+/** The spits of concrete in the pond. Its water is drawn with the creek's (src/wallerWater.ts). */
 function water(g: Batch, near: boolean) {
-  // Still water: one unframed pane of the reflecting public glazing.
-  const from = g.uv.length
-  g.cap(pond.flatMap((p): Point[] => (p[1] >= 57 ? [p] : p[0] > 447.7 ? [[446.9, 57]] : [])), pondLevel, still)
-  const foam = creek(g, near)
-  for (let i = from; i < g.uv.length; i += 2) {
-    g.uv[i] = -5350.5
-    g.uv[i + 1] = 1.5
-  }
-  for (const p of foam) g.quad(...p)
   spits.forEach((p, i) => {
     solid(g, p, pondLevel - 1.2, spitTop[i], 0xa29c8e, 0xb4ad9e)
     if (near) for (const [a, b] of [[p[0], p[1]]]) g.box(0x8f897c, (a[0] + b[0]) / 2, spitTop[i] + 0.01, (a[1] + b[1]) / 2, 1, 0.02, 0.6)
@@ -966,31 +894,73 @@ function arches(g: Batch, ground: Ground, near: boolean) {
     for (const t of k ? [27.6] : [9.1, 10.4, 15, 16.8, 18.6, 20.5]) f.box(0x9fc4cf, t, y(t) + 1.2, k ? 0.3 : -0.3, 1.1, 0.03, 0.6, k ? 0.5 : -0.5)
   })
 }
+const wetStone = 0x4d483b
+/** A weathered boulder over its outline: wet and dark at the water, its top uneven, broken into planes. */
+function boulder(g: Batch, p: Point[], h: number, k: number, near: boolean) {
+  const [x, z] = p.reduce(([a, b], q) => [a + q[0] / p.length, b + q[1] / p.length], [0, 0]),
+    y = creekLevel(x, z),
+    // Rounded, with none of its corners quite on the outline.
+    rim = near ? blunt(p).filter((_, i, all) => all.length < 20 || i % 2) : p,
+    wide = rim.reduce((s, [a, b]) => s + Math.hypot(a - x, b - z) / rim.length, 0),
+    ring = (r: number, up: number, rough: number, c: number) => rim.map(([a, b], i): [V, number] => {
+      // In or out by as much at its far ends as at its waist, or a long one would fork there.
+      const far = Math.min(1, wide / Math.hypot(a - x, b - z)),
+        // One waist all the way down, so that nothing overhangs.
+        q = (r > 1 ? 1 + (r - 1) * far : r) + 0.16 * r * far * (noise(i, r > 0.9 ? k : k + 20, 42) - 0.4),
+        // It lies on the slope as the creek does, or its upper end would go under.
+        lie = 0.85 * (creekLevel(x + (a - x) * q, z + (b - z) * q) - y)
+      return [[x + (a - x) * q, y + lie + up + rough * (noise(i, k, 43 + Math.round(r * 9)) - 0.6), z + (b - z) * q], mix(c, 0x8c8a78, 0.5 * noise(i, k, 44))]
+    }),
+    rings = h > 0.1
+      ? [ring(1.16, -0.45, 0, wetStone), ring(1.05, 0.05, 0.03, wetStone), ring(0.97, h * 0.62, 0.16 * h, 0xa0957f), ring(0.8, h, 0.28 * h, 0xb3a68f), ...(near ? [ring(0.4, h * 1.08, 0.34 * h, 0xbbaf99)] : [])]
+      : [ring(1.2, h - 0.3, 0, wetStone), ring(1, h, 0.02, 0xb9ac94)],
+    n = rim.length,
+    face = (a: [V, number], b: [V, number], c: [V, number]) => {
+      const i = g.pos.length / 3,
+        // Every plane a tone of its own.
+        t = 0.88 + 0.24 * noise(i % 97, k, 45)
+      for (const [[u, v, w], tone] of [a, b, c]) g.vertex(u, v, w, tone, grit + 50 + u - 380, w, t)
+      g.idx.push(i, i + 1, i + 2)
+    }
+  for (let j = 1; j < rings.length; j++)
+    for (let i = 0; i < n; i++) {
+      const q = (i + 1) % n,
+        [a, b, c, d] = [rings[j - 1][i], rings[j - 1][q], rings[j][q], rings[j][i]]
+      for (const [u, v, w] of (i + j + k) % 2 ? [[a, c, b], [a, d, c]] : [[a, d, b], [b, d, c]]) face(u, v, w)
+    }
+  const last = rings[rings.length - 1],
+    middle: [V, number] = [[x, last.reduce((a, [q]) => a + q[1] / n, 0) + 0.04 * h, z], 0xb8ab95]
+  for (let i = 0; i < n; i++) face(last[i], middle, last[(i + 1) % n])
+}
+/** Twelve corners and twenty planes, none of them even: a loose stone, dark where it is wet. */
+const corners: V[] = [[0, 1, 1.62], [0, 1, -1.62], [0, -1, 1.62], [0, -1, -1.62], [1, 1.62, 0], [1, -1.62, 0], [-1, 1.62, 0], [-1, -1.62, 0], [1.62, 0, 1], [-1.62, 0, 1], [1.62, 0, -1], [-1.62, 0, -1]]
+const planes = [[0, 2, 8], [0, 8, 4], [0, 4, 6], [0, 6, 9], [0, 9, 2], [3, 1, 10], [3, 10, 5], [3, 5, 7], [3, 7, 11], [3, 11, 1], [2, 5, 8], [8, 5, 10], [8, 10, 4], [4, 10, 1], [4, 1, 6], [6, 1, 11], [6, 11, 9], [9, 11, 7], [9, 7, 2], [2, 7, 5]]
+function pebble(g: Batch, x: number, z: number, r: number, wet: number, top: number, c: number, seed: number) {
+  const a = 6.283 * noise(seed, 1, 71),
+    [s, q] = [Math.sin(a), Math.cos(a)],
+    long = 1.05 + 0.5 * noise(seed, 2, 71),
+    high = Math.max(0.09, top - wet + 0.4 * r),
+    at = corners.map(([u, v, w], i): V => {
+      const k = (0.5 + 0.22 * noise(seed, i, 72)) * r,
+        [a, b] = [u * k * long, (w * k) / long],
+        // No corner sticks out as a point.
+        within = Math.min(1, (1.12 * r) / Math.hypot(a, b)),
+        [m, n] = [a * within, b * within]
+      return [x + m * q - n * s, top - high + (v > 1.2 ? 1 : v > 0 ? 0.86 : v) * high * (0.8 + 0.2 * noise(seed, i, 73)), z + m * s + n * q]
+    })
+  for (const [i, j, k] of planes) {
+    const f = [at[i], at[j], at[k]]
+    // What lies under the water is not seen.
+    if (Math.max(...f.map((p) => p[1])) < wet - 0.04) continue
+    const n = g.pos.length / 3,
+      t = 0.86 + 0.28 * noise(seed, i * 12 + k, 74)
+    for (const [u, v, w] of f) g.vertex(u, v, w, v < wet + 0.045 ? mix(c, wetStone, 0.85) : c, grit + 50 + u - 380, w, t)
+    g.idx.push(n, n + 1, n + 2)
+  }
+}
 /** The banks of the creek: courses of limestone, the parapet of the ramp, the riffle by the bridge and the boulders of the weir. */
 function banks(g: Batch, ground: Ground, near: boolean) {
-  const blocks: [Point[], number][] = [
-    [[[431, -57.6], [432.2, -58.6], [433.3, -58.9], [433.4, -57.9], [432.2, -56.2], [431, -55.4]], 0.32],
-    [[[435.9, -58.9], [437.1, -58.4], [438, -56.4], [439.2, -54.4], [438.9, -53], [437.9, -52.8], [437.2, -55], [436.2, -57.2]], 0.36],
-    [[[434.1, -58.3], [435, -58.5], [435.5, -57.4], [434.6, -56.8]], 0.3],
-    [[[433.9, -54], [434.6, -54.6], [435.3, -53.5], [434.7, -52.9], [433.9, -53]], 0.42],
-    [[[431.1, -54.2], [432.3, -54.3], [432.6, -53.1], [431.3, -52.8]], 0.36],
-    [[[432.5, -52.3], [433.7, -52.4], [433.6, -51.4], [432.8, -51.2]], 0.2],
-    [[[431, -47.2], [432, -47.3], [432.8, -46.3], [431.9, -45.2], [431.2, -46]], 0.45],
-    [flatRock, 0.05],
-  ]
-  for (const [k, [p, h]] of blocks.entries()) {
-    const [x, z] = p.reduce(([a, b], q) => [a + q[0] / p.length, b + q[1] / p.length], [0, 0]),
-      y = creekLevel(x, z) + h,
-      // Wider in the water than on top, with a worn edge.
-      ring = (r: number, low: number) => p.map(([a, b], i): V => [x + (a - x) * r, y - low * (1 + 0.5 * noise(i, k, 42)), z + (b - z) * r]),
-      rings = h > 0.1 ? [ring(1.14, h + 0.4), ring(1, 0.14), ring(0.84, 0)] : [ring(1.2, h + 0.3), ring(1, 0)]
-    for (let j = 1; j < rings.length; j++)
-      p.forEach((_, i) => {
-        const q = (i + 1) % p.length
-        g.quad(rings[j - 1][i], rings[j - 1][q], rings[j][q], rings[j][i], [0x8d8371, 0x9a907c, 0x857b69][(i + k) % 3])
-      })
-    g.cap(rings[rings.length - 1].map(([a, , b]): Point => [a, b]), y, [0xb5a993, 0xada18b][k % 2])
-  }
+  for (const [k, [p, h]] of [...boulders, [flatRock, 0.05] as [Point[], number]].entries()) boulder(g, p, h, k, near)
   if (!near) return
   // Another bed on the flat rock.
   const [mx, mz] = [435.6, 34.9]
@@ -1016,23 +986,19 @@ function banks(g: Batch, ground: Ground, near: boolean) {
         if (side || (nearest(x, m, kerb).far > 0.7 && !nearest(x, m, kerb).right)) stone(x, m, long, 0.95 + 0.2 * noise(n, k, 46), 0.42, ground(x, m) + 0.08 + 0.05 * noise(n, k, 47), turn, n)
       }
   })
-  // Rubble under the western arch, and what lies in the riffle from bank to bank.
+  // Rubble under the western arch, and what lies in the riffle and the weir.
   for (let i = 0; i < 78; i++) {
     const x = 428.8 + 8.4 * noise(i, 1, 48),
       z = -7 + 12.6 * noise(i, 2, 48),
       s = 0.25 + 0.4 * noise(i, 3, 48)
     if (!inside(x, z, rubbleBar)) continue
-    g.box([0x6b665a, 0x7d776a, 0x5b574d][i % 3], x, Math.max(ground(x, z), creekLevel(x, z)) + 0.04, z, s * 1.3, 0.24, s, i, 0.3 * (noise(i, 4, 48) - 0.5), 0.3 * (noise(i, 5, 48) - 0.5))
-    open(g)
+    // Those that lie dry have no dark foot.
+    const wet = Math.max(surface(x, z), ground(x, z) - 0.05)
+    pebble(g, x, z, s * 0.75, wet, wet + 0.15 + 0.32 * s, [0x7f7867, 0x8f8775, 0x756e5e][i % 3], i + 200)
   }
-  for (let i = 0; i < 26; i++) {
-    const z = -4.4 - 4.6 * noise(i, 1, 49),
-      [w, e] = shores(z),
-      x = w + (e - w) * noise(i, 2, 49),
-      s = 0.35 + 0.55 * noise(i, 3, 49)
-    if (Math.abs(x - 439.6) < 1 && z > -10) continue
-    g.box([0x837c6d, 0x6f695c, 0x9a917f][i % 3], x, creekLevel(x, z) + 0.02, z, s * 1.4, 0.3, s, i * 1.7, 0.2 * (noise(i, 4, 49) - 0.5), 0.2 * (noise(i, 5, 49) - 0.5))
-    open(g)
+  for (const [i, { x, z, r, up }] of stones.entries()) {
+    const wet = Math.max(surface(x, z), ground(x, z) - 0.05)
+    pebble(g, x, z, r, wet, wet + 0.02 + up, [0x978d79, 0x8a8270, 0xa89d87, 0x807866][i % 4], i)
   }
   // The corner between the ramp's wall and the ledge.
   for (const [x, z, l, w, up] of [[430.5, 30.9, 1.5, 0.9, 0.16], [429.2, 31, 1.4, 0.9, 0.3], [430.9, 29.9, 1.3, 0.8, 0.1]]) stone(x, z, w, l, 0.7, Math.max(ground(x, z), pondLevel) + up, 0.06, Math.round(x))
@@ -1042,8 +1008,7 @@ function banks(g: Batch, ground: Ground, near: boolean) {
     const z = -37 + 25 * noise(i, 1, 59),
       x = shores(z)[1] - 0.4 + 4.6 * noise(i, 2, 59),
       s = 0.16 + 0.36 * noise(i, 3, 59) ** 2
-    g.box([0xb3aa97, 0x958b79, 0xc4bcab][i % 3], x, ground(x, z) + 0.05 + s * 0.12, z, s * 1.4, s * 0.55, s, i)
-    open(g)
+    pebble(g, x, z, s * 0.7, ground(x, z), ground(x, z) + 0.12 + s * 0.35, [0xb3aa97, 0x958b79, 0xc4bcab][i % 3], i + 300)
   }
   // The low parapet along the ramp.
   const lip = along(smooth(kerb), 1.6).map((p) => ({ ...p, y: ground(p.x, p.z) }))
@@ -1096,7 +1061,8 @@ function gardens(g: Batch, ground: Ground, near: boolean, l?: Batch) {
     lay(g, flat, [[419.2, 3], [421.4, 8.4], [424.8, 16], [427.2, 21], [430.6, 17], [429, 11], [428.4, 6], [428, 3.4], [422, 1.6]], grass, 0.06, near, true)
     lay(g, flat, [[441.6, 4], [447.2, 6.8], [446.6, 14.6], [443.8, 16.1], [442, 11]], grass, 0.06, near, true)
     lay(g, flat, [[446.8, 15.6], [453, 15.6], [453.4, 40], [452.6, 62], [449.6, 62], [451.2, 47], [450.6, 32], [449, 26], [447.4, 20]], 0x8f8776, 0.03, near)
-    lay(g, flat, gravelBar, 0xa39a86, 0.08, near)
+    lay(g, flat, frayed(gravelBar, 91), 0xa39a86, 0.08, near)
+    lay(g, flat, frayed(rubbleBar, 92), 0x665f4c, 0.06, near)
     // Granite in long courses that point to the stage.
     lay(g, flat, pavers, 0x858a92, 0.068, near)
     for (let z = 12; z < 37; z += 0.76) {

@@ -47,7 +47,8 @@ The channel's edges were read at some thirty places between the pond and the wei
 
 - **Level.** The contours of 2021 give bounds, not a number: 14.06 m runs along both edges of the water up to the weir, 13.45 m crosses it only where the pond begins, so the creek lies between them, and above the weir between 14.06 and 14.67. The photograph shows it as high as the pond but for a thin line across, aslant from the end of the ramp's wall. So the pond and the creek up to that line stand at 13.60, the water above it at 13.66. A riffle at the bridge comes down from 13.85, and the weir from 14.48. These last two are estimates within the bounds.
 - **Depth** is not known. It is ankle-deep over the concrete floor by the pond, knee-deep above it.
-- `src/creekWater.ts` draws the creek north of the weir and south of the pond. Its sheet ends on the weir's crest, between the rocks.
+- `src/creekWater.ts` draws the creek north of the weir and south of the pond, `src/wallerWater.ts` the pond and the creek between them. All of it is one mesh in one material. Each vertex of the park's water carries the colour of its floor and a mark in `uv.x`: from 0 to -1 the old creek clears over the last 17 m above the weir, from -1 to -2 the water breaks white. Every other creek has 0 there and looks as it did.
+- The boulders of the weir follow the aerial. The single stones in the fast water and along the weir's banks are ours. None of them is in anybody's way.
 
 ### How it plays
 
