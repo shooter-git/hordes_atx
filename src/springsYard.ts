@@ -111,8 +111,8 @@ function cliff(g: Batch) {
       put(u, foot, face + 0.05, 0.8 * stain, run, 0.1)
       put(u, top, face, 1.02 * stain, run, 0.1 + top - foot)
       // Soil and shade lie on it further back, under the next.
-      put(u, top, face, 0.98, run, 40 + face)
-      put(u, rear, Math.max(face, back), 0.6, run, 40 + Math.max(face, back))
+      put(u, top, face, 0.9, run, 40 + face)
+      put(u, rear, Math.max(face, back), 0.55, run, 40 + Math.max(face, back))
       if (i) for (const r of [0, 2, 4]) { const [m, q] = [first + 6 * i - 6 + r, first + 6 * i + r]; g.idx.push(m, q, q + 1, m, q + 1, m + 1) }
     }
   }
