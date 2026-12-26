@@ -258,8 +258,10 @@ const arc = (from: number, to: number) => {
   const n = Math.ceil((to - from) / 15)
   return Array.from({ length: n + 1 }, (_, i) => onDrum(from + ((to - from) * i) / n, drum.r))
 }
-/** In front, on the east side, and towards the exhibition. Behind, the hall goes on into the wing. */
-export const glass: Point[][] = [arc(-148, -102), arc(-78, -44), [...arc(-20, 51), [53.4, 14]], [[47.8, 14], ...arc(129, 148)]]
+/** In front and on the east side, up to the wall of the wing. Behind, and towards the exhibition, the hall ends at stone. */
+export const glass: Point[][] = [arc(-148, -102), arc(-78, -44), [...arc(-20, 22), [54.75, 13.8]]]
+/** From here round the back the drum is walled, as the photographs show it beside the last pane. */
+export const drumBack = [30, 210]
 export const porchPosts = [-168, -143, -118, -62, -37, -12, 13].map((deg) => onDrum(deg, drum.posts))
 /** Awning posts over the terrace, and those of the roofed walks round the courts. */
 export const awningPosts: Point[] = [60, 65, 70, 75, 80, 85, 90].map((a) => [a, 34.4])
@@ -340,7 +342,9 @@ export const stands: [x: number, z: number, look: number][] = [
   [-2924, 1223, -10], [-2881.3, 1216.8, -10], [-2844, 1212.6, -10], [-2967.4, 1226.8, 20],
 ]
 /** Light masts, taller than the trees. */
-export const masts: Point[] = [[-2988.4, 1203.8], [-2938.7, 1189.3], [-2894.9, 1176.8], [-3034.6, 1214.9], [-3089, 1218.4], [-2928, 1227.6], [-2848, 1216.6]]
+export const masts: Point[] = [[-2988.4, 1203.8], [-2938.7, 1189.3], [-2894.9, 1176.8], [-3034.6, 1214.9], [-3089, 1218.4], [-2931.4, 1231.4], [-2849.6, 1216.4]]
+/** A bare white frame for shade on the south lawn: its four posts in turn. */
+export const bareFrame: Point[] = [[-2829.8, 1215.2], [-2827.1, 1215.2], [-2827.1, 1218.8], [-2829.8, 1218.8]]
 /** The kerb between the car park and the tan paving before the bathhouse. */
 export const kerb: Point[] = [[-3036, 1166.8], [-3030, 1160.6], [-3022, 1156.2], [-3010, 1153.6], [-2994, 1152.8], [-2976, 1153.8], [-2941, 1154.6], [-2928.4, 1155.2]]
 /** The train as it stands at its platform, its engine first: middle, half length, half width, turn, height. */

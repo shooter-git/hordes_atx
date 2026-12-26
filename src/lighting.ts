@@ -187,7 +187,7 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
         `
    #include <begin_vertex>
    alt=position.y; vLightUV=(position.xz+vec2(2100.,1500.))/vec2(3600.,4650.);
-   ${land ? 'vPark=vec2(step(' + (parkMark * 0.7).toFixed(1) + ',uv.y),uv.y>' + (parkMark * 1.5).toFixed(1) + '?.6:normal.y);' : ''}
+   ${land ? 'vPark=vec2(step(' + (parkMark * 0.7).toFixed(1) + ',uv.y),uv.y>' + (parkMark * 1.5).toFixed(1) + '?-1.:normal.y);' : ''}
   `
       )
     s.fragmentShader =
@@ -269,11 +269,24 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
      lot=mix(lot,blade*.92,field);
      soil*=1.-.22*litter;
      float bare=(1.-smoothstep(.74,.9,vPark.y+.05*sin(alt*5.1+site.x*.7)))*(1.-sealed);
-     float bed=alt+.05*sin(site.x*1.9)+.06*sin(site.y*1.3);
-     float strata=1.-.36*pow(abs(cos(bed*4.3)),14.);
-     strata*=.82+.18*sin(site.x*3.1+4.*sin(site.y*2.3));
-     soil=mix(soil,vec3(1.36,1.24,1.02)*dot(soil,vec3(.24,.63,.13))*1.35*strata,bare);
+     float strata=1.;
+     if(bare>.004){
+       // Beds of uneven thickness with dark seams, and streaks along them that
+       // follow no rule. Read at a chosen size, as the branch has no slopes.
+       float size=clamp(log2(dist/9.),0.,7.);
+       float drift=dot(textureLod(map,vec2(site.x+.6*site.y,site.y-.6*site.x)/190.,max(size,4.)).rgb,vec3(1.))/mean;
+       float bed=alt+.42*drift+.03*sin(site.x*.9);
+       float streak=dot(textureLod(map,vec2((site.x+.8*site.y)*.045,bed*.31),size).rgb,vec3(1.))/mean;
+       strata=(1.-.3*pow(abs(cos(bed*2.9+1.3*sin(bed*1.7))),12.))*mix(.74,1.2,clamp(.62*streak,0.,1.));
+     }
+     // Laid bare on purpose it is paler than where the slope alone tells it.
+     float pale=vPark.y<-.5?1.8:1.35;
+     soil=mix(soil,vec3(1.36,1.24,1.02)*dot(soil,vec3(.24,.63,.13))*pale*strata,bare);
      lot=mix(lot,vec3(.31,.285,.235)*strata,bare);
+     // Earth trodden bare: the one ground that the picture shows quite black.
+     float trodden=inPark?(1.-smoothstep(.04,.2,land.b+.07*(grain-1.)))*(1.-sealed)*(1.-bare):0.;
+     soil=mix(soil,mix(vec3(.3,.236,.162),vec3(.235,.18,.12),mottling)*light*(.72+.28*grain),trodden);
+     lot=mix(lot,mix(vec3(.3,.24,.17),vec3(.24,.19,.13),mottling),trodden);
      // Heights are above the lake: its edge is wet. The first map's coarse
      // ground dips as low some way inland, so there it stays dry.
      if(inPark)soil*=mix(vec3(.5,.54,.53),vec3(1.),smoothstep(.1,.42,alt+.05*mottling));

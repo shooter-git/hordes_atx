@@ -2,7 +2,7 @@ import { wall } from './frontage'
 import type { Batch, V } from './mesh'
 import { lettering } from './rioLetters'
 import { block, dice, face, level, tube, tubes } from './springsKit'
-import { awningPosts, courtPosts, drum, drumRoof, floorLevel, glass, heads, house, houseTurn, lows, porchPosts, roofs, terraceLevel, tops, wallThick, type Low } from './springsPlan'
+import { awningPosts, courtPosts, drum, drumBack, drumRoof, floorLevel, glass, heads, house, houseTurn, lows, porchPosts, roofs, terraceLevel, tops, wallThick, type Low } from './springsPlan'
 import { landHere } from './springsGround'
 import { wallBlocks } from './springsWalls'
 import type { Planting } from './trees'
@@ -70,7 +70,18 @@ export function shell(g: Batch) {
   // The drum's bays and its overhanging lid.
   for (let i = 0; i < 24; i++) {
     const [a, b] = [i * 15, i * 15 + 15].map((t) => house(drum.a + Math.cos((t * Math.PI) / 180) * drum.r, drum.b + Math.sin((t * Math.PI) / 180) * drum.r))
+    if (i * 15 >= drumBack[0] && i * 15 < drumBack[1]) {
+      // Before the faces of the walls that it stands on.
+      const [p, q] = [i * 15, i * 15 + 15].map((t) => {
+        const [m, n] = ring(t, drum.r)
+        return house(Math.max(47.06, m), Math.min(13.74, n))
+      })
+      face(g, p, q, 10.94, 13.6, lime, 'stone')
+      continue
+    }
     tube(g, [a[0], 11.25, a[1]], [a[0], 13.6, a[1]], 0.11, 0xb7bcba)
+    // A narrower bar in the middle of each bay.
+    tube(g, [(a[0] + b[0]) / 2, 11.4, (a[1] + b[1]) / 2], [(a[0] + b[0]) / 2, 13.4, (a[1] + b[1]) / 2], 0.05, 0xb7bcba)
     face(g, a, b, 11.25, 11.45, 0x8d9694)
     face(g, a, b, 13.38, 13.6, 0x8d9694)
   }
@@ -123,6 +134,7 @@ export function rooms(g: Batch, film: Batch, l: Batch) {
       film.quad(o, p, [p[0], 10.95, p[2]], [o[0], 10.95, o[2]], 0x8fa3a5)
     })
   for (let i = 0; i < 24; i++) {
+    if (i * 15 >= drumBack[0] && i * 15 < drumBack[1]) continue
     const [a, b] = [i * 15, i * 15 + 15].map((t) => spot(drum.a + Math.cos((t * Math.PI) / 180) * drum.r, drum.b + Math.sin((t * Math.PI) / 180) * drum.r, 11.4))
     film.quad(a, b, [b[0], 13.5, b[2]], [a[0], 13.5, a[2]], 0x9fb0b0)
   }

@@ -521,11 +521,11 @@ export class ZilkerArt extends T.Group {
         ctx.fill()
       }
     }
+    paintSprings(ctx, 'bare')
     ctx.globalCompositeOperation = 'lighter'
     fill('light', 'rgb(0,255,0)')
     fill('paved', 'rgb(255,0,0)')
     paintSprings(ctx, 'walk')
-    paintSprings(ctx, 'bare')
     const t = new T.CanvasTexture(canvas)
     t.flipY = false
     t.anisotropy = handheld ? 1 : 4

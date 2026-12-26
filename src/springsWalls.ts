@@ -1,5 +1,5 @@
 import { tooHigh, landHere } from './springsGround'
-import { awningPosts, courtPosts, drumRoof, eliza, fences, frame, glass, heads, house, inHouse, inner, inside, lows, masts, outer, playPosts, plinth, porchPosts, porchRing, roofs, sheds, shelter, shelterPosts, stands, train, trainTurn, wallThick } from './springsPlan'
+import { awningPosts, bareFrame, courtPosts, drumRoof, eliza, fences, frame, glass, heads, house, inHouse, inner, inside, lows, masts, outer, playPosts, plinth, porchPosts, porchRing, roofs, sheds, shelter, shelterPosts, stands, train, trainTurn, wallThick } from './springsPlan'
 import type { Point } from './world'
 
 // What stops a body, a look or a shot at Barton Springs. The walls of the
@@ -46,7 +46,7 @@ const bar = (p: Point[], h: number, half: number) => p.slice(1).forEach((q, i) =
 for (const f of fences) bar(f.closed ? [...f.p, f.p[0]] : f.p, f.h, 0.04)
 for (const g of glass) bar(g.map(([a, b]) => house(a, b)), 4, 0.05)
 for (const [a, b] of [...porchPosts, ...awningPosts, ...courtPosts]) bar([house(a - 0.01, b), house(a + 0.01, b)], 4, 0.07)
-for (const [x, z] of [...masts, ...shelterPosts, ...playPosts]) bar([[x - 0.01, z], [x + 0.01, z]], 4, 0.09)
+for (const [x, z] of [...masts, ...bareFrame, ...shelterPosts, ...playPosts]) bar([[x - 0.01, z], [x + 0.01, z]], 4, 0.09)
 for (const [x, z] of stands) bar([[x - 0.01, z], [x + 0.01, z]], 2, 0.42)
 for (const { a, b, u, v, h } of lows) bar(u > v ? [house(a - u + v, b), house(a + u - v, b)] : [house(a, b - v + u), house(a, b + v - u + 0.001)], h, Math.min(u, v))
 

@@ -44,9 +44,55 @@ So photographs older than 2024 are used only for what the later sources show unc
 
 - **The water stands at 1.6**, a foot below the lowest walk. No level was found for the day; photographs show the south walk about half a metre above it.
 - **The deep end** is 5.5 m deep, after the 18 feet that the City gives. Its bed is a plain trench: nothing measured was found.
-- **Inside the bathhouse.** The outline, the roofed ring round each open court, the sheds in them and the drum are measured. Which door leads where, the benches, lockers and showers are ours.
-- **The shelf of the cliff** is real but rougher and narrower in places. It is evened out here so that one can walk round the pool. In life a fence and the brink stop you.
+- **Inside the bathhouse.** The outline, the roofed ring round each open court, the sheds in them and the drum are measured. Which door leads where, which court was whose, the benches, lockers, showers and the exhibition's panels are ours. The back of the drum is walled here, because the photographs show stone up to its lid beside the last pane. No picture of the inside was found.
+- **The shelf of the cliff** is real but rougher and narrower in places. It is evened out here so that one can walk round the pool. In life a fence and the brink stop you. The single beds of the rock are ours, after the way it lies in the photographs.
+- **Lettering and signs** are drawn by us, with the real names. The three-line sign over the bathhouse's new name, the bronze group before the building and the depth marks on the walks are not copied: the first two are left out, the marks are plain figures.
+- **What people left** (towels, floats, chairs, boats on the bank) and where the train stands today.
+
+## Taken from photographs older than 2024
+
+What a later source shows unchanged, and what none does.
+
+| Thing | From | Later source |
+|---|---|---|
+| Light masts | 2016 | City aerial, early 2025: all seven stand, with their two rows of lamps in the shadow |
+| Lifeguard stands | 2016 | City aerial, early 2025, and the photograph of December 2024. The flood of June 2026 moved them; the City says they were put back, not where |
+| Ladders at (-2876, 1178) and (-2869, 1214) | 2016 | City aerial, early 2025: both edges are painted yellow there |
+| The other three ladders | 2016 | **Not confirmed since** |
+| Stairs into the water, the wheelchair ramp and their rails | 2016 | City aerial, early 2025 |
+| Diving board and its platform | 2016 | City aerial, early 2025. The City names the board among what was put back in June 2026 |
+| Iron fence round Eliza Spring, at both gates and beside the lower dam | 2016, 2017 | City aerial, early 2025: its line and shadow. The form of its bars is **not confirmed since** |
+| Kiosk and low building west of the bathhouse | 2017 | City aerial, early 2025: both roofs. Their walls are **not confirmed since** |
+| Walls, windows, porch and drum of the bathhouse | 2016, 2017 | KUT, October 2025: "looks almost exactly like it did before" |
+| The banner beside the door | 2017 | **Not confirmed since** |
+| Signs for reserved parking and at the pool's gate | 2016, 2017 | **Not confirmed since** |
+| Beds of the cliff | 2016 | Rock. City aerial, early 2025, shows its line and the woods over it |
+| Trail and trees on the creek's south bank | 2022 | City aerial, early 2025 |
+
+The gravel that the lidar of 2017 has under the north walk's edge is gone from the aerial of 2025, and left out. The bank at the shallow end, by the upper dam, is in both.
 
 ## The edge of play
 
 It used to run north of the pool. Now it follows what stops a person there: the south bank of the creek, the fence at the top of the south lawn, the gully west of it, the steep wooded brink of the cliff, and the creek bed above the upper dam.
+
+## How it plays
+
+- **Water.** It is the lake's kind of water at a level of its own: one swims at 0.9 and climbs out wherever the edge is less than 0.85 m above the surface, so nearly all round. The wall below the west stairs and the cliff are too high; there one uses the stairs, the ramp or the beach. The infected swim after you.
+- **Walls.** The bathhouse, its doors and roofs are volumes of the city, so shots and sight stop there. Glass, fences and rails stop a body only. No car gets past a door or a gate.
+- **The infected** go by a net of 1,180 places (`pipeline/springs-routes.mjs`), as at the stadium. Anyone on a way round now turns three times as quickly, and faces the way at once when held up at a corner: at five metres a second they used to circle a corner of the net for good.
+- **The last swimmers.** 17 of the park's own infected stand on the walks and lawns, in the water, in the bathhouse and by the train. So the city holds as many as before. A fire axe, a compound bow, a pipe bomb, a crate and a golf cart have IDs of their own.
+- **Saves.** `poolRevision: 1` marks a save that knows the pool. An older one gains the finds, and whoever stood where something is now is set beside it. `bedRevision` and `roofRevision` stay at 6.
+
+## Files
+
+| File | Holds |
+|---|---|
+| `src/springsPlan.ts` | Every outline, level, wall, fence and the edge of play |
+| `src/springsGround.ts`, `src/data/springs.json` | Heights underfoot, the bed, who can climb where |
+| `src/springsWalls.ts` | What blocks a body, a shot or a view |
+| `src/springsWay.ts`, `src/data/springsRoutes.json` | The net for the infected |
+| `src/springsSheet.ts` | The ground, walks and water cut along the plan's lines |
+| `src/springsHouse.ts`, `src/springsYard.ts`, `src/springsKit.ts`, `src/springs.ts` | What is drawn: the bathhouse, everything round it, their shapes, near and far |
+| `src/springsCrowd.ts` | Who stands there and what lies there |
+
+After a change to the plan run `node --import tsx pipeline/springs-ground.mjs`, then `node --import tsx pipeline/springs-routes.mjs`. The heights of `zilker.bin` are untouched: the pool's are laid over them when the park is unpacked.

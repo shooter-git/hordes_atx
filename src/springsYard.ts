@@ -1,11 +1,11 @@
 import { wall } from './frontage'
-import type { Batch, V } from './mesh'
+import { shade, type Batch, type V } from './mesh'
 import { lettering } from './rioLetters'
 import { landHere, shapeAt } from './springsGround'
 import { table } from './springsHouse'
 import { block, boulder, dice, face, flight, level, lying, tube, tubes } from './springsKit'
 import {
-  cliffEdge, eliza, fences, kerb, lawnStairs, masts, northEdge, oval, playPosts, poolStairs, ribbon, sheds, shelter, shelterPosts, southEdge, spill, stands, stream, train,
+  bareFrame, cliffEdge, eliza, fences, kerb, lawnStairs, masts, northEdge, oval, playPosts, poolStairs, ribbon, sheds, shelter, shelterPosts, southEdge, spill, stands, stream, train,
   trainTurn, waterline,
 } from './springsPlan'
 import type { Planting } from './trees'
@@ -86,7 +86,11 @@ export function yardFar(g: Batch, l: Batch) {
   engine(g)
 }
 
-/** Ledges of the limestone: slabs that follow the levels of the slope, but not the way along it. */
+/**
+ * The limestone under the brink, bed upon bed: ledges that follow the slope at
+ * their own level, run out into it at both ends, and stand further out in one
+ * place than in the next, each with a dark gap under it.
+ */
 function cliff(g: Batch) {
   const top = (x: number) => {
     for (let i = 1; i < cliffEdge.length; i++) {
@@ -95,23 +99,86 @@ function cliff(g: Batch) {
     }
     return 1249
   }
-  for (const [k, h] of [1.7, 2.4, 3.2, 3.9, 5.7, 6.5, 7.3, 8.1, 8.8].entries())
-    for (let x = -3107 + (k % 3) * 0.9; x < -2987; x += 2 + 1.5 * dice(x, k)) {
-      let z = top(x) - 0.4
-      while (z < 1262 && landHere(x, z) < h) z += 0.2
-      if (z >= 1262 || dice(k, x) < 0.12) continue
-      const u = 1.1 + 0.9 * dice(x, k, 1),
-        v = 0.65 + 0.5 * dice(x, k, 2),
-        turn = Math.atan2(landHere(x - 1, z) - landHere(x + 1, z), 2) * 0.5,
-        z1 = z + v * 0.4
-      if ([[-u, 0], [u, 0], [0, -v], [0, v], [-u, v], [u, v], [0, 0]].some(([a, b]) => shapeAt(x + a, z1 + b)?.floor)) continue
-      boulder(g, x, h - 0.45, z1, u, 0.5 + 0.35 * dice(x, k, 3), v, -turn, [0xb7ab92, 0xa79b84, 0xc3b89f, 0x998e79][Math.floor(dice(x, k, 4) * 4)])
+  const walked = (x: number, z: number) => !!shapeAt(x, z)?.floor,
+    tones = [0xb9ae97, 0xaca08a, 0xc4baa4, 0x9d927d, 0xb3a68d]
+  /** Where the slope comes up to a level, behind the shelf if that is in the way. */
+  const meets = (x: number, h: number) => {
+    let z = top(x) - 0.6
+    while (z < 1263 && (landHere(x, z) < h || walked(x, z))) z += 0.1
+    return z
+  }
+  /** Even from one place to the next, and never the same twice. */
+  const waver = (x: number, k: number, pitch: number) => {
+    const i = Math.floor(x / pitch),
+      t = x / pitch - i,
+      s = t * t * (3 - 2 * t)
+    return dice(i, k) * (1 - s) + dice(i + 1, k) * s
+  }
+  let lo = 1.3
+  for (let k = 0; lo < 9.2; k++) {
+    const high = 0.28 + 0.5 * dice(k, 11),
+      hi = lo + high
+    for (let x = -3109.4 + 1.7 * dice(k, 12); x < -2986.5; ) {
+      const long = 2.4 + 8.5 * dice(x, k) ** 1.4,
+        n = Math.max(3, Math.round(long / 0.95)),
+        from = x,
+        c = tones[Math.floor(dice(from, k, 4) * tones.length)]
+      x += long * (0.94 + 0.3 * dice(from, k, 8) ** 2)
+      // Some have fallen, and where the slope is all soil there are fewer.
+      if (dice(k, from, 5) < (lo > 7.4 ? 0.5 : lo > 6.2 ? 0.25 : 0.04)) continue
+      const tint = shade(c),
+        put = (u: number, y: number, v: number, t: number, run: number, up: number) => {
+          g.pos.push(u, y, v)
+          g.rgb.push(tint[0] * t, tint[1] * t, tint[2] * t)
+          g.uv.push(22000 + run, up)
+        }
+      const at: number[] = []
+      for (let i = 0; i <= n; i++) {
+        const u = Math.min(-2984.8, from + (long * (i + (i % n ? 0.5 * (dice(from, i, 1) - 0.5) : 0))) / n),
+          z = meets(u, lo + high * 0.6),
+          behind = walked(u, z - 0.35),
+          ends = Math.min(1, i, n - i),
+          out = ends * (behind ? 0.2 : 0.14 + 0.62 * waver(u, k + 30, 2.7) + 0.12 * dice(i, from, k)) - 0.12 * (1 - ends),
+          y = hi + 0.13 * (waver(u, k + 60, 1.9) - 0.5),
+          stain = 0.8 + 0.26 * waver(u, k + 90, 1.3),
+          run = u + 3110
+        if (z >= 1262) break
+        const m = g.pos.length / 3,
+          f = z - out
+        put(u, lo - 0.06, f + 0.16, 0.26 * stain, run, 0)
+        put(u, lo + 0.07 + 0.05 * dice(i, k, 2), f + 0.03, 0.74 * stain, run, 0.13)
+        put(u, lo + high * 0.55, f - 0.03, 0.95 * stain, run, high * 0.55)
+        put(u, y, f + 0.06, 1.04 * stain, run, high)
+        put(u, y, f + 0.06, 1.12, run, 40 + f)
+        put(u, y + 0.05, f + 0.8 + 0.5 * dice(i, k, 3), 0.96, run, 41.2 + f)
+        at.push(m)
+      }
+      for (let i = 1; i < at.length; i++) {
+        const [m, q] = [at[i - 1], at[i]]
+        for (const r of [0, 1, 2, 4]) g.idx.push(m + r, q + r, q + r + 1, m + r, q + r + 1, m + r + 1)
+      }
     }
-  // Loose stones on the gravel below the dam, and by the creek.
-  for (let i = 0; i < 46; i++) {
-    const [x, z] = [-2818 + 34 * dice(i, 1), 1157 + 8.5 * dice(i, 2)],
-      r = 0.12 + 0.3 * dice(i, 3) ** 2
-    if (!shapeAt(x, z)) boulder(g, x, landHere(x, z) - r * 0.2, z, r * 1.3, r * 0.8, r, i, i % 3 ? 0xa89d88 : 0xc0b59d)
+    lo = hi
+  }
+  // What broke off lies at its foot, half in the water.
+  for (const [i, x] of [-3101, -3088, -3075.4, -3064, -3052.6, -3041, -3034, -3022.8, -3011, -3003.6, -2995].entries())
+    heap(g, x, top(x) - 0.3, 3 + Math.floor(3 * dice(i, 21)), 2.6, 0.7, i + 40)
+  // The creek's own stones, where the picture from the air has them: at the edge of its water.
+  for (const [i, [x, z, n]] of ([
+    [-2806.4, 1163.6, 8], [-2796.6, 1165.2, 11], [-2788.6, 1167.4, 6], [-2776.4, 1166.2, 5], [-2762, 1164, 8], [-2741.4, 1161, 10], [-2718.4, 1159.4, 9], [-2708.8, 1158.9, 6], [-2697.4, 1160.4, 9],
+    [-2717, 1197.8, 9], [-2806, 1201.4, 6], [-2790, 1199.6, 5],
+  ] as const).entries())
+    heap(g, x, z, n, 3.4, 0.62, i)
+}
+/** Broken stones of mixed size about one place: a few large, more small, lengthways to the bank. */
+function heap(g: Batch, x: number, z: number, n: number, wide: number, most: number, seed: number) {
+  for (let i = 0; i < n; i++) {
+    const r = most * (i ? 0.2 + 0.55 * dice(seed, i, 1) ** 2 : 0.85 + 0.15 * dice(seed, 2)),
+      u = x + wide * (dice(seed, i, 2) - 0.5) * (i ? 1 : 0.2),
+      v = z + 1.5 * (dice(seed, i, 3) - 0.5) * (i ? 1 : 0.2)
+    if (shapeAt(u, v)?.floor) continue
+    const y = Math.max(landHere(u, v), shapeAt(u, v) ? waterline - 0.25 : -0.1)
+    boulder(g, u, y - r * 0.28, v, r * (1.1 + 0.4 * dice(seed, i, 4)), r * 0.8, r * (0.7 + 0.25 * dice(seed, i, 5)), 0.5 * (dice(seed, i, 6) - 0.5), [0xa89d88, 0xb8ad96, 0x968b78, 0xc0b59d][Math.floor(4 * dice(seed, i, 7))])
   }
 }
 
@@ -136,26 +203,60 @@ function engine(g: Batch) {
       }
       continue
     }
-    put(c, -0.55, 0, 1.06, half * 2 - 1.15, 1.3, wide * 1.7)
-    put(c, 1.35, 0, 1.62, 1.5, 2.1, wide * 2)
-    put(0x163d88, 1.35, 0, 2.62, 1.7, 0.09, wide * 2 + 0.1)
-    put(c, -2.6, 0, 0.62, 0.6, 0.5, wide * 2)
-    // Colours run along its sides, under the name.
-    for (const s of [-1, 1]) {
-      const [p, q] = [at(-half * s, wide * 0.85 * s, 0), at(half * s, wide * 0.85 * s, 0)],
-        f = wall(g, [p[0], p[2]], [q[0], q[2]], y),
-        d = -0.02 + 0.05,
-        from = s > 0 ? 0.9 : 1.7
-      for (let k = 0; k < 8; k++) f.plate([0x2fa8a4, 0x5a55b0, 0xc2357f, 0xd44a4a, 0xc2357f, 0x6b4fae, 0x2f8fc0, 0x46b08c][k], from + 0.2 + k * 0.4, 0.78, d, 0.402, 0.5)
-      lettering(f, 'ZILKER EAGLE', from + 1.6, 1.36, d, 0.24, 0xe8ecec, undefined, 0.85)
-      f.plate(0x11181d, s > 0 ? half + 1.35 : half - 1.35, 2.12, wide * 0.15 + 0.02, 1.05, 0.62)
+    // A short nose with its deck and white rails, the cab, and a long body that carries the name.
+    const w = wide - 0.04,
+      cab = -1.35,
+      hood = -0.35,
+      skirt: [number, number][] = [[-w, 0.42], [-w, 0.86], [w, 0.86], [w, 0.42]],
+      upper: [number, number][] = [[-w, 0.86], [-w, 2.16], [-w + 0.3, 2.52], [w - 0.3, 2.52], [w, 2.16], [w, 0.86]]
+    /** A body of one section all along, closed at both ends. */
+    const drawn = (p: [number, number][], from: number, to: number, tone: (k: number) => number) => {
+      for (let k = 1; k < p.length; k++) g.quad(at(from, ...p[k - 1]), at(to, ...p[k - 1]), at(to, ...p[k]), at(from, ...p[k]), tone(k))
+      for (const a of [from, to]) for (let k = 2; k < p.length; k++) g.quad(at(a, ...p[0]), at(a, ...p[k - 1]), at(a, ...p[k]), at(a, ...p[k]), tone(0))
     }
-    const across = (a: number, s: number) => wall(g, [at(a, wide * s, 0)[0], at(a, wide * s, 0)[2]], [at(a, -wide * s, 0)[0], at(a, -wide * s, 0)[2]], y),
-      nose = across(2.1, 1),
-      back = across(0.6, -1)
-    for (const f of [nose, back]) f.plate(0x11181d, f.m, 2.12, 0.02, 1.1, 0.56)
-    lettering(nose, '512', nose.m, 1.5, 0.02, 0.26, 0xe8ecec, undefined, 0.85)
-    for (const s of [-1, 1]) tubes(g, 0.05, white, at(-2.85, s * 0.62, 0.85), at(-2.85, s * 0.62, 1.7), at(-1.9, s * 0.62, 1.7), at(-1.9, s * 0.62, 0.85))
+    drawn(skirt, -half + 0.05, half, () => 0x1a47a0)
+    drawn(upper, cab, hood, () => c)
+    drawn(upper, hood, half, (k) => (k === 1 || k === 5 ? 0x1c3f7c : k ? 0x1b3a72 : c))
+    // The nose, its corners cut off, and the plate in front of the wheels.
+    const nose: [number, number][] = [[cab, -0.5], [-2.02, -0.5], [-2.3, -0.24], [-2.3, 0.24], [-2.02, 0.5], [cab, 0.5]]
+    for (let k = 1; k < nose.length; k++) g.quad(at(...nose[k - 1], 0.86), at(...nose[k], 0.86), at(...nose[k], 1.84), at(...nose[k - 1], 1.84), k === 3 ? c : 0x1a489f)
+    g.quad(at(...nose[0], 1.84), at(...nose[1], 1.84), at(...nose[4], 1.84), at(...nose[5], 1.84), 0x2456b8)
+    g.quad(at(...nose[1], 1.84), at(...nose[2], 1.84), at(...nose[3], 1.84), at(...nose[4], 1.84), 0x2456b8)
+    put(c, -half + 0.03, 0, 0.5, 0.06, 0.78, wide * 2)
+    put(0x173a80, -half - 0.08, 0, 0.42, 0.18, 0.1, 0.3)
+    for (const s of [-1, 1]) for (const [k, h] of [0.28, 0.5, 0.7].entries()) put(0x153878, -half + 0.36 + k * 0.03, s * (w - 0.08), h, 0.44, 0.05, 0.3)
+    // In front: the windows, the lamp between two numbers, the winkers.
+    const ahead = wall(g, [at(cab, -w, 0)[0], at(cab, -w, 0)[2]], [at(cab, w, 0)[0], at(cab, w, 0)[2]], y)
+    for (const s of [-1, 1]) {
+      ahead.plate(0x0f161b, ahead.m + s * 0.3, 2.0, 0.02, 0.5, 0.28)
+      ahead.plate(0xe6e8e4, ahead.m + s * 0.27, 2.34, 0.13, 0.27, 0.13)
+      lettering(ahead, '512', ahead.m + s * 0.27, 2.34, 0.14, 0.085, 0x23282c, undefined, 0.9)
+      g.cyl(0xe0852a, ...at(-2.17, s * 0.39, 1.66), 0.06, 0.05, 0, Math.PI / 2 - trainTurn, 8)
+      tubes(g, 0.05, white, at(-half + 0.1, s * 0.66, 0.5), at(-half + 0.1, s * 0.66, 1.78), at(-half + 0.55, s * 0.68, 1.94), at(cab, s * 0.68, 1.82))
+      tube(g, at(-half + 0.55, s * 0.68, 0.8), at(-half + 0.55, s * 0.68, 1.94), 0.05, white)
+    }
+    put(c, cab - 0.05, 0, 2.34, 0.14, 0.22, 0.92)
+    g.oval(0xeff0ea, ...at(cab - 0.14, 0, 2.35), 0.1, 0.1, 0.1)
+    for (const s of [-1, 1]) g.oval(0xa9adae, ...at(cab + 0.12, s * 0.16, 2.6), 0.09, 0.08, 0.09)
+    tubes(g, 0.05, white, at(-half + 0.02, -0.5, 0.86), at(-half + 0.02, -0.5, 1.56), at(-half + 0.02, -0.4, 1.66), at(-half + 0.02, 0.4, 1.66), at(-half + 0.02, 0.5, 1.56), at(-half + 0.02, 0.5, 0.86))
+    for (const s of [-0.2, 0.2]) tube(g, at(-half + 0.02, s, 0.86), at(-half + 0.02, s, 1.66), 0.04, white)
+    // Along each side the colours between two white lines, and over them the name in full.
+    const band = [0x2fa8a4, 0x5a55b0, 0xc2357f, 0xd44a4a, 0xc2357f, 0x6b4fae, 0x2f8fc0, 0x46b08c, 0xc9a13a]
+    for (const s of [-1, 1]) {
+      const [p, q] = [at(-half * s, w * s, 0), at(half * s, w * s, 0)],
+        f = wall(g, [p[0], p[2]], [q[0], q[2]], y),
+        along = (a: number) => half + s * a,
+        n = g.pos.length / 3
+      for (const [k, tone] of band.entries()) {
+        const a = along(cab + 0.04 + ((half - cab - 0.06) * k) / (band.length - 1))
+        for (const h of [1, 1.4]) g.vertex(...f.at(a, h, 0.015), tone)
+        if (k) for (const t of [[0, 2, 3], [0, 3, 1]]) g.triangle(n + 2 * k - 2 + t[0], n + 2 * k - 2 + t[1], n + 2 * k - 2 + t[2])
+      }
+      for (const h of [0.98, 1.42]) f.plate(0xe4e7e4, along((cab + half) / 2), h, 0.02, half - cab - 0.04, 0.03)
+      f.plate(0x0f161b, along((cab + hood) / 2), 1.86, 0.02, 0.6, 0.44)
+      f.plate(0x122c5c, along(hood), 1.5, 0.018, 0.025, 1.25)
+      lettering(f, 'ZILKER EAGLE', along((hood + half) / 2), 1.74, 0.025, 0.25, 0xeef0ee, undefined, 0.62)
+    }
   }
 }
 
@@ -198,6 +299,13 @@ export function yardNear(g: Batch, ground: Ground) {
   }
   g.box(0xc9d3d3, ...board(1.7, 0, 0.68), 0.5, 0.05, 5.2, 0.15)
   g.box(0x3a78a8, ...board(1.7, 0, 0.71), 0.42, 0.012, 4.8, 0.15)
+  for (const [i, p] of bareFrame.entries()) {
+    const q = bareFrame[(i + 1) % 4],
+      h = 6.9
+    tube(g, [p[0], foot(...p) - 0.1, p[1]], [p[0], h, p[1]], 0.06, white)
+    tube(g, [p[0], h, p[1]], [q[0], h, q[1]], 0.06, white)
+    if (i % 2) tube(g, [p[0], h, (p[1] + q[1]) / 2], [q[0], h, (p[1] + q[1]) / 2], 0.05, white)
+  }
   // Bins, and signs on posts by the ways in.
   for (const [x, z] of [[-2905, 1182.6], [-2951.5, 1196.2], [-2996, 1211.8], [-3052, 1222], [-2890, 1219], [-2936, 1225.4], [-2835, 1213], [-2862, 1170.8]]) {
     const h = foot(x, z)
@@ -637,10 +745,11 @@ export function yardBeds(planting: Planting) {
     if (!shapeAt(u, v)) planting.shrub([u, landHere(u, v) - 0.05, v], k, k * 1.5)
   }
   // Ferns and brush in the cracks of the cliff and along its brink.
-  for (let i = 0; i < 90; i++) {
-    const x = -3108 + 120 * dice(i, 5),
-      z = i % 3 ? 1257 + 5 * dice(i, 6) : 1247 + 8 * dice(i, 6),
-      k = (i % 3 ? 0.7 : 0.35) + 0.5 * dice(i, 7)
-    if (!shapeAt(x, z)) planting.shrub([x, landHere(x, z) - 0.1, z], k, k * 1.3)
+  for (let i = 0; i < 170; i++) {
+    const x = -3108 + 121 * dice(i, 5),
+      brink = i % 4,
+      z = brink ? 1255.6 + 6.6 * dice(i, 6) : 1249 + 7 * dice(i, 6),
+      k = (brink ? 0.75 : 0.3) + 0.6 * dice(i, 7)
+    if (!shapeAt(x, z) && !shapeAt(x, z - k)?.floor) planting.shrub([x, landHere(x, z) - 0.1, z], k, k * 1.3)
   }
 }

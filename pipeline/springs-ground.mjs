@@ -98,7 +98,8 @@ for (let r = 0; r < shallows.rows; r++)
       z = shallows.z + r * shallows.step
     let y = near(ground, x, z, 1.3, 6) ?? Math.max(-3.9, (near(water, x, z, 4, 6) ?? 0.5) - 0.25 - Math.max(0, x + 3005) * 0.11)
     // A post in the walk or the cliff has the bed's height beside it.
-    if (!shapeAt(x, z) || shapeAt(x, z).floor) y = NaN
+    // So has one under the north walk's edge: early in 2025 there was open water all along it.
+    if (!shapeAt(x, z) || shapeAt(x, z).floor || (z < 1234 && y > waterline - 0.45)) y = NaN
     bed.push(y)
   }
 // Posts under the walls take their nearest neighbour's.
