@@ -110,7 +110,9 @@ export function drawnGround(park: Zilker) {
   return { slope, walked, ground, level, hidden }
 }
 
-export function laid(land: ReturnType<typeof drawnGround>) {
+/** The beds, laid twice: which ends have a neighbour is known only when all of them lie. */
+export const laid = (land: ReturnType<typeof drawnGround>) => lay(land, lay(land, []).beds)
+function lay(land: ReturnType<typeof drawnGround>, before: Bed[]) {
   const { slope, walked, ground, level } = land
   // On each column the search for a level goes on from the foot of the row below.
   const start = Int16Array.from({ length: wide }, (_, q) => Math.max(0, Math.round((cliffFoot(X + q * pace) - 0.6 - Z) / grain)))
@@ -262,17 +264,20 @@ export function laid(land: ReturnType<typeof drawnGround>) {
             first = spot(p, h, worn, true),
             next = spot(at(u + s * one), h + (1 - h) * (0.3 + 0.3 * d(4)), worn * 0.4, true),
             // Its end goes back while half of it still shows, and turns away behind it before the slope would bring it to a point.
-            heel = Math.min(first.back - 0.04, Math.max(first.face + 0.16, Math.min(meets(u, lo + 0.34 * high), meets(u - s * 0.15, lo + 0.34 * high)))),
+            turn = Math.min(first.back - 0.04, Math.max(first.face + 0.16, Math.min(meets(u, lo + 0.34 * high), meets(u - s * 0.15, lo + 0.34 * high)))),
+            reach = 0.5 + 0.3 * d(5),
+            far = spot(at(u + s * reach), 0.98),
+            // That turn is for the soil to cover. Where it would lie open, the corner at the back is worn down to the soil instead.
+            // Not where the next bed in the row stands against it.
+            beside = before.some((c) => c.row === row && (s > 0 ? c.spots[2].u < u - 0.05 && c.spots.at(-3)!.u > u - 0.3 : c.spots.at(-3)!.u > u + 0.05 && c.spots[2].u < u + 0.3)),
+            open = !beside && [0, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8].some((t) => level(u + s * (reach * t - 0.06), turn + (far.back - turn) * t) < first.top - (t ? 0.02 : 0.45 * high)),
+            heel = open ? Math.min(turn, Math.max(first.face + 0.16, first.face + 0.58 * (first.top - Math.max(first.foot, level(u - s * 0.05, first.face + 0.02))))) : turn,
             // Square to the face, where that runs in slantwise.
             lean = Math.max(0, Math.min(0.6, (next.face - first.face) / one)) * (heel - first.face),
-            turns = 0.5 + 0.3 * d(5),
-            deep = spot(at(u + s * turns), 0.98).back,
-            // That turn is for the soil to cover. Where it would lie open the end goes on square.
-            open = [0.25, 0.4, 0.55].some((t) => level(u + s * (turns * t - 0.08), heel + (deep - heel) * t) < first.top - 0.04),
-            reach = open ? one : turns,
-            far = spot(at(u + s * reach), 0.98)
-          const list = [{ ...far, face: far.back - 0.02 }, { ...first, u: u - s * lean, face: heel, back: heel, rear: first.top }, first, next, spot(at(u + s * two), 0.98)]
-          return { list: s > 0 ? list : list.reverse(), two, u, reach, heel, deep: far.back }
+            sunk = (p: Spot, x: number, z: number) => (open ? Math.min(p.rear, Math.max(p.foot + 0.05, level(x, z) - 0.03)) : p.top),
+            [low, end] = [sunk(first, u - s * 0.05, heel), sunk(far, far.u, far.back)]
+          const list = [{ ...far, face: far.back - 0.02, top: end, rear: end }, { ...first, u: u - s * lean, face: heel, back: heel, top: low, rear: low }, first, next, spot(at(u + s * two), 0.98)]
+          return { list: s > 0 ? list : list.reverse(), two, u, reach, heel, deep: far.back, open }
         }
         const [left, right] = [corner(a, 1), corner(b, -1)]
         spots.push(...left.list)
@@ -294,11 +299,11 @@ export function laid(land: ReturnType<typeof drawnGround>) {
         }
         spots.push(...right.list)
         for (const p of spots.slice(2, -2))
-          for (const { u, reach, heel, deep } of [left, right]) {
+          for (const { u, reach, heel, deep, open } of [left, right]) {
             const t = Math.abs(p.u - u) / reach
             if (t >= 1) continue
             p.back = Math.min(p.back, Math.max(p.face, heel + (deep - heel) * t))
-            p.rear = p.top + (p.rear - p.top) * t
+            p.rear = open ? Math.min(p.rear, Math.max(p.foot + 0.05, level(p.u, p.back) - 0.03)) : p.top + (p.rear - p.top) * t
           }
         // Nothing juts out in a point: whatever would is left out of the line.
         for (let k = 2; k < spots.length - 2; k++)
@@ -318,6 +323,8 @@ export function laid(land: ReturnType<typeof drawnGround>) {
           for (const k of low) spots[k].face -= 0.05
         }
         if (out.at(-1) !== bed) continue
+        // Bringing it out may have drawn a corner narrow: its side turns until it is square enough again.
+        for (const [k, s] of [[1, -1], [spots.length - 2, 1]] as const) for (let go = 0; go < 20 && bend(spots, k - s) < 64; go++) spots[k].u += s * 0.03
         // The dark behind an open joint.
         const gap = last ? spots[2].u - last.spots.at(-3)!.u : 0
         if (last && gap > 0.02 && gap < 0.3) {
