@@ -116,10 +116,17 @@ function cliff(g: Batch) {
       if (i) for (const r of [0, 2, 4]) { const [m, q] = [first + 6 * i - 6 + r, first + 6 * i + r]; g.idx.push(m, q + 1, q, m, m + 1, q + 1) }
     }
   }
-  // Between two that do not quite meet the rock goes on, in the shade.
-  for (const { a, b, z, lo, hi } of laid.joints) {
-    const k = g.pos.length / 3
-    for (const [u, y] of [[a, lo], [a, hi], [b, hi], [b, lo]]) g.vertex(u, y, z, 0x857a65, 22000 + u + 3110, y, y > lo ? 0.62 : 0.5)
+  // Between two that do not quite meet the rock goes on, further in and in the shade.
+  const inner = shade(tones[1])
+  for (const [i, { a, b, z, lo, hi }] of laid.joints.entries()) {
+    const k = g.pos.length / 3,
+      high = (hi - lo) * (1.18 + 0.12 * dice(i, 23))
+    for (const [u, up] of [[a, 0], [a, high], [b, high * (0.86 + 0.14 * dice(i, 24))], [b, 0]]) {
+      const t = up ? 0.86 : 0.5
+      g.pos.push(u, lo + up, z + (up ? 0.16 : 0))
+      g.rgb.push(inner[0] * t, inner[1] * t, inner[2] * t)
+      g.uv.push(22000 + u + 3110, 0.1 + up)
+    }
     g.idx.push(k, k + 1, k + 2, k, k + 2, k + 3)
   }
   // What broke off lies at its foot, half in the water.
