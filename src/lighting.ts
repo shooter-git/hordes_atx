@@ -187,7 +187,7 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
         `
    #include <begin_vertex>
    alt=position.y; vLightUV=(position.xz+vec2(2100.,1500.))/vec2(3600.,4650.);
-   ${land ? 'vPark=vec2(step(' + (parkMark * 0.7).toFixed(1) + ',uv.y),normal.y);' : ''}
+   ${land ? 'vPark=vec2(step(' + (parkMark * 0.7).toFixed(1) + ',uv.y),uv.y>' + (parkMark * 1.5).toFixed(1) + '?-.01-normal.y:normal.y);' : ''}
   `
       )
     s.fragmentShader =
@@ -269,11 +269,38 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
      lot=mix(lot,blade*.92,field);
      soil*=1.-.22*litter;
      float bare=(1.-smoothstep(.74,.9,vPark.y+.05*sin(alt*5.1+site.x*.7)))*(1.-sealed);
-     float bed=alt+.05*sin(site.x*1.9)+.06*sin(site.y*1.3);
-     float strata=1.-.36*pow(abs(cos(bed*4.3)),14.);
-     strata*=.82+.18*sin(site.x*3.1+4.*sin(site.y*2.3));
-     soil=mix(soil,vec3(1.36,1.24,1.02)*dot(soil,vec3(.24,.63,.13))*1.35*strata,bare);
+     float strata=1.,rock=.12;
+     if(bare>.004){
+       // Beds of uneven thickness with dark seams, and streaks along them that
+       // follow no rule. Read at a chosen size, as the branch has no slopes.
+       float size=clamp(log2(dist/9.),0.,7.);
+       // Seen from the side on a wall, where the ground's own pattern is drawn out.
+       float steep=1.-smoothstep(.55,.92,abs(vPark.y));
+       vec2 wall=vec2(site.x+.8*site.y,alt*1.2);
+       // Weathered limestone: the crushed stone of the roads, large and soft as
+       // pits and lumps, larger still as stains. The ground's own map has fibres.
+       // Laid on from above and from two sides, so that no slope draws it out.
+       vec3 lie=pow(abs(inverseTransformDirection(normalize(vNormal),viewMatrix)),vec3(4.));
+       lie/=lie.x+lie.y+lie.z;
+       float stony=max(.02,dot(textureLod(pavingDiffuse,vec2(.5),16.).rgb,vec3(1.)));
+       vec3 lumpy=textureLod(pavingDiffuse,site/11.,size+1.).rgb*lie.y+textureLod(pavingDiffuse,vec2(site.x,alt)/11.,size+1.).rgb*lie.z+textureLod(pavingDiffuse,vec2(site.y,alt)/11.,size+1.).rgb*lie.x;
+       float lumps=dot(lumpy,vec3(1.))/stony;
+       float grit=dot(textureLod(pavingDiffuse,(lie.y>.5?site:lie.z>lie.x?vec2(site.x,alt):vec2(site.y,alt))/3.7,size).rgb,vec3(1.))/stony;
+       float stains=dot(textureLod(pavingDiffuse,(site.yx+vec2(alt,-alt))/67.,size+2.5).rgb,vec3(1.))/stony;
+       rock*=clamp(.05+.42*lumps+.31*stains+.22*grit,.45,1.5)*(1.-.3*(1.-smoothstep(.5,.78,lumps)));
+       float drift=dot(textureLod(map,vec2(site.x+.6*site.y,site.y-.6*site.x)/190.,max(size,4.)).rgb,vec3(1.))/mean;
+       float bed=alt+.42*drift+.03*sin(site.x*.9);
+       float streak=dot(textureLod(map,vec2(wall.x*.045,bed*.31),size).rgb,vec3(1.))/mean;
+       strata=mix(1.,(1.-.3*pow(abs(cos(bed*2.9+1.3*sin(bed*1.7))),12.))*mix(mix(.74,1.2,clamp(.62*streak,0.,1.)),1.,.9*(1.-smoothstep(8.,24.,dist))),steep);
+     }
+     // Laid bare on purpose it is paler than where the slope alone tells it.
+     float pale=vPark.y<0.?1.8:1.35;
+     soil=mix(soil,vec3(1.36,1.24,1.02)*rock*light*pale*strata,bare);
      lot=mix(lot,vec3(.31,.285,.235)*strata,bare);
+     // Earth trodden bare: the one ground that the picture shows quite black.
+     float trodden=inPark?(1.-smoothstep(.04,.2,land.b+.07*(grain-1.)))*(1.-sealed)*(1.-bare):0.;
+     soil=mix(soil,mix(vec3(.3,.236,.162),vec3(.235,.18,.12),mottling)*light*(.72+.28*grain),trodden);
+     lot=mix(lot,mix(vec3(.3,.24,.17),vec3(.24,.19,.13),mottling),trodden);
      // Heights are above the lake: its edge is wet. The first map's coarse
      // ground dips as low some way inland, so there it stays dry.
      if(inPark)soil*=mix(vec3(.5,.54,.53),vec3(1.),smoothstep(.1,.42,alt+.05*mottling));
@@ -313,7 +340,7 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
       const normal = T.ShaderChunk.normal_fragment_maps.replace(
         'texture2D( normalMap, vNormalMapUv ).xyz',
         // Grass is softer than the stones of the pattern beneath it.
-        'mix(mix(texture2D(normalMap,vNormalMapUv).xyz,vec3(.5,.5,1.),join*.6*smoothstep(.8,.9,vPark.y)),texture2D(pavingNormal,metres/3.15).xyz,sealed)'
+        'mix(mix(texture2D(normalMap,vNormalMapUv).xyz,vec3(.5,.5,1.),join*max(.6*smoothstep(.8,.9,vPark.y),1.-smoothstep(.74,.9,vPark.y))),texture2D(pavingNormal,metres/3.15).xyz,sealed)'
       )
       s.fragmentShader =
         'varying vec2 vPark;uniform vec4 parkFrame;uniform sampler2D surveyMap,pavingDiffuse,pavingNormal,parkMap;\n' +

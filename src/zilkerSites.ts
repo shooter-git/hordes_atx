@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Batch, hash, random, type V } from './mesh'
 import { sheet } from './parkSheet'
 import { rtin } from './rtin'
+import { bySprings } from './springsWalls'
 import type { Deck, Zilker } from './zilker'
 import type { ParkMaterials } from './zilkerArt'
 
@@ -388,6 +389,8 @@ const walls = [0xb7ab97, 0xa08c76, 0xc9c1b1, 0x94806c, 0xaeb0a8, 0x8a7a6a, 0xbfa
 function homes(park: Zilker, material: T.Material) {
   const b = new Batch()
   for (const o of park.houses()) {
+    // The bathhouse and the kitchen beside it have their own drawing.
+    if (bySprings(o.x, o.z)) continue
     const rnd = random(hash(o.x + ',' + o.z)),
       long = o.w >= o.d,
       l = (long ? o.w : o.d) / 2,

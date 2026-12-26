@@ -38,7 +38,7 @@ A sample of 480 of the survey's squares is in [zilker-survey.json](zilker-survey
 
 ## What is left out
 
-Barton Springs Pool, the gardens, the playground and its train, the canoe racks, the disc golf baskets and every sign. The edge of play passes north of the pool.
+The gardens, the disc golf baskets and most signs. Barton Springs Pool, the playground, its train and the boat rental came later and have [a document of their own](barton-springs.md).
 
 ## How it is built
 
