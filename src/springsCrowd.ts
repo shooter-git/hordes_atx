@@ -20,7 +20,7 @@ export const districts = ['Zilker']
 export const finds: [id: string, name: string, ...Spot][] = [
   ['springs:guards', 'Fire axe', ...room(56.6, 29.6)],
   ['springs:cliff', 'Compound bow', -3069.6, 1254.8, 5.2],
-  ['springs:board', 'Pipe bomb', -2966.4, 1223.2, 2],
+  ['springs:board', 'Pipe bomb', -2965.6, 1224.6, 2],
 ]
 /** In the far corner of the west court. */
 export const ammo: [id: string, ...Spot][] = [['springs:ammo', ...room(1.1, 16.8)]]

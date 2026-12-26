@@ -88,7 +88,7 @@ test('one hunted anywhere at the pool is found from the car park, and from the w
     goals: [string, number, number][] = [
       ['the west court', ...house(12, 11.5)], ['a shower', ...house(6, 4.4)], ['the exhibition', ...house(43, 11)], ['the drum', ...house(50, 8)], ['the south wing', ...house(48.6, 29)],
       ['the east court', ...house(72, 22)], ['its corner room', ...house(60, 14.6)], ['its south room', ...house(79, 28)], ['the north walk', -2900, 1182.6], ['the plaza', -3104, 1218], ['the upper dam', -3110.2, 1240],
-      ['under the cliff', -3040, 1251.2], ['the gravel', -3102, 1245], ['the board', -2963.6, 1220.8], ['the south walk', -2900, 1220], ['the south lawn', -2870, 1280], ['the lower dam', -2825.4, 1196],
+      ['under the cliff', -3040, 1251.2], ['the gravel', -3102, 1245], ['the board', -2963.6, 1223], ['the south walk', -2900, 1220], ['the south lawn', -2870, 1280], ['the lower dam', -2825.4, 1196],
       ['the apron', -2814, 1198], ['the deep end', -2880, 1195], ['the shallow end', -3080, 1235], ['the creek', -2800, 1178],
     ]
   for (const from of [[-3000, 1146], [-2900, 1200]] as const)
@@ -194,7 +194,7 @@ test('one dives in, swims across and climbs out on every side', async () => {
   assert.equal(go(s, [[-2900, 1200], [-2900, 1220], [-2902, 1234], [-2900, 1220], [-2880, 1200]], count), '')
   // But for the moment of the fall.
   assert.ok(swam > 200 && high < 80, `${high} of ${swam} not at the water's level`)
-  for (const out of [[-2850, 1168.6], [-2947, 1197], [-3012, 1217.6], [-3100, 1244], [-2976, 1239], [-2964, 1221.6], [-2890, 1217], [-2822.6, 1200]]) {
+  for (const out of [[-2850, 1168.6], [-2947, 1197], [-3012, 1217.6], [-3100, 1244], [-2968.6, 1229.6], [-2964, 1223], [-2890, 1217], [-2822.6, 1200]]) {
     assert.equal(go(s, [out]), '')
     assert.ok(!afloat(p.x, p.z) && p.y > swimLevel + 0.05, `still in the water at ${out}`)
     assert.equal(go(s, [[-2990, 1225]].concat(out[0] > -2940 ? [[-2900, 1200]] : []).slice(-1)), '')
@@ -202,7 +202,7 @@ test('one dives in, swims across and climbs out on every side', async () => {
   // The walk is too high to climb at the shallow end, but for the ramp.
   assert.equal(go(s, [[-3040, 1224.6], [-3046, 1224], [-3059, 1224.8], [-3062, 1223.4], [-3080, 1223.4]]), '')
   // Round by the shelf under the cliff, over the upper dam and back by the north walk.
-  assert.equal(go(s, [[-2990, 1225], [-2966, 1222], [-2962, 1227.6], [-2968, 1233.5], [-2976, 1240.4], [-2984, 1245.6], ...shelf.map(([x, z]) => [x, z]), [-3112, 1246], [-3112, 1218], [-3108, 1212.4], [-3094, 1223.6]]), '')
+  assert.equal(go(s, [[-2990, 1225], [-2964.5, 1223.4], [-2961.5, 1229.4], [-2968, 1233.5], [-2976, 1240.4], [-2984, 1245.6], ...shelf.map(([x, z]) => [x, z]), [-3112, 1246], [-3112, 1218], [-3108, 1212.4], [-3094, 1223.6]]), '')
   assert.equal(p.hp, 100)
 })
 test('one walks in at the porch, through the hall, the show and both courts, and down to the water', async () => {

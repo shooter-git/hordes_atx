@@ -304,17 +304,18 @@ export function yardNear(g: Batch, ground: Ground) {
   for (const f of fences) fence(g, f)
   walks(g)
   for (const s of stands) stand(g, ...s)
-  for (const [x, z, s] of [[-2875.9, 1178.3, -1], [-2935, 1194.6, -1], [-3030, 1221.6, -1], [-2868.9, 1213.7, 1], [-2908, 1219.6, 1]]) ladder(g, x, z, s)
+  for (const [x, z, s] of [[-2875.9, 1178.3, -1], [-2868.9, 1213.7, 1]]) ladder(g, x, z, s)
   // The diving board on its spit.
-  const y = 1.95,
-    board = (a: number, b: number, up: number): V => [-2963.6 + b * 0.98 + a * 0.15, y + up, 1221.6 - a * 0.98 + b * 0.15]
+  const y = 1.84,
+    board = (a: number, b: number, up: number): V => [-2962.05 + b * 0.995 + a * 0.1, y + up, 1224.1 - a * 0.995 + b * 0.1]
   for (const b of [-0.3, 0.3]) {
     tubes(g, 0.05, chrome, board(-1.4, b, 0), board(-1.2, b, 1.5), board(0.9, b, 1.5), board(0.9, b, 0))
     tube(g, board(-0.9, b, 0), board(-0.9, b, 0.62), 0.08, white)
     tube(g, board(0.9, b, 0), board(0.9, b, 0.6), 0.08, white)
   }
-  g.box(0xc9d3d3, ...board(1.7, 0, 0.68), 0.5, 0.05, 5.2, 0.15)
-  g.box(0x3a78a8, ...board(1.7, 0, 0.71), 0.42, 0.012, 4.8, 0.15)
+  g.box(0xc9d3d3, ...board(1.7, 0, 0.68), 0.5, 0.05, 5.2, 0.1)
+  g.box(0x3a78a8, ...board(1.7, 0, 0.71), 0.42, 0.012, 4.8, 0.1)
+  g.box(0xc4a12e, ...board(-1.5, 0, 0.02), 0.95, 0.03, 0.7, 0.1)
   for (const [i, p] of bareFrame.entries()) {
     const q = bareFrame[(i + 1) % 4],
       h = 6.9
@@ -372,30 +373,81 @@ function fence(g: Batch, { p, h, look, closed }: (typeof fences)[number]) {
 }
 
 /** Joints in the concrete, white bars along the lip, and what is painted on it. */
+/** The paint on the walks as it was early in 2025, each by where it is along the water's edge. */
+const paint: { edge: Point[]; bars: number[]; dots: number[]; red: Point[]; signs: [x: number, feet: number][] }[] = [
+  {
+    edge: northEdge,
+    bars: [-3035.2, -3018.5, -2996.4, -2985.1, -2973.6, -2966.6, -2949.8, -2942, -2930.7, -2919.3, -2906.2, -2896.6, -2885.2, -2873.6, -2861.3, -2847.8, -2832],
+    dots: [
+      -3040.3, -3030.2, -3024.1, -3016.8, -2999.9, -2992.7, -2978.1, -2971, -2964.9, -2946.3, -2935.1, -2923.8, -2909.7, -2900.6, -2892.7, -2881.5, -2869.7,
+      -2857.4, -2852.8, -2843.4,
+    ],
+    red: [[-3108, -3061.5], [-3045.6, -3015], [-2990.3, -2987.1]],
+    signs: [[-3092.7, 3], [-3068.4, 4], [-3029.5, 5], [-2991.7, 8], [-2949.2, 11], [-2914.2, 12], [-2879.3, 12]],
+  },
+  {
+    edge: southEdge,
+    bars: [-2942.4, -2935.8, -2929.6, -2924.7, -2908.8],
+    dots: [-2947.2, -2897.4, -2886.2, -2870.5, -2867.2, -2857.4, -2850.1, -2840.8, -2839, -2826],
+    red: [],
+    signs: [[-2880.5, 14], [-2862.4, 14], [-2850.2, 12]],
+  },
+]
 function walks(g: Batch) {
-  for (const [edge, s] of [[northEdge, 1], [southEdge, 1]] as [Point[], number][]) {
-    for (const o of steps(edge, 3.05)) {
-      const [n, m] = [-o.v * s, o.u * s],
-        in0 = shapeAt(o.x + n * 0.3, o.z + m * 0.3)?.floor
-      const [a, b] = in0 ? [n, m] : [-n, -m]
-      let r = 0.1
-      while (r < 9 && shapeAt(o.x + a * (r + 0.1), o.z + b * (r + 0.1))?.floor?.kind === 'walk') r += 0.1
-      if (r < 1.5) continue
-      const put = (d: number, e: number): V => { const [x, z] = [o.x + a * d + o.u * e, o.z + b * d + o.v * e]; return [x, foot(o.x + a * 0.5, o.z + b * 0.5) + (d > 0.5 ? foot(o.x + a * (d - 0.1), o.z + b * (d - 0.1)) - foot(o.x + a * 0.5, o.z + b * 0.5) : 0) + 0.008, z] }
-      g.quad(put(0, -0.013), put(0, 0.013), put(r, 0.013), put(r, -0.013), 0x6d6153)
-      // Nine in ten bars of white are still there.
-      if (dice(o.s, s) > 0.1) g.quad(put(0.05, 0.5), put(0.05, 2.4), put(0.27, 2.4), put(0.27, 0.5), 0xe2e0d8)
+  for (const { edge, bars, dots, red, signs } of paint) {
+    /** So far along the edge, and so far in from the water. */
+    const on = (x: number, d: number, lift = 0.008): V => {
+      let k = 1
+      while (k < edge.length - 1 && (edge[k][0] - x) * (edge[k][0] - edge[0][0]) < 0) k++
+      const [a, b] = [edge[k - 1], edge[k]],
+        t = (x - a[0]) / (b[0] - a[0]),
+        s = (edge === northEdge ? -d : d) / Math.hypot(b[0] - a[0], b[1] - a[1]),
+        p: Point = [x + Math.abs(b[1] - a[1]) * s, a[1] + (b[1] - a[1]) * t + Math.abs(b[0] - a[0]) * s]
+      return [p[0], foot(...p) + lift, p[1]]
     }
-    const words = edge === northEdge ? ['NO DIVING', '8 FT', 'NO DIVING', '12 FT', 'NO DIVING', '5 FT', 'NO DIVING', '3 FT'] : ['12 FT', 'NO DIVING', '16 FT', 'NO DIVING', '14 FT', 'NO DIVING']
-    let k = 0
-    for (const o of steps(edge, edge === northEdge ? 36 : 21)) {
-      const [n, m] = shapeAt(o.x - o.v * 0.4, o.z + o.u * 0.4)?.floor ? [-o.v, o.u] : [o.v, -o.u],
-        [x, z] = [o.x + n * 0.85, o.z + m * 0.85]
-      if (shapeAt(x, z)?.floor?.kind !== 'walk') continue
-      // Read by one who stands at the edge and looks away from the water.
-      lettering(lying(g, x, foot(x, z) + 0.014, z, Math.atan2(n, -m) + Math.PI), words[k++ % words.length], 0, 0, 0, 0.3, 0xd5d3c9, undefined, 0.9, true)
+    const stripe = (from: number, to: number, c: number, lift?: number) => {
+      const n = Math.ceil((to - from) / 2.6)
+      for (let i = 0; i < n; i++) {
+        const [a, b] = [i, i + 1].map((k) => from + ((to - from) * k) / n)
+        g.quad(on(a, 0.04, lift), on(b, 0.04, lift), on(b, 0.3, lift), on(a, 0.3, lift), c)
+      }
+    }
+    for (const [a, b] of red) stripe(a, b, 0x9c4134)
+    for (const x of bars) stripe(x - 1.25, x + 1.25, 0xe2e0d8, 0.012)
+    for (const x of dots) stripe(x - 0.3, x + 0.3, 0xe2e0d8, 0.012)
+    // White fields with the depth, for one who stands at the edge and looks away from the water.
+    for (const [x, feet] of signs) {
+      const o = on(x, 1.75),
+        [n, m] = [on(x, 2)[0] - o[0], on(x, 2)[2] - o[2]],
+        f = lying(g, o[0], o[1], o[2], Math.atan2(n, -m) + Math.PI)
+      f.plate(0xdedcd4, 0, 0, 0.006, 0.62, 1.5)
+      lettering(f, String(feet), 0, 0.4, 0.012, 0.27, 0x30343a, undefined, 0.8, true)
+      lettering(f, 'FEET', 0, 0.12, 0.012, 0.12, 0x30343a, undefined, 0.8, true)
+      lettering(f, 'NO', 0, -0.24, 0.012, 0.15, 0x9c3a30, undefined, 0.8, true)
+      lettering(f, 'DIVING', 0, -0.46, 0.012, 0.09, 0x9c3a30, undefined, 0.8, true)
+    }
+    // Joints between the slabs.
+    for (const o of steps(edge, 3.05)) {
+      let r = 0.1
+      while (r < 9 && shapeAt(on(o.x, r + 0.1)[0], on(o.x, r + 0.1)[2])?.floor?.kind === 'walk') r += 0.1
+      if (r < 1.5) continue
+      const a = on(o.x, 0),
+        b = on(o.x, r - 0.05),
+        [u, v] = [o.u * 0.013, o.v * 0.013]
+      g.quad([a[0] - u, a[1], a[2] - v], [a[0] + u, a[1], a[2] + v], [b[0] + u, b[1], b[2] + v], [b[0] - u, b[1], b[2] - v], 0x6d6153)
     }
   }
+  // Half steps with yellow edges, from the rock with the diving board up to the walk.
+  for (const [x, z, t] of [[-2960.6, 1227, 0.5], [-2968, 1230.1, 0.52], [-2973.3, 1234.9, 1.05]]) {
+    const y = foot(x - 0.4 * Math.sin(t), z - 0.4 * Math.cos(t))
+    g.box(0xa28e78, x, y + 0.1, z, 1.5, 0.34, 0.5, -t)
+    g.box(0xc4a12e, x, y + 0.275, z, 1.5, 0.012, 0.5, -t)
+    g.box(0xa28e78, x, y + 0.282, z, 1.36, 0.012, 0.36, -t)
+  }
+  // A frame of white tube with a grating, let down into the shallow end.
+  g.box(0x8f948f, -3085.4, waterline + 0.12, 1226, 2.6, 0.05, 1.2)
+  for (const z of [1225.4, 1226.6]) g.box(white, -3085.4, waterline + 0.13, z, 2.7, 0.1, 0.08)
+  for (const x of [-3086.8, -3084.1]) for (const z of [1225.4, 1226.6]) tube(g, [x, 1, z], [x, waterline + (x < -3085 ? 1.1 : 0.2), z], 0.05, white)
   // Rails of the stairs into the water.
   for (const { line, half } of poolStairs) {
     const p = ribbon(line, half * 0.92).slice(0, line.length),
@@ -525,7 +577,7 @@ function plaza(g: Batch, ground: Ground) {
   }
   for (const [a, b] of [[-2991, 1158.4], [-2969, 1160.6], [-2943, 1166]]) for (let i = 0; i < 10; i++) g.box(i % 2 ? 0x7a5a3a : 0x6b4d31, a + 0.3 * Math.cos(i * 0.628), ground(a, b) + 0.46, b + 0.3 * Math.sin(i * 0.628), 0.03, 0.9, 0.17, -i * 0.628)
   // Boards that tell of the springs, sloping on the wall of the round bed.
-  for (const t of [3.4, 3.9, 4.4]) {
+  for (const t of [3.02, 2.77, 2.55, 2.35]) {
     const [a, b] = [-2952.7 + 8.9 * Math.cos(t), 1169.3 + 8.9 * Math.sin(t)],
       h = landHere(a, b)
     tube(g, [a, h, b], [a, h + 0.95, b], 0.09, 0x2b3032)

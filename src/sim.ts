@@ -3985,7 +3985,8 @@ export class Simulation extends City{
   if(m.kind==='heavy'&&Math.hypot(m.x-x,m.z-z)<d*.5&&this.barge(m,d,target))return
   if(m.x===x&&m.z===z){
    if(active&&m.way&&Math.abs(turn)>.3)m.yaw=angle
-   else{m.yaw+=Math.PI/2;m.tx=m.x;m.tz=m.z}
+   // Held up on its way it steps to one side, and then to the other.
+   else{m.yaw+=m.way&&s.tick&4?-Math.PI/2:Math.PI/2;m.tx=m.x;m.tz=m.z}
   }
  }
 
