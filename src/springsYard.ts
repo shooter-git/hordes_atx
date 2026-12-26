@@ -668,7 +668,7 @@ function counters(g: Batch) {
       const s = wall(g, [w.at(0.9, 0, 1.3)[0], w.at(0.9, 0, 1.3)[2]], [w.at(5.9, 0, 1.3)[0], w.at(5.9, 0, 1.3)[2]], o.h)
       s.box(0x2a3b8a, s.m, 0.5, 0, s.length, 0.9, 0.06)
       for (const [t, c] of [[0.5, 0xc2357f], [1, 0x6b3fa0], [4, 0x9c3f97], [4.5, 0x2f9fb4]]) s.plate(c, t, 0.5, 0.034, 0.5, 0.88)
-      lettering(s, 'ZILKER EAGLE', s.m, 0.5, 0.045, 0.34, 0xe9ecec, undefined, 0.9)
+      lettering(s, 'ZILKER EAGLE', s.m, 0.5, 0.045, 0.34, 0xe9ecec, undefined, 0.6)
       w.plate(0x2f7f6a, 5.9, y + 2.4, 0.05, 1.2, 0.26)
       lettering(w, 'TICKETS', 5.9, y + 2.4, 0.06, 0.14, 0xe9ecec, undefined, 0.9)
     }
