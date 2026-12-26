@@ -1,11 +1,12 @@
 import { wall, type Face } from './frontage'
 import { shade, type Batch, type V } from './mesh'
 import { lettering } from './rioLetters'
+import { cliffFoot, laidBeds, waver } from './springsCliff'
 import { landHere, shapeAt } from './springsGround'
 import { table } from './springsHouse'
 import { block, boulder, dice, face, flight, legend, level, lying, tube, tubes } from './springsKit'
 import {
-  bareFrame, cliffEdge, eliza, fences, kerb, lawnStairs, masts, northEdge, oval, playPosts, poolStairs, ribbon, sheds, shelter, shelterPosts, southEdge, spill, stands, stream, train,
+  bareFrame, eliza, fences, kerb, lawnStairs, masts, northEdge, oval, playPosts, poolStairs, ribbon, sheds, shelter, shelterPosts, southEdge, spill, stands, stream, train,
   trainTurn, waterline,
 } from './springsPlan'
 import type { Planting } from './trees'
@@ -88,117 +89,37 @@ export function yardFar(g: Batch, l: Batch) {
   engine(g)
 }
 
-/**
- * The limestone under the brink, bed upon bed: ledges that follow the slope at
- * their own level, run out into it at both ends, and stand further out in one
- * place than in the next, each with a dark gap under it.
- */
+/** The limestone under the brink, as src/springsCliff.ts lays it: underneath, face and top of every bed, each with edges of its own. */
 function cliff(g: Batch) {
-  const top = (x: number) => {
-    for (let i = 1; i < cliffEdge.length; i++) {
-      const [a, b] = [cliffEdge[i - 1], cliffEdge[i]]
-      if (x >= a[0] && x <= b[0]) return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0])
+  const tones = [0xb9ae97, 0xaca08a, 0xc4baa4, 0x9d927d, 0xb3a68d],
+    laid = laidBeds()
+  for (const { row, tone, lo, spots } of laid.beds) {
+    const tint = shade(tones[tone]),
+      first = g.pos.length / 3,
+      put = (u: number, y: number, v: number, t: number, run: number, up: number) => {
+        g.pos.push(u, y, v)
+        g.rgb.push(tint[0] * t, tint[1] * t, tint[2] * t)
+        g.uv.push(22000 + run, up)
+      }
+    let run = spots[0].u + 3110
+    for (const [i, { u, face, back, rear, foot, top }] of spots.entries()) {
+      const stain = 0.8 + 0.26 * waver(u, row + 90, 1.3)
+      // The grain is laid along the face, round every step in it.
+      if (i) run += Math.hypot(u - spots[i - 1].u, face - spots[i - 1].face)
+      put(u, lo - 0.06, face + 0.3, 0.24, run, 0)
+      put(u, foot, face + 0.05, 0.42 * stain, run, 0.3)
+      put(u, foot, face + 0.05, 0.8 * stain, run, 0.1)
+      put(u, top, face, 1.02 * stain, run, 0.1 + top - foot)
+      // Soil and shade lie on it further back, under the next.
+      put(u, top, face, 0.98, run, 40 + face)
+      put(u, rear, Math.max(face, back), 0.6, run, 40 + Math.max(face, back))
+      if (i) for (const r of [0, 2, 4]) { const [m, q] = [first + 6 * i - 6 + r, first + 6 * i + r]; g.idx.push(m, q, q + 1, m, q + 1, m + 1) }
     }
-    return 1249
   }
-  const walked = (x: number, z: number) => !!shapeAt(x, z)?.floor,
-    tones = [0xb9ae97, 0xaca08a, 0xc4baa4, 0x9d927d, 0xb3a68d]
-  /** Where the slope comes up to a level, behind the shelf if that is in the way. */
-  const meets = (x: number, h: number) => {
-    let z = top(x) - 0.6
-    while (z < 1263 && (landHere(x, z) < h || walked(x, z))) z += 0.1
-    return z
-  }
-  /** Even from one place to the next, and never the same twice. */
-  const waver = (x: number, k: number, pitch: number) => {
-    const i = Math.floor(x / pitch),
-      t = x / pitch - i,
-      s = t * t * (3 - 2 * t)
-    return dice(i, k) * (1 - s) + dice(i + 1, k) * s
-  }
-  let lo = 1.3
-  for (let k = 0; lo < 9.2; k++) {
-    const high = 0.28 + 0.5 * dice(k, 11),
-      hi = lo + high
-    for (let x = -3109.4 + 1.7 * dice(k, 12); x < -2986.5; ) {
-      const long = 2.4 + 8.5 * dice(x, k) ** 1.4,
-        n = Math.max(3, Math.round(long / 0.95)),
-        from = x,
-        c = tones[Math.floor(dice(from, k, 4) * tones.length)]
-      x += long * (0.94 + 0.3 * dice(from, k, 8) ** 2)
-      // Some have fallen, and where the slope is all soil there are fewer.
-      if (dice(k, from, 5) < (lo > 7.4 ? 0.5 : lo > 6.2 ? 0.25 : 0.04)) continue
-      const tint = shade(c),
-        put = (u: number, y: number, v: number, t: number, run: number, up: number) => {
-          g.pos.push(u, y, v)
-          g.rgb.push(tint[0] * t, tint[1] * t, tint[2] * t)
-          g.uv.push(22000 + run, up)
-        }
-      // Where it stands out to along its run, with a step at every joint.
-      type Spot = [u: number, out: number, tall: number]
-      const spots: Spot[] = []
-      for (let i = 0; i <= n; i++) {
-        const u = Math.min(-2984.8, from + (long * (i + (i % n ? 0.5 * (dice(from, i, 1) - 0.5) : 0))) / n),
-          behind = walked(u, meets(u, lo + high * 0.6) - 0.35),
-          out = behind ? 0.12 + 0.1 * dice(i, from, k) : (i % n ? 1 : 0.6) * (0.14 + 0.62 * waver(u, k + 30, 2.7)) + 0.16 * dice(i, from, k)
-        spots.push([u, out, 1])
-        if (i % n && dice(i, from, k + 5) < 0.4) spots.push([u + 0.04, Math.max(0.05, out - 0.3 * (dice(i, k, from) - 0.35)), 1])
-      }
-      // Where the slope crosses the shelf the bed is broken off.
-      const back = (u: number) => meets(u, lo + high * 0.6),
-        parts: Spot[][] = [[]]
-      let was = 0
-      for (const o of spots) {
-        const z = back(o[0]),
-          open = walked(o[0], z - o[1] + 0.3)
-        if (z >= 1262) break
-        if (open || (was && Math.abs(z - was) > 0.9)) parts.push([])
-        was = z
-        if (!open) parts.at(-1)!.push(o)
-      }
-      const at: number[] = []
-      for (const part of parts) {
-        if (part.length < 2) continue
-        // Each end crumbles away in uneven steps and runs back into the rock.
-        const crumbled = ([u, out]: Spot, s: number): Spot[] => {
-          const far = 0.35 + 0.75 * dice(u, k, 41),
-            steps = [[0.2 + 0.2 * dice(u, k, 42), 0.9, 0.7 + 0.25 * dice(u, k, 43)], [0.62, 0.55, 0.36 + 0.3 * dice(u, k, 44)], [1, 0, 0.12]],
-            list = steps.map(([t, o, h]): Spot => [u + s * far * t, o ? out * o : -0.2, h])
-          return list.some(([a, o]) => a > -2984.8 || walked(a, back(a) - o + 0.3) || Math.abs(back(a) - back(u)) > 0.9) ? [[u + s * 0.03, -0.2, 0.6]] : list
-        }
-        let run = part[0][0] + 3110,
-          last: [number, number] | undefined
-        at.push(-1)
-        for (const [u, out, tall] of [...crumbled(part[0], -1).reverse(), ...part, ...crumbled(part.at(-1)!, 1)]) {
-          const z = back(u),
-            f = z - out,
-            y = lo + high * tall + 0.13 * (waver(u, k + 60, 1.9) - 0.5),
-            foot = Math.min(y - 0.02, lo + 0.07 * waver(u, k + 70, 0.8)),
-            stain = 0.8 + 0.26 * waver(u, k + 90, 1.3)
-          // The grain is laid along the face, round every step in it.
-          if (last) run += Math.hypot(u - last[0], f - last[1])
-          last = [u, f]
-          at.push(g.pos.length / 3)
-          // Underneath, the face and the top, each with edges of its own.
-          put(u, lo - 0.06, f + 0.3, 0.24, run, 0)
-          put(u, foot, f + 0.05, 0.42 * stain, run, 0.3)
-          put(u, foot, f + 0.05, 0.8 * stain, run, 0.1)
-          put(u, y, f, 1.02 * stain, run, 0.1 + y - foot)
-          put(u, y, f, 1.04, run, 40 + f)
-          put(u, y + 0.05, Math.max(f, z) + 0.6, 0.96, run, 40.6 + Math.max(f, z))
-        }
-      }
-      for (let i = 1; i < at.length; i++) {
-        const [m, q] = [at[i - 1], at[i]]
-        if (m < 0 || q < 0) continue
-        for (const r of [0, 2, 4]) g.idx.push(m + r, q + r, q + r + 1, m + r, q + r + 1, m + r + 1)
-      }
-    }
-    lo = hi
-  }
+  for (const { a, b, z, lo, hi } of laid.joints) g.quad([a, lo, z], [b, lo, z], [b, hi, z], [a, hi, z], 0x5f5747)
   // What broke off lies at its foot, half in the water.
   for (const [i, x] of [-3101, -3088, -3075.4, -3064, -3052.6, -3041, -3034, -3022.8, -3011, -3003.6, -2995].entries())
-    heap(g, x, top(x) - 0.3, 3 + Math.floor(3 * dice(i, 21)), 2.6, 0.7, i + 40)
+    heap(g, x, cliffFoot(x) - 0.3, 3 + Math.floor(3 * dice(i, 21)), 2.6, 0.7, i + 40)
   // The creek's own stones, where the picture from the air has them: at the edge of its water.
   for (const [i, [x, z, n]] of ([
     [-2806.4, 1163.6, 8], [-2796.6, 1165.2, 11], [-2788.6, 1167.4, 6], [-2776.4, 1166.2, 5], [-2762, 1164, 8], [-2741.4, 1161, 10], [-2718.4, 1159.4, 9], [-2708.8, 1158.9, 6], [-2697.4, 1160.4, 9],

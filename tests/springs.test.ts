@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { createSim } from '../src/sim'
 import { shoalBarrier } from '../src/shoalSpans'
+import { covered, drawnGround, laid, narrowest, packed } from '../pipeline/springs-cliff'
+import { laidBeds, type Data } from '../src/springsCliff'
 import { afloat, shapeAt } from '../src/springsGround'
 import { ammo, beside, crowd, finds } from '../src/springsCrowd'
 import { floors, house, inHouse, shelf, swimLevel } from '../src/springsPlan'
@@ -256,5 +258,19 @@ test('no car gets into the bathhouse, onto the walks or into the pool', async ()
       // The porch is as level as the car park, but nobody drives in at the door.
       assert.ok(!at || at.floor?.kind === 'bed' || (at.floor?.id === 'house' && inHouse(c.x, c.z)[1] < 4.5), `a car from ${x}, ${z} on ${at?.floor?.id ?? 'the water'} at ${c.x.toFixed(1)}, ${c.z.toFixed(1)}`)
     }
+  }
+})
+test('no bed of the cliff runs out in a point, and each keeps its height to its end', () => {
+  const land = drawnGround(park),
+    file = JSON.parse(read('../../src/data/springsCliff.json').toString()) as Data,
+    { beds } = laidBeds()
+  assert.deepEqual(packed(laid(land)), file, 'the ground, the shelf or the cliff has changed: npx tsx pipeline/springs-cliff.ts')
+  assert.ok(beds.length > 150)
+  for (const b of beds) {
+    const n = narrowest(b),
+      where = `${b.spots[1].u.toFixed(1)} at ${b.lo.toFixed(2)}`
+    assert.ok(n.round >= 60 && n.above >= 60, `${where}: a corner of ${Math.min(n.round, n.above).toFixed(0)} degrees`)
+    assert.ok(n.height > 0.66, `${where}: ${n.height.toFixed(2)} of its height`)
+    assert.deepEqual(covered(b, land), [], `${where}: the ground comes through it`)
   }
 })

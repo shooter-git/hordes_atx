@@ -112,7 +112,8 @@ export function* springsSheet(park: Zilker): Generator<void, Sheet> {
   )
   yield
   /** Under the brink of the cliff no soil holds: there the ground is the limestone itself. */
-  const stony = (x: number, z: number) => x > -3112 && x < -2986 && z > 1240 && z < 1258 + 1.6 * Math.sin(x * 0.7) + Math.sin(x * 0.23) && lawn(x, z) < 8.2
+  const stony = (x: number, z: number, cut = false) =>
+    x > -3112 && x < -2986 && z > 1240 && z < 1262 && lawn(x, z) < 8.2 && (cut || z < 1258 + 1.6 * Math.sin(x * 0.7) + Math.sin(x * 0.23) || slope(x, z)[1] < 0.93)
   const known = new Map<number, number>()
   for (let i = 0; i < net.index.length; i += 3) {
     const v = [0, 1, 2].map((k) => net.index[i + k]),
@@ -172,7 +173,7 @@ export function* springsSheet(park: Zilker): Generator<void, Sheet> {
     const drowned = at && !at.floor && Math.max(...y) < waterline - 0.35
     if (!drowned) {
       if (!at || !at.floor || kind === 'rock') {
-        const first = p.map(([x, z], i) => put(x, y[i], z, at ? [0, 1, 0] : slope(x, z), at || stony(...centre(p)) ? rockMark : parkMark))
+        const first = p.map(([x, z], i) => put(x, y[i], z, at ? [0, 1, 0] : slope(x, z), at || stony(...centre(p), true) ? rockMark : parkMark))
         for (let i = 2; i < p.length; i++) index.push(first[0], first[i], first[i - 1])
       } else {
         const j = made.pos.length / 3,

@@ -279,16 +279,19 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
        vec2 wall=vec2(site.x+.8*site.y,alt*1.2);
        // Weathered limestone: the crushed stone of the roads, large and soft as
        // pits and lumps, larger still as stains. The ground's own map has fibres.
-       vec2 face=mix(site,wall,step(.5,steep));
+       // Laid on from above and from two sides, so that no slope draws it out.
+       vec3 lie=pow(abs(inverseTransformDirection(normalize(vNormal),viewMatrix)),vec3(4.));
+       lie/=lie.x+lie.y+lie.z;
        float stony=max(.02,dot(textureLod(pavingDiffuse,vec2(.5),16.).rgb,vec3(1.)));
-       float lumps=dot(textureLod(pavingDiffuse,face/11.,size+1.).rgb,vec3(1.))/stony;
-       float stains=dot(textureLod(pavingDiffuse,face.yx/67.,size+2.5).rgb,vec3(1.))/stony;
-       float grit=dot(textureLod(pavingDiffuse,face/3.7,size).rgb,vec3(1.))/stony;
-       rock*=clamp(.12+.4*lumps+.33*stains+.15*grit,.45,1.5)*(1.-.3*(1.-smoothstep(.5,.78,lumps)));
+       vec3 lumpy=textureLod(pavingDiffuse,site/11.,size+1.).rgb*lie.y+textureLod(pavingDiffuse,vec2(site.x,alt)/11.,size+1.).rgb*lie.z+textureLod(pavingDiffuse,vec2(site.y,alt)/11.,size+1.).rgb*lie.x;
+       float lumps=dot(lumpy,vec3(1.))/stony;
+       float grit=dot(textureLod(pavingDiffuse,(lie.y>.5?site:lie.z>lie.x?vec2(site.x,alt):vec2(site.y,alt))/3.7,size).rgb,vec3(1.))/stony;
+       float stains=dot(textureLod(pavingDiffuse,(site.yx+vec2(alt,-alt))/67.,size+2.5).rgb,vec3(1.))/stony;
+       rock*=clamp(.05+.42*lumps+.31*stains+.22*grit,.45,1.5)*(1.-.3*(1.-smoothstep(.5,.78,lumps)));
        float drift=dot(textureLod(map,vec2(site.x+.6*site.y,site.y-.6*site.x)/190.,max(size,4.)).rgb,vec3(1.))/mean;
        float bed=alt+.42*drift+.03*sin(site.x*.9);
        float streak=dot(textureLod(map,vec2(wall.x*.045,bed*.31),size).rgb,vec3(1.))/mean;
-       strata=mix(1.,(1.-.3*pow(abs(cos(bed*2.9+1.3*sin(bed*1.7))),12.))*mix(.74,1.2,clamp(.62*streak,0.,1.)),steep);
+       strata=mix(1.,(1.-.3*pow(abs(cos(bed*2.9+1.3*sin(bed*1.7))),12.))*mix(mix(.74,1.2,clamp(.62*streak,0.,1.)),1.,.9*(1.-smoothstep(8.,24.,dist))),steep);
      }
      // Laid bare on purpose it is paler than where the slope alone tells it.
      float pale=vPark.y<0.?1.8:1.35;

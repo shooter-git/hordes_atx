@@ -117,8 +117,8 @@ export function rooms(g: Batch, film: Batch, l: Batch) {
   // Its new name beside the way in, and the exhibition's banner.
   const strip = front(46.8, -1, 26.4, -1, g),
     d = wallThick / 2 + 0.02
-  legend(strip, 'JOAN MEANS KHABELE', 11, 9.4, d, 0.42, 0x262521)
-  legend(strip, 'BATHHOUSE', 11, 8.83, d, 0.42, 0x262521)
+  legend(strip, 'JOAN MEANS KHABELE', 11, 9.47, d, 0.385, 0x262521)
+  legend(strip, 'BATHHOUSE', 11, 8.8, d, 0.385, 0x262521)
   strip.plate(0x2f6f73, 6.3, 9.15, d, 1.1, 1.9)
   strip.plate(0x86b8a0, 6.3, 8.6, d + 0.005, 1.1, 0.62)
   legend(strip, 'SPLASH', 6.3, 9.72, d + 0.01, 0.2, 0xf0f3ea, 0.98, 1.25)
@@ -315,7 +315,8 @@ function terrace(g: Batch) {
   const w = front(87.9, 26.42, 83, 26.12, g)
   w.box(fascia, w.m, 10.45, 0, w.length + 1.4, 0.24, 2.6)
   w.box(0x9fb3b3, w.m, 9.95, 0, w.length, 0.66, 0.06)
-  for (const o of [w, wall(g, house(83, 26.12), house(87.9, 26.42), 0)]) legend(o, 'BARTON SPRINGS', o.m, 9.95, 0.05, 0.36, 0x143a43, o.length - 0.5)
+  // Lettered beside the pier, which stands before the board's one end on either side.
+  for (const [o, m] of [[w, 2.22], [wall(g, house(83, 26.12), house(87.9, 26.42), 0), w.length - 2.22]] as const) legend(o, 'BARTON SPRINGS', m, 9.95, 0.05, 0.36, 0x143a43, 4.05)
   tube(g, spot(87.9, 26.42, terraceLevel - 0.6), spot(87.9, 26.42, 10.35), 0.12, steel)
   for (const [a, b, s] of [[84, 26.2, -0.35], [87.6, 26.4, 0.35]]) for (let i = 0; i <= 11; i++) tube(g, spot(a + s * (i / 11), b + 0.14 * i, terraceLevel - 0.15), spot(a + s * (i / 11), b + 0.14 * i, terraceLevel + 1.85), 0.028, 0x23282a)
   // What it costs and what is forbidden, on the wall beside it.
@@ -344,7 +345,9 @@ export function houseBeds(planting: Planting) {
       for (let i = 0; i < o.u * o.v * 2.2; i++) {
         const [a, b] = [o.a + (dice(i, o.a, 1) * 2 - 1) * (o.u - 0.4), o.b + (dice(i, o.a, 2) * 2 - 1) * Math.max(0.05, o.v - 0.42)],
           [x, z] = house(a, b),
-          r = 0.3 + 0.24 * dice(i, o.a, 3)
+          // Kept low below the name.
+          low = o.b < -2 && a > 31.4 && a < 40.4,
+          r = (0.3 + 0.24 * dice(i, o.a, 3)) * (low ? 0.5 : 1)
         planting.shrub([x, (o.look === 'bed' ? landHere(x, z) : f) + o.h - 0.15, z], r, r * (0.8 + 0.6 * dice(i, o.a, 4)))
       }
 }

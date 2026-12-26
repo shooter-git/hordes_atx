@@ -46,7 +46,7 @@ So photographs older than 2024 are used only for what the later sources show unc
 - **The deep end** is 5.5 m deep, after the 18 feet that the City gives. Its bed is a plain trench: nothing measured was found.
 - **Inside the bathhouse.** The outline, the roofed ring round each open court, the sheds in them and the drum are measured. Which door leads where, which court was whose, the benches, lockers, showers and the exhibition's panels are ours. The back of the drum is walled here, because the photographs show stone up to its lid beside the last pane. No picture of the inside was found.
 - **The shelf of the cliff** is real but rougher and narrower in places. It is evened out here so that one can walk round the pool. In life a fence and the brink stop you. The single beds of the rock are ours, after the way it lies in the photographs.
-- **Lettering and signs** are drawn by us, with the real names. The hanging sign and the bronze group before the building stand in their places in plain shapes, and are no copies. The depths written on the walks are guesses that go by where the pool gets deeper.
+- **Lettering and signs** are drawn by us, with the real names. The hanging sign and the bronze group before the building stand in their places in plain shapes, and are no copies. The depths written on the walks are guesses that go by where the pool gets deeper. Where a sign hangs is ours too, but for the hanging one, the banner and the parking signs: the name on the wall, the names over the doors, the boards at the gate. The boat rental's is on the west half of its hut, because a surveyed tree stands before the middle. Every sign is meant to be read at 1280 x 720 from where one meets it: 15 m for the name, 6 to 8 m for the rest, about 4 m for the paint on the walks (`legend` in `src/springsKit.ts`).
 - **What people left** (towels, floats, chairs, boats on the bank) and where the train stands today.
 
 ## Taken from photographs older than 2024
@@ -99,7 +99,8 @@ It used to run north of the pool. Now it follows what stops a person there: the 
 | `src/springsWalls.ts` | What blocks a body, a shot or a view |
 | `src/springsWay.ts`, `src/data/springsRoutes.json` | The net for the infected |
 | `src/springsSheet.ts` | The ground, walks and water cut along the plan's lines |
+| `pipeline/springs-cliff.ts` | Lays the beds of the cliff against the ground as it is drawn, triangle by triangle, and writes `src/data/springsCliff.json`: blunt ends, no corner under 60 degrees, no face with the ground before more than a fifth of it. It takes a quarter of a second, far more on a phone, so the game only reads the outcome (`src/springsCliff.ts`). `tests/springs.test.ts` fails when the file no longer fits the ground |
 | `src/springsHouse.ts`, `src/springsYard.ts`, `src/springsKit.ts`, `src/springs.ts` | What is drawn: the bathhouse, everything round it, their shapes, near and far |
 | `src/springsCrowd.ts` | Who stands there and what lies there |
 
-After a change to the plan run `node --import tsx pipeline/springs-ground.mjs`, then `node --import tsx pipeline/springs-routes.mjs`, and write the map of the ground again as the head of `pipeline/footing.ts` says. The heights of `zilker.bin` are untouched: the pool's are laid over them when the park is unpacked.
+After a change to the plan run `node --import tsx pipeline/springs-ground.mjs`, then `node --import tsx pipeline/springs-routes.mjs` and `npx tsx pipeline/springs-cliff.ts`, and write the map of the ground again as the head of `pipeline/footing.ts` says. The heights of `zilker.bin` are untouched: the pool's are laid over them when the park is unpacked.
