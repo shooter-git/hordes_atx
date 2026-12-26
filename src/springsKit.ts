@@ -11,6 +11,8 @@ const blocks = 1000,
   tiles = 3000,
   formed = 11000,
   pebbles = 22000
+/** Sheet metal and printed cloth, without the streaks of rain that masonry has. */
+export const sleek = 8500
 export type Look = 'stone' | 'tile' | 'cast' | 'plain'
 /** A number between nought and one that stays the same for the same place. */
 export const dice = (a: number, b = 0, c = 0) => {
@@ -24,6 +26,13 @@ export const dice = (a: number, b = 0, c = 0) => {
  */
 export function stow(g: Batch) {
   if (g.pos.length > 9000) g.pack()
+}
+/** Gives what is drawn, no more than a few faces at a time, the look of sheet metal or cloth. */
+export function polish(g: Batch, draw: () => void) {
+  const n = g.uv.length
+  draw()
+  // It may have been packed away on the way.
+  for (let i = g.uv.length < n ? 0 : n; i < g.uv.length; i += 2) g.uv[i] = sleek
 }
 /** Numbers in a row that gives its memory back when it grows and when it is done. */
 export class Row<A extends Float32Array | Uint32Array> {

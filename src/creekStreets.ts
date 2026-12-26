@@ -24,6 +24,8 @@ type Row = {
   rails: number[]
   // How far the street's middle strays from the straight line, where it does.
   bend?: number[]
+  // The side, left 0 or right 1, that carries tracks and no footway.
+  bare?: number
   // Stations of the piers of a viaduct, which has other streets beneath it.
   piers?: number[]
 }

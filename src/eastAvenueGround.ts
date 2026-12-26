@@ -13,6 +13,8 @@ import { inBed } from './creekBeds'
 import { onPlay } from './sportsPlan'
 import { onTerrace, paved } from './lbjPlan'
 import { waterlooCleared } from './waterlooPlan'
+import { onStones } from './railPlan'
+import { byCorner, siteCleared } from './worksPlan'
 import { onGrounds } from './groundsPlan'
 import { byCreekStreet } from './creekStreets'
 import { byLamar, straddles } from './lamarPlan'
@@ -150,7 +152,7 @@ function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, 
           const at = [middle(r, 0), middle(r, 1)] as const
           if (straddles(r) || ((kind === 3 || inBed(...at)) && onPlay(...at))) continue
           // The LBJ Library's plaza, court and fountain have paving of their own, and so has Waterloo Park.
-          if (r.some((p) => onTerrace(...p, 0.05)) || paved(...at) || waterlooCleared(at)) continue
+          if (r.some((p) => onTerrace(...p, 0.05)) || paved(...at) || waterlooCleared(at) || siteCleared(...at) || byCorner(...at) || onStones(...at)) continue
           // So have the plazas round the stadium.
           if (onGrounds(...at) && r.every((p) => onGrounds(...p))) continue
           const k = r.map(put)
@@ -159,6 +161,7 @@ function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, 
     }
   }
   const line = (a: Point, b: Point, half: number, c: number, h = 0.066) => {
+    if (siteCleared(...a) || byCorner(...a)) return
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
       n = Math.max(1, Math.ceil(l / 2.8)),
       nx = (-(b[1] - a[1]) / l) * half,
@@ -195,7 +198,7 @@ function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, 
         const t = (k + 0.5) / n,
           u = a + (c - a) * t,
           v = b + (d - b) * t
-        if (onTerrace(u, v, 0.6) || waterlooCleared([u, v])) continue
+        if (onTerrace(u, v, 0.6) || waterlooCleared([u, v]) || siteCleared(u, v)) continue
         const y0 = ground(a + ((c - a) * k) / n, b + ((d - b) * k) / n),
           y1 = ground(a + ((c - a) * (k + 1)) / n, b + ((d - b) * (k + 1)) / n)
         paint.box(0xb9b4a7, u, (y0 + y1) / 2 + 0.06, v, l / n + 0.02, 0.24, 0.15, -Math.atan2(d - b, c - a), 0, Math.atan2(y1 - y0, l / n))
