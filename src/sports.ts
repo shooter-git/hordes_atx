@@ -15,6 +15,7 @@ import { stadiumWorks } from './stadium'
 import { groundsWorks } from './stadiumGrounds'
 import { substation } from './substation'
 import { yard } from './substationPlan'
+import { unionWorks } from './unionArt'
 
 // Sports grounds as they stand today: turf and tracks, courts with their nets
 // and hoops, greens, diamonds, fences and light masts. Filed under the 240 m
@@ -319,7 +320,7 @@ pitches.hoop = (g, ground, near, f, l, w, ...more) => {
   pitches.hoops(g, ground, near, f, l, w, ...more)
 }
 
-function chainLink(g: Batch, ground: Ground, tall: number, [x, z]: Point, [X, Z]: Point) {
+export function chainLink(g: Batch, ground: Ground, tall: number, [x, z]: Point, [X, Z]: Point) {
   const l = Math.hypot(X - x, Z - z)
   if (l < 0.3) return
   const n = Math.max(1, Math.round(l / (tall > 5 ? 6 : 3))),
@@ -426,6 +427,7 @@ function collect() {
   lbjWorks(file)
   stadiumWorks(file)
   groundsWorks(file, lay)
+  unionWorks(file)
   for (const [kind, ...q] of sports.areas) {
     const p = pairs(q)
     file(...middle(p), (g, ground, near) => lay(g, ground, near, p, kind, kind === 'fairway' ? 0 : 0.004))

@@ -84,6 +84,7 @@ import {freewayDecks,freewayFloor,freewayGround,hasFreeway} from './freeway'
 import {freewayCrosses} from './freewayWalk'
 import {bySprings,inSprings,springsVolumes} from './springsWalls'
 import {bySite,convention,isSitePart,siteShut,siteVolumes,yard as site} from './siteYard'
+import {byUnion,isUnionPart,unionShut,unionVolumes,yard as union} from './unionYard'
 import {byCorner,corner} from './worksPlan'
 import {bowl,byStadium,inStadium,southEnd,stadiumShut,stadiumVolumes,yard as stands} from './stadiumPlan'
 import {nearCreek,byPfluger,byFirst,underLamar,pflugerDeck,lowerGrade,replacedSpan} from './bridgeGrade'
@@ -298,6 +299,8 @@ export class City {
   // The old convention center has gone: its dig and the station beside it are walked in.
   const hallGone=obstacles.findIndex(b=>b.id===convention)
   if(hallGone!==-1&&this.creeks)obstacles.splice(hallGone,1,...siteVolumes)
+  // The Union Pacific's bridges over the lake and Barton Springs Road.
+  if(this.creeks)obstacles.push(...unionVolumes)
   // The bathhouse at Barton Springs has walls with doors to go through.
   if(world.zilker&&this.creeks)obstacles.push(...springsVolumes)
   if(this.world.buildings.some(b=>b.id==='622559'))obstacles.push(...peaseBarriers())
@@ -596,12 +599,12 @@ export class City {
  }
  /** In a wall or a rail of the stadium, or on its stands with something that has wheels. */
  protected inStands(x:number,z:number,y:number,r:number){
-  return this.creeks&&(byStadium(x,z)&&stadiumShut(x,z,y,r)||siteShut(x,z,y,r))
+  return this.creeks&&(byStadium(x,z)&&stadiumShut(x,z,y,r)||siteShut(x,z,y,r)||unionShut(x,z,y,r))
  }
  // Whether a building at this place has gone, come or been measured anew, or
- // the substation's wall and frames, the LBJ Library's terrace, Waterloo Park's, the stadium's stands, Barton Springs Pool or the convention center's dig are here.
+ // the substation's wall and frames, the LBJ Library's terrace, Waterloo Park's, the stadium's stands, Barton Springs Pool, the convention center's dig or the railway's bridges are here.
  protected rebuilt(x:number,z:number,r=0){
-  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||onTerrace(x,z,1+r)||onPark(x,z)||byStadium(x,z)||bySprings(x,z)||bySite(x,z)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
+  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||onTerrace(x,z,1+r)||onPark(x,z)||byStadium(x,z)||bySprings(x,z)||bySite(x,z)||byUnion(x,z)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
  }
  protected recoverWalker(x:number,z:number){
   const aisle=this.recoverTrailer(x,z,.35)
@@ -639,7 +642,7 @@ export class City {
   return false
  }
  visible(from:Pos,to:Pos,ignore=''){
-  if(this.freeway&&freewayCrosses(from,to)||this.hasCapitol&&parkShut(from,to)||this.creeks&&(stands.crosses(from,to)||site.crosses(from,to)))return false
+  if(this.freeway&&freewayCrosses(from,to)||this.hasCapitol&&parkShut(from,to)||this.creeks&&(stands.crosses(from,to)||site.crosses(from,to)||union.crosses(from,to)))return false
   // The pool and sub-metre wing walls need finer visibility samples.
   const garden=this.hasBasin&&Math.max(from.x,to.x)>16&&Math.min(from.x,to.x)<58&&Math.max(from.z,to.z)> -1043&&Math.min(from.z,to.z)< -1000
   const civic=this.hasCivic&&Math.max(from.x,to.x)>-610&&Math.min(from.x,to.x)<-455&&Math.max(from.z,to.z)>130&&Math.min(from.z,to.z)<330&&dist(from,to)<38
@@ -670,7 +673,7 @@ export class City {
     if(y>=this.ground(x,z)&&y<entry+p.rise-slabThickness)return false
    }else if(y<=p.base+(bottomSill(p,entry)-p.base)*Math.max(0,1-v/(p.apron??3))+p.rise*p.levels)return parkingSolid(p,u,v,y,entry)
   }
-  if(this.creeks&&(stands.solid(x,y,z)||site.solid(x,y,z)))return true
+  if(this.creeks&&(stands.solid(x,y,z)||site.solid(x,y,z)||union.solid(x,y,z)))return true
   const ground=this.ground(x,z,y)
   if(this.passageFloor!==undefined&&ignore!=='507353'&&y>=this.passageFloor+passageHeight&&y<this.passageFloor+16&&z< -1280&&within(x,z,openWalk))return true
   if((ground>y&&!(garden&&within(x,z,pool))&&!(this.hasGarage&&byGarage(x,z)&&garageInterior(x,z)))||this.index.get(key(x,z))?.some(({b})=>{
@@ -719,7 +722,7 @@ export class City {
     const depth=((x-a[0])*(c[1]-a[1])-(z-a[1])*(c[0]-a[0]))/Math.hypot(c[1]-a[1],c[0]-a[0])
     return y<base+(depth<towerDepth?podium:b.h)
    }
-   if(b.id.startsWith('lbj-')||inStadium(b.id)||inSprings(b.id)||isSitePart(b.id))return b.h>y&&within(x,z,b.p)
+   if(b.id.startsWith('lbj-')||inStadium(b.id)||inSprings(b.id)||isSitePart(b.id)||isUnionPart(b.id))return b.h>y&&within(x,z,b.p)
    if(b.id===stacks)return topOfStack(...inLibrary(x,z))>y&&within(x,z,b.p)
    if(houses.has(b.id))return pavilionTop(b.id)>y&&within(x,z,b.p)
    if(b.id===capitol)return capitolHeight(x,z)>y&&within(x,z,b.p)

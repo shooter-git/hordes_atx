@@ -11,6 +11,7 @@ import { drawn, grounded, kinds, layGround, soft, tread, underfoot, wet, type Fo
 import { fountains } from '../src/longCenterPlan'
 import { isGone } from '../src/nowPlan'
 import { lines } from '../src/railPlan'
+import { centre, lake, lakeDeck, lines as union, road } from '../src/unionPlan'
 import { dug, siteDeck } from '../src/siteYard'
 import { creekLevel, pondLevel, rapids, stillWater } from '../src/waterlooPlan'
 import * as site from '../src/worksPlan'
@@ -58,6 +59,23 @@ test('Across the Great Lawn at Zilker there is grass underfoot and no water to h
   }
   // There are a few small slabs in it.
   assert.ok(grass > all * 0.98, `${grass} of ${all}`)
+})
+test('Along the Union Pacific there are stones underfoot, and timber on its bridges', () => {
+  let stones = 0,
+    all = 0
+  for (const line of union)
+    for (const [x, z, y] of line) {
+      if (z > 1600) continue
+      all++
+      if (underfoot(city, at(x, z, y)) === 'step-gravel') stones++
+    }
+  assert.ok(stones > all * 0.95, `${stones} of ${all}`)
+  for (const s of [0, 120, 250, 380]) treads(...lake.at(s, centre), 'step-wood', lakeDeck)
+  treads(...road.at(20, centre), 'step-wood', 13.2)
+  // The street under the canopy and the walk by the painted wall are hard.
+  treads(-1256, 840, 'step')
+  treads(...road.at(20, 0), 'step', city.ground(...road.at(20, 0), 6))
+  assert.equal(heard(...lake.at(180, centre), lakeDeck).creek, 0)
 })
 test('Lou Neff Point stands over still water', () => {
   // Down the bank from the walk at the point, and in.
