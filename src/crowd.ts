@@ -1,4 +1,4 @@
-import { Float32BufferAttribute, Vector3, type SkinnedMesh } from 'three'
+import { Float32BufferAttribute, Vector3, type Bone, type SkinnedMesh } from 'three'
 import type { Batch } from './mesh'
 import type { Style } from './attacks'
 
@@ -24,11 +24,21 @@ const shirt = 0,
   shoe = 4,
   sleeve = 5
 
+// Where a limb that is gone ends: a corner of the ring left at its joint. In
+// the order of `gone` in src/wreck.ts; the shader moves the rest there.
+export const stumps: number[] = []
+
 export function crowdShape(batch: Batch, indices: number[], weights: number[]) {
   const regions: number[] = []
   function loft(n: number, rows: Section[], side = 0) {
     for (const [i, [y, x, z, w, d, joint, region, shade, other = 0, t = 0]] of rows.entries()) {
       const start = batch.pos.length / 3
+      // Which loss takes this ring: below the elbow, the knee or the hip.
+      const right = side > 0 ? 1 : 0
+      const limb = !side ? -1 : joint === 3 || joint === 7 || y === 1073 || y === 922 ? -1 : joint === 4 || joint === 8 ? right : y < 463 ? 2 + right : 4 + right
+      if (side && y === 1073) stumps[right] = start
+      if (side && y === 463) stumps[2 + right] = start
+      if (side && y === 922) stumps[4 + right] = start
       for (let j = 0; j < n; j++) {
         const a = (j * Math.PI * 2) / n
         const sn = Math.sin(a),
@@ -41,7 +51,7 @@ export function crowdShape(batch: Batch, indices: number[], weights: number[]) {
         const placket = coat && j === 0
         const strap = coat && Math.abs(Math.abs(sn) - 0.707) < 0.01
         const band = coat && y === 1325
-        const k = shade * (eye ? 0.36 : 0.98 + 0.035 * sn)
+        const k = shade * (eye ? 0.2 : 0.98 + 0.035 * sn)
         batch.vertex(
           (side * x + w * sn) * 0.001,
           y * 0.001,
@@ -54,7 +64,7 @@ export function crowdShape(batch: Batch, indices: number[], weights: number[]) {
         regions.push(
           coat ? 6 : temple ? hair : region,
           strap ? 1 : placket ? -1 : 0,
-          face ? -1 : band ? 1 : 0
+          face ? -1 : band ? 1 : limb < 0 ? 0 : 2 + limb
         )
         indices.push(joint, other, 0, 0)
         weights.push(1 - t, t, 0, 0)
@@ -80,17 +90,17 @@ export function crowdShape(batch: Batch, indices: number[], weights: number[]) {
     [1080, 0, 0, 155, 112, 1, shirt, 0.89],
     [1230, 0, -4, 168, 122, 1, shirt, 0.91],
     [1325, 0, -7, 180, 118, 1, shirt, 1],
-    [1407, 0, 4, 165, 88, 1, shirt, 0.93],
-    [1454, 0, -6, 78, 72, 1, shirt, 0.55],
-    [1544, 0, -10, 54, 58, 1, skin, 0.51, 2, 0.85],
+    [1407, 0, 4, 172, 90, 1, shirt, 0.93],
+    [1454, 0, -12, 92, 76, 1, shirt, 0.55],
+    [1544, 0, -34, 49, 54, 1, skin, 0.51, 2, 0.85],
   ])
   loft(8, [
-    [1488, 0, -118, 42, 48, 2, skin, 0.56],
-    [1525, 0, -80, 81, 109, 2, skin, 0.74],
-    [1575, 0, -63, 91, 120, 2, skin, 0.95],
-    [1630, 0, -48, 96, 124, 2, skin, 0.93],
-    [1704, 0, -46, 99, 120, 2, hair, 0.96],
-    [1762, 0, -39, 55, 72, 2, hair, 1.1],
+    [1488, 0, -140, 40, 46, 2, skin, 0.5],
+    [1525, 0, -98, 64, 92, 2, skin, 0.66],
+    [1575, 0, -84, 73, 101, 2, skin, 0.9],
+    [1630, 0, -74, 82, 106, 2, skin, 0.93],
+    [1704, 0, -72, 85, 103, 2, hair, 0.96],
+    [1756, 0, -66, 47, 62, 2, hair, 1.1],
   ])
   for (const s of [-1, 1]) {
     const arm = s < 0 ? 3 : 7,
@@ -101,14 +111,14 @@ export function crowdShape(batch: Batch, indices: number[], weights: number[]) {
     loft(
       5,
       [
-        [649, 247, -45, 20, 32, fore, skin, 0.55],
-        [723, 249, -18, 28, 46, fore, skin, 0.81],
-        [798, 246, 0, 25, 30, fore, skin, 0.68],
-        [831, 246, 0, 34, 36, fore, sleeve, 0.83],
-        [990, 246, 0, 46, 50, fore, sleeve, 0.94],
-        [1073, 244, 3, 48, 52, fore, sleeve, 0.73, arm, 0.5],
-        [1164, 236, 0, 55, 60, arm, sleeve, 0.7],
-        [1264, 224, 0, 60, 66, arm, shirt, 1],
+        [612, 247, -52, 18, 30, fore, skin, 0.5],
+        [692, 249, -22, 28, 44, fore, skin, 0.66],
+        [776, 246, 0, 20, 23, fore, skin, 0.68],
+        [815, 246, 0, 26, 28, fore, sleeve, 0.83],
+        [980, 246, 0, 35, 38, fore, sleeve, 0.94],
+        [1073, 244, 3, 37, 41, fore, sleeve, 0.73, arm, 0.5],
+        [1164, 236, 0, 43, 48, arm, sleeve, 0.7],
+        [1264, 224, 0, 51, 58, arm, shirt, 1],
         [1394, 186, 0, 58, 66, arm, shirt, 0.89, 1, 0.44],
       ],
       s
@@ -164,6 +174,13 @@ export const clips = [
   'lunge',
   'climb',
   'rush',
+  'fallFront',
+  'fallSide',
+  'drag',
+  'lurch',
+  'heavy',
+  'feed',
+  'reel',
 ] as const
 type Clip = (typeof clips)[number]
 // The attacks among them: which, when the blow lands and when it is over.
@@ -174,6 +191,19 @@ const attacks: { [K in Clip]?: { style: Style; at: number; end: number } } & Rec
 }
 const first = (name: Clip) => clips.indexOf(name) * frames
 const stride = 2 * Math.PI
+const turn = (x: number, whole: number) => (((x % whole) + whole) % whole) / whole
+const walks: Clip[] = ['walk', 'limp', 'reach', 'drag', 'lurch', 'heavy']
+const falling: Clip[] = ['fall', 'fallFront', 'fallSide']
+// Seconds one pull at a body takes, and frames a second of a fall.
+const pull = 1.15 + 0.8 * 0.2,
+  drop = 20
+/** What a distant body is at besides: the way it falls, its own feeding clock, how far through a stagger. */
+export type Plight = { fall?: 0 | 1 | 2; feed?: number; reel?: number }
+/** The last moment of a fall: on the back, the front or the side. */
+export function lying(on: 0 | 1 | 2) {
+  const from = first(falling[on]) + frames - 1
+  return { from, to: from }
+}
 export type Movement = {
   from: number
   to: number
@@ -198,15 +228,23 @@ export function crowdSample(
   // One to write over, not the prior.
   into?: Movement,
   // When this one's own blow falls and is over.
-  blow?: { at: number; end: number }
+  blow?: { at: number; end: number },
+  plight?: Plight
 ): Movement {
   let clip: Clip
-  let offset = ((time % stride) / stride) * frames
+  let offset = turn(time, stride) * frames
   let loop = true
   if (dead) {
-    clip = crawler ? 'proneFall' : 'fall'
-    offset = dead * 33
+    clip = crawler ? 'proneFall' : falling[plight?.fall ?? 0]
+    offset = dead * (crawler ? 33 : drop)
     loop = false
+  } else if (plight?.reel !== undefined && !crawler && !climb) {
+    clip = 'reel'
+    offset = plight.reel * (frames - 1)
+    loop = false
+  } else if (plight?.feed !== undefined) {
+    clip = 'feed'
+    offset = turn(plight.feed, pull) * frames
   } else if (climb) {
     clip = 'climb'
     offset = (1 - climb / 1.4) * (frames - 1)
@@ -223,9 +261,9 @@ export function crowdSample(
     loop = false
   } else if (speed < 0.12) {
     clip = crawler ? 'rest' : 'idle'
-    offset = ((breath % stride) / stride) * frames
+    offset = turn(breath, stride) * frames
   } else {
-    clip = crawler ? 'crawl' : runner ? 'run' : cycle === 1 ? 'limp' : cycle === 2 ? 'reach' : 'walk'
+    clip = crawler ? 'crawl' : runner ? 'run' : walks[cycle]
   }
   const start = first(clip)
   const key = loop ? offset : Math.max(0, Math.min(offset, frames - 1))
@@ -255,18 +293,54 @@ function moved(from: number, to: number, weight: number, start: number, previous
   return into
 }
 
+/** How the feet stand in the clips that don't walk: apart, one behind (metres). */
+export const stance = (name: Clip) => (name === 'idle' ? [0.09, -0.07] : undefined)
+/**
+ * The bearing of a distant body, over its clip's pose: each walk hangs its own
+ * way, as the same walkers do close up (src/wreck.ts).
+ */
+export function slump(b: Bone[], name: Clip) {
+  const hang = (tilt: number, lift: number, bend: number, lean: number, left = 0, right = 0) => {
+    b[2].rotation.z += tilt
+    b[2].rotation.x += lift
+    b[1].rotation.x += bend
+    b[1].rotation.z += lean
+    b[3].position.y = 0.425 - left
+    b[7].position.y = 0.425 - right
+    for (const i of [3, 7]) b[i].rotation.x -= bend * 0.6
+  }
+  // On top of the head's own lean in each walk (`pose` in src/horde.ts).
+  if (name === 'walk') hang(0.34, 0.06, -0.02, 0.11, 0.05)
+  else if (name === 'limp') hang(-0.24, 0.3, -0.3, -0.1, 0, 0.03)
+  else if (name === 'reach') hang(-0.06, 0.3, 0.07, -0.08, 0.03)
+  else if (name === 'idle') hang(-0.62, 0.04, -0.1, -0.14, 0, 0.06)
+  else if (name === 'run') hang(0.2, 0.18, -0.14, 0.05, 0.03)
+  // These walks stoop and sway by themselves (src/gaits.ts).
+  else if (name === 'drag') hang(0.3, 0.06, 0, 0.02, 0.05)
+  else if (name === 'lurch') hang(-0.26, 0.04, 0, -0.04, 0, 0.03)
+  else if (name === 'heavy') hang(0, 0.02, -0.08, 0, -0.014)
+  else hang(0, 0, 0, 0)
+  // One arm of a limper hangs dead.
+  if (name === 'limp') {
+    b[3].rotation.x *= 0.2
+    b[4].rotation.x *= 0.3
+  }
+}
+
 export function clipPose(name: Clip, step: number) {
   const t = (step / frames) * stride
   const progress = step / (frames - 1)
   const crawl = name === 'crawl' || name === 'proneFall' || name === 'rest' || name === 'lunge'
   const rush = name === 'run' || name === 'rush'
-  const fall = name === 'fall' || name === 'proneFall'
+  const fall = name === 'proneFall'
   const idle = name === 'idle' || name === 'rest'
   const kind = attacks[name]
   const attack = kind && { ...kind, into: progress * kind.end }
   const climb = name === 'climb' ? (1 - progress) * 1.4 : 0
-  const cycle = name === 'limp' ? 1 : name === 'reach' ? 2 : 0
-  const weight = idle || attack || name === 'climb' ? 0 : 1
+  const cycle = Math.max(0, walks.indexOf(name))
+  const feed = name === 'feed' ? (step / frames) * pull : undefined
+  const reel = name === 'reel' ? progress : undefined
+  const weight = idle || attack || name === 'climb' || name === 'feed' || name === 'reel' ? 0 : 1
   return {
     crawl,
     rush,
@@ -275,6 +349,8 @@ export function clipPose(name: Clip, step: number) {
     attack,
     climb,
     weight,
+    feed,
+    reel,
     breath: t,
     time: weight ? t : 0.5 + 0.38 * Math.sin(t),
   }

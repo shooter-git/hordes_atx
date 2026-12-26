@@ -39,6 +39,7 @@ import { uploader } from './upload'
 import { lampDecay, patchLamp } from './wornLamp'
 import { SteadyLights } from './steadyLights'
 import { Effects } from './effects'
+import { Rounds } from './roundsArt'
 import { RoomCache } from './roomCache'
 import { vehicle, cockpit, seats } from './fleet'
 import { cabined, lap, stature } from './seating'
@@ -105,6 +106,7 @@ export class GameView {
   props = new Map<string, T.Group>()
   private interiors = new RoomCache(this.scene)
   effects = new Effects()
+  private rounds = new Rounds(this.effects.brass.material)
   private windows = new Windows()
   private flight = new Flight()
   private chutes = new Map<string, Parachute>()
@@ -175,6 +177,7 @@ export class GameView {
       this.horde,
       this.contacts,
       this.effects,
+      this.rounds,
       this.flight,
       this.jumps,
       this.beam,
@@ -513,7 +516,9 @@ export class GameView {
         o.userData.stamp = this.city.children.length
       }
     }
+    this.rounds.show(sim.state.pickups, p, sim.state.tick, (x, z, y) => this.city.paving.height(x, z, y))
     for (const a of sim.state.pickups) {
+      if (a.until) continue
       if (a.name === ammoCrate) {
         // Drops are spotted from the air. Roof crates keep the surveyed height.
         if (p.inside || dist(a, p) > 700) continue
@@ -762,7 +767,7 @@ export class GameView {
         this.prop(v.id + v.name, () => vehicle(v.name, v.id))
       }
     for (const a of sim.state.pickups)
-      if (a.name !== ammoCrate && a.inside === p.inside && dist(a, p) <= 45) {
+      if (a.name !== ammoCrate && !a.until && a.inside === p.inside && dist(a, p) <= 45) {
         yield
         this.loot(a)
       }
@@ -981,6 +986,7 @@ export class GameView {
       return out.sub(new T.Vector3(eye.x, eye.y, eye.z))
     }
     this.effects.light(this.hemi, this.sun, night.value, this.scene.fog as T.FogExp2, haze, this.quality, this.renderer.domElement.height)
+    this.effects.clock = this.elapsed
     this.effects.update(sim, p, cam, this.city, dt, events, room, this.hands, leaves)
     // The sounds of handling join the frame's events, after everything that
     // is shared with other players has gone out.

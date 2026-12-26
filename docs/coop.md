@@ -40,7 +40,7 @@ Set `VITE_RELAY` to the relay's `wss://` address when building to turn this on. 
 
 `createSim(world, ids, role)` constructs a simulation from immutable map data, unique player IDs and a starting role. The first role applies to everyone at creation. Each player owns an independent inventory, pose, cooldowns, movement, damage, vehicle link, room and roof link. `runner` has the fastest sprint. `marksman` starts with long-range equipment. `clearer` starts with close-range equipment. `medic`, `mechanic` and `demolitionist` are described under [Classes](#classes).
 
-Run one `sim.step(commands)` per 1/60 second. Each record key identifies a player. Missing keys produce neutral input. Commands contain only JSON primitives. View angles are absolute radians on foot, with yaw relative to the chassis while driving. Positive forward heads down world −Z at yaw zero. Positive right turns or strafes east. Movement axes range from −1 to +1. Aiming, firing, sprinting and braking are held states. Jump, use, cycling and direct slot selection are edges. A slot is zero-based.
+Run one `sim.step(commands)` per 1/60 second. Each record key identifies a player. Missing keys produce neutral input. Commands contain only JSON primitives. View angles are absolute radians on foot, with yaw relative to the chassis while driving. Positive forward heads down world −Z at yaw zero. Positive right turns or strafes east. Movement axes range from −1 to +1. Aiming, firing, sprinting and braking are held states. Jump, use, shove, cycling and direct slot selection are edges. A slot is zero-based.
 
 ```ts
 const sim = await createSim(world, ['p1', 'p2'], 'runner')

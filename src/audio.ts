@@ -108,6 +108,7 @@ export class Sound {
  private pass=0
  private nextAmbient=0
  private melee={name:'',t:-9}
+ private told={head:-9,kill:-9}
  private beat=0
  // The recorded soundtrack, when it is switched on (src/soundtrack.ts), and its bus.
  private soundtrack?:Soundtrack
@@ -490,6 +491,9 @@ export class Sound {
     // The loudspeaker's tone uses the siren; a road flare hisses.
     // A show in the sky makes its own noise.
     if(e.name==='show')break
+    // A bomb on the ground ticks and spits; the rest of a box of fireworks pops.
+    if(e.name==='bomb'){this.play('ui-click',b,t,.9,2.4,true);this.hold(e,'fire-loop','lure:'+e.id,.35,2.2,occluded);break}
+    if(e.name==='crackers'){if(Math.random()<.6)this.play('fireworks',b,t+Math.random()*.2,.3+.25*Math.random(),1.3+.6*Math.random());break}
     if(e.name==='flare')this.hold(e,'fire-loop','lure:'+e.id,.3,1.9,occluded)
     else this.hold(e,e.name==='car'?'car-alarm':e.name==='speaker'?'siren':e.name,'lure:'+e.id,e.name==='bells'?1:e.name==='alarm'?.8:.7,e.name==='speaker'?.8:1,occluded)
     break
@@ -624,6 +628,21 @@ export class Sound {
     const swung=t-this.melee.t<.6
     const key=e.name==='ram'?'hit-blunt':swung?(blades.has(this.melee.name)?'hit-blade':'hit-blunt'):'hit-flesh'
     this.play(key,b,t,swung||e.name==='ram'?.7:.45,1,d<25)
+    // The player's own: bone for a head, and a short dry crack for a kill,
+    // once however many a shell brings down.
+    if(e.by===p.id&&e.name!=='ram'){
+     if(e.name==='head'&&t-this.told.head>.06){this.told.head=t;this.play('gorger-crunch',b,t,.36,1.5)}
+     if(e.kill&&t-this.told.kill>.06){this.told.kill=t;this.play('beast-crack',b,t+.015,.34,1.3)}
+    }
+    break
+   }
+   case 'shove':{
+    // Breath and cloth, and the thump of whoever is in the way.
+    this.play('swing',b,t,.45,.7,mine)
+    if(e.name!=='miss'){
+     this.play('hit-blunt',b,t+.07,e.name==='heavy'?.5:.32,e.name==='heavy'?.55:.75,mine)
+     this.play('step',b,t+.16,.4,.7)
+    }
     break
    }
    case 'step':
