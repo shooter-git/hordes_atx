@@ -300,7 +300,8 @@ test('real infected come round the garages next door, to the end of the plaza, a
   sim.plant(waterlooPosts())
   for (const [from, goal] of [
     [stand(322, -49.8), places.lawn], [stand(333, -47), places.lawn], [stand(312, -6), places.lawn],
-    [places.lawn, stand(330.8, -49.8)], [places.lawn, stand(318.4, -49.8)], [places.lawn, places.edge], [places.edge, places.lawn],
+    [places.lawn, stand(330.8, -49.8)], [places.lawn, stand(318.4, -49.8)], [places.lawn, stand(315.3, -12.6)], [places.trinity, stand(347, -86)],
+    [places.lawn, places.edge], [places.edge, places.lawn],
     [places.lawn, places.creek], [places.river, places.creek], [places.pond, places.creek], [places.shoal, places.creek], [places.creek, places.shoal], [places.creek, places.bridge], [places.creek, places.river],
   ]) {
     sim.state.zombies = []

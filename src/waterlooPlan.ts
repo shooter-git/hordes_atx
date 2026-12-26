@@ -391,10 +391,10 @@ const ringOf = (points: Point[]): Point[] => {
 export const service: BrazosPlate = [ringOf([[383.3, 159.4], [375.6, 183.6], [420.3, 197.6], [428, 173.4]]), null, 23.8]
 const drumRing = ringOf(Array.from({ length: 24 }, (_, i): Point => [drum.x + drum.r * Math.cos((i * Math.PI) / 12), drum.z + drum.r * Math.sin((i * Math.PI) / 12)]))
 
-/** Garages across Trinity Street, buildings 592310, 529265 and 529639, for whoever is led past them. */
+/** Garages across Trinity Street, buildings 592310, 529265 and 529639, for whoever is led past them; their western recesses are left out. */
 export const neighbours: Point[][] = [
-  [[353.35, -95.29], [364.03, -128.84], [286.22, -153.66], [260.41, -72.78], [338.49, -47.87]],
-  [[329.67, -24.52], [294.95, -36.07], [284.68, -18.33], [325.15, -10.1]],
+  [[353.35, -95.29], [364.03, -128.84], [286.22, -153.66], [260.41, -72.78], [338.49, -47.87], [349.13, -81.33], [344.26, -82.87], [348.69, -96.77]],
+  [[329.67, -24.52], [294.95, -36.07], [284.68, -18.33], [298.31, -14.04], [299.6, -18.15], [325.15, -10.1]],
   [[243.53, -16.69], [226.48, 28.44], [304.98, 53.28], [319.49, 7.35]],
 ]
 /** The small house by Trinity Street that was there before, building 677405. */
