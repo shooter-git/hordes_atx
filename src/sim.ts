@@ -41,7 +41,9 @@ import {inletId} from './waterlooPlan'
 import * as lastShow from './waterlooCrowd'
 import * as lastSwim from './springsCrowd'
 import * as lastShift from './siteCrowd'
+import * as lineSide from './unionCrowd'
 import {bySite,siteShut} from './siteYard'
+import {byUnion,unionShut} from './unionYard'
 import {freewayRoutes} from './freewayRoute'
 import {campus,officer,uniformAt} from './posts'
 import {PostGrid,type Post} from './postGrid'
@@ -646,6 +648,7 @@ export class Simulation extends City{
   this.openPlace(inletId,lastShow,origin.street)
   this.openPlace(lastSwim.beside,lastSwim,origin.street)
   this.openPlace(lastShift.beside,lastShift,origin.street)
+  this.openPlace(lineSide.beside,lineSide,origin.street)
   this.recount()
  }
  // Where the players begin: a street point, a lawn beside the Grackle or a
@@ -806,8 +809,8 @@ export class Simulation extends City{
  private lowerToBeds(){
   const {players,zombies,vehicles:cars,pickups,caches,gas}=this.state
   const low=(a:Pos)=>{
-   const pool=bySite(a.x,a.z)||this.world.zilker&&rebuiltHere(a.x,a.z)
-   if(pool&&(this.blocked(a.x,a.z)||this.wet(a.x,a.z)||siteShut(a.x,a.z,this.ground(a.x,a.z,a.y),.35)))Object.assign(a,this.free(a.x,a.z,.6))
+   const pool=bySite(a.x,a.z)||byUnion(a.x,a.z)||this.world.zilker&&rebuiltHere(a.x,a.z)
+   if(pool&&(this.blocked(a.x,a.z)||this.wet(a.x,a.z)||siteShut(a.x,a.z,this.ground(a.x,a.z,a.y),.35)||unionShut(a.x,a.z,this.ground(a.x,a.z,a.y),.35)))Object.assign(a,this.free(a.x,a.z,.6))
    else if(pool||inBed(a.x,a.z)||onTerrace(a.x,a.z)||byStadium(a.x,a.z))a.y=this.ground(a.x,a.z,a.y)
   }
   for(const m of zombies)if(!m.inside&&!m.roof&&!m.wall&&m.kind!=='drowned')low(m)
@@ -957,9 +960,9 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:2,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:6,poolRevision:1,siteRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:2,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:6,poolRevision:1,siteRevision:1,railRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision,poolRevision,siteRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision,poolRevision,siteRevision,railRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -1198,12 +1201,13 @@ export class Simulation extends City{
    if(y!==undefined&&(byViaduct(v.x,v.z)?v.y>y-3.5:!bedRevision))v.y=Math.max(v.y,y)
   }
   // The beds of the creeks lay metres higher.
-  if(this.creeks&&((bedRevision??0)<7||!poolRevision||!siteRevision))this.lowerToBeds()
+  if(this.creeks&&((bedRevision??0)<7||!poolRevision||!siteRevision||!railRevision))this.lowerToBeds()
   if((roofRevision??0)<6)this.standOnRoofs(roofRevision??0)
   if((bedRevision??0)<5)this.openPlace(bowl,gameDay)
   if((bedRevision??0)<6)this.openPlace(inletId,lastShow)
   if(!poolRevision)this.openPlace(lastSwim.beside,lastSwim)
   if(!siteRevision)this.openPlace(lastShift.beside,lastShift)
+  if(!railRevision)this.openPlace(lineSide.beside,lineSide)
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){
@@ -1271,7 +1275,7 @@ export class Simulation extends City{
   }
   this.stale=true
  }
- // Memorial Stadium opened later still, then Waterloo Park, Barton Springs and the convention center's dig. What lies there
+ // Memorial Stadium opened later still, then Waterloo Park, Barton Springs, the convention center's dig and the railway. What lies there
  // has IDs of its own; the crowd are infected of the districts beside it, so roster, IDs and RNG stay.
  private openPlace(id:string,place:Omit<typeof gameDay,'cart'>&Partial<typeof gameDay>,start?:Pos){
   const s=this.state

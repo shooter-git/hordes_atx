@@ -23,9 +23,10 @@ export const dice = (a: number, b = 0, c = 0) => {
  * Packs a batch between two shapes, before its lists grow long. A long list is
  * copied each time it grows, and the browser leaves the copies lying for a
  * minute: thirty megabytes for the pool, on a phone in the middle of a run.
+ * The city's own batches keep their room from block to block and stay as they are.
  */
 export function stow(g: Batch) {
-  if (g.pos.length > 9000) g.pack()
+  if (g.pos.length > 9000 && Array.isArray(g.pos)) g.pack()
 }
 /** Gives what is drawn, no more than a few faces at a time, the look of sheet metal or cloth. */
 export function polish(g: Batch, draw: () => void) {

@@ -19,15 +19,15 @@ import {docks,confluence} from './landings'
 import {landings} from './landingPlan'
 import {within} from './city'
 import { shoring } from './banks'
+import { crossing } from './unionArt'
 import * as T from 'three'
-import {Batch,random,type V} from './mesh'
+import {Batch,type V} from './mesh'
 import type {World,Point,Road} from './world'
 import shore from './data/lakeside'
 import {grove} from './trees'
 
 const concrete=0xb3a792, stone=0x897f70
 const metal=0x565957, steel=0x444949, rail=0x797771
-const train=shore.track as Point[]
 const banks=shore.trees as Point[]
 type Local=(along:number,side:number,height:number)=>V
 
@@ -42,46 +42,6 @@ function add(group:T.Group,b:Batch,name:string){
   const m=b.mesh()
   m.name=name
   group.add(m)
-}
-
-// OSM way 170833594. Plate girders and stone piers follow the mapped alignment.
-function railway(group:T.Group){
-  const b=new Batch(),rnd=random(1886)
-  const rust=[0x544639,0x75604d,0x61564b,0x5c4738]
-  const panels=[0x448994,0x344960,0xac6340,0x75474a,0xbe9d58,0xd5c8a4,0x4f7268]
-  for(let i=1;i<train.length;i++){
-    const {at,l,angle}=frame(train[i-1],train[i],12.3)
-    const n=Math.ceil(l/29.6),span=l/n
-    b.box(0x4b4037,...at(l*.5,0,0),4.22,.416,l+.077,angle)
-    for(const s of [-1,1]) {
-      b.box(steel,...at(l*.5,.716*s,.38),.098,.168,l+.03,angle)
-      b.box(metal,...at(l*.5,2.08*s,1.96),.061,.084,l+.074,angle)
-    }
-    for(let t=.35;t<l;t+=1.11)b.box(0x664d37,...at(t,0,.255),3.51,.11,.235,angle)
-    for(let j=0;j<n;j++){
-      const start=j*span,mid=start+span*.5
-      b.box(stone,...at(start,0,-8.88),4.88,12.026,2.27,angle)
-      b.box(steel,...at(start,0,-1.46),4.12,2.432,1.54,angle)
-      b.box(0x907259,...at(start,0,-3.014),5.43,.738,2.921,angle)
-      b.box(0x69503c,...at(start,0,-11.53),5.292,2.84,2.667,angle)
-      for(const s of [-1,1]){
-        const w=s*1.84
-        b.box(rust[j%4],...at(mid,w,.12),.342,2.541,span-.052,angle)
-        b.box(steel,...at(mid,w,-1.172),.548,.144,span,angle)
-        for(let k=.3;k<span;k+=2.61){
-          b.box(steel,...at(start+k,w,.113),.481,2.473,.096,angle)
-          b.box(metal,...at(start+k,2.08*s,1.49),.078,.97,.084,angle)
-          // Abstract weathered paint bands, without lettering or copied artwork.
-          if(rnd()<.8){
-            const a=start+k+.17,bx=start+Math.min(k+2.39,span-.06),z=s*2.024
-            if(bx<=a)continue
-            b.quad(at(a,z,-.82),at(a,z,1.19-rnd()*.49),at(bx,z,1.24-rnd()*.7),at(bx,z,-.79),panels[Math.floor(rnd()*panels.length)])
-          }
-        }
-      }
-    }
-  }
-  add(group,b,'Rail crossing')
 }
 
 function boardwalk(group:T.Group,r:Road){
@@ -105,8 +65,12 @@ function boardwalk(group:T.Group,r:Road){
   add(group,b,r.name!)
 }
 
-export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:number,z:number)=>number,earth?:T.Material) {
-  railway(group)
+export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:number,z:number)=>number,earth?:T.Material,paint?:T.Material) {
+  const span=new Batch()
+  yield* crossing(span)
+  const railway=span.mesh(paint)
+  railway.name='Rail crossing'
+  group.add(railway)
   yield
   if(world.roads.some(isFirst)){
     const deck=new Batch(),lights=new Batch(),paving=new Batch()

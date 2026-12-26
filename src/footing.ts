@@ -3,6 +3,7 @@ import { onBoards } from './creekSpans'
 import { strips } from './confluencePlan'
 import { pierLevel } from './landingPlan'
 import { onRock } from './siteYard'
+import { onTies } from './unionPlan'
 import { waterAt, type Shore } from './waterside'
 
 // What is underfoot, and what a step, a fall or a spent case sounds like there.
@@ -68,13 +69,14 @@ type Place = { x: number; y: number; z: number; inside?: string }
 type Streets = Shore & Pick<City, 'dock'>
 
 const pond = strips.filter((s) => s.id === 'pond')
-/** Landings on the lake, and the two timber bridges over the creeks. */
+/** Landings on the lake, the two timber bridges over the creeks, and the ties of the railway's. */
 function wooden(c: Streets, { x, y, z }: Place) {
   const dock = c.dock(x, z)
   if (dock) return Math.abs(y - pierLevel(dock.id, x, z)) < 0.6
   if (!c.world.creeks?.length) return false
   return (
     onBoards(x, z, y) ||
+    onTies(x, z, y) ||
     pond.some((s) =>
       s.legs.some((q) => {
         const t = (x - q.a) * q.u + (z - q.b) * q.v

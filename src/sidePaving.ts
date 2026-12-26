@@ -2,6 +2,7 @@ import { straddles } from './lamarPlan'
 import { avenue, inAvenue } from './avenuePlan'
 import type { Batch, V } from './mesh'
 import { inYard } from './substationPlan'
+import { cutAtTerrace } from './unionPlan'
 import type { Building, Point, Road } from './world'
 import sheets from './data/sidePaving'
 
@@ -177,7 +178,19 @@ export function pavingSheets(
       for (let j = 0; j < i.length; j += 3) {
         const [a, b, c] = [i[j], i[j + 1], i[j + 2]]
         const q = [spot(a), spot(b), spot(c)]
-        if (!straddles(q) && !inYard((q[0][0] + q[1][0] + q[2][0]) / 3, (q[0][1] + q[1][1] + q[2][1]) / 3)) g.idx.push(base + a, base + b, base + c)
+        if (straddles(q) || inYard((q[0][0] + q[1][0] + q[2][0]) / 3, (q[0][1] + q[1][1] + q[2][1]) / 3)) continue
+        // The plaza over Walter Seaholm Drive ends at a wall.
+        const parts = cutAtTerrace(q)
+        if (parts[0] === q) g.idx.push(base + a, base + b, base + c)
+        else
+          for (const part of parts) {
+            const from = g.pos.length / 3
+            for (const [x, z] of part) {
+              const [u, v] = inAvenue(x, z)
+              g.vertex(x, grade(x, z) + lift, z, shade, u * 0.72, (origin - v) * 0.53)
+              if (g.pos.length / 3 > from + 2) g.triangle(from, g.pos.length / 3 - 2, g.pos.length / 3 - 1)
+            }
+          }
       }
       // Use exactly the same subdivision for deck and wall, including the
       // long tapered grade on César Chávez. A single chord cuts the crown.
