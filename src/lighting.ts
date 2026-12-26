@@ -187,7 +187,7 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
         `
    #include <begin_vertex>
    alt=position.y; vLightUV=(position.xz+vec2(2100.,1500.))/vec2(3600.,4650.);
-   ${land ? 'vPark=vec2(step(' + (parkMark * 0.7).toFixed(1) + ',uv.y),uv.y>' + (parkMark * 1.5).toFixed(1) + '?-1.:normal.y);' : ''}
+   ${land ? 'vPark=vec2(step(' + (parkMark * 0.7).toFixed(1) + ',uv.y),uv.y>' + (parkMark * 1.5).toFixed(1) + '?-.01-normal.y:normal.y);' : ''}
   `
       )
     s.fragmentShader =
@@ -269,19 +269,23 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
      lot=mix(lot,blade*.92,field);
      soil*=1.-.22*litter;
      float bare=(1.-smoothstep(.74,.9,vPark.y+.05*sin(alt*5.1+site.x*.7)))*(1.-sealed);
-     float strata=1.;
+     float strata=1.,rock=.12;
      if(bare>.004){
        // Beds of uneven thickness with dark seams, and streaks along them that
        // follow no rule. Read at a chosen size, as the branch has no slopes.
        float size=clamp(log2(dist/9.),0.,7.);
+       // Seen from the side on a wall, where the ground's own pattern is drawn out.
+       float steep=1.-smoothstep(.55,.92,abs(vPark.y));
+       vec2 wall=vec2(site.x+.8*site.y,alt*1.2);
+       rock*=.5+.5*clamp(dot(mix(textureLod(map,site/2.9,size),textureLod(map,wall/2.9,size),steep).rgb,vec3(1.))/mean,0.,2.);
        float drift=dot(textureLod(map,vec2(site.x+.6*site.y,site.y-.6*site.x)/190.,max(size,4.)).rgb,vec3(1.))/mean;
        float bed=alt+.42*drift+.03*sin(site.x*.9);
-       float streak=dot(textureLod(map,vec2((site.x+.8*site.y)*.045,bed*.31),size).rgb,vec3(1.))/mean;
-       strata=(1.-.3*pow(abs(cos(bed*2.9+1.3*sin(bed*1.7))),12.))*mix(.74,1.2,clamp(.62*streak,0.,1.));
+       float streak=dot(textureLod(map,vec2(wall.x*.045,bed*.31),size).rgb,vec3(1.))/mean;
+       strata=mix(1.,(1.-.3*pow(abs(cos(bed*2.9+1.3*sin(bed*1.7))),12.))*mix(.74,1.2,clamp(.62*streak,0.,1.)),steep);
      }
      // Laid bare on purpose it is paler than where the slope alone tells it.
-     float pale=vPark.y<-.5?1.8:1.35;
-     soil=mix(soil,vec3(1.36,1.24,1.02)*dot(soil,vec3(.24,.63,.13))*pale*strata,bare);
+     float pale=vPark.y<0.?1.8:1.35;
+     soil=mix(soil,vec3(1.36,1.24,1.02)*rock*light*pale*strata,bare);
      lot=mix(lot,vec3(.31,.285,.235)*strata,bare);
      // Earth trodden bare: the one ground that the picture shows quite black.
      float trodden=inPark?(1.-smoothstep(.04,.2,land.b+.07*(grain-1.)))*(1.-sealed)*(1.-bare):0.;
@@ -326,7 +330,7 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
       const normal = T.ShaderChunk.normal_fragment_maps.replace(
         'texture2D( normalMap, vNormalMapUv ).xyz',
         // Grass is softer than the stones of the pattern beneath it.
-        'mix(mix(texture2D(normalMap,vNormalMapUv).xyz,vec3(.5,.5,1.),join*.6*smoothstep(.8,.9,vPark.y)),texture2D(pavingNormal,metres/3.15).xyz,sealed)'
+        'mix(mix(texture2D(normalMap,vNormalMapUv).xyz,vec3(.5,.5,1.),join*max(.6*smoothstep(.8,.9,vPark.y),1.-smoothstep(.6,.85,abs(vPark.y)))),texture2D(pavingNormal,metres/3.15).xyz,sealed)'
       )
       s.fragmentShader =
         'varying vec2 vPark;uniform vec4 parkFrame;uniform sampler2D surveyMap,pavingDiffuse,pavingNormal,parkMap;\n' +

@@ -82,6 +82,23 @@ test('Surveyed walks and plazas are hard, and their lawns are not', () => {
   treads(390, 130, 'step-gravel')
   treads(-2900, 500, 'step-gravel')
 })
+test('Barton Springs Pool is still water between hard walks and lawns', () => {
+  // The north and the south walk, the lower dam, the bathhouse's court and the shelf under the cliff.
+  for (const [x, z] of [[-2900, 1182], [-2880, 1217], [-2822.8, 1205], [-3035, 1186], [-3040, 1251.2]]) treads(x, z, 'step')
+  // Both lawns, and trodden earth by the creek.
+  for (const [x, z] of [[-2935, 1186], [-2890, 1250], [-2770, 1152]]) treads(x, z, 'step-grass')
+  // The shallow end is waded, and the deep end is out of one's depth.
+  treads(-3080, 1230, 'step-water')
+  treads(-2900, 1200, 'paddle')
+  // Nothing is heard of it from the water or its edge; the gap in the lower dam runs.
+  for (const [x, z] of [[-3080, 1230], [-3095, 1243], [-2900, 1200], [-2840, 1190], [-2900, 1182], [-2880, 1217], [-2890, 1250], [-2958, 1184], [-3040, 1251.2]]) quiet(x, z)
+  const spill = heard(-2819, 1187).creek
+  assert.ok(spill > 0.3, `${spill}`)
+  quiet(-2800, 1187)
+  // The creek below it stands level with the lake.
+  treads(-2770, 1180, 'paddle')
+  quiet(-2770, 1180)
+})
 test('Congress Avenue, a lobby and a roof are hard, dry and out of earshot of water', () => {
   for (const [x, z] of walk([-10, 700], [70, 440])) {
     quiet(x, z)

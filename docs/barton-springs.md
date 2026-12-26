@@ -46,7 +46,7 @@ So photographs older than 2024 are used only for what the later sources show unc
 - **The deep end** is 5.5 m deep, after the 18 feet that the City gives. Its bed is a plain trench: nothing measured was found.
 - **Inside the bathhouse.** The outline, the roofed ring round each open court, the sheds in them and the drum are measured. Which door leads where, which court was whose, the benches, lockers, showers and the exhibition's panels are ours. The back of the drum is walled here, because the photographs show stone up to its lid beside the last pane. No picture of the inside was found.
 - **The shelf of the cliff** is real but rougher and narrower in places. It is evened out here so that one can walk round the pool. In life a fence and the brink stop you. The single beds of the rock are ours, after the way it lies in the photographs.
-- **Lettering and signs** are drawn by us, with the real names. The three-line sign over the bathhouse's new name, the bronze group before the building and the depth marks on the walks are not copied: the first two are left out, the marks are plain figures.
+- **Lettering and signs** are drawn by us, with the real names. The hanging sign and the bronze group before the building stand in their places in plain shapes, and the depth marks on the walks are plain white bars: none is a copy of the artwork.
 - **What people left** (towels, floats, chairs, boats on the bank) and where the train stands today.
 
 ## Taken from photographs older than 2024

@@ -13,7 +13,7 @@ import type { ParkMaterials } from './zilkerArt'
 
 type Cover = 'lawn' | 'walk' | 'bare'
 /** Mown grass, paving and trodden earth, for the park's picture of its ground. */
-const cover: Record<Cover, Point[][]> = {
+export const cover: Record<Cover, Point[][]> = {
   lawn: [
     [[-3108, 1202], [-3060, 1198], [-3056, 1196], [-3030, 1192], [-3012, 1187], [-2968, 1184], [-2944, 1183], [-2924, 1172], [-2912, 1170], [-2904, 1163], [-2888, 1166], [-2880, 1174], [-2900, 1181], [-2950, 1196], [-2968, 1200], [-3000, 1212], [-3040, 1219], [-3094, 1222]],
     [[-2869, 1171], [-2864, 1160], [-2830, 1160], [-2832, 1162]],

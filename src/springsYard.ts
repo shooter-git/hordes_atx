@@ -132,30 +132,44 @@ function cliff(g: Batch) {
           g.rgb.push(tint[0] * t, tint[1] * t, tint[2] * t)
           g.uv.push(22000 + run, up)
         }
-      const at: number[] = []
+      // Where it stands out to along its run, with a step at every joint and a blunt end.
+      const spots: [u: number, out: number][] = []
       for (let i = 0; i <= n; i++) {
         const u = Math.min(-2984.8, from + (long * (i + (i % n ? 0.5 * (dice(from, i, 1) - 0.5) : 0))) / n),
-          z = meets(u, lo + high * 0.6),
-          behind = walked(u, z - 0.35),
-          ends = Math.min(1, i, n - i),
-          out = ends * (behind ? 0.2 : 0.14 + 0.62 * waver(u, k + 30, 2.7) + 0.12 * dice(i, from, k)) - 0.12 * (1 - ends),
+          behind = walked(u, meets(u, lo + high * 0.6) - 0.35),
+          out = behind ? 0.12 + 0.1 * dice(i, from, k) : (i % n ? 1 : 0.6) * (0.14 + 0.62 * waver(u, k + 30, 2.7)) + 0.16 * dice(i, from, k)
+        if (!i) spots.push([u, -0.15])
+        spots.push([u, out])
+        if (i % n && dice(i, from, k + 5) < 0.4) spots.push([u + 0.04, Math.max(0.05, out - 0.3 * (dice(i, k, from) - 0.35))])
+        if (i === n) spots.push([u, -0.15])
+      }
+      const at: number[] = []
+      let was = 0
+      for (const [u, out] of spots) {
+        const z = meets(u, lo + high * 0.6),
           y = hi + 0.13 * (waver(u, k + 60, 1.9) - 0.5),
+          foot = lo + 0.07 * waver(u, k + 70, 0.8),
           stain = 0.8 + 0.26 * waver(u, k + 90, 1.3),
           run = u + 3110
         if (z >= 1262) break
-        const m = g.pos.length / 3,
-          f = z - out
-        put(u, lo - 0.06, f + 0.16, 0.26 * stain, run, 0)
-        put(u, lo + 0.07 + 0.05 * dice(i, k, 2), f + 0.03, 0.74 * stain, run, 0.13)
-        put(u, lo + high * 0.55, f - 0.03, 0.95 * stain, run, high * 0.55)
-        put(u, y, f + 0.06, 1.04 * stain, run, high)
-        put(u, y, f + 0.06, 1.12, run, 40 + f)
-        put(u, y + 0.05, f + 0.8 + 0.5 * dice(i, k, 3), 0.96, run, 41.2 + f)
-        at.push(m)
+        const f = z - out
+        // Where the slope crosses the shelf the bed is broken off.
+        if (walked(u, f + 0.3) || (at.length && Math.abs(z - was) > 0.9)) at.push(-1)
+        was = z
+        if (walked(u, f + 0.3)) continue
+        at.push(g.pos.length / 3)
+        // Underneath, the face and the top, each with edges of its own.
+        put(u, lo - 0.06, f + 0.3, 0.24, run, 0)
+        put(u, foot, f + 0.05, 0.42 * stain, run, 0.3)
+        put(u, foot, f + 0.05, 0.8 * stain, run, 0.1)
+        put(u, y, f, 1.02 * stain, run, 0.1 + high)
+        put(u, y, f, 1.04, run, 40 + f)
+        put(u, y + 0.05, Math.max(f, z) + 0.6, 0.96, run, 40.6 + Math.max(f, z))
       }
       for (let i = 1; i < at.length; i++) {
         const [m, q] = [at[i - 1], at[i]]
-        for (const r of [0, 1, 2, 4]) g.idx.push(m + r, q + r, q + r + 1, m + r, q + r + 1, m + r + 1)
+        if (m < 0 || q < 0) continue
+        for (const r of [0, 2, 4]) g.idx.push(m + r, q + r, q + r + 1, m + r, q + r + 1, m + r + 1)
       }
     }
     lo = hi

@@ -2,6 +2,8 @@ import { within, type City } from './city'
 import { courses, stream, type Station } from './creekBeds'
 import gardens from './data/gardens.json'
 import { fountains, pondLevel as palmer, pondOutline } from './longCenterPlan'
+import { inPool, poolBed, shapeAt } from './springsGround'
+import { spill, waterline } from './springsPlan'
 import { drum, inPond, pondLevel as inlet } from './waterlooPlan'
 
 // Where there is water to be seen, and how it sounds from a place. The City's
@@ -31,6 +33,10 @@ export function waterAt(c: Shore, x: number, z: number): { y: number; bed: numbe
   if (lakeAt(c, x, z)) {
     const bed = c.ground(x, z, -0.7)
     return { y: lakeLevel, bed: bed > 0.3 ? -1.6 : bed }
+  }
+  if (c.world.zilker && inPool(x, z)) {
+    const bed = shapeAt(x, z)?.floor?.y(x, z) ?? poolBed(x, z)
+    return bed < waterline - 0.03 ? { y: waterline, bed } : undefined
   }
   if (!c.world.creeks?.length) return
   const y = stream(x, z) ?? (inPond(x, z) ? inlet : within(x, z, pondOutline) ? palmer : undefined)
@@ -109,7 +115,8 @@ const shores = (c: Shore) => {
 }
 
 // Water that runs or falls: the creeks where they stand above the lake, the
-// tunnel inlet's wall in Waterloo Park, and the fountains that are drawn playing.
+// tunnel inlet's wall in Waterloo Park, the gap in the lower dam at Barton
+// Springs, and the fountains that are drawn playing.
 type Run = { x: number; z: number; y: number; loud: number } & Partial<Pick<Station, 'u' | 'v' | 'left' | 'right'>>
 const reach = 14
 const runs = new Map<number, Run[]>()
@@ -130,6 +137,7 @@ for (const c of courses)
   })
 const falls: [number, number, number][] = [
   [drum.x, drum.z, drum.r],
+  [-2822, (spill.from + spill.to) / 2, 1.5],
   ...fountains.map((p): [number, number, number] => {
     const [x, z] = p.reduce(([a, b], [c, d]) => [a + c / p.length, b + d / p.length], [0, 0])
     return [x, z, 9]

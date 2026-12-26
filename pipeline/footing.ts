@@ -16,6 +16,8 @@ import { paving } from '../src/eastAvenueGround'
 import { kinds } from '../src/footing'
 import { freewayKind, groundKinds } from '../src/freeway'
 import { isGone } from '../src/nowPlan'
+import { cover } from '../src/springs'
+import { floors, pool, ribbon, shelf } from '../src/springsPlan'
 import { mulch, rock, stage } from '../src/waterlooPlan'
 import { standing } from '../src/woods'
 import type { Point, World } from '../src/world'
@@ -161,6 +163,12 @@ for (let i = 0; i < map.length; i++) if (pale[i] && room[i]) map[i] = gravel
 // survey's line runs a little beside the walk that is painted.
 for (const r of park.roads) if (r.name === 'LAKE TRAIL') for (const p of bands(r.p, r.w + 5)) fill([p], lay(gravel, (i, x, z) => map[i] === hard && park.has(x, z)))
 fill(park.outlines('paved'), lay(hard, inPark), true)
+// Barton Springs has a plan of its own (src/springsPlan.ts): lawns, trodden
+// earth, paving, the cliff's rock, and gravel where the pool's bed comes up dry.
+for (const [kind, rings] of [[grass, cover.lawn], [grass, cover.bare], [hard, cover.walk]] as const) fill(rings, lay(kind, inPark))
+fill([ribbon(shelf, 5)], lay(hard, (i, x, z) => inPark(i, x, z) && z > 1240))
+fill([pool], lay(gravel, inPark))
+for (const f of [...floors].reverse()) fill([f.p], lay(hard, inPark))
 
 // The creeks run over stones; at their edges some of the bed is dry.
 for (const c of courses)

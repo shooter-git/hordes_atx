@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 const out = new URL('../src/data/springs.json', import.meta.url)
 writeFileSync(out, '{"lawn":[],"bed":[]}\n')
 const { unpackZilker } = await import('../src/zilker.ts')
-const { creek, frame, inside, waterline, withCreek } = await import('../src/springsPlan.ts')
+const { creek, frame, inside, shelf, waterline, withCreek } = await import('../src/springsPlan.ts')
 const { shapeAt, shallows } = await import('../src/springsGround.ts')
 const file = readFileSync(new URL('../public/data/zilker.bin', import.meta.url))
 const park = await unpackZilker(file.buffer.slice(file.byteOffset, file.byteOffset + file.length))
@@ -78,6 +78,16 @@ for (let r = Math.floor((1145 - Z) / step); r <= (1310 - Z) / step; r++)
       const beside = shapeAt(x, z) || [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]].some(([a, b]) => shapeAt(x + a * 2, z + b * 2))
       if (beside) y = near(lawn, x, z, 9, 8) ?? was
       else if (x < -2674 && x > -2824 && z > 1156 && z < 1212 && y < 0.2) y = 0.2
+    }
+    // No lip stands up between the shelf under the cliff and the water: from its
+    // far side on down the rock is no higher than the shelf.
+    for (let i = 1; i < shelf.length; i++) {
+      const [ax, az, ay] = shelf[i],
+        [bx, bz, by] = shelf[i - 1]
+      if (x < ax || x > bx) continue
+      const t = (x - ax) / (bx - ax),
+        beyond = z - (az + (bz - az) * t)
+      if (beyond < 1.5 && z > 1240) y = Math.min(y, ay + (by - ay) * t - (beyond < -1 ? 0.25 : 0.1))
     }
     // On the frame's own rim the park's sheet and this one meet.
     if ((x === frame.x || x === frame.X || z === frame.z || z === frame.Z) && !inLake(x, z)) y = shapeAt(x, z) ? y : was
