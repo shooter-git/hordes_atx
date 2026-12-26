@@ -27,6 +27,7 @@ import {
   pathBank,
   westBank,
   flatRock,
+  gravelBar,
   floor,
   gate,
   foot,
@@ -400,7 +401,10 @@ function creek(g: Batch, near: boolean) {
       join(push(was, y, fall), push(was, Y, fall), n)
       if (rows[j] < -2)
         for (let i = 0; i < n; i++) {
-          const [a, b] = [was[i], was[i + 1]],
+          const [from, to] = [was[i], was[i + 1]],
+            t = 0.6 * noise(i, j, 68),
+            mid = (t: number): Point => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t],
+            [a, b] = [mid(t), mid(t + 0.4)],
             l = (Y - y) * (0.6 + 4.5 * noise(i, j, 63) ** 2),
             q = l * (0.4 + noise(i, j, 64))
           if (noise(i, j, 65) > 0.55) foam.push([[a[0], y + 0.015, a[1]], [a[0], y + 0.015, a[1] + l], [b[0], y + 0.015, b[1] + q], [b[0], y + 0.015, b[1]], mix(0x7f918b, 0xd9e0dc, noise(i, j, 66))])
@@ -1092,7 +1096,7 @@ function gardens(g: Batch, ground: Ground, near: boolean, l?: Batch) {
     lay(g, flat, [[419.2, 3], [421.4, 8.4], [424.8, 16], [427.2, 21], [430.6, 17], [429, 11], [428.4, 6], [428, 3.4], [422, 1.6]], grass, 0.06, near, true)
     lay(g, flat, [[441.6, 4], [447.2, 6.8], [446.6, 14.6], [443.8, 16.1], [442, 11]], grass, 0.06, near, true)
     lay(g, flat, [[446.8, 15.6], [453, 15.6], [453.4, 40], [452.6, 62], [449.6, 62], [451.2, 47], [450.6, 32], [449, 26], [447.4, 20]], 0x8f8776, 0.03, near)
-    lay(g, flat, [[437, -37.4], [439.2, -38], [441.2, -31], [442.4, -23], [442.6, -14], [439.6, -11.4], [437.6, -14], [436.8, -22], [436.4, -30]], 0xa39a86, 0.08, near)
+    lay(g, flat, gravelBar, 0xa39a86, 0.08, near)
     // Granite in long courses that point to the stage.
     lay(g, flat, pavers, 0x858a92, 0.068, near)
     for (let z = 12; z < 37; z += 0.76) {

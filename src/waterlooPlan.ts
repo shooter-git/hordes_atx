@@ -368,6 +368,12 @@ export function creekLevel(x: number, z: number) {
 /** The rock that just breaks the water, and the rubble under the western arch. */
 export const flatRock: Point[] = [[434.4, 34.2], [435, 33.5], [436.1, 33.6], [436.6, 34.6], [436.3, 35.8], [435.7, 36.4], [435, 35.6]]
 export const rubbleBar: Point[] = [[428.6, 5.6], [431, 5.8], [433.4, 4.8], [434.6, 1.4], [436.2, 0.2], [437.2, -2.2], [436.4, -5.6], [433, -7.2], [429.6, -5]]
+/** The bar of gravel above the bridge, and the courses of limestone on both banks below it. */
+export const gravelBar: Point[] = [[437, -37.4], [439.2, -38], [441.2, -31], [442.4, -23], [442.6, -14], [439.6, -11.4], [437.6, -14], [436.8, -22], [436.4, -30]]
+export const ledges: Point[][] = [
+  [[431.4, 31.4], [432.3, 27], [432.4, 23], [432.1, 20], [431.3, 17], [430.5, 14], [429.8, 11], [429.2, 8], [429.2, 5.5], [427.2, 5.5], [427.2, 8], [427.8, 11], [428.4, 14], [427.2, 17.5], [427.3, 21], [428.4, 24.5], [430.3, 29.8]],
+  [[440.6, 3], [440.5, 8], [441, 11], [441.8, 14], [443, 16.6], [445, 16.4], [443.8, 14], [443, 11], [442.6, 8], [442.6, 3]],
+]
 /** Two spits of concrete that part the water before the inlet. */
 export const spits: Point[][] = [
   [[440.2, 49.3], [441.3, 49.3], [441.4, 56.5], [442.8, 60.6], [442.6, 64.1], [440.3, 66.5], [437.5, 61], [439.9, 56.5]],
@@ -467,6 +473,8 @@ export const inPond = (x: number, z: number) => x > 393 && x < 448.5 && z > 55 &
 export const weir = -57.8
 /** Where the park draws the creek itself, from the weir down, and under the pond's east bank, where its middle once ran. */
 export const stillWater = (x: number, z: number) => x > 393 && x < 450 && z > weir && z < 167
+/** Where its water falls and is heard, the riffle by the bridge and the weir: x and z of the middle, half its width, and from which level to which. */
+export const rapids = [[436.3, -6, 5.1, 13.85, 13.66], [434.8, -55.5, 3.3, 14.48, 13.85]]
 /** Whether something of the park now stands here, or its own floor lies over the ground. */
 export const onPark = (x: number, z: number) => byPark(x, z) && (waterlooDeck(x, z) !== undefined || inletPlates.some(([p, base]) => base === null && inside(x, z, p)))
 

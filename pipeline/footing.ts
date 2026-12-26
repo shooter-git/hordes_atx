@@ -16,7 +16,7 @@ import { paving } from '../src/eastAvenueGround'
 import { kinds } from '../src/footing'
 import { freewayKind, groundKinds } from '../src/freeway'
 import { isGone } from '../src/nowPlan'
-import { mulch, rock, stage } from '../src/waterlooPlan'
+import { gravelBar, inChannel, ledges, mulch, rock, rubbleBar, stage, stillWater } from '../src/waterlooPlan'
 import { standing } from '../src/woods'
 import type { Point, World } from '../src/world'
 import { joinZilker, unpackZilker } from '../src/zilker'
@@ -128,10 +128,11 @@ for (const sheets of [covers, lots] as unknown as Record<string, Record<string, 
     if (row[2]) fill(paving(row[2], left, top), lay(gravel, (i, x, z) => map[i] === hard && !park.has(x, z)))
   }
 // In Waterloo Park the playground lies deep in bark, the bank over the pond in
-// loose rock, and the stage is a floor.
+// loose rock, and the stage is a floor. Along the creek there lie a ledge of
+// limestone, gravel, and rubble under the bridge.
 fill([mulch], lay(brush))
-fill([rock], lay(gravel))
-fill([stage], lay(hard))
+fill([rock, gravelBar, rubbleBar], lay(gravel))
+fill([stage, ...ledges], lay(hard))
 // Interstate 35 and its banks are drawn from their own sheet.
 for (let r = 0; r < rows; r++)
   for (let c = Math.floor(100 - west); c < cols; c++) {
@@ -166,8 +167,11 @@ fill(park.outlines('paved'), lay(hard, inPark), true)
 for (const c of courses)
   for (const s of c)
     fill([bands([[s.x - 2.6 * s.u, s.z - 2.6 * s.v], [s.x + 2.6 * s.u, s.z + 2.6 * s.v]], 40)[0]], (i, x, z) => {
-      if ((map[i] === grass || map[i] === brush) && stream(x, z, 0.6) !== undefined) map[i] = gravel
+      if ((map[i] === grass || map[i] === brush) && !stillWater(x, z) && stream(x, z, 0.6) !== undefined) map[i] = gravel
     })
+fill([[[426, -62], [449, -62], [449, 57], [426, 57]]], (i, x, z) => {
+  if ((map[i] === grass || map[i] === brush) && inChannel(x, z, 0.6)) map[i] = gravel
+})
 // Floors, of the buildings that stand today.
 for (const b of new City(world).world.buildings) if (!isGone(b.id)) fill([b.p], lay(hard))
 
