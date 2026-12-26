@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { courses } from './creekBeds'
 import { Batch } from './mesh'
-import { stillWater } from './waterlooPlan'
+import { stillWater, weir } from './waterlooPlan'
 import type { World } from './world'
 
 /** The creeks' water: level across, reaching a little into both banks. */
@@ -9,7 +9,13 @@ export function creekWater(w: World) {
   const g = new Batch()
   if (!w.creeks?.length || w.terrain.step !== 10) return g
   for (const course of courses)
-    course.forEach(({ x, z, y, left, right, u, v }, i) => {
+    course.forEach((p, i) => {
+      const last = course[i - 1],
+        still = stillWater(p.x, p.z),
+        // Waterloo Park's pond and the creek up to its weir have still water of their own.
+        ends = still && last && !stillWater(last.x, last.z) && last.z < p.z,
+        t = ends ? (weir - last.z) / (p.z - last.z) : 1,
+        { x, z, y, left, right, u, v } = ends ? { ...last, x: last.x + (p.x - last.x) * t, z: weir } : p
       const k = g.pos.length / 3
       // The last number is how near the bank it is, for creekMaterial. The rim
       // goes down into the bank, so that no light shows under it.
@@ -21,8 +27,7 @@ export function creekWater(w: World) {
         [right + 0.5, 0.35, 1],
       ])
         g.vertex(x - d * v, y - h, z + d * u, 0x517477, 0, e)
-      // Waterloo Park's pond has still water of its own, a step lower.
-      if (i && !stillWater(x, z))
+      if (i && (ends || !still))
         for (const e of [0, 1, 2, 3]) g.idx.push(k + e - 5, k + e, k + e - 4, k + e - 4, k + e, k + e + 1)
     })
   return g
