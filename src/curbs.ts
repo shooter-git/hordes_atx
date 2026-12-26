@@ -14,6 +14,8 @@ import { cut } from './roadJoin'
 import { boulevard } from './trees'
 import { inLane } from './clearance'
 import { onBuses } from './groundsPlan'
+import { onTrack } from './railPlan'
+import { siteCleared } from './worksPlan'
 import { meeting } from './seamStreets'
 import { Batch, type V } from './mesh'
 import type { Road, World } from './world'
@@ -327,6 +329,8 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
         // A viaduct has kerbs of its own.
         if (byViaduct(ox, oz, 4) && !passesUnder(r)) continue
         if (onBuses(ox, oz)) continue
+        // Trains cross on the level, and the dig's fence stands where two kerbs were.
+        if (onTrack(ox, oz) || siteCleared(ox, oz)) continue
         // The lawn inside the Sandra Muraida Way roundabout, whose kerb is 8.5 m out.
         if ((ox + 1461.5) ** 2 + (oz - 828.6) ** 2 < 55) continue
         // Break for cross streets and bridge approaches. These narrow, modeled

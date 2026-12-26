@@ -16,10 +16,12 @@ import { paving } from '../src/eastAvenueGround'
 import { kinds } from '../src/footing'
 import { freewayKind, groundKinds } from '../src/freeway'
 import { isGone } from '../src/nowPlan'
+import { beds, crossings, island, lines, onStones, redEast, redPath, redWide, span } from '../src/railPlan'
 import { cover } from '../src/springs'
 import { floors, pool, ribbon, shelf } from '../src/springsPlan'
 import { gravelBar, inChannel, ledges, mulch, rock, rubbleBar, stage, stillWater } from '../src/waterlooPlan'
 import { standing } from '../src/woods'
+import { at, cutting, hall, inSite, pit } from '../src/worksPlan'
 import type { Point, World } from '../src/world'
 import { joinZilker, unpackZilker } from '../src/zilker'
 
@@ -182,6 +184,24 @@ fill([[[426, -62], [449, -62], [449, 57], [426, 57]]], (i, x, z) => {
 })
 // Floors, of the buildings that stand today.
 for (const b of new City(world).world.buildings) if (!isGone(b.id)) fill([b.p], lay(hard))
+
+// The convention center's dig has a floor of broken rock and a deck of concrete,
+// and the Red Line lies in stones but where a street or a bridge carries it.
+const placed = (p: Point[]) => p.map(([u, v]) => at(u, v))
+const onStreet = (x: number, z: number) => {
+  const [u] = inSite(x, z)
+  return [...crossings, span].some(([a, b]) => u > a && u < b)
+}
+const stones = lay(gravel, (i, x, z) => map[i] > 0 && !onStreet(x, z))
+fill([pit, cutting], lay(gravel))
+fill([placed([[hall.u[0], hall.v[0]], [hall.u[1], hall.v[0]], [hall.u[1], hall.v[1]], [hall.u[0], hall.v[1]]])], lay(hard))
+fill([placed([[123, -156], [317, -156], [317, -145], [123, -145]])], (i, x, z) => {
+  if (onStones(x, z)) stones(i, x, z)
+})
+for (const { p } of lines) for (const b of bands(placed(p), 4.4)) fill([b], stones)
+fill(beds.map(placed), stones)
+fill([placed(island)], lay(hard))
+for (const p of [redPath, redEast]) for (const b of bands(placed(p), p === redPath ? redWide : 3.8)) fill([b], lay(hard))
 
 // A lone square among others of one kind is an edge, not a place to step on.
 for (let pass = 0; pass < 3; pass++) {

@@ -6,6 +6,7 @@ import { byConfluence, confluenceBarrier, confluenceDeck } from './confluencePla
 import { byTerrace, terraceDeck } from './lbjPlan'
 import { byLamar, lamarBarrier, lamarDeck } from './lamarPlan'
 import { byPark, waterlooBarrier } from './waterlooPlan'
+import { bySite, siteBarrier, siteDeck } from './siteYard'
 import { byStadium, stadiumBarrier, stadiumDeck } from './stadiumPlan'
 import { bySprings, springsBarrier } from './springsWalls'
 
@@ -187,7 +188,7 @@ export function shoalDeck(x: number, z: number, level?: number) {
   const deck = deckAt(x, z)
   // North Lamar's own two bridges, west of the creek, the plainer streets, the walks that pass under them,
   // and far from any creek the raised plaza of the LBJ Library and the stadium's stands.
-  if (!deck) return lamarDeck(x, z, level) ?? creekStreet(x, z, level) ?? confluenceDeck(x, z, level) ?? terraceDeck(x, z) ?? stadiumDeck(x, z, level)
+  if (!deck) return lamarDeck(x, z, level) ?? creekStreet(x, z, level) ?? confluenceDeck(x, z, level) ?? terraceDeck(x, z) ?? stadiumDeck(x, z, level) ?? siteDeck(x, z, level)
   const s = deck.along(x, z),
     y = deck.height(s)
   if (level !== undefined && level < y - clearance && deck.over(s)) return
@@ -218,9 +219,9 @@ export function shoalBarrier(x: number, z: number, y: number, r: number) {
     )
       return true
   }
-  return lamarBarrier(x, z, y, r) || creekStreetBarrier(x, z, y, r) || confluenceBarrier(x, z, y, r) || stadiumBarrier(x, z, y, r) || waterlooBarrier(x, z, y, r) || springsBarrier(x, z, y, r)
+  return lamarBarrier(x, z, y, r) || creekStreetBarrier(x, z, y, r) || confluenceBarrier(x, z, y, r) || stadiumBarrier(x, z, y, r) || waterlooBarrier(x, z, y, r) || springsBarrier(x, z, y, r) || siteBarrier(x, z, y, r)
 }
-export const byShoal = (x: number, z: number) => byLamar(x, z) || byCreekStreet(x, z) || byConfluence(x, z) || byTerrace(x, z) || byStadium(x, z) || byPark(x, z) || bySprings(x, z) || decks.some((d) => d.near(x, z))
+export const byShoal = (x: number, z: number) => byLamar(x, z) || byCreekStreet(x, z) || byConfluence(x, z) || byTerrace(x, z) || byStadium(x, z) || byPark(x, z) || bySprings(x, z) || bySite(x, z) || decks.some((d) => d.near(x, z))
 
 // The hotel block that was an open pit in the source raster.
 export function byFill(x: number, z: number) {

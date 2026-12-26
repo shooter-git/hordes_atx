@@ -8,7 +8,6 @@ import { Raycaster, Vector3 } from 'three'
 import { City, within } from '../src/city'
 import { Batch } from '../src/mesh'
 import { setbacks, steppedBuilding } from '../src/setbacks'
-import { constructionCut, worksiteFloor, convention, conventionWorks } from '../src/works'
 import type { World } from '../src/world'
 
 const w: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -22,8 +21,7 @@ function model(id: string, near: boolean) {
     probes: number[] = []
   const x = (Math.min(...b.p.map((p) => p[0])) + Math.max(...b.p.map((p) => p[0]))) / 2
   const z = (Math.min(...b.p.map((p) => p[1])) + Math.max(...b.p.map((p) => p[1]))) / 2
-  if (id === convention) conventionWorks(b, city.ground, g, light, near)
-  else assert.ok(steppedBuilding(b, city.ground(x, z), city.ground, near, walls, g, light, probes, 0.3))
+  assert.ok(steppedBuilding(b, city.ground(x, z), city.ground, near, walls, g, light, probes, 0.3))
   assert.equal(probes.length * 3, walls.pos.length * 2)
   for (const mesh of [g, light, walls]) {
     assert.ok(mesh.pos.every(Number.isFinite) && mesh.rgb.every(Number.isFinite))
@@ -36,7 +34,7 @@ test('seventeen stepped lots preserve the plant entrance and the survey peaks at
   assert.equal(ids.length, 14)
   assert.equal(Object.values(setbacks).flat().length, 98)
   assert.deepEqual(
-    city.access.filter((a) => ids.includes(a.id) || a.id === convention).map((a) => a.id),
+    city.access.filter((a) => ids.includes(a.id)).map((a) => a.id),
     [plant]
   )
   for (const id of ids)
@@ -82,51 +80,6 @@ test('the curved west roof and Fairmont spire keep distinct profiles', () => {
       }
     }
 })
-test('the convention worksite contains all cut triangles, three cranes and no old hall', () => {
-  for (const near of [true, false]) {
-    const { g, light, b, walls } = model(convention, near)
-    assert.equal(walls.idx.length, 0)
-    assert.equal(light.idx.length, 6 * newSphereCount())
-    const high = new Set<number>()
-    for (let i = 1; i < g.pos.length; i += 3) if (g.pos[i] > 60) high.add(Math.round(g.pos[i]))
-    for (const h of [71, 79, 91]) assert.ok(high.has(h))
-    let count = 0
-    for (let x = -120; x < 220; x += 10)
-      for (let z = 980; z < 1420; z += 10) {
-        for (const triangle of [
-          [0, 2, 1],
-          [2, 3, 1],
-        ]) {
-          if (constructionCut(triangle, 2, x, z).length) continue
-          count++
-          for (const v of triangle) assert.ok(within(x + (v % 2) * 10, z + Math.floor(v / 2) * 10, b.p))
-        }
-      }
-    assert.equal(count, 532)
-  }
-  function newSphereCount() {
-    const marker = new Batch()
-    marker.oval(0xffffff, 0, 0, 0, 1, 1, 1)
-    return marker.idx.length
-  }
-})
-
-test('worksite stays covered without the streamed building group', () => {
-  const floor = new Batch()
-  worksiteFloor(floor, city.ground)
-  const surface = floor.mesh()
-  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0))
-  for (const [x, z] of [
-    [51, 1228],
-    [38, 1263],
-    [56, 1147],
-  ]) {
-    ray.ray.origin.set(x, 120, z)
-    const hit = ray.intersectObject(surface)[0]
-    assert.ok(hit && Math.abs(hit.point.y - 2) < 0.001)
-  }
-})
-
 test('Spring occupies the southeast corner and the lower plant tier supports every accessible sample', () => {
   const room = city.access.find((a) => a.id === plant)!
   assert.equal(roomStyle(room), 'workshop')

@@ -32,4 +32,4 @@ At East Twenty-fourth half of the bridge was closed for work in the 2025 aerial.
 
 ## Still open
 
-- The railway beside East Fourth is not there yet.
+- East Fourth's bridge has carried the [Red Line](downtown-station.md) since piece 10. Its south edge was moved out 1.3 m for that.

@@ -54,7 +54,7 @@ No photograph, aerial or logo is in the repository. For 333 plain boxes that hav
 
 ## Still open
 
-- One Lady Bird Lake and the convention site are building sites. They come with the railways and the station.
+- One Lady Bird Lake is a building site. The [convention site](convention-site.md) is done.
 - The football practice field beside the new hall comes with the other sports grounds.
 - 676975, 506704, 568833 and 486339 may still be some metres off.
 - Scholz Garten on San Jacinto stands at its real height, but looks like the garage it shares an outline with. It gets its own front and name with the other places.

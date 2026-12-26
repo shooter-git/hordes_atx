@@ -1,78 +1,5 @@
-import excavation from './data/excavation.json'
 import { type Batch, type V } from './mesh'
-import type { Building, Point } from './world'
-
-export const convention = '655736'
-const angle = 0.312,
-  c = Math.cos(angle),
-  s = Math.sin(angle)
-function site(u: number, v: number, h: number): V {
-  return [51 + c * u - s * v, h, 1228 + s * u + c * v]
-}
-
-// Both terrain resolutions use the same 10 m triangles over this block.
-const cut = new Set(excavation.keys)
-export function constructionCut(indices: ArrayLike<number>, stride: number, x: number, z: number) {
-  const out: number[] = []
-  for (let i = 0; i < indices.length; i += 3) {
-    const a = indices[i],
-      b = indices[i + 1],
-      d = indices[i + 2]
-    const sx = 3 * x + 10 * ((a % stride) + (b % stride) + (d % stride))
-    const sz = 3 * z + 10 * (Math.floor(a / stride) + Math.floor(b / stride) + Math.floor(d / stride))
-    if (!cut.has(sx * 10000 + sz)) out.push(a, b, d)
-  }
-  return out
-}
-
-export function conventionWorks(
-  b: Building,
-  grade: (x: number, z: number) => number,
-  g: Batch,
-  lights: Batch,
-  near: boolean
-) {
-  workFence(b.p, grade, g, near)
-  const rust = 0x945741,
-    concrete = 0xb5ada0,
-    girder = 0x605952
-  const box = (col: number, u: number, v: number, h: number, w: number, H: number, d: number) =>
-    g.box(col, ...site(u, v, h), w, H, d, -angle)
-  for (const [u, v, columns, rows, levels] of [
-    [-52, -110, 10, 2, 5],
-    [-51, -62, 5, 5, 4],
-    [-52, 25, 5, 6, 3],
-    [14, 51, 2, 4, 1],
-  ]) {
-    for (let i = 0; i <= columns; i++)
-      for (let j = 0; j <= rows; j++) {
-        const a = u + 10 * i,
-          d = v + 12 * j,
-          h = levels * 5.2
-        if (near) box(concrete, a, d, 2.41, 3, 0.82, 3)
-        if (near || i === 0 || j === 0 || i === columns || j === rows)
-          box((i + j) % 4 ? girder : rust, a, d, 2 + h * 0.5, 0.63, h, 0.63)
-        for (let k = 1; k <= levels; k++) {
-          const y = 1.65 + k * 5.2
-          if (i < columns && (near || j === 0 || j === rows || k === levels))
-            box(girder, a + 5, d, y, 10, 0.49, 0.37)
-          if (j < rows && (near || i === 0 || i === columns || k === levels))
-            box(rust, a, d + 6, y, 0.42, 0.55, 12)
-          if (near && i < columns && j < rows && k <= levels - 2)
-            box(concrete, a + 5, d + 6, y + 0.32, 10, 0.19, 12)
-        }
-      }
-  }
-  // Open lattice tower cranes. The three jibs have distinct orientations.
-  for (const [u, v, height, yaw] of [
-    [-24, -92, 82, 0.18],
-    [-18, -7, 70, 1.07],
-    [-31, 88, 62, -0.54],
-  ]) {
-    const [x, , z] = site(u, v, 0)
-    towerCrane(g, lights, x, z, 0, height, yaw, near)
-  }
-}
+import type { Point } from './world'
 
 export function towerCrane(
   g: Batch,
@@ -143,38 +70,6 @@ export function towerCrane(
   part(steel, 32, height - 10, 0, 0.055, 20, 0.055)
   part(yellow, 32, height - 20, 0, 0.65, 0.85, 0.48)
   for (const t of [-14, 56]) lights.oval(0xff5631, ...at(t, height + 1.84), 0.19, 0.21, 0.19)
-}
-
-// Keep the closed shell resident with the terrain. Crane and frame detail
-// can leave the stream without exposing an empty cut in the ground.
-export function worksiteFloor(g: Batch, grade: (x: number, z: number) => number) {
-  // Retaining panels and poured slabs. The active deck levels are estimated.
-  const floor = excavation.floor as Point[],
-    apron = excavation.apron as Point[]
-  // A triangulated collar links the exact grid cut to the retaining panels.
-  // Follow the ground at every outside corner, with a short skirt to cover
-  // the offset between the street and grass materials.
-  const start = g.pos.length
-  g.cap(apron, 13.65, 0x9e907f, [floor])
-  for (let i = 0; i < apron.length; i++) {
-    const [x, z] = apron[i],
-      [X, Z] = apron[(i + 1) % apron.length]
-    const a = grade(x, z) - 0.085,
-      b = grade(X, Z) - 0.085
-    g.pos[start + 3 * i + 1] = a
-    g.quad([x, a - 0.4, z], [X, b - 0.4, Z], [X, b, Z], [x, a, z], 0x695f55)
-  }
-  g.cap(floor, 2, 0x968778)
-  for (let i = 0; i < floor.length; i++) {
-    const [x, z] = floor[i],
-      [X, Z] = floor[(i + 1) % floor.length]
-    const n = Math.ceil(Math.hypot(x - X, z - Z) / 4.6)
-    const p = (j: number, h: number): V => [x + ((X - x) * j) / n, h, z + ((Z - z) * j) / n]
-    for (let j = 0; j < n; j++) {
-      g.quad(p(j, 1.9), p(j + 1, 1.9), p(j + 1, 13.65), p(j, 13.65), j % 2 ? 0x918476 : 0xa09484)
-      g.box(0x6a5d50, ...p(j, 7.86), 0.35, 11.8, 0.35, -angle)
-    }
-  }
 }
 
 export function workFence(

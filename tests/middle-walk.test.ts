@@ -7,7 +7,7 @@ import { clearRoads, inLane } from '../src/clearance'
 import { fixture } from '../src/furniture'
 import { lampSites } from '../src/lampSites'
 import { Batch } from '../src/mesh'
-import { constructionRoute, middleDocks, middleSites, middleWalk } from '../src/middleWalk'
+import { middleDocks, middleSites, middleWalk } from '../src/middleWalk'
 import { sideRoads } from '../src/sideStreets'
 import { profileStreets } from '../src/streetProfiles'
 import lights from '../src/data/sideLights.json'
@@ -38,22 +38,18 @@ test('Transit furniture fits through the full shelter projection on each curb', 
     clearance(g, false)
   }
 })
-test('All dock bays and bicycles sit behind the road edge, channelizers stay on the work lanes', () => {
+test('All dock bays and bicycles sit behind the road edge', () => {
   assert.deepEqual(
     middleDocks.map((b) => b.length),
     [23, 11, 15]
   )
-  for (const id of ['697347', '527558', '656414', '655736']) {
+  for (const id of ['697347', '527558', '656414']) {
     assert.equal(display.buildings.filter((b) => b.id === id).length, 1)
     const g = new Batch(),
       lights = new Batch()
     middleWalk(id, g, lights, city.ground)
-    clearance(g, id === '655736')
-    if (id !== '655736') assert.ok(lights.idx.length)
-  }
-  for (const [u, v] of constructionRoute) {
-    if (v === 1107.45) assert.ok(u <= 304)
-    else assert.ok(u >= 315 && !city.blocked(...avenue(311, v), 1.6))
+    clearance(g, false)
+    assert.ok(lights.idx.length)
   }
 })
 test('New block lights match their display poles and leave each driveway clear', () => {

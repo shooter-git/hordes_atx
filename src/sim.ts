@@ -40,6 +40,8 @@ import * as gameDay from './stadiumCrowd'
 import {inletId} from './waterlooPlan'
 import * as lastShow from './waterlooCrowd'
 import * as lastSwim from './springsCrowd'
+import * as lastShift from './siteCrowd'
+import {bySite,siteShut} from './siteYard'
 import {freewayRoutes} from './freewayRoute'
 import {uniformAt} from './posts'
 import {PostGrid,type Post} from './postGrid'
@@ -521,11 +523,11 @@ export class Simulation extends City{
    }
    // Authored in each road anchor's local frame, [forward, right] in metres.
    // Keep the campaign random stream independent of level dressing.
-   const {pickup,pipe}=config.streetOffsets[name as keyof typeof config.streetOffsets]
+   const {pickup,pipe,fleet=[-36,3.9]}:{pickup:number[],pipe:number[],fleet?:number[]}=config.streetOffsets[name as keyof typeof config.streetOffsets]
    s.gas.push(spot(pipe[0],pipe[1],1.25))
    car(v,spot(4,-3.9,1.85),a.yaw)
    // Some of the sedans along the curbs are newer than others.
-   car((config.fleetSwaps as Record<string,string>)[name]??config.fleet[i%config.fleet.length],spot(-36,3.9,1.8),a.yaw+Math.PI)
+   car((config.fleetSwaps as Record<string,string>)[name]??config.fleet[i%config.fleet.length],spot(fleet[0],fleet[1],1.8),a.yaw+Math.PI)
    s.pickups.push({id:this.next(),...spot(pickup[0],pickup[1],1.5),name:w1,inside:''})
    const lobby=nearest(a,this.access)
    s.pickups.push(lobby?{id:this.next(),name:w2,...at(lobby),inside:lobby.id}:{id:this.next(),name:w2,...spot(-5,2),inside:''})
@@ -617,6 +619,7 @@ export class Simulation extends City{
   this.openPlace(bowl,gameDay,origin.street)
   this.openPlace(inletId,lastShow,origin.street)
   this.openPlace(lastSwim.beside,lastSwim,origin.street)
+  this.openPlace(lastShift.beside,lastShift,origin.street)
   this.recount()
  }
  // Where the players begin: a street point, a lawn beside the Grackle or a
@@ -773,12 +776,12 @@ export class Simulation extends City{
   return this.free(x,z,.6)
  }
  // Everybody and everything on the open ground beside a creek, down to its bed
- // or up on its bank, on the LBJ Library's terrace, in the stadium and by Barton Springs.
+ // or up on its bank, on the LBJ Library's terrace, in the stadium, by Barton Springs and in the convention center's dig.
  private lowerToBeds(){
   const {players,zombies,vehicles:cars,pickups,caches,gas}=this.state
   const low=(a:Pos)=>{
-   const pool=this.world.zilker&&rebuiltHere(a.x,a.z)
-   if(pool&&(this.blocked(a.x,a.z)||this.wet(a.x,a.z)))Object.assign(a,this.free(a.x,a.z,.6))
+   const pool=bySite(a.x,a.z)||this.world.zilker&&rebuiltHere(a.x,a.z)
+   if(pool&&(this.blocked(a.x,a.z)||this.wet(a.x,a.z)||siteShut(a.x,a.z,this.ground(a.x,a.z,a.y),.35)))Object.assign(a,this.free(a.x,a.z,.6))
    else if(pool||inBed(a.x,a.z)||onTerrace(a.x,a.z)||byStadium(a.x,a.z))a.y=this.ground(a.x,a.z,a.y)
   }
   for(const m of zombies)if(!m.inside&&!m.roof&&!m.wall&&m.kind!=='drowned')low(m)
@@ -928,9 +931,9 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:6,poolRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:6,poolRevision:1,siteRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision,poolRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision,poolRevision,siteRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -1169,11 +1172,12 @@ export class Simulation extends City{
    if(y!==undefined&&(byViaduct(v.x,v.z)?v.y>y-3.5:!bedRevision))v.y=Math.max(v.y,y)
   }
   // The beds of the creeks lay metres higher.
-  if(this.creeks&&((bedRevision??0)<7||!poolRevision))this.lowerToBeds()
+  if(this.creeks&&((bedRevision??0)<7||!poolRevision||!siteRevision))this.lowerToBeds()
   if((roofRevision??0)<6)this.standOnRoofs(roofRevision??0)
   if((bedRevision??0)<5)this.openPlace(bowl,gameDay)
   if((bedRevision??0)<6)this.openPlace(inletId,lastShow)
   if(!poolRevision)this.openPlace(lastSwim.beside,lastSwim)
+  if(!siteRevision)this.openPlace(lastShift.beside,lastShift)
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){
@@ -1239,7 +1243,7 @@ export class Simulation extends City{
   }
   this.stale=true
  }
- // Memorial Stadium opened later still, then Waterloo Park, then Barton Springs. What lies there
+ // Memorial Stadium opened later still, then Waterloo Park, Barton Springs and the convention center's dig. What lies there
  // has IDs of its own; the crowd are infected of the districts beside it, so roster, IDs and RNG stay.
  private openPlace(id:string,place:Omit<typeof gameDay,'cart'>&Partial<typeof gameDay>,start?:Pos){
   const s=this.state
