@@ -219,6 +219,23 @@ export function laid(land: ReturnType<typeof drawnGround>) {
           open = true
         }
       }
+      /** How far back its side shows at an end, before the soil beside that covers half of it. */
+      const side = (u: number, s: number) => {
+        const { face } = at(u)
+        let d = 0
+        while (d < 0.6 && [0.05, 0.15, 0.25].every((o) => level(u - s * o, face + d) < lo + 0.5 * high)) d += 0.04
+        return d
+      }
+      // Where a bank rises beside it, it ends before the bank, or its side would run out in a wedge.
+      for (const part of parts)
+        for (const [i, s] of [[0, 1], [1, -1]] as const) {
+          if (Math.abs(part[i] - (i ? end : from)) < 0.1) continue
+          for (let u = part[i], k = 0; k < 40; k++, u += s * pace)
+            if (side(u, s) > 0.34) {
+              part[i] = u
+              break
+            }
+        }
       for (const [a, b] of parts) {
         if (b - a < 1.4) continue
         const part = line.filter((p) => p.u > a && p.u < b)
@@ -245,10 +262,14 @@ export function laid(land: ReturnType<typeof drawnGround>) {
             first = spot(p, h, worn, true),
             next = spot(at(u + s * one), h + (1 - h) * (0.3 + 0.3 * d(4)), worn * 0.4, true),
             // Its end goes back while half of it still shows, and turns away behind it before the slope would bring it to a point.
-            heel = Math.min(first.back - 0.04, Math.max(first.face + 0.16, meets(u, lo + 0.34 * high))),
+            heel = Math.min(first.back - 0.04, Math.max(first.face + 0.16, Math.min(meets(u, lo + 0.34 * high), meets(u - s * 0.15, lo + 0.34 * high)))),
             // Square to the face, where that runs in slantwise.
             lean = Math.max(0, Math.min(0.6, (next.face - first.face) / one)) * (heel - first.face),
-            reach = 0.5 + 0.3 * d(5),
+            turns = 0.5 + 0.3 * d(5),
+            deep = spot(at(u + s * turns), 0.98).back,
+            // That turn is for the soil to cover. Where it would lie open the end goes on square.
+            open = [0.25, 0.4, 0.55].some((t) => level(u + s * (turns * t - 0.08), heel + (deep - heel) * t) < first.top - 0.04),
+            reach = open ? one : turns,
             far = spot(at(u + s * reach), 0.98)
           const list = [{ ...far, face: far.back - 0.02 }, { ...first, u: u - s * lean, face: heel, back: heel, rear: first.top }, first, next, spot(at(u + s * two), 0.98)]
           return { list: s > 0 ? list : list.reverse(), two, u, reach, heel, deep: far.back }
