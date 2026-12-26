@@ -61,7 +61,7 @@ export function probeWindows(g: Batch, start: number, row: number) {
 
 export function windowPaint(night: { value: number }, horizon: { value: Texture | null }, trailGrain: { value: Texture | null } = {value:null}) {
   const material = finish(paint.clone())
-  material.customProgramCacheKey = () => 'custom-lit-bays-v11'
+  material.customProgramCacheKey = () => 'custom-lit-bays-v12'
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uDarkness = night
     shader.uniforms.gridPower = gridPower
@@ -170,6 +170,8 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
     `
         )
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + ageRough)
+        // Rough stone has no gloss: seen flat against the sun it would turn white, where no shadow lies on it.
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n    if(vSuite.x>28000.)reflectedLight.directSpecular*=.1;')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + ageMetal)
         .replace(
           '#include <emissivemap_fragment>',

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { Batch } from '../src/mesh'
 import { createSim } from '../src/sim'
 import { shoalBarrier } from '../src/shoalSpans'
 import { covered, drawnGround, laid, narrowest, packed } from '../pipeline/springs-cliff'
@@ -10,6 +11,7 @@ import { ammo, beside, crowd, finds } from '../src/springsCrowd'
 import { floors, house, inHouse, shelf, swimLevel } from '../src/springsPlan'
 import { links, nodes, springsWay, swum } from '../src/springsWay'
 import { footing, reaches } from '../src/stepNet'
+import { yardFar } from '../src/springsYard'
 import type { World } from '../src/world'
 import { joinZilker, unpackZilker } from '../src/zilker'
 
@@ -273,4 +275,27 @@ test('no bed of the cliff runs out in a point, and each keeps its height to its 
     assert.ok(n.height > 0.66, `${where}: ${n.height.toFixed(2)} of its height`)
     assert.deepEqual(covered(b, land), [], `${where}: the ground comes through it`)
   }
+})
+
+test('the cliff faces out of the slope and up, not into it', () => {
+  const g = new Batch(),
+    [up, down, out, back] = [[], [], [], []] as number[][]
+  yardFar(g, new Batch())
+  for (let i = 0; i < g.idx.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => g.idx[i + k]),
+      at = (k: number, n: number) => g.pos[k * 3 + n]
+    // The beds are the only coarse stone there that lies as high as this over the water's edge.
+    if (![a, b, c].every((k) => g.uv[k * 2] >= 22000 && g.uv[k * 2] < 22130 && at(k, 0) > -3110 && at(k, 0) < -2984 && at(k, 1) > 2.5)) continue
+    const [u, v] = [b, c].map((k) => [0, 1, 2].map((n) => at(k, n) - at(a, n))),
+      [x, y, z] = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
+      size = Math.hypot(x, y, z)
+    if (size < 1e-4) continue
+    // Tops have their grain at 40 and more; the rest is face, and the dark underneath.
+    if ([a, b, c].every((k) => g.uv[k * 2 + 1] > 1000)) (y > 0 ? up : down).push(size)
+    else if (Math.abs(z) / size > 0.7) (z < 0 ? out : back).push(size)
+  }
+  const sum = (l: number[]) => l.reduce((s, v) => s + v, 0)
+  assert.ok(up.length > 200 && out.length > 200, [up.length, out.length].join())
+  // Ends that are cut back slantwise look a little into the slope.
+  assert.ok(sum(down) < 0.02 * sum(up) && sum(back) < 0.1 * sum(out), [up, down, out, back].map(sum).join())
 })

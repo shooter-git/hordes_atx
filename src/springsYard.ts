@@ -113,7 +113,7 @@ function cliff(g: Batch) {
       // Soil and shade lie on it further back, under the next.
       put(u, top, face, 0.9, run, 40 + face)
       put(u, rear, Math.max(face, back), 0.55, run, 40 + Math.max(face, back))
-      if (i) for (const r of [0, 2, 4]) { const [m, q] = [first + 6 * i - 6 + r, first + 6 * i + r]; g.idx.push(m, q, q + 1, m, q + 1, m + 1) }
+      if (i) for (const r of [0, 2, 4]) { const [m, q] = [first + 6 * i - 6 + r, first + 6 * i + r]; g.idx.push(m, q + 1, q, m, m + 1, q + 1) }
     }
   }
   for (const { a, b, z, lo, hi } of laid.joints) g.quad([a, lo, z], [b, lo, z], [b, hi, z], [a, hi, z], 0x5f5747)
