@@ -18,6 +18,7 @@ import { byCorner, siteCleared } from './worksPlan'
 import { onGrounds } from './groundsPlan'
 import { byCreekStreet } from './creekStreets'
 import { byLamar, straddles } from './lamarPlan'
+import { byTrack, cutAtTerrace } from './unionPlan'
 import { isGone } from './nowPlan'
 import { ShapeUtils, Vector2 } from 'three'
 import { lines } from './eastAvenuePack'
@@ -147,12 +148,14 @@ function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, 
     for (const ring of paving(sheet, left, top)) {
       // The terrain bends along these lines, and more finely where refined.
       for (const q of drape(ring, 10))
-        for (const r of finer(middle(q, 0), middle(q, 1)) ? drape(q, pitch) : [q]) {
+        for (const r of (finer(middle(q, 0), middle(q, 1)) ? drape(q, pitch) : [q]).flatMap(cutAtTerrace)) {
           // The skate bowl was taken for a pool, and its slab lies too steep to cover old paving.
           const at = [middle(r, 0), middle(r, 1)] as const
           if (straddles(r) || ((kind === 3 || inBed(...at)) && onPlay(...at))) continue
           // The LBJ Library's plaza, court and fountain have paving of their own, and so has Waterloo Park.
           if (r.some((p) => onTerrace(...p, 0.05)) || paved(...at) || waterlooCleared(at) || siteCleared(...at) || byCorner(...at) || onStones(...at)) continue
+          // The railway's gravel lies on its bed: unionArt.ts.
+          if (kind === 2 && byTrack(...at)) continue
           // So have the plazas round the stadium.
           if (onGrounds(...at) && r.every((p) => onGrounds(...p))) continue
           const k = r.map(put)

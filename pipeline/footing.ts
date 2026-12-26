@@ -20,6 +20,7 @@ import { beds, crossings, island, lines, onStones, redEast, redPath, redWide, sp
 import { cover } from '../src/springs'
 import { floors, pool, ribbon, shelf } from '../src/springsPlan'
 import { gravelBar, inChannel, ledges, mulch, rock, rubbleBar, stage, stillWater } from '../src/waterlooPlan'
+import { distant, lines as union } from '../src/unionPlan'
 import { standing } from '../src/woods'
 import { at, cutting, hall, inSite, pit } from '../src/worksPlan'
 import type { Point, World } from '../src/world'
@@ -198,6 +199,8 @@ fill([placed([[hall.u[0], hall.v[0]], [hall.u[1], hall.v[0]], [hall.u[1], hall.v
 fill([placed([[123, -156], [317, -156], [317, -145], [123, -145]])], (i, x, z) => {
   if (onStones(x, z)) stones(i, x, z)
 })
+// So does the Union Pacific, up on its bank and off to both sides of the map.
+for (const p of [...union, ...distant]) for (const q of bands(p.map(([x, z]): Point => [x, z]), 6.4)) fill([q], lay(gravel))
 for (const { p } of lines) for (const b of bands(placed(p), 4.4)) fill([b], stones)
 fill(beds.map(placed), stones)
 fill([placed(island)], lay(hard))

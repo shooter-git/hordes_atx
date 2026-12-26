@@ -134,6 +134,8 @@ import { shoalCrossings } from './shoalBridges'
 import { shoalDeck } from './shoalSpans'
 import { byLamar, isLamarSpan, isLamarWalk, lamarGrade } from './lamarPlan'
 import { bySite, convention } from './siteYard'
+import { stationId } from './amtrak'
+import { byUnion, unionSoil } from './unionYard'
 import { byPath } from './railPlan'
 import { siteCleared } from './worksPlan'
 import { byStadium } from './stadiumPlan'
@@ -192,6 +194,8 @@ import { confluencePosts, onConfluence, replacesTrail } from './confluencePlan'
 import { creekside } from './confluence'
 import { onTerrace, polePosts } from './lbjPlan'
 import { lbjPlanting } from './lbj'
+import { terracePaving } from './terraceArt'
+import { unionBrush } from './unionArt'
 import { avenueLevel, avenueTerrain, isRefined, refineAvenue } from './eastAvenueLevel'
 import avenueCrowns from './data/eastAvenueTrees.json'
 import { crowns } from './eastAvenuePack'
@@ -873,8 +877,8 @@ export class Downtown extends T.Group {
     const park = w.zilker
     this.bank = remember(park ? (x, z) => (park.has(x, z) ? park.bare(x, z) : street(x, z)) : street)
     // North Lamar's lanes and islands stay below; its two bridges are drawn whole.
-    // The stadium's floors are drawn whole too, over the ground.
-    this.ground = spans ? (x, z) => (byLamar(x, z) || byStadium(x, z) || bySite(x, z) ? undefined : shoalDeck(x, z)) ?? this.bank(x, z) : this.bank
+    // The stadium's floors and the railway's bridges are drawn whole too, over the ground.
+    this.ground = spans ? (x, z) => (byLamar(x, z) || byStadium(x, z) || bySite(x, z) ? undefined : byUnion(x, z) ? unionSoil(x, z) : shoalDeck(x, z)) ?? this.bank(x, z) : this.bank
     const top = this.ground
     if (spans) this.below = (x, z) => (byViaduct(x, z) ? this.bank : top)(x, z)
     else this.below = top
@@ -1121,7 +1125,7 @@ export class Downtown extends T.Group {
     this.dome.position.set(-48, this.ground(-33, 2) + 68, 45)
     this.add(this.dome, this.outskirts)
     if (this.far) this.add(this.far.group)
-    this.spans = new Scenery((group) => bridges(group, w, asphalt, ground, earth), 140)
+    this.spans = new Scenery((group) => bridges(group, w, asphalt, ground, earth, cityPaint), 140)
     this.add(this.water.mirror, this.gardens, this.spans)
     yield
     // Creek crossings extend far north of the lake streaming boundary.
@@ -1452,10 +1456,8 @@ export class Downtown extends T.Group {
         continue
       }
       if(near)middleWalk(b.id,mat,lighting,this.ground)
-      if (b.id === convention) {
-        // Drawn from its own plan: siteArt.ts.
-        continue
-      }
+      // Drawn from their own plans: siteArt.ts and amtrak.ts.
+      if (b.id === convention || b.id === stationId) continue
       congressWalls(b, shells)
       if(custom){
         yield
@@ -1758,6 +1760,7 @@ export class Downtown extends T.Group {
       if (near) verge(c.x, c.z, planting, this.ground)
       if (near) creekside(c.x, c.z, planting, this.bank)
       if (near) lbjPlanting(c.x, c.z, planting)
+      if (near) unionBrush(c.x, c.z, planting, this.bank)
       if (near) groundsPlanting(c.x, c.z, planting, this.bank)
     }
     if (near || plain)
@@ -2185,6 +2188,7 @@ export class Downtown extends T.Group {
     middlePaving(c.buildings,walk,parking,this.ground)
     if (this.avenue) lotSheets(c.x, c.z, walk, parking, extra, this.below)
     if (this.avenue) groundsPaving(c.x, c.z, walk, parking, this.bank)
+    if (this.avenue) terracePaving(c.x, c.z, walk, this.bank)
     layMedians(this.world, c.x - size / 2, c.z - size / 2, size, walk, this.below)
     if(c.buildings.some(b=>b.id==='1328995')) westSixthHillStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='466199')) westSeventhHillStripes(extra,this.ground)

@@ -77,6 +77,8 @@ test('Streets keep their level', () => {
           z = a[1] + ((b[1] - a[1]) * i) / n
         // West Fifteenth climbs to its viaduct on banks of its own.
         if (x > -1200 && x < -880 && z > -650 && z < -520) continue
+        // The street below the painted wall and the one under the railway's bridge are measured (tests/union-pacific.test.ts).
+        if ((x > -1320 && x < -1245 && z > 742 && z < 902) || (x > -1660 && x < -1605 && z > 1555 && z < 1580)) continue
         if (city.bridge(x, z) === undefined) assert.ok(Math.abs(bedCut(x, z)) < 0.3, `${r.name} ${x}, ${z}: ${bedCut(x, z)}`)
       }
     }

@@ -239,6 +239,10 @@ After `python pipeline/fetch.py --survey`, run `python pipeline/uptown.py --grid
 
 The freeway keeps its own surveyed surfaces beside the terrain grid. [The study](../docs/interstate-35.md) lists its sources and the rebuild steps: plan, surfaces, routes, error check and clearances, in that order.
 
+## Union Pacific line
+
+`python pipeline/union_scan.py --raw raw` bins the ground of the 2017 flight along the railway into `raw/union/ground.f32`; `node --import tsx pipeline/union-ground.mjs` writes the bank into `src/data/unionBank.json`. Run the second again after any change to `src/unionPlan.ts`, then the map below. [The study](../docs/union-pacific.md) names the sources.
+
 ## What is underfoot
 
 `node bench/paving-map.mjs .cache/kinds --kinds`, then `npx tsx pipeline/footing.ts`, writes `public/data/ground.bin`: hard, grass, brush or gravel for every metre of the city, for the sound of a step. Run it after anything that lays paving, or changes `public/surfaces/pavement.webp` or `zilker.bin`. [How it is used](../docs/sound.md#underfoot).
