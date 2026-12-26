@@ -59,7 +59,7 @@ The channel's edges were read at some thirty places between the pond and the wei
 - **Finds:** a guitar in the dressing room, a scoped rifle on the terrace, a pipe bomb by the inlet, and ammunition in the alley behind the racks of the yard. Older saves gain these, not the crowd.
 - **The pond and the creek** can be waded, under both arches and over the weir. One gets out on the limestone ledge, on the banks of earth by the bridge and above it.
 - Cars can use the lawn, the wide paths, the bridge and the yard. Walls, rails, columns and trees stop them.
-- **Older saves load.** Whoever and whatever stood here is set on the floors and the ground of today, once (`bedRevision` and `roofRevision` 6).
+- **Older saves load.** Whoever and whatever stood here is set on the floors and the ground of today, once (`bedRevision` and `roofRevision` 6). Saves made before the creek was dug to its real width are set down in it (`bedRevision` 7).
 
 ### Not exact
 
