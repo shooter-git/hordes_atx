@@ -5,9 +5,9 @@ import { packBeast, unpackBeast } from '../creatures/beast'
 import type { Command, Kind, Zombie } from '../sim'
 
 export const kinds: Kind[] = ['shambler', 'runner', 'crawler', 'heavy', 'gorger', 'howler', 'spire', 'brood', 'drowned']
-const flags = ['fire', 'aim', 'sprint', 'jump', 'reload', 'use', 'brake', 'assist', 'descend', 'power', 'hold'] as const
+const flags = ['fire', 'aim', 'sprint', 'jump', 'reload', 'use', 'brake', 'assist', 'descend', 'power', 'hold', 'shove'] as const
 // Pressed once, not held: a repeated command must not press them again.
-const edges = ['jump', 'reload', 'use'] as const
+const edges = ['jump', 'reload', 'use', 'shove'] as const
 
 export type Packed = (number | null)[]
 const round = (v: number | undefined, k: number) => (v === undefined ? null : Math.round(v * k) / k)
@@ -141,6 +141,9 @@ export const extraKeys = [
   'jumpFloor',
   'trek',
   'pile',
+  'fell',
+  'reel',
+  'act',
 ] as const
 // A creature's move and wounds go with them, as twenty-odd characters.
 export type Extra = Partial<Pick<Zombie, (typeof extraKeys)[number]>> & { beast?: string }
@@ -149,6 +152,8 @@ export function extraOf(m: Zombie): Extra | undefined {
   for (const k of extraKeys) {
     const v = m[k]
     if (v === undefined || v === '' || v === null) continue
+    // Once it lies still, how it was thrown is of no more use to anyone.
+    if (k === 'fell' && m.dead > 1.5) continue
     ;(extra ??= {})[k] = v
   }
   if (m.beast) (extra ??= {}).beast = packBeast(m.beast, m)

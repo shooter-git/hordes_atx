@@ -82,7 +82,7 @@ import {firstDeck} from './firstGrade'
 import {isFirst} from './firstPlan'
 import {freewayDecks,freewayFloor,freewayGround,hasFreeway} from './freeway'
 import {freewayCrosses} from './freewayWalk'
-import {bySprings,inSprings,springsVolumes} from './springsWalls'
+import {ashore,bySprings,inSprings,springsVolumes} from './springsWalls'
 import {bySite,convention,isSitePart,siteShut,siteVolumes,yard as site} from './siteYard'
 import {byCorner,corner} from './worksPlan'
 import {bowl,byStadium,inStadium,southEnd,stadiumShut,stadiumVolumes,yard as stands} from './stadiumPlan'
@@ -554,7 +554,7 @@ export class City {
   }
   return wet
  }
- wet(x:number,z:number){return this.water(x,z)&&this.bridge(x,z)===undefined}
+ wet(x:number,z:number){return this.water(x,z)&&this.bridge(x,z)===undefined&&!ashore(x,z)}
  onRoof(x:number,z:number,id:string){
   const site=parkingRoom(id)
   if(site){

@@ -3,6 +3,9 @@ import { bolt, dash, down, drop, minus, pin, up } from './glyphs'
 import { countyGarage } from './garagePlan'
 import type { CameraFocus } from './focus'
 import { scatter } from './recoil'
+import { HitMark } from './hitMark'
+import { atArmsLength, push } from './shove'
+import { box, destitute, load, search } from './scavenge'
 import { sightOf } from './sights'
 import { svg, distress } from './symbols'
 import { $, cfg, persist, key, qualityNames, type Input } from './input'
@@ -644,10 +647,10 @@ export function setTarget(sim: Simulation, a: Pos | undefined) {
 const time = (hour: number) =>
   [Math.floor(hour), Math.floor((hour % 1) * 60)].map((n) => String(n).padStart(2, '0')).join(':')
 let info = 0,
-  flash = 0,
   damage = 0,
   last = -10,
   life = 0
+const hits = new HitMark()
 function html(id: string, t: string) {
   const el = $(id)
   if (el.dataset.last !== t) {
@@ -1004,7 +1007,6 @@ export function hud(
     if (button?.getAttribute('aria-pressed') !== String(p.aim))
       button?.setAttribute('aria-pressed', String(p.aim))
   }
-  if (events.some((e) => e.type === 'hit')) flash = 0.18
   if (events.some((e) => e.id === p.id && e.type === 'hurt')) damage = 0.83
   if (events.some((e) => e.id === p.id && e.type === 'pickup' && e.name === ammoCrate)) {
     info = 3.4
@@ -1029,6 +1031,21 @@ export function hud(
   if (note) {
     info = 3.5
     html('notice', note.name.slice(5))
+  }
+  // Loose rounds, unless there is something more to say; and the last resort
+  // of somebody with nothing left.
+  const rounds = events.find((e) => e.id === p.id && e.type === 'pickup' && e.name.startsWith('Rounds:'))
+  if (rounds && info <= 0) {
+    info = 1.6
+    html('notice', '+' + rounds.name.slice(7))
+  }
+  const found = events.find((e) => e.id === p.id && e.type === 'pickup' && e.name.startsWith('Found:'))
+  if (found) {
+    info = 2.4
+    html('notice', weapons[found.name.slice(6)].reload ? load(found.name.slice(6)) + ', at the bottom of a pocket' : found.name.slice(6) + ' patched up')
+  } else if (info <= 0 && !p.vehicle && p.hp > 0 && destitute(p)) {
+    info = 0.2
+    html('notice', p.idle > 0.3 ? 'Searching your pockets ' + Math.floor((p.idle / search.time) * 100) + '%' : 'Nothing left &nbsp; / &nbsp; get clear and stand still to search your pockets')
   }
   if (events.some((e) => e.id === p.id && e.type === 'pickup' && e.name === 'Repaired')) {
     info = 3
@@ -1118,10 +1135,9 @@ export function hud(
   }
   life = p.hp
   damage = Math.max(0, damage - dt * 1.5)
-  flash = Math.max(0, flash - dt)
   info -= dt
   $('blood').style.opacity = String(Math.max(damage, (30 - p.hp) / 50))
-  html('hit', flash > 0 ? svg('hit') : '')
+  html('hit', hits.update(events, p, dt))
   if (info <= 0) html('notice', '')
   mates.follow(sim, p, camera, zoomed)
   mates.fallen(sim, p)
@@ -1211,6 +1227,9 @@ export function hud(
     use.hidden = !usable && !stow
     if (use.textContent !== label) use.textContent = label
   }
+  // Room on a phone for one more button, only while there is someone to shove.
+  const shove = $('touch').querySelector<HTMLElement>('.shove')
+  if (shove) shove.hidden = !!p.vehicle || !!p.seat || (!!p.rig && p.rig.phase !== 'spent') || !(sim.active ?? s.zombies).some((m) => atArmsLength(p, m, push.reach + 0.5))
   let markers = ''
   const mark = (o: Pos, label: string, range: number, raise: number) => {
     if (dist(o, p) > range) return
@@ -1259,7 +1278,14 @@ export function hud(
     for (const c of sim.chargers.filter((c) => sim.powered(c)).sort((a, b) => dist(a, p) - dist(b, p)).slice(0, 2))
       mark(c, bolt + ' ' + c.name + ' ' + Math.round(Math.hypot(dist(c, p), c.y - p.y)) + ' m', 3000, 2)
   const lootVisible=(y:number)=>!p.roof||p.roof===countyGarage&&Math.abs(y-p.y)<2
-  for (const a of s.pickups) if (a.name !== ammoCrate && p.inside === a.inside && lootVisible(a.y)) mark(a, a.name, 14, 1.1)
+  // Loose rounds lie as thick as the dead: only the nearest box says so.
+  let loose: Pos | undefined
+  for (const a of s.pickups) {
+    if (a.name === ammoCrate || p.inside !== a.inside || !lootVisible(a.y)) continue
+    if (!a.until) mark(a, a.name, 14, 1.1)
+    else if (!loose || dist(a, p) < dist(loose, p)) loose = a
+  }
+  if (loose) mark(loose, box, 9, 0.6)
   // Caches are resupply points, so they are signposted from further away.
   for (const a of s.caches ?? [])
     if (p.inside === a.inside && lootVisible(a.y) && !p.vehicle)

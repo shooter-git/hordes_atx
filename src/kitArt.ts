@@ -203,9 +203,9 @@ export function dressKits(o: T.Object3D, v: Vehicle, t: number) {
     if (part) part.visible = on
   }
   // What is bolted to the nose goes back with it.
-  for (const part of [list.bumper, list.plow]) {
+  for (const part of [list.bumper, list.plow, list.lights?.visible ? list.lights.getObjectByName('nose') : undefined]) {
     const nose = part?.visible ? noseOf(o, v.name) : undefined
-    if (!nose || part.userData.nose === nose.version) continue
+    if (!part || !nose || part.userData.nose === nose.version) continue
     part.userData.nose = nose.version
     part.position.set(nose.at[0], nose.at[1], nose.at[2])
     part.rotation.y = nose.yaw

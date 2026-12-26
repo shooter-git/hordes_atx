@@ -29,7 +29,7 @@ function bar(g: Batch,c:number,a:V,b:V,r=.02) {
 
 // Rounded belt sections avoid a hard box silhouette around the hood and trunk.
 type Section = [y:number,halfWidth:number,front:number,rear:number,bevel:number]
-function body(g:Batch,c:number,sections:Section[]) {
+function body(g:Batch,c:number,sections:Section[],lid=c) {
   let last:V[] = []
   for(const [y,w,f,b,k] of sections) {
     const ring:V[] = [[-w+k,y,f],[w-k,y,f],[w,y,f+k],[w,y,b-k],
@@ -40,7 +40,7 @@ function body(g:Batch,c:number,sections:Section[]) {
     }
     last=ring
   }
-  g.cap(last.map(([x,,z])=>[x,z]),last[0][1],c)
+  g.cap(last.map(([x,,z])=>[x,z]),last[0][1],lid)
 }
 
 // Keep parked models in one opaque batch. Index ranges let a moving model
@@ -207,8 +207,8 @@ function sedan(g:RoadBody,l:Batch,police:boolean){
       }
     }
     for(const z of [-.038,.846]){
-      g.box(0x646769,s*.926,.733,z,.008,.047,.172)
-      g.box(silver,s*.938,.744,z,.03,.028,.157)
+      g.box(police?door:0x646769,s*.926,.733,z,.008,.047,.172)
+      g.box(police?black:silver,s*.938,.744,z,.03,.028,.157)
     }
     if(police)for(const z of [.611,.712,.813]){
       g.quad(p(.903,.425,z-.182),p(.903,.425,z-.124),p(.925,.682,z+.058),p(.925,.682,z),0x505964)
@@ -268,20 +268,23 @@ function sedan(g:RoadBody,l:Batch,police:boolean){
     l.box(0xb32222,x,.711,2.226,.32,.127,.079)
     g.box(black,x,.71,2.27,.324,.023,.008)
     if(police){
-      g.box(black,.365*side,1.511,.018,.086,.077,.214)
-      for(let i=0;i<4;i++)l.box(side>0?0x4796ff:0xff3527,side*(.08+i*.136),1.592,.018,.126,.061,.152)
-      g.box(gunmetal,.322*side,.538,-2.364,.046,.419,.074)
+      g.box(black,.5*side,1.507,.05,.062,.05,.25)
+      for(let i=0;i<4;i++)l.box(side>0?0x4796ff:0xff3527,side*(.08+i*.136),1.556,.05,.126,.034,.28)
+      g.box(black,.35*side,.505,-2.365,.043,.61,.2)
     }
   }
-  body(g,c,[[1.455,.706,-.472,.97,.009],[1.499,.577,-.341,.798,.109]])
+  // The cruiser's roof is white behind a black front edge.
+  const roof:Section[]=[[1.455,.706,-.472,.97,.009],[1.499,.577,-.341,.798,.109]]
+  body(g,c,police?[...roof,[1.501,.566,-.235,.788,.03]]:roof,door)
   g.box(black,0,.679,-2.237,.812,.201,.092)
   for(let i=0;i<4;i++)g.box(0x89919b,0,.75-i*.047,-2.286,.777,.012,.014)
   g.box(black,0,.445,-2.257,1.261,.107,.053)
   g.box(ivory,0,.637,2.233,.302,.144,.077)
   if(police){
-    g.box(gunmetal,0,1.551,.018,1.117,.037,.196)
-    g.box(gunmetal,0,1.631,.018,1.115,.018,.183)
-    g.box(black,0,.54,-2.354,1.09,.048,.069)
+    g.box(silver,0,1.534,.05,1.16,.01,.29)
+    g.box(silver,0,1.579,.05,1.16,.013,.29)
+    g.box(black,0,.49,-2.385,.7,.04,.1)
+    g.box(black,0,.757,-2.3,.7,.043,.043)
   }
 }
 
