@@ -16,8 +16,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 const out = new URL('../src/data/waterloo.json', import.meta.url)
 writeFileSync(out, '{"cells":[],"cuts":[]}\n')
 const plan = await import('../src/waterlooPlan.ts')
-const { bedCut, courses } = await import('../src/creekBeds.ts')
-const { inside, nearest, parkWalls, doors, bands, southBand, rooms, pond, pondLevel, drum, waterlooDeck, skywalk, bridge, onSpan, floor, yard, court, courtFloor, crescent, creekWalk, stillWater, stage, ramps } = plan
+const { bedCut } = await import('../src/creekBeds.ts')
+const { inside, nearest, parkWalls, doors, bands, southBand, rooms, pond, pondLevel, drum, waterlooDeck, skywalk, bridge, onSpan, floor, yard, court, courtFloor, crescent, creekWalk, channel, creekLevel, inChannel, pastSill, rubbleBar, shores, stage, ramps } = plan
 
 // The contours in the game's metres above the lake.
 const foot = 1200 / 3937,
@@ -42,7 +42,7 @@ const known = new Float64Array(W * H).fill(NaN)
 }
 const at = (i, j) => [X + (i + 0.5) * pitch, Z + (j + 0.5) * pitch]
 const walls = [...parkWalls, ...doors].map(({ a, b }) => [a, b]),
-  drops = [...walls, ...bands.filter((b) => b !== southBand).map((b) => b.line)]
+  drops = [...walls, ...bands.filter((b) => b !== southBand).map((b) => b.line), ...plan.returns.map(([a, b]) => [a, b])]
 const off = (x, z, list) => Math.min(...list.map((l) => nearest(x, z, l).far))
 const covered = (x, z) => {
   const y = waterlooDeck(x, z)
@@ -121,38 +121,48 @@ function beside(x, z) {
     }
   return seen(x, z)
 }
-// The middle of Waller Creek past the park.
-const creek = courses.find((c) => c.some((p) => stillWater(p.x, p.z))).filter((p) => p.z > -90 && p.z < 60).map((p) => [p.x, p.z])
+// Waller Creek's banks of earth and stone. Below them its water stands against the walls.
+const natural = [31.6, 17].map((from, k) => channel.filter((r) => r[0] <= from).map((r) => [r[k + 1], r[0]]))
+/** The bed of the creek, and the first steps out of it: an even slope through the water's edge, wherever the posts of the raster lie. */
+function creekBed(x, z, y) {
+  if (z > 57 || z < -61.4) return y
+  const water = creekLevel(x, z),
+    [w, e] = shores(z),
+    far = Math.min(...natural.map((line) => nearest(x, z, line).far))
+  if (inChannel(x, z)) {
+    // Ankle-deep over the concrete floor below the sill and in the riffle, knee-deep elsewhere.
+    const deep = pastSill(x, z) > 0 ? 0.17 : z > -2 ? 0.46 : z > -10 ? 0.16 : z > -52 ? 0.42 : 0.2
+    y = water - Math.min(deep, 0.3 * far)
+  } else if (far < 2.6 && ((x < w && z < natural[0][0][1]) || (x > e && z < natural[1][0][1]))) y = Math.min(y, water + 0.35 * far)
+  return inside(x, z, rubbleBar) ? Math.max(y, water + 0.16) : y
+}
 function level(x, z) {
   let y = beside(x, z)
-  // The creek runs shallow over its bed, and the pond can be waded.
-  if (inside(x, z, pond)) y = pondLevel - 0.46
-  // Its banks stand a hand above its water, down to the apron before the pond.
-  else if (x > 424 && x < 452 && z < 62 && y < 14.62) y = z < 42 && nearest(x, z, creek).far > 1.6 ? 14.62 : 14.2
+  if (Math.abs(x - 438) < 14) y = creekBed(x, z, y)
+  // The pond can be waded.
+  if (z > 57 && inside(x, z, pond)) y = pondLevel - 0.46
   // The yard behind the rooms is one sheet of concrete, whatever the walls and racks on it did to the contours.
   if (inside(x, z, yard)) y = 19 + 0.6 * Math.max(0, Math.min(1, (-24 - z) / 14))
   // The paving before the walls is level: what the contours have there is the wall itself.
   if (inside(x, z, courtFloor) || (z < 4 && nearest(x, z, [...courtFloor, courtFloor[0]]).far < 2.2)) y = court
   if (inside(x, z, crescent)) y = Math.min(y, 19.7)
-  // Where the pond's east wall ends the bank goes on at the same slope.
-  const [ex, ez, ey] = bands[2].line.at(-1)
-  if (Math.hypot(x - ex, z - ez) < 5 && !covered(x, z)) y = Math.min(y, x < ex ? ey - 1.2 : ey + 0.5 * (x - ex))
   // Before both ends of a free walk one steps straight onto it.
   for (const s of [skywalk, bridge])
     for (const [t, u] of [[0, 1], [s.length, -1]]) {
       const [a, b] = s.at(t),
         [c, d] = s.at(t + u),
         along = (x - a) * (c - a) + (z - b) * (d - b)
-      if (along > -3 && along < 1.6 && Math.abs((x - a) * (d - b) - (z - b) * (c - a)) < s.w + 1.2) y = Math.max(y, s.height(t) - 0.08)
+      if (along > -3 && along < 2.7 && Math.abs((x - a) * (d - b) - (z - b) * (c - a)) < s.w + 1.2) y = Math.max(y, s.height(t) - 0.08)
     }
   const deck = waterlooDeck(x, z)
   if (deck === undefined || !covered(x, z)) {
     // Nothing of the earth shows inside the inlet.
     if (Math.hypot(x - drum.x, z - drum.z) < drum.r) return pondLevel - 0.46
     // Level with the inner side of the ring and of the east bank where the slope starts, not already over it.
-    for (const band of [bands[0], bands[2]]) {
-      const { far, inner, right } = nearest(x, z, band.line)
-      if (right && far < band.wide + 2.8 && y < inner + 1.7) y = Math.min(y, inner - 0.02)
+    for (const band of [bands[0], bands[2], bands[5]]) {
+      const { far, inner, right, past } = nearest(x, z, band.line)
+      if (right && !past && far < band.wide + 2.8 && y < inner + 1.7) y = Math.min(y, inner - 0.02)
+      if (right && past && band === bands[0] && far < band.wide + 0.5) y = Math.min(y, band.line[0][2])
     }
     // The walk along the creek does not lean with the bank.
     if (!inside(x, z, pond) && nearest(x, z, creekWalk).far < 3.3) return 17.1
@@ -163,7 +173,9 @@ function level(x, z) {
   }
   // Beside an edge the ground of its far side, so that the bank between two
   // posts lies beneath the level and never outside.
-  if (off(x, z, drops) < 3.7) y = Math.min(y, (below(x, z) ?? 99) - 0.05)
+  // Not where the ring begins, level with the ground.
+  const [bx, bz] = bands[0].line[0]
+  if (off(x, z, drops) < 3.7 && Math.hypot(x - bx, z - bz) > 3) y = Math.min(y, (below(x, z) ?? 99) - 0.05)
   if (nearest(x, z, [...rooms, rooms[0]]).far < 3.7 || inside(x, z, rooms)) y = Math.min(y, floor - 0.4)
   for (const [sheet, h] of [[courtFloor, court], [yard, 19]]) if (nearest(x, z, [...sheet, sheet[0]]).far < 3.7) y = Math.min(y, h)
   // And no higher than a lower floor beside it: the stage before the plaza, the
@@ -184,7 +196,7 @@ function weight(x, z) {
   const west = nearest(x, z, trinity),
     far = nearest(x, z, east)
   if (west.right || !far.right) return 0
-  return Math.min(ease((west.far - 6) / 4), ease((far.far - 6) / 6), ease((z + 62) / 12), ease((200 - z) / 14))
+  return Math.min(ease((west.far - 6) / 4), ease((far.far - 6) / 6), x > 424 ? ease((z + 62.5) / 5) : ease((z + 62) / 12), ease((200 - z) / 14))
 }
 
 const x0 = -2000,
@@ -210,13 +222,21 @@ function cut(i, j) {
 const covers = new Set()
 for (let pass = 0; pass < 60; pass++)
   for (let x = 385; x < 450; x += 0.25)
-    for (let z = 48; z < 170; z += 0.25) {
-      if (!inside(x, z, pond) || waterlooDeck(x, z) !== undefined) continue
+    for (let z = 17; z < 170; z += 0.25) {
+      const creek = inChannel(x, z)
+      if ((!creek && !inside(x, z, pond)) || waterlooDeck(x, z) !== undefined) continue
+      // On the banks of earth it comes out of the water by itself.
+      if (creek && natural.some((line) => nearest(x, z, line).far < 1.5)) continue
       const u = (x - x0) / 2.5,
         v = (z - z0) / 2.5,
         [i, j] = [Math.floor(u), Math.floor(v)],
-        posts = [[i, j, (1 - u + i) * (1 - v + j)], [i + 1, j, (u - i) * (1 - v + j)], [i, j + 1, (1 - u + i) * (v - j)], [i + 1, j + 1, (u - i) * (v - j)]],
-        over = old(x, z) - pondLevel + 0.05 + posts.reduce((sum, [a, b, part]) => sum + cut(a, b) * step * part, 0)
+        [s, t] = [u - i, v - j],
+        // As walked, and as drawn in two triangles.
+        flat = (pass & 1) === 0,
+        posts = flat
+          ? [[i, j, (1 - s) * (1 - t)], [i + 1, j, s * (1 - t)], [i, j + 1, (1 - s) * t], [i + 1, j + 1, s * t]]
+          : [[i, j, Math.max(0, 1 - s - t)], [i + 1, j, s + t < 1 ? s : 1 - t], [i, j + 1, s + t < 1 ? t : 1 - s], [i + 1, j + 1, Math.max(0, s + t - 1)]],
+        over = 0.05 - (creek ? creekLevel(x, z) : pondLevel) + posts.reduce((sum, [a, b, part]) => sum + (cut(a, b) * step + old(x0 + a * 2.5, z0 + b * 2.5)) * part, 0)
       if (over <= 0) continue
       const under = posts.filter(([a, b, part]) => part > 0 && covered(x0 + a * 2.5, z0 + b * 2.5)),
         all = under.reduce((sum, [, , part]) => sum + part * part, 0)

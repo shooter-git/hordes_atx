@@ -3,12 +3,15 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { City } from '../src/city'
 import { bedCut } from '../src/creekBeds'
+import { creekWater } from '../src/creekWater'
+import { Batch } from '../src/mesh'
 import { createSim } from '../src/sim'
 import { shoalBarrier } from '../src/shoalSpans'
+import { waterlooExterior } from '../src/waterloo'
 import { ammo, crowd, finds } from '../src/waterlooCrowd'
 import {
-  bridge, court, doors, drum, floor, front, inRooms, inside, isWaterloo, nearest, onPark, onSpan, parkTrees, parkWalls, paved, pond, pondLevel, rim, ring, rooms, service, skywalk, spits, steps, top, waterlooDeck,
-  waterlooPlates, waterlooPosts,
+  bridge, court, creekLevel, doors, drum, flatRock, gravelBar, floor, front, inRooms, inside, isWaterloo, nearest, onPark, onSpan, parkTrees, parkWalls, paved, pier, pond, pondLevel, rim, ring, rooms, rubbleBar, service, shores,
+  skywalk, spits, steps, top, waterlooDeck, waterlooPlates, waterlooPosts, weir,
 } from '../src/waterlooPlan'
 import { layersAt, parkWay, stops } from '../src/waterlooWay'
 import type { World } from '../src/world'
@@ -25,6 +28,8 @@ const places = {
   dressing: stand(363.4, -9, floor),
   plaza: stand(345, 22),
   above: stand(364, -2),
+  // The plaza's east end, over the rooms: seen from few places.
+  edge: stand(374.2, 2.9),
   terrace: stand(388, -22),
   oaks: stand(350, 68),
   crescent: stand(368, 76),
@@ -40,7 +45,10 @@ const places = {
   garden: stand(328, 146),
   bark: stand(350, 116),
   bridge: at(bridge, 16),
-  beneath: stand(...bridge.at(7), 14),
+  beneath: stand(...bridge.at(14), 14),
+  creek: stand(438, 20),
+  ledge: stand(428.5, 24),
+  shoal: stand(434.5, -30),
   ramp: stand(425, 26),
   pond: stand(420, 118),
   bank: stand(452, 100),
@@ -54,6 +62,7 @@ test('the stage stands above the lawn and below the plaza, and its steps run the
   assert.equal(places.plaza.y, top)
   assert.equal(places.terrace.y, top)
   assert.equal(places.above.y, top)
+  assert.equal(places.edge.y, top)
   assert.equal(places.rooms.y, floor)
   assert.ok(floor - places.lawn.y > 0.7 && floor - places.lawn.y < 1.7, String(places.lawn.y))
   assert.ok(Math.abs(places.court.y - court) < 0.35 && places.apron.y < 18.7, [places.court.y, places.apron.y].join())
@@ -94,11 +103,17 @@ test('the skywalk and the old bridge carry on top and leave the way free beneath
       const [x, z] = s.at(t),
         y = s.height(t)
       assert.ok(Math.abs(waterlooDeck(x, z)! - y) < 0.05 && !shoalBarrier(x, z, y, 0.32) && !city.blocked(x, z, 0.32), [s.id, t].join())
-      if (t > from + 1 && t < to - 1 && !s.columns.some((c) => Math.abs(c - t) < 1) && !(s === bridge && [11.4, 20.6].some((c) => Math.abs(c - t) < 1))) {
+      if (t > from + 1 && t < to - 1 && !s.columns.some((c) => Math.abs(c - t) < 1) && !(s === bridge && Math.abs(pier - t) < 1.2)) {
         const low = city.ground(x, z, 10)
         assert.ok(y - low > 2.05 && !shoalBarrier(x, z, low, 0.32), [s.id, t, y - low].join())
       }
-      if (t > 1.5 && t < s.length - 1.5) for (const d of [-s.w, s.w]) assert.ok(shoalBarrier(...s.at(t, d), y, 0.32), [s.id, t, d].join())
+      // A rail on both sides, and where one ends no more than a step down.
+      if (t > 1.5 && t < s.length - 1.5)
+        for (const [k, [a, b]] of (s.row.rails as number[][]).entries()) {
+          const d = k ? s.w : -s.w
+          if (t > a && t < b) assert.ok(shoalBarrier(...s.at(t, d), y, 0.32), [s.id, t, d].join())
+          else assert.ok(Math.abs(city.ground(...s.at(t, d * 1.15), 99) - y) < 0.45, [s.id, t, d].join())
+        }
     }
     // Step by step onto it from either end.
     for (const [t, u] of [[0, -1], [s.length, 1]]) {
@@ -126,7 +141,6 @@ test('no earth stands above a floor of the park, nor out of the walls of the pon
       const deck = inside(x, z, rooms) ? floor : waterlooDeck(x, z)
       if (deck !== undefined) assert.ok(bare(x, z) < deck + 0.2, `${(bare(x, z) - deck).toFixed(2)} m at ${x}, ${z}`)
     }
-  // North of it the creek comes in between banks of earth.
   let wet = 0
   for (let x = 385; x < 450; x += 0.5)
     for (let z = 52; z < 170; z += 0.5) {
@@ -135,6 +149,98 @@ test('no earth stands above a floor of the park, nor out of the walls of the pon
       wet++
     }
   assert.ok(wet > 8000, String(wet))
+  // The creek fills its channel from the pond to the weir, to a centimetre or two in the shallows, and is nowhere too deep to wade.
+  for (let z = 52; z > weir + 1; z -= 0.5) {
+    const [w, e] = shores(z)
+    assert.ok(e - w > 3.8, String(z))
+    // Under the eastern arch it runs out in a shoal.
+    for (let x = w + 0.8; x < e - (Math.abs(z + 3) < 3 ? 1.4 : 0.8); x += 0.4) {
+      if (onSpan(bridge, x, z) && Math.abs(onSpan(bridge, x, z)!.s - pier) < 1.2) continue
+      const under = creekLevel(x, z) - bare(x, z)
+      if (![flatRock, rubbleBar, ...spits].some((p) => inside(x, z, p) || nearest(x, z, [...p, p[0]]).far < 1.5)) assert.ok(under > -0.02 && under < 1.1, `${under.toFixed(2)} m of water at ${x}, ${z}`)
+    }
+    // Beyond its natural edges the bank is dry.
+    if (z < 31 && Math.abs(z + 5) > 9) assert.ok(bare(w - 1, z) > creekLevel(w, z) + 0.05, `wet bank at ${w - 1}, ${z}`)
+    if (z < 16 && Math.abs(z + 2) > 9) assert.ok(bare(e + 1, z) > creekLevel(e, z) + 0.05, `wet bank at ${e + 1}, ${z}`)
+  }
+})
+
+/** Edges that only one triangle has: where a sheet ends, or has come open. */
+function rims(idx: ArrayLike<number>, of: (i: number) => boolean) {
+  const count = new Map<string, number>()
+  for (let i = 0; i < idx.length; i += 3) {
+    if (![0, 1, 2].every((k) => of(idx[i + k]))) continue
+    for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) {
+      const key = [idx[i + a], idx[i + b]].sort((p, q) => p - q).join()
+      count.set(key, (count.get(key) ?? 0) + 1)
+    }
+  }
+  assert.ok(count.size > 40)
+  return [...count].filter(([, n]) => n === 1).map(([key]) => key.split(',').map(Number))
+}
+test('the creek is one water from the old course to the pond', () => {
+  const { pos, idx, uv } = creekWater(world),
+    at = (i: number) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]],
+    inPark = ([x, , z]: number[]) => x > 392.9 && x < 450 && z > -76 && z < 168,
+    // The mark for creekMaterial: none on any other creek, 0 to -1 above the weir, -1 to -2 below it.
+    ours = (i: number) => uv[i * 2] <= -1
+  for (const i of new Set(idx)) {
+    const p = at(i)
+    assert.ok(uv[i * 2] <= 0 && uv[i * 2] >= -2 && (uv[i * 2] === 0 || inPark(p)), `${uv[i * 2]} at ${p}`)
+    if (inPark(p) && p[2] > weir + 0.5 && p[2] < 150) assert.ok(ours(i), `the old course at ${p}`)
+  }
+  let [fast, clear, top] = [0, 0, -99]
+  // It comes open nowhere but at the banks, the crest and the pond, all of it on the level of the plan.
+  for (const [a, b] of rims(idx, (i) => ours(i) && at(i)[2] < 57.01 && at(i)[0] > 428)) {
+    const [p, q] = [at(a), at(b)],
+      [x, z] = [(p[0] + q[0]) / 2, (p[2] + q[2]) / 2],
+      [w, e] = shores(z)
+    if (z < weir + 0.8 && p[1] === q[1]) top = p[1]
+    assert.ok(Math.min(Math.abs(x - w), Math.abs(x - e)) < 1.5 || z > 56.9 || p[1] === top, `open at ${x}, ${z}`)
+  }
+  for (let i = 0; i < pos.length / 3; i++) {
+    const [x, y, z] = at(i)
+    if (!ours(i) || !inPark([x, y, z])) continue
+    if (z > 40) assert.equal(y, pondLevel)
+    else if (z > weir + 2.2) assert.ok(Math.abs(y - creekLevel(x, z)) < (z < -48 ? 0.5 : 0.16), `${y} at ${x}, ${z}`)
+    if (z > 40 || (z < -14 && z > -42)) assert.ok(uv[i * 2] > -1.05, `white water at ${x}, ${z}`)
+    if (z > -53 || z < -56.5) continue
+    if (uv[i * 2] < -1.6) fast++
+    else clear++
+  }
+  // White and green lie side by side in the weir, and at its crest the two sheets meet.
+  assert.ok(fast > 40 && clear > 40, [fast, clear].join())
+  const crest = new Set<number>()
+  for (let i = 0; i < idx.length; i += 3) {
+    const t = [idx[i], idx[i + 1], idx[i + 2]]
+    if (t.some(ours) && !t.every(ours)) for (const k of t) if (ours(k)) crest.add(at(k)[1])
+  }
+  assert.ok(crest.size && Math.abs(Math.max(...crest) - top) < 0.005, [...crest, top].join())
+})
+test('no turf shows in the gravel above the bridge, nor in the rubble under it', () => {
+  const g = new Batch(),
+    ground = (x: number, z: number) => city.ground(x, z, 13)
+  waterlooExterior(world.buildings.find((b) => isWaterloo(b.id))!, g, ground, true, 0.5, new Batch())
+  for (const [bar, tone] of [[gravelBar, 0xa39a86], [rubbleBar, 0x665f4c]] as const) {
+    const own = new Batch()
+    own.vertex(0, 0, 0, tone)
+    const sheet = (i: number) => own.rgb.every((c, k) => g.rgb[i * 3 + k] === c) && nearest(g.pos[i * 3], g.pos[i * 3 + 2], [...bar, bar[0]]).far < 5
+    // Its pieces share their edges.
+    for (const [a, b] of rims(g.idx, sheet)) {
+      const [x, z] = [(g.pos[a * 3] + g.pos[b * 3]) / 2, (g.pos[a * 3 + 2] + g.pos[b * 3 + 2]) / 2]
+      assert.ok(nearest(x, z, [...bar, bar[0]]).far < 0.9, `slit at ${x}, ${z}`)
+    }
+    // And no bump of the ground comes up through one.
+    for (let i = 0; i < g.idx.length; i += 3) {
+      const t = [g.idx[i], g.idx[i + 1], g.idx[i + 2]]
+      if (!t.every(sheet)) continue
+      for (let a = 0; a <= 8; a++)
+        for (let b = 0; a + b <= 8; b++) {
+          const [x, y, z] = [0, 1, 2].map((k) => (a * g.pos[t[0] * 3 + k] + b * g.pos[t[1] * 3 + k] + (8 - a - b) * g.pos[t[2] * 3 + k]) / 8)
+          assert.ok(y - ground(x, z) > 0.02, `the ground stands ${(ground(x, z) - y).toFixed(2)} m over the sheet at ${x}, ${z}`)
+        }
+    }
+  }
 })
 
 test('posts and trees stand clear of walls, paving and water', () => {
@@ -257,23 +363,79 @@ test('real infected come at somebody on the stage from every side', async () => 
     }
 })
 
-test('somebody on foot walks up onto the stage, out by the wing and through the rooms', async () => {
+test('real infected come round the garages next door, to the end of the plaza, and into the creek and out again', async () => {
+  const sim = await createSim(world, ['p'], 'runner')
+  sim.state.infiltration = false
+  sim.state.vehicles = []
+  sim.plant(waterlooPosts())
+  for (const [from, goal] of [
+    [stand(322, -49.8), places.lawn], [stand(333, -47), places.lawn], [stand(312, -6), places.lawn],
+    [places.lawn, stand(330.8, -49.8)], [places.lawn, stand(318.4, -49.8)], [places.lawn, stand(315.3, -12.6)], [places.trinity, stand(347, -86)],
+    [places.lawn, places.edge], [places.edge, places.lawn],
+    [places.lawn, places.creek], [places.river, places.creek], [places.pond, places.creek], [places.shoal, places.creek], [places.creek, places.shoal], [places.creek, places.bridge], [places.creek, places.river],
+  ]) {
+    sim.state.zombies = []
+    const p = sim.state.players.p,
+      m = sim.spawn(from, '', 'runner')
+    let hurt = false
+    for (let i = 0; i < 60 * 70 && !hurt; i++) {
+      Object.assign(p, goal, { hp: 100, vehicle: '', roof: '', inside: '' })
+      Object.assign(m, { alert: 60, tx: p.x, tz: p.z })
+      sim.step({ p: {} })
+      hurt = p.hp < 100
+    }
+    assert.ok(hurt, `${from.x}, ${from.z} to ${goal.x}, ${goal.z}: stopped at ${[m.x, m.z, m.y].map((v) => v.toFixed(1)).join()}`)
+  }
+})
+
+test('one of them that runs against a leaning wall frees itself', async () => {
+  const sim = await createSim(world, ['p'], 'runner')
+  sim.state.infiltration = false
+  sim.state.vehicles = []
+  sim.plant(waterlooPosts())
+  // By the spit before the inlet, whose wall leans in on whoever goes south; facing it.
+  const p = sim.state.players.p,
+    m = sim.spawn(stand(420.357, 136.24), '', 'runner')
+  Object.assign(m, { x: 420.357, z: 136.24, yaw: 1.76 })
+  for (let i = 0; i < 360; i++) {
+    Object.assign(p, places.pond, { hp: 100, vehicle: '', roof: '', inside: '' })
+    Object.assign(m, { alert: 60, tx: p.x, tz: p.z })
+    sim.step({ p: {} })
+  }
+  assert.ok(m.z < 130, `still at ${m.x.toFixed(1)}, ${m.z.toFixed(1)}`)
+})
+
+test('somebody on foot walks up onto the stage, out by the wing and through the rooms, and up the creek', async () => {
   const sim = await createSim(world, ['p'], 'runner'),
     p = sim.state.players.p
   sim.state.infiltration = false
   sim.state.vehicles = []
   sim.plant(waterlooPosts())
   Object.assign(p, places.lawn, { hp: 100 })
-  const way = [[372, 30], [360, 22], [358.6, 8], [359, 5.3], [362, 0], [372, -1], [375.5, -0.3], [379, -2], [379, 6], [378.4, 12], [388, 26]]
-  let next = 0
-  for (let i = 0; i < 6000 && next < way.length; i++) {
-    const [x, z] = way[next]
-    if (Math.hypot(p.x - x, p.z - z) < 0.8) next++
-    sim.state.zombies = []
-    sim.step({ p: { forward: 1, yaw: Math.atan2(x - p.x, p.z - z) } })
-    if (inRooms(p.x, p.z, p.y)) assert.ok(Math.abs(p.y - floor) < 0.3)
+  const walk = (way: number[][], each?: () => void) => {
+    let next = 0
+    for (let i = 0; i < 6000 && next < way.length; i++) {
+      const [x, z] = way[next]
+      if (Math.hypot(p.x - x, p.z - z) < 0.8) next++
+      sim.state.zombies = []
+      sim.step({ p: { forward: 1, yaw: Math.atan2(x - p.x, p.z - z) } })
+      each?.()
+    }
+    assert.equal(next, way.length, `stopped at ${[p.x, p.z, p.y].map((v) => v.toFixed(1)).join()}`)
   }
-  assert.equal(next, way.length, `stopped at ${[p.x, p.z, p.y].map((v) => v.toFixed(1)).join()}`)
+  walk([[372, 30], [360, 22], [358.6, 8], [359, 5.3], [362, 0], [372, -1], [375.5, -0.3], [379, -2], [379, 6], [378.4, 12], [388, 26]], () => {
+    if (inRooms(p.x, p.z, p.y)) assert.ok(Math.abs(p.y - floor) < 0.3)
+  })
+  // Through the pond up the creek, out by the ledge in the west; by the bank in the east; and under both arches over the weir.
+  for (const way of [
+    [[436, 44], [436.5, 26], [428, 23], [424.5, 24]],
+    [[436, 44], [438, 14], [446.5, 9], [452, 8]],
+    [[436, 44], [440, 12], [442, 0], [444, -8], [441, -14], [434.5, -24], [434, -50], [434, -64], [433, -48], [433, -14], [432, -1], [436.5, 12], [436, 44]],
+  ]) {
+    Object.assign(p, stand(...(way[0] as [number, number])), { hp: 100, vy: 0 })
+    assert.ok(p.y < pondLevel)
+    walk(way)
+  }
 })
 
 test('a car still gets over the bridge to the lawn, into the yard and round the ring', async () => {
@@ -283,8 +445,8 @@ test('a car still gets over the bridge to the lawn, into the yard and round the 
   sim.state.infiltration = false
   sim.plant(waterlooPosts())
   for (const way of [
-    [[462, -2], [440, -7], [421, -9], [408, -4], [403, 8], [392, 22], [378, 30]],
-    [[421, -9], [408, -24], [398, -40], [385, -48], [377.6, -43], [371.5, -34], [366.5, -22]],
+    [[463, 3.4], [440, -3.7], [421, -9.6], [408, -4], [403, 8], [392, 22], [378, 30]],
+    [[421, -9.6], [408, -24], [398, -40], [385, -48], [377.6, -43], [371.5, -34], [366.5, -22]],
     [[392, 40], [408, 50], [420, 56], [432, 66], [436, 86], [428, 104], [410, 112]],
   ]) {
     const [[x, z], [X, Z]] = way,
@@ -307,12 +469,15 @@ test('a car still gets over the bridge to the lawn, into the yard and round the 
 test('a game saved in the old park puts nobody in a wall or under a floor', async () => {
   const sim = await createSim(world, ['p'], 'runner'),
     next = await createSim(world, ['p'], 'runner')
-  const spots = [[356, 24], [376, 5], [345, 22], [360, 44], [389, -19], [366, -5], [411, 161], [436, 90], [343.6, 148], [440, -7], [372, 71], [400, 170], [349, 116]]
-  for (const [x, z] of spots) {
+  const spots = [[356, 24], [376, 5], [345, 22], [360, 44], [389, -19], [366, -5], [411, 161], [436, 90], [343.6, 148], [440, -7], [372, 71], [400, 170], [349, 116], [438, 20], [434, 38], [445, 22], [434.5, -30], [429, 33], [428.5, 24]]
+  // Since the park opened its creek has been dug wider: those saves say 6.
+  const dug = spots.filter(([x, z]) => x > 426 && z < 50).map((p) => [...p, 6])
+  assert.equal(dug.length, 7)
+  for (const [x, z, revision = 5] of [...spots, ...dug]) {
     const saved = JSON.parse(sim.save()),
       car = saved.state.vehicles.find((v: { name: string }) => v.name === 'Sedan'),
       find = saved.state.pickups[0]
-    Object.assign(saved, { bedRevision: 5, roofRevision: 5 })
+    Object.assign(saved, { bedRevision: revision, roofRevision: revision })
     Object.assign(saved.state.players.p, { x, z, y: 19, roof: '', inside: '', vehicle: '' })
     Object.assign(car, { x, z, y: 19, driver: '' })
     Object.assign(find, { x, z, y: 19, inside: '' })
@@ -321,12 +486,12 @@ test('a game saved in the old park puts nobody in a wall or under a floor', asyn
     const p = next.state.players.p,
       v = next.state.vehicles.find((q) => q.id === car.id)!,
       left = next.state.pickups.find((q) => q.id === find.id)!
-    for (const q of [p, v, left]) assert.ok(Math.abs(q.y - next.ground(q.x, q.z, q.y)) < 0.05, [x, z, q.x, q.z, q.y].join())
+    for (const q of [p, v, left]) assert.ok(Math.abs(q.y - next.ground(q.x, q.z, q.y)) < 0.05, [revision, x, z, q.x, q.z, q.y].join())
     assert.ok(!next.blocked(p.x, p.z, 0.35) && !next.blocked(v.x, v.z, 0.9) && !next.blocked(left.x, left.z, 0.2), [x, z].join())
     for (let i = 0; i < 30; i++) next.step({ p: {} })
     assert.ok(Math.abs(p.y - next.ground(p.x, p.z, p.y)) < 0.05, [x, z, p.y].join())
     // A save made now keeps the revision, so nothing is moved twice.
-    assert.equal(JSON.parse(next.save()).bedRevision, 6)
+    assert.equal(JSON.parse(next.save()).bedRevision, 7)
   }
 })
 

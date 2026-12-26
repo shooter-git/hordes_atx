@@ -6,9 +6,9 @@ import { createSim } from '../src/sim'
 import { shoalBarrier } from '../src/shoalSpans'
 import { covered, drawnGround, laid, narrowest, packed } from '../pipeline/springs-cliff'
 import { laidBeds, type Data } from '../src/springsCliff'
-import { afloat, shapeAt } from '../src/springsGround'
+import { afloat, landHere, shapeAt } from '../src/springsGround'
 import { ammo, beside, crowd, finds } from '../src/springsCrowd'
-import { floors, house, inHouse, shelf, swimLevel } from '../src/springsPlan'
+import { byLedges, floors, house, inHouse, shelf, swimLevel } from '../src/springsPlan'
 import { links, nodes, springsWay, swum } from '../src/springsWay'
 import { footing, reaches } from '../src/stepNet'
 import { yardFar } from '../src/springsYard'
@@ -298,4 +298,25 @@ test('the cliff faces out of the slope and up, not into it', () => {
   assert.ok(up.length > 200 && out.length > 200, [up.length, out.length].join())
   // Ends that are cut back slantwise look a little into the slope.
   assert.ok(sum(down) < 0.02 * sum(up) && sum(back) < 0.1 * sum(out), [up, down, out, back].map(sum).join())
+})
+
+test('no trunk on the cliff comes through the face of a bed', () => {
+  const { beds } = laidBeds(),
+    trees = park.crowns().filter(([x, z]) => x > -3111 && x < -2984 && z > 1246 && z < 1264)
+  // Each of those that were moved is still there.
+  for (const [, , u, v] of byLedges) assert.ok(trees.some(([x, z]) => x === u && z === v), `no tree at ${u}, ${v}`)
+  for (const [x, z, h] of trees) {
+    const y = landHere(x, z),
+      r = 1.47 * (0.018 * h + 0.05)
+    for (const { spots } of beds)
+      for (let i = 1; i < spots.length; i++) {
+        const [p, q] = [spots[i - 1], spots[i]],
+          [from, to] = [Math.max(x - r, Math.min(p.u, q.u)), Math.min(x + r, Math.max(p.u, q.u))]
+        if (from > to || p.u === q.u || Math.max(p.top, q.top) < y - 0.05 || Math.min(p.foot, q.foot) > y + 1.2) continue
+        for (const u of [from, (from + to) / 2, to]) {
+          const face = p.face + ((q.face - p.face) * (u - p.u)) / (q.u - p.u)
+          assert.ok(Math.hypot(u - x, face - z) > r - 0.02, `the trunk at ${x}, ${z} in the bed at ${u.toFixed(2)}, ${face.toFixed(2)}, ${p.foot}`)
+        }
+      }
+  }
 })

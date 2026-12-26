@@ -1,6 +1,6 @@
 import type { Building, Point, Road, World } from './world'
 import type { Meet } from './seamStreets'
-import { gone, inside, withCreek, withPool } from './springsPlan'
+import { byLedges, gone, inside, withCreek, withPool } from './springsPlan'
 import { landAt, mendLawns, shapeAt, springsGround } from './springsGround'
 
 // Zilker Park and the south shore from Lamar to MoPac: a sheet of its own,
@@ -195,6 +195,8 @@ export class Zilker {
       b = 0
     for (let i = 0; i < n; i++) {
       const t: Crown = [this.grid.x + (a += signed(x[i])) / 4, this.grid.z + (b += signed(z[i])) / 4, signed(h[i]) / 5, signed(r[i]) / 10]
+      const ledge = byLedges.find(([u, v]) => u === t[0] && v === t[1])
+      if (ledge) [, , t[0], t[1]] = ledge
       if (!this.bridged(t) && !shapeAt(t[0], t[1]) && !(t[0] < -2674 && t[0] > -2826 && t[1] > 1150 && inside(t[0], t[1], this.water))) out.push(t)
     }
     return out

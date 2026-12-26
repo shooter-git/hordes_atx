@@ -88,7 +88,7 @@ It used to run north of the pool. Now it follows what stops a person there: the 
 - **The infected** go by a net of 1,180 places (`pipeline/springs-routes.mjs`), as at the stadium. Anyone on a way round now turns three times as quickly, faces the way at once when held up at a corner, and otherwise steps to one side and then the other: at five metres a second they used to circle a corner of the net for good, or stand against one. Eight hundred chases between eleven places here, and none got stuck.
 - **The last swimmers.** 17 of the park's own infected stand on the walks and lawns, in the water, in the bathhouse and by the train. So the city holds as many as before. A fire axe, a compound bow, a pipe bomb, a crate and a golf cart have IDs of their own.
 - **Sound.** Steps are hard on the walks, floors and rock, soft on the lawns and the trodden earth, loose on the gravel, and wade or paddle in the water. The pool stands still and makes no sound. The gap in the lower dam is heard from about 14 m, with the brook that the creeks use (`src/waterside.ts`, `pipeline/footing.ts`).
-- **Saves.** `poolRevision: 1` marks a save that knows the pool. An older one gains the finds, and whoever stood where something is now is set beside it. `bedRevision` and `roofRevision` stay at 6.
+- **Saves.** `poolRevision: 1` marks a save that knows the pool. An older one gains the finds, and whoever stood where something is now is set beside it. `bedRevision` 7 and `roofRevision` 6 are those of Waterloo Park; a save without `poolRevision` is set down in the beds of today whatever they say.
 
 ## Files
 

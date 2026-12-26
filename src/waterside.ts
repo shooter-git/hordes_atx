@@ -4,7 +4,7 @@ import gardens from './data/gardens.json'
 import { fountains, pondLevel as palmer, pondOutline } from './longCenterPlan'
 import { inPool, poolBed, shapeAt } from './springsGround'
 import { spill, waterline } from './springsPlan'
-import { drum, inPond, pondLevel as inlet } from './waterlooPlan'
+import { creekLevel, drum, inChannel, inPond, pondLevel as inlet, rapids, stillWater } from './waterlooPlan'
 
 // Where there is water to be seen, and how it sounds from a place. The City's
 // outline of the lake runs up over its banks and takes in every still inlet, so
@@ -39,7 +39,10 @@ export function waterAt(c: Shore, x: number, z: number): { y: number; bed: numbe
     return bed < waterline - 0.03 ? { y: waterline, bed } : undefined
   }
   if (!c.world.creeks?.length) return
-  const y = stream(x, z) ?? (inPond(x, z) ? inlet : within(x, z, pondOutline) ? palmer : undefined)
+  // Waterloo Park has laid its creek anew, wider and lower than its old course.
+  const y = stillWater(x, z)
+    ? inChannel(x, z) ? creekLevel(x, z) : inPond(x, z) ? inlet : undefined
+    : stream(x, z) ?? (within(x, z, pondOutline) ? palmer : undefined)
   if (y === undefined) return
   const bed = c.ground(x, z, y - 0.5)
   if (bed < y - 0.03) return { y, bed }
@@ -114,9 +117,10 @@ const shores = (c: Shore) => {
   return s
 }
 
-// Water that runs or falls: the creeks where they stand above the lake, the
-// tunnel inlet's wall in Waterloo Park, the gap in the lower dam at Barton
-// Springs, and the fountains that are drawn playing.
+// Water that runs or falls: the creeks where they stand above the lake, in
+// Waterloo Park the weir, the riffle by the bridge and the tunnel inlet's wall,
+// the gap in the lower dam at Barton Springs, and the fountains that are drawn
+// playing.
 type Run = { x: number; z: number; y: number; loud: number } & Partial<Pick<Station, 'u' | 'v' | 'left' | 'right'>>
 const reach = 14
 const runs = new Map<number, Run[]>()
@@ -131,10 +135,11 @@ const add = (r: Run) => {
 for (const c of courses)
   c.forEach((p, i) => {
     // Backed up by the lake it stands still.
-    if (p.y < 0.25) return
+    if (p.y < 0.25 || stillWater(p.x, p.z)) return
     const fall = c[Math.max(0, i - 3)].y - c[Math.min(c.length - 1, i + 3)].y
     add({ ...p, loud: 0.55 + 0.45 * unit(fall / 0.6) })
   })
+for (const [x, z, half, from, to] of rapids) add({ x, z, y: to, u: 0, v: 1, left: half, right: half, loud: 0.55 + 0.45 * unit((from - to) / 0.6) })
 const falls: [number, number, number][] = [
   [drum.x, drum.z, drum.r],
   [-2822, (spill.from + spill.to) / 2, 1.5],

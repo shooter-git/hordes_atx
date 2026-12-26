@@ -116,7 +116,12 @@ function cliff(g: Batch) {
       if (i) for (const r of [0, 2, 4]) { const [m, q] = [first + 6 * i - 6 + r, first + 6 * i + r]; g.idx.push(m, q + 1, q, m, m + 1, q + 1) }
     }
   }
-  for (const { a, b, z, lo, hi } of laid.joints) g.quad([a, lo, z], [b, lo, z], [b, hi, z], [a, hi, z], 0x5f5747)
+  // Between two that do not quite meet the rock goes on, in the shade.
+  for (const { a, b, z, lo, hi } of laid.joints) {
+    const k = g.pos.length / 3
+    for (const [u, y] of [[a, lo], [a, hi], [b, hi], [b, lo]]) g.vertex(u, y, z, 0x857a65, 22000 + u + 3110, y, y > lo ? 0.62 : 0.5)
+    g.idx.push(k, k + 1, k + 2, k, k + 2, k + 3)
+  }
   // What broke off lies at its foot, half in the water.
   for (const [i, x] of [-3101, -3088, -3075.4, -3064, -3052.6, -3041, -3034, -3022.8, -3011, -3003.6, -2995].entries())
     heap(g, x, cliffFoot(x) - 0.3, 3 + Math.floor(3 * dice(i, 21)), 2.6, 0.7, i + 40)
