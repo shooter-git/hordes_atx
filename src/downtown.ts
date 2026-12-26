@@ -1139,6 +1139,8 @@ export class Downtown extends T.Group {
     yield
     this.add(this.bands)
     const creek = creekWater(w).mesh(creekMaterial(this.water.mirror.material as T.ShaderMaterial))
+    // Before the ground: nobody sees that under the water, and its light costs more than the water's.
+    creek.renderOrder = -1
     this.creeks = creekRuns(creek.geometry)
     this.add(this.land, creek)
     if (freeway) {

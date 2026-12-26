@@ -920,7 +920,7 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:6,roofRevision:6,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:6,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -1161,7 +1161,7 @@ export class Simulation extends City{
    if(y!==undefined&&(byViaduct(v.x,v.z)?v.y>y-3.5:!bedRevision))v.y=Math.max(v.y,y)
   }
   // The beds of the creeks lay metres higher.
-  if(this.creeks&&(bedRevision??0)<6)this.lowerToBeds()
+  if(this.creeks&&(bedRevision??0)<7)this.lowerToBeds()
   if((roofRevision??0)<6)this.standOnRoofs(roofRevision??0)
   if((bedRevision??0)<5)this.openPlace(bowl,gameDay)
   if((bedRevision??0)<6)this.openPlace(inletId,lastShow)
@@ -3974,7 +3974,9 @@ export class Simulation extends City{
   // A Heavy held up by a vehicle shoves it out of the way.
   if(m.kind==='heavy'&&Math.hypot(m.x-x,m.z-z)<d*.5&&this.barge(m,d,target))return
   if(m.x===x&&m.z===z){
-   m.yaw+=Math.PI/2;m.tx=m.x;m.tz=m.z
+   // Stopped dead: a quarter turn to the side it wants to go. By the other one
+   // a wall that leans in on it would hold it for good.
+   m.yaw+=turn<0?-Math.PI/2:Math.PI/2;m.tx=m.x;m.tz=m.z
   }
  }
 
