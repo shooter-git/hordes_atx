@@ -3,28 +3,29 @@
 //   node --import tsx pipeline/waterloo-ways.mjs
 // Prints the list for `stops` in src/waterlooWay.ts.
 import { layersAt, link, open, ports } from '../src/waterlooWay.ts'
-import { bands, bridge, drum, floor, gate, islands, kiosk, parked, parkWalls, piers, restroom, roomWalls, rooms, service, skywalk, southBand, spits, waterlooDeck, waterlooPlates, inletId, inside } from '../src/waterlooPlan.ts'
+import { bands, bridge, drum, floor, gate, islands, kiosk, neighbours, parked, parkWalls, piers, restroom, returns, roomWalls, rooms, service, skywalk, southBand, spits, waterlooDeck, waterlooPlates, inletId, inside } from '../src/waterlooPlan.ts'
 
 const half = 0.225,
   room = 0.62 + half
 // Corners of the walls on each layer.
 const corners = [
-  [...parkWalls, gate, ...piers].flatMap((w) => [w.a, w.b]).concat(...bands.filter((b) => b !== southBand).map((b) => b.line), islands.flatMap(([p]) => p), spits.flat(), kiosk, parked.flatMap(({ p }) => p), service[0], restroom),
+  [...parkWalls, gate, ...piers].flatMap((w) => [w.a, w.b]).concat(...bands.filter((b) => b !== southBand).map((b) => b.line), islands.flatMap(([p]) => p), spits.flat(), kiosk, parked.flatMap(({ p }) => p), service[0], restroom, neighbours.flat(), returns.flatMap(([a, b]) => [a, b])),
   [...parkWalls, ...roomWalls].flatMap((w) => [w.a, w.b]).filter(([x, z]) => x > 352 && x < 380 && z < 12 && z > -20),
 ]
 corners[0].push(...Array.from({ length: 16 }, (_, i) => [drum.x + drum.r * Math.cos((i * Math.PI) / 8), drum.z + drum.r * Math.sin((i * Math.PI) / 8)]))
 for (const s of [skywalk, bridge]) for (const c of s.columns) for (const d of [-0.27, 0.27]) corners[0].push(s.at(c - 0.27, d), s.at(c + 0.27, d))
 for (const s of [skywalk, bridge]) for (const t of [0, ...s.row.open, s.length]) for (const d of [-s.w, s.w]) corners[0].push(s.at(t, d))
 const plates = waterlooPlates({ id: inletId }).filter((p) => p[1] === null)
-const inWall = (x, z) => inside(x, z, restroom) || plates.some(([p]) => inside(x, z, p))
+const inWall = (x, z) => inside(x, z, restroom) || neighbours.some((p) => inside(x, z, p)) || plates.some(([p]) => inside(x, z, p))
+/** Whether the ground layer is there: under the free walks, and on the plaza over the rooms. */
+const onGround = (x, z) => [-50, undefined].some((from) => layersAt({ x, y: waterlooDeck(x, z, from) ?? 19, z }).includes(0))
 const nodes = []
 for (const layer of [0, 1])
   for (const [x, z] of corners[layer])
     for (const r of [1.2, 2.2])
       for (let k = 0; k < 8; k++) {
         const p = [+(x + r * Math.cos((k * Math.PI) / 4 + 0.2)).toFixed(1), +(z + r * Math.sin((k * Math.PI) / 4 + 0.2)).toFixed(1)]
-        const y = layer ? floor : (waterlooDeck(p[0], p[1], -50) ?? 19)
-        if (inWall(...p) || !layersAt({ x: p[0], y, z: p[1] }).includes(layer) || (layer && !inside(...p, rooms))) continue
+        if (inWall(...p) || !(layer ? layersAt({ x: p[0], y: floor, z: p[1] }).includes(1) && inside(...p, rooms) : onGround(...p))) continue
         if (!open(layer, p, [p[0] + 0.01, p[1]], room)) continue
         if (ports.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1)) continue
         if (nodes.every((q) => q[0] !== layer || Math.hypot(q[1] - p[0], q[2] - p[1]) > 0.7)) nodes.push([layer, ...p])
@@ -46,10 +47,11 @@ const people = []
 for (let x = 306; x < 460; x += 3.1)
   for (let z = -56; z < 200; z += 3.1) {
     if (inWall(x, z)) continue
-    const deck = waterlooDeck(x, z, -50)
-    if (open(0, [x, z], [x + 0.01, z], 0.45) && layersAt({ x, y: deck ?? 19, z }).includes(0)) people.push([0, x, z])
+    if (open(0, [x, z], [x + 0.01, z], 0.45) && onGround(x, z)) people.push([0, x, z])
     if (inside(x, z, rooms) && open(1, [x, z], [x + 0.01, z], 0.45)) people.push([1, x, z])
   }
+// The plaza between the kiosk and its western wall, seen from few places.
+people.push([0, 364, -2])
 // Whoever stands in an alley may see none of them round its ends: places in its middle too.
 const sees = ([k, x, z]) => [...fixed, ...nodes].some(([m, u, v]) => k === m && open(k, [x, z], [u, v], 0.34 + half))
 const leaves = ([k, x, z], [m, u, v]) => k === m && open(k, [x, z], [u, v], 0.34 + half, -1, true)

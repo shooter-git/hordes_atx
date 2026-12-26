@@ -18,12 +18,16 @@ import {
   commons,
   court,
   courtFloor,
+  creekBank,
+  creekLevel,
   crescent,
   doors,
   drum,
   eastBank,
   pathBank,
   westBank,
+  flatRock,
+  gravelBar,
   floor,
   gate,
   foot,
@@ -45,17 +49,21 @@ import {
   parked,
   parkWalls,
   pavers,
+  pier,
   playLawn,
-  pond,
   pondLevel,
   promenade,
+  rampBank,
   ramps,
+  returns,
   rim,
   ring,
   rock,
   roof,
   rooms,
+  rubbleBar,
   service,
+  shores,
   skywalk,
   spits,
   spitTop,
@@ -69,6 +77,7 @@ import {
   yardSouth,
 } from './waterlooPlan'
 import type { Building, Point } from './world'
+import { boulders, mix, stones, surface } from './wallerWater'
 import { ShapeUtils, Vector2 } from 'three'
 import type { Strip } from './confluencePlan'
 import type { Planting } from './trees'
@@ -129,6 +138,8 @@ export function smooth<T extends number[]>(line: T[], passes = 2): T[] {
 }
 // A sheet that follows the ground. It is cut along the lines on which the
 // terrain bends, as finely as it bends there, so that it never dips under.
+// Where a finer piece meets a coarser one, the coarser takes up its corners:
+// otherwise a slit opens between them, and the turf shows in it.
 function lay(g: Batch, ground: Ground, p: Point[], c: number, lift: number, near: boolean, turf = false) {
   const ring = p.map(([x, z]) => new Vector2(x, z)),
     known = new Map<number, number>()
@@ -160,20 +171,71 @@ function lay(g: Batch, ground: Ground, p: Point[], c: number, lift: number, near
       return Math.abs(ground(x, z) - y - (h * (m * V - n * U) + H * (u * n - v * m)) / turn) < (near ? 0.026 : 0.12)
     }))
   }
+  const pieces: Point[][] = [],
+    corners = new Map<number, Point[]>(),
+    cell = (x: number, z: number) => Math.floor(x / 5) * 1e4 + Math.floor(z / 5)
   const cut = (q: Point[], step: number) => {
-    const finer = step > (near ? 2.5 : 5) ? drape(q, step / 2) : []
-    if (finer.length > 1 && !flat(q, finer)) return finer.forEach((r) => cut(r, step / 2))
-    const k = q.map(vertex)
+    // Tested at every post of the ground, not only at those of the next step:
+    // a single one between them would come up through the sheet.
+    const finest = near ? 2.5 : 5
+    if (step > finest && !flat(q, drape(q, finest))) return drape(q, step / 2).forEach((r) => cut(r, step / 2))
+    pieces.push(q)
+    for (const p of q) {
+      const k = cell(...p)
+      corners.set(k, [...(corners.get(k) ?? []), p])
+    }
+  }
+  const between = (a: Point, b: Point) => {
+    const [u, v] = [b[0] - a[0], b[1] - a[1]],
+      l = Math.hypot(u, v),
+      on: [number, Point][] = []
+    if (l < 0.01) return []
+    for (let i = Math.floor((Math.min(a[0], b[0]) - 0.02) / 5); i <= (Math.max(a[0], b[0]) + 0.02) / 5; i++)
+      for (let j = Math.floor((Math.min(a[1], b[1]) - 0.02) / 5); j <= (Math.max(a[1], b[1]) + 0.02) / 5; j++)
+        for (const p of corners.get(i * 1e4 + j) ?? []) {
+          const [x, z] = [p[0] - a[0], p[1] - a[1]],
+            s = (x * u + z * v) / l
+          if (s > 0 && s < l && Math.abs(x * v - z * u) / l < 0.012 && [a, b, ...on.map(([, q]) => q)].every((q) => vertex(q) !== vertex(p))) on.push([s, p])
+        }
+    return on.sort((c, d) => c[0] - d[0]).map(([, p]) => p)
+  }
+  const turn = (a: Point, b: Point, d: Point) => (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0])
+  const draw = (q: Point[]) => {
+    const all = q.flatMap((a, i) => [a, ...between(a, q[(i + 1) % q.length])]).filter((a, i, l) => vertex(a) !== vertex(l[(i + 1) % l.length])),
+      n = all.length
+    if (n < 3) return
+    // With corners along its sides it is drawn from the middle.
+    const p = all.some((a, i) => Math.abs(turn(all[(i + n - 1) % n], a, all[(i + 1) % n])) < 3e-3) ? [[all.reduce((s, [x]) => s + x / n, 0), all.reduce((s, [, z]) => s + z / n, 0)] as Point, ...all, all[0]] : all,
+      k = p.map(vertex)
     for (let i = 2; i < k.length; i++) {
-      const [a, b, d] = [q[0], q[i - 1], q[i]],
-        turn = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0])
-      if (Math.abs(turn) < 1e-4) continue
-      if (turn < 0) g.idx.push(k[0], k[i - 1], k[i])
+      const way = turn(p[0], p[i - 1], p[i])
+      // The smallest are drawn as well: each one left out is a pinhole.
+      if (k[0] === k[i - 1] || k[0] === k[i] || Math.abs(way) < 1e-6) continue
+      if (way < 0) g.idx.push(k[0], k[i - 1], k[i])
       else g.idx.push(k[0], k[i], k[i - 1])
     }
   }
   for (const t of ShapeUtils.triangulateShape(ring, [])) for (const q of drape(t.map((i) => p[i]), 10)) cut(q, 10)
+  pieces.forEach(draw)
 }
+/** An outline without its points: every corner is cut off, and what is left of it again. */
+const blunt = (p: Point[], times = 2): Point[] =>
+  times ? blunt(p.flatMap(([x, z], i): Point[] => {
+    const [u, v] = p[(i + 1) % p.length]
+    return [[0.75 * x + 0.25 * u, 0.75 * z + 0.25 * v], [0.25 * x + 0.75 * u, 0.25 * z + 0.75 * v]]
+  }), times - 1) : p
+/** An outline as earth has it: in and out by a hand's breadth, and round. */
+const frayed = (p: Point[], seed: number) =>
+  blunt(blunt(p, 1).flatMap((a, i, all): Point[] => {
+    const b = all[(i + 1) % all.length],
+      [u, v] = [b[0] - a[0], b[1] - a[1]],
+      l = Math.hypot(u, v),
+      n = Math.max(1, Math.round(l / 1.4))
+    return Array.from({ length: n }, (_, j): Point => {
+      const by = (Math.min(0.5, 0.35 * l) * (noise(i, j, seed) - 0.5)) / l
+      return [a[0] + (u * j) / n + v * by, a[1] + (v * j) / n - u * by]
+    })
+  }), 1)
 function ribbon(g: Batch, ground: Ground, line: Point[], w: number, c: number, lift: number, near: boolean) {
   const rows = along(smooth(line, near ? 2 : 1), near ? 5 : 12)
   for (let i = 1; i < rows.length; i++) {
@@ -210,6 +272,8 @@ function upright(g: Batch, a: Point, b: Point, lo: number, hi: number, c: number
     e = 0.5
   solid(g, [[a[0] - u * e - v, a[1] - v * e + u], [b[0] + u * e - v, b[1] + v * e + u], [b[0] + u * e + v, b[1] + v * e - u], [a[0] - u * e + v, a[1] - v * e - u]], lo, hi, c, darker(c, 1.06))
 }
+/** Leaves out faces of the box drawn last that nobody sees: its foot, and its head too. */
+const open = (g: Batch, head = false) => g.idx.splice(head ? -24 : -18, head ? 12 : 6)
 /** Posts, a round-looking top rail and thin wires between. */
 function railing(g: Batch, rows: Spot[], d: number, near: boolean, height = 1.08) {
   rows.forEach((p, i) => {
@@ -221,7 +285,9 @@ function railing(g: Batch, rows: Spot[], d: number, near: boolean, height = 1.08
         for (const [h, r] of [[0.12, 0.05], [0.36, 0.01], [0.58, 0.01], [0.8, 0.01]]) g.quad(put(q, d, q.y + h), put(p, d, p.y + h), put(p, d, p.y + h + r), put(q, d, q.y + h + r), iron)
       }
     }
-    if (near) g.box(iron, p.x + p.nx * d, p.y + height / 2, p.z + p.nz * d, 0.05, height, 0.05, Math.atan2(p.nx, p.nz))
+    if (!near) return
+    g.box(iron, p.x + p.nx * d, p.y + height / 2, p.z + p.nz * d, 0.05, height, 0.05, Math.atan2(p.nx, p.nz))
+    open(g, true)
   })
 }
 type Bed = [ring: Point[], count: number, size: number, level?: number]
@@ -241,7 +307,8 @@ const beds: Bed[] = [
   [[[308, 126], [318, 106], [328, 108], [330, 120], [318, 128]], 190, 0.8],
   [[[381.8, -42.6], [386, -41.4], [390.6, -37.6], [390.4, -34.4], [386, -32.4], [380.6, -33.8]], 130, 0.8],
   [[[326, 70], [336, 48], [341.6, 46], [341.8, 62], [336, 74]], 150, 0.8],
-  [[[430, 20], [434, 24], [436, 40], [431, 42]], 24, 0.8],
+  [[[422, 4], [427.4, 4.6], [428.4, 9], [428.2, 16], [426.6, 18], [423.4, 12]], 40, 0.8],
+  [[[442.6, 3.8], [447, 6.4], [446, 13.6], [444.4, 15.4], [443, 10]], 26, 0.7],
   [[[443, 60], [446, 60], [446, 150], [443, 150]], 60, 0.7],
 ]
 /** Every plant of the beds: place, size, and whether it is an agave. */
@@ -294,19 +361,8 @@ function agaves(g: Batch, ground: Ground) {
       }
 }
 
+/** The spits of concrete in the pond. Its water is drawn with the creek's (src/wallerWater.ts). */
 function water(g: Batch, near: boolean) {
-  // Still water: one unframed pane of the reflecting public glazing.
-  const from = g.uv.length
-  g.cap(pond, pondLevel, 0x26352f)
-  for (let i = from; i < g.uv.length; i += 2) {
-    g.uv[i] = -5350.5
-    g.uv[i + 1] = 1.5
-  }
-  // The creek comes down over a concrete apron.
-  for (let i = 0; i < 6; i++) {
-    const x = 430.4 + i * 2.9
-    g.quad([x, 14.42, 42.6], [x + 2.9, 14.42, 42.6], [x + 2.9, pondLevel + 0.03, 47.4 + 0.5 * noise(i, 1, 7)], [x, pondLevel + 0.03, 47.4 + 0.5 * noise(i - 1, 1, 7)], i % 2 ? 0x8d9a8d : 0x7b8a7e)
-  }
   spits.forEach((p, i) => {
     solid(g, p, pondLevel - 1.2, spitTop[i], 0xa29c8e, 0xb4ad9e)
     if (near) for (const [a, b] of [[p[0], p[1]]]) g.box(0x8f897c, (a[0] + b[0]) / 2, spitTop[i] + 0.01, (a[1] + b[1]) / 2, 1, 0.02, 0.6)
@@ -725,6 +781,9 @@ function round(g: Batch, near: boolean, l?: Batch) {
   terrace(g, eastBank, near, [[0, 1, concrete], [1, eastBank.wide, rubble]])
   terrace(g, pathBank, near, [[0, 4.1, pale], [4.1, pathBank.wide, grass]])
   terrace(g, westBank, near, [[0, 1, concrete], [1, westBank.wide, rubble]])
+  terrace(g, creekBank, near, [[0, 0.7, concrete], [0.7, creekBank.wide, 0xb3ab99]])
+  terrace(g, rampBank, near, [[0, 0.6, concrete], [0.6, rampBank.wide, pale]])
+  for (const [a, b, y] of returns) sheet(g, a, b, [12.6, 12.6], [y + 0.14, y + 0.14], 0x9b968a)
   // Where the parted creek passes beneath.
   for (const [x, z, w] of [[435.4, 59.2, 5], [413.5, 115.6, 9], [439.2, 93, 3.4]]) {
     const i = rows.reduce((m, p, k) => (Math.hypot(p.x - x, p.z - z) < Math.hypot(rows[m].x - x, rows[m].z - z) ? k : m), 0),
@@ -780,39 +839,209 @@ function skyway(g: Batch, ground: Ground, near: boolean, l?: Batch) {
     if (near && l) for (let i = 1; i < rows.length; i += 4) l.box(0xffdca6, rows[i].x - rows[i].nx * 0.06, rows[i].y + 0.3, rows[i].z - rows[i].nz * 0.06, 0.06, 0.05, 0.06)
   }
 }
-/** The old Fourteenth Street bridge: three low arches of 1926 with a balustrade. */
+/** The old Fourteenth Street bridge of 1926: two low arches on one pier, with a balustrade. */
 function arches(g: Batch, ground: Ground, near: boolean) {
   raised(g, ground, bridge, near, 0.5)
-  const piers = [2.5, 11.4, 20.6, 29.5],
-    n = near ? 8 : 3
-  for (let k = 0; k < 3; k++) {
-    const [a, b] = [piers[k] + 0.4, piers[k + 1] - 0.4],
-      curve = (t: number) => bridge.height(a) - 0.7 - 1.7 * (1 - Math.sin(Math.PI * t))
+  const [from, to] = bridge.row.open!,
+    w = bridge.w,
+    n = near ? 14 : 5,
+    half = 0.55
+  for (const [a, b] of [[from, pier - half], [pier + half, to]]) {
+    const curve = (t: number) => bridge.height(a) - 0.85 - 2.3 * (1 - Math.sin(Math.PI * t) ** 0.55),
+      // Closer together at the springing, where it bends most.
+      part = (i: number) => (1 - Math.cos((Math.PI * i) / n)) / 2
     for (let i = 0; i < n; i++) {
-      const [t, T] = [i / n, (i + 1) / n],
+      const [t, T] = [part(i), part(i + 1)],
         [s, S] = [a + (b - a) * t, a + (b - a) * T]
-      for (const d of [-bridge.w + 0.05, bridge.w - 0.05]) sheet(g, bridge.at(s, d), bridge.at(S, d), [curve(t), curve(T)], [bridge.height(s) - 0.4, bridge.height(S) - 0.4], 0xbcae90)
-      const [p, q, r, u] = [bridge.at(s, -bridge.w), bridge.at(s, bridge.w), bridge.at(S, bridge.w), bridge.at(S, -bridge.w)]
+      for (const d of [-w + 0.05, w - 0.05]) sheet(g, bridge.at(s, d), bridge.at(S, d), [curve(t), curve(T)], [bridge.height(s) - 0.4, bridge.height(S) - 0.4], 0xbcae90)
+      const [p, q, r, u] = [bridge.at(s, -w), bridge.at(s, w), bridge.at(S, w), bridge.at(S, -w)]
       g.quad([p[0], curve(t), p[1]], [q[0], curve(t), q[1]], [r[0], curve(T), r[1]], [u[0], curve(T), u[1]], 0x8f8670)
     }
   }
-  for (const s of piers) {
-    const [p, q] = [bridge.at(s, -bridge.w), bridge.at(s, bridge.w)]
-    upright(g, p, q, Math.min(ground(...p), ground(...q)) - 0.6, bridge.height(s) - 0.4, 0xb3a68b, 0.8)
+  for (const s of [from, to]) {
+    const [p, q] = [bridge.at(s, -w + 0.1), bridge.at(s, w - 0.1)]
+    sheet(g, p, q, [ground(...p) - 0.8, ground(...q) - 0.8], [bridge.height(s) - 0.4, bridge.height(s) - 0.4], 0x9f957d)
   }
-  for (const d of [-bridge.w + 0.15, bridge.w - 0.15]) {
-    const f = wall(g, bridge.at(0.5, d), bridge.at(35, d), 0),
+  // The pier with its round cutwaters, darker where the creek has stood.
+  const m = near ? 8 : 4,
+    nose = (k: 1 | -1) => Array.from({ length: m + 1 }, (_, i): Point => bridge.at(pier + half * k * Math.cos((Math.PI * i) / m), k * (w + 0.15 + 0.75 * Math.sin((Math.PI * i) / m))))
+  const trunk = [...nose(1), ...nose(-1)]
+  solid(g, trunk, 12.9, 14.5, 0x6f6957)
+  solid(g, trunk, 14.5, 17.7, 0xaa9f86)
+  solid(g, [bridge.at(pier - half, -w), bridge.at(pier - half, w), bridge.at(pier + half, w), bridge.at(pier + half, -w)], 17.7, 18.9, 0xb3a68b)
+  // A drain with an arch of brick in the solid end, above the water on the south.
+  const south = wall(g, bridge.at(0, w - 0.1), bridge.at(bridge.length, w - 0.1), 0)
+  for (let i = 0; i < 10; i++) {
+    const at = (k: number, r: number) => south.at(6.1 + r * Math.cos((Math.PI * k) / 10), 16.3 + r * Math.sin((Math.PI * k) / 10), 0.04)
+    g.quad(at(i, 0), at(i, 0.62), at(i + 1, 0.62), at(i + 1, 0), 0x191c1a)
+    if (near) g.quad(at(i, 0.62), at(i, 0.98), at(i + 1, 0.98), at(i + 1, 0.62), i % 2 ? 0xa98f6c : 0xb79c76)
+  }
+  south.plate(0x191c1a, 6.1, 15.6, 0.04, 1.24, 1.4)
+  ;[-w + 0.15, w - 0.15].forEach((d, k) => {
+    const f = wall(g, bridge.at(0.5, d), bridge.at((bridge.row.rails[k] as number[])[1], d), 0),
       y = (t: number) => bridge.height(t + 0.5)
     for (const [h, r] of [[0.14, 0.28], [0.98, 0.16]]) f.box(0xc5b797, f.m, y(f.m) + h, 0, f.length, r, 0.3)
     if (!near) {
       f.plate(0xa89a7d, f.m, y(f.m) + 0.55, 0, f.length, 0.7)
-      continue
+      return
     }
-    for (let t = 0; t <= f.length; t += 0.36) f.box(0xbfb090, t, y(t) + 0.58, 0, 0.12, 0.66, 0.12)
+    for (let t = 0; t <= f.length; t += 0.36) {
+      f.box(0xbfb090, t, y(t) + 0.58, 0, 0.12, 0.66, 0.12)
+      open(g, true)
+    }
     for (let t = 0; t <= f.length + 0.1; t += f.length / 8) f.box(0xc5b797, t, y(t) + 0.54, 0, 0.5, 1.08, 0.36)
-    // Boards that tell about the creek.
-    if (d > 0) for (const t of [9, 11.4, 17, 19.4, 21.8]) f.box(0x9fc4cf, t, y(t) + 1.2, 0.3, 1.1, 0.03, 0.6, 0.5)
+    // Boards that tell about the creek, most of them on the north side.
+    for (const t of k ? [27.6] : [9.1, 10.4, 15, 16.8, 18.6, 20.5]) f.box(0x9fc4cf, t, y(t) + 1.2, k ? 0.3 : -0.3, 1.1, 0.03, 0.6, k ? 0.5 : -0.5)
+  })
+}
+const wetStone = 0x4d483b
+/** A weathered boulder over its outline: wet and dark at the water, its top uneven, broken into planes. */
+function boulder(g: Batch, p: Point[], h: number, k: number, near: boolean) {
+  const [x, z] = p.reduce(([a, b], q) => [a + q[0] / p.length, b + q[1] / p.length], [0, 0]),
+    y = creekLevel(x, z),
+    // Rounded, with none of its corners quite on the outline.
+    rim = near ? blunt(p).filter((_, i, all) => all.length < 20 || i % 2) : p,
+    wide = rim.reduce((s, [a, b]) => s + Math.hypot(a - x, b - z) / rim.length, 0),
+    ring = (r: number, up: number, rough: number, c: number) => rim.map(([a, b], i): [V, number] => {
+      // In or out by as much at its far ends as at its waist, or a long one would fork there.
+      const far = Math.min(1, wide / Math.hypot(a - x, b - z)),
+        // One waist all the way down, so that nothing overhangs.
+        q = (r > 1 ? 1 + (r - 1) * far : r) + 0.16 * r * far * (noise(i, r > 0.9 ? k : k + 20, 42) - 0.4),
+        // It lies on the slope as the creek does, or its upper end would go under.
+        lie = 0.85 * (creekLevel(x + (a - x) * q, z + (b - z) * q) - y)
+      return [[x + (a - x) * q, y + lie + up + rough * (noise(i, k, 43 + Math.round(r * 9)) - 0.6), z + (b - z) * q], mix(c, 0x8c8a78, 0.5 * noise(i, k, 44))]
+    }),
+    rings = h > 0.1
+      ? [ring(1.16, -0.45, 0, wetStone), ring(1.05, 0.05, 0.03, wetStone), ring(0.97, h * 0.62, 0.16 * h, 0xa0957f), ring(0.8, h, 0.28 * h, 0xb3a68f), ...(near ? [ring(0.4, h * 1.08, 0.34 * h, 0xbbaf99)] : [])]
+      : [ring(1.2, h - 0.3, 0, wetStone), ring(1, h, 0.02, 0xb9ac94)],
+    n = rim.length,
+    face = (a: [V, number], b: [V, number], c: [V, number]) => {
+      const i = g.pos.length / 3,
+        // Every plane a tone of its own.
+        t = 0.88 + 0.24 * noise(i % 97, k, 45)
+      for (const [[u, v, w], tone] of [a, b, c]) g.vertex(u, v, w, tone, grit + 50 + u - 380, w, t)
+      g.idx.push(i, i + 1, i + 2)
+    }
+  for (let j = 1; j < rings.length; j++)
+    for (let i = 0; i < n; i++) {
+      const q = (i + 1) % n,
+        [a, b, c, d] = [rings[j - 1][i], rings[j - 1][q], rings[j][q], rings[j][i]]
+      for (const [u, v, w] of (i + j + k) % 2 ? [[a, c, b], [a, d, c]] : [[a, d, b], [b, d, c]]) face(u, v, w)
+    }
+  const last = rings[rings.length - 1],
+    middle: [V, number] = [[x, last.reduce((a, [q]) => a + q[1] / n, 0) + 0.04 * h, z], 0xb8ab95]
+  for (let i = 0; i < n; i++) face(last[i], middle, last[(i + 1) % n])
+}
+/** Twelve corners and twenty planes, none of them even: a loose stone, dark where it is wet. */
+const corners: V[] = [[0, 1, 1.62], [0, 1, -1.62], [0, -1, 1.62], [0, -1, -1.62], [1, 1.62, 0], [1, -1.62, 0], [-1, 1.62, 0], [-1, -1.62, 0], [1.62, 0, 1], [-1.62, 0, 1], [1.62, 0, -1], [-1.62, 0, -1]]
+const planes = [[0, 2, 8], [0, 8, 4], [0, 4, 6], [0, 6, 9], [0, 9, 2], [3, 1, 10], [3, 10, 5], [3, 5, 7], [3, 7, 11], [3, 11, 1], [2, 5, 8], [8, 5, 10], [8, 10, 4], [4, 10, 1], [4, 1, 6], [6, 1, 11], [6, 11, 9], [9, 11, 7], [9, 7, 2], [2, 7, 5]]
+function pebble(g: Batch, x: number, z: number, r: number, wet: number, top: number, c: number, seed: number) {
+  const a = 6.283 * noise(seed, 1, 71),
+    [s, q] = [Math.sin(a), Math.cos(a)],
+    long = 1.05 + 0.5 * noise(seed, 2, 71),
+    high = Math.max(0.09, top - wet + 0.4 * r),
+    at = corners.map(([u, v, w], i): V => {
+      const k = (0.5 + 0.22 * noise(seed, i, 72)) * r,
+        [a, b] = [u * k * long, (w * k) / long],
+        // No corner sticks out as a point.
+        within = Math.min(1, (1.12 * r) / Math.hypot(a, b)),
+        [m, n] = [a * within, b * within]
+      return [x + m * q - n * s, top - high + (v > 1.2 ? 1 : v > 0 ? 0.86 : v) * high * (0.8 + 0.2 * noise(seed, i, 73)), z + m * s + n * q]
+    })
+  for (const [i, j, k] of planes) {
+    const f = [at[i], at[j], at[k]]
+    // What lies under the water is not seen.
+    if (Math.max(...f.map((p) => p[1])) < wet - 0.04) continue
+    const n = g.pos.length / 3,
+      t = 0.86 + 0.28 * noise(seed, i * 12 + k, 74)
+    for (const [u, v, w] of f) g.vertex(u, v, w, v < wet + 0.045 ? mix(c, wetStone, 0.85) : c, grit + 50 + u - 380, w, t)
+    g.idx.push(n, n + 1, n + 2)
   }
+}
+/** The banks of the creek: courses of limestone, the parapet of the ramp, the riffle by the bridge and the boulders of the weir. */
+function banks(g: Batch, ground: Ground, near: boolean) {
+  for (const [k, [p, h]] of [...boulders, [flatRock, 0.05] as [Point[], number]].entries()) boulder(g, p, h, k, near)
+  if (!near) return
+  // Another bed on the flat rock.
+  const [mx, mz] = [435.6, 34.9]
+  g.cap(flatRock.map(([x, z], i): Point => [mx + (x - mx) * (0.42 + 0.3 * noise(i, 1, 62)), mz + (z - mz) * (0.42 + 0.3 * noise(i, 2, 62))]), pondLevel + 0.075, 0xc6bba4)
+  const stone = (x: number, z: number, long: number, wide: number, high: number, top: number, turn: number, i: number) => {
+    g.box([0xb7ae9b, 0xa69c88, 0xc3b9a5, 0x9b917d][i % 4], x, top - high / 2, z, wide, high, long, turn, 0.05 * (noise(i, 5, 43) - 0.5), 0.06 * (noise(i, 6, 43) - 0.5))
+    open(g)
+  }
+  // Rough steps up from the water: how far up, and from which z to which.
+  const kerb: Point[] = [[418.7, 2.6], [421, 8.4], [424.4, 16], [428, 24], [430.4, 30.2]]
+  const courses: [0 | 1, number, number][][] = [[[0, 5.5, 31], [1, 3, 16.6]], [[0, 7, 31], [1, 3, 16.4]], [[0, 15.5, 30.6], [1, 4, 15.6]], [[0, 17, 30]], [[0, 19, 29]], [[0, 20.4, 28]]]
+  let n = 0
+  courses.forEach((list, k) => {
+    for (const [side, from, to] of list)
+      for (let z = from + 0.5 * k; z < to; ) {
+        const long = 0.9 + 1.1 * noise(n, k, 44),
+          m = z + long / 2,
+          off = 0.25 + 0.78 * k + 0.25 * noise(n, k, 45),
+          x = shores(m)[side] + (side ? off : -off),
+          turn = Math.atan2(shores(m + 0.6)[side] - shores(m - 0.6)[side], 1.2)
+        z += long + 0.05
+        n++
+        if (side || (nearest(x, m, kerb).far > 0.7 && !nearest(x, m, kerb).right)) stone(x, m, long, 0.95 + 0.2 * noise(n, k, 46), 0.42, ground(x, m) + 0.08 + 0.05 * noise(n, k, 47), turn, n)
+      }
+  })
+  // Rubble under the western arch, and what lies in the riffle and the weir.
+  for (let i = 0; i < 78; i++) {
+    const x = 428.8 + 8.4 * noise(i, 1, 48),
+      z = -7 + 12.6 * noise(i, 2, 48),
+      s = 0.25 + 0.4 * noise(i, 3, 48)
+    if (!inside(x, z, rubbleBar)) continue
+    // Those that lie dry have no dark foot.
+    const wet = Math.max(surface(x, z), ground(x, z) - 0.05)
+    pebble(g, x, z, s * 0.75, wet, wet + 0.15 + 0.32 * s, [0x7f7867, 0x8f8775, 0x756e5e][i % 3], i + 200)
+  }
+  for (const [i, { x, z, r, up }] of stones.entries()) {
+    const wet = Math.max(surface(x, z), ground(x, z) - 0.05)
+    pebble(g, x, z, r, wet, wet + 0.02 + up, [0x978d79, 0x8a8270, 0xa89d87, 0x807866][i % 4], i)
+  }
+  // The corner between the ramp's wall and the ledge.
+  for (const [x, z, l, w, up] of [[430.5, 30.9, 1.5, 0.9, 0.16], [429.2, 31, 1.4, 0.9, 0.3], [430.9, 29.9, 1.3, 0.8, 0.1]]) stone(x, z, w, l, 0.7, Math.max(ground(x, z), pondLevel) + up, 0.06, Math.round(x))
+  stone(436.6, -0.7, 1.5, 1.2, 0.8, creekLevel(436.6, -0.7) + 0.4, 0.3, 3)
+  // Pebbles on the bar of gravel above the bridge.
+  for (let i = 0; i < 50; i++) {
+    const z = -37 + 25 * noise(i, 1, 59),
+      x = shores(z)[1] - 0.4 + 4.6 * noise(i, 2, 59),
+      s = 0.16 + 0.36 * noise(i, 3, 59) ** 2
+    pebble(g, x, z, s * 0.7, ground(x, z), ground(x, z) + 0.12 + s * 0.35, [0xb3aa97, 0x958b79, 0xc4bcab][i % 3], i + 300)
+  }
+  // The low parapet along the ramp.
+  const lip = along(smooth(kerb), 1.6).map((p) => ({ ...p, y: ground(p.x, p.z) }))
+  lip.forEach((p, i) => {
+    if (!i) return
+    const q = lip[i - 1]
+    for (const [d, h, D, H] of [[-0.18, -0.5, -0.18, 0.34], [-0.18, 0.34, 0.18, 0.34], [0.18, 0.34, 0.18, -0.1]]) g.quad(put(q, d, q.y + h), put(p, d, p.y + h), put(p, D, p.y + H), put(q, D, q.y + H), h > 0 && D > 0 && H > 0 ? concrete : 0x9b968a)
+  })
+  for (const p of [lip[0], lip[lip.length - 1]])
+    for (const [a, b] of [[-0.18, 0.18], [0.18, -0.18]]) g.quad(put(p, a, p.y - 0.5), put(p, b, p.y - 0.5), put(p, b, p.y + 0.34), put(p, a, p.y + 0.34), 0x9b968a)
+  // The ramp runs on level with the head of its wall.
+  const ledge = along(rampBank.line, 1.3)
+  ledge.forEach((p, i) => {
+    if (!i) return
+    const q = ledge[i - 1],
+      foot = (s: Spot): V => {
+        const [x, , z] = put(s, rampBank.wide + 1.9, 0)
+        return [x, ground(x, z) + 0.09, z]
+      }
+    g.quad(put(q, rampBank.wide - 0.1, q.y + 0.03), foot(q), foot(p), put(p, rampBank.wide - 0.1, p.y + 0.03), pale)
+    g.uv.splice(-8, 8, grit + 53, q.s, grit + 55, q.s, grit + 55, p.s, grit + 53, p.s)
+  })
+  // Flat stones laid on the slope above the east wall.
+  const slope = (x: number, z: number) => waterlooDeck(x, z, -50) ?? ground(x, z)
+  for (let i = 0; i < 38; i++)
+    for (let j = 0; j < 4; j++) {
+      const z = 16 + i * 1.22 + 0.3 * noise(i, j, 51),
+        foot = z > 32 ? Math.max(448.9, 449 - 0.02 * (z - 47)) : 448.4 - 0.03 * (32 - z),
+        x = foot + j * 1.05 + 0.2 * noise(i, j, 52),
+        [w, l] = [0.86 + 0.14 * noise(i, j, 53), 1.02 + 0.14 * noise(i, j, 54)],
+        at = (a: number, b: number): V => [x + a, slope(x + a, z + b) + 0.05, z + b]
+      g.quad(at(0, 0), at(w, 0.1 * noise(i, j, 55)), at(w - 0.06, l), at(0.05, l - 0.08), [0xb9b09d, 0xa89e8b, 0xc4bba8, 0xb0a28c][Math.floor(4 * noise(i, j, 56))])
+    }
 }
 
 function gardens(g: Batch, ground: Ground, near: boolean, l?: Batch) {
@@ -828,6 +1057,12 @@ function gardens(g: Batch, ground: Ground, near: boolean, l?: Batch) {
     lay(g, flat, mulch, 0x6b503a, 0.05, near)
     lay(g, flat, playLawn, 0x5d6a33, 0.05, near, true)
     lay(g, flat, rock, rubble, 0.05, near)
+    // Both banks of the creek: grass, bare stone behind the walls, and the bar of gravel above the bridge.
+    lay(g, flat, [[419.2, 3], [421.4, 8.4], [424.8, 16], [427.2, 21], [430.6, 17], [429, 11], [428.4, 6], [428, 3.4], [422, 1.6]], grass, 0.06, near, true)
+    lay(g, flat, [[441.6, 4], [447.2, 6.8], [446.6, 14.6], [443.8, 16.1], [442, 11]], grass, 0.06, near, true)
+    lay(g, flat, [[446.8, 15.6], [453, 15.6], [453.4, 40], [452.6, 62], [449.6, 62], [451.2, 47], [450.6, 32], [449, 26], [447.4, 20]], 0x8f8776, 0.03, near)
+    lay(g, flat, frayed(gravelBar, 91), 0xa39a86, 0.08, near)
+    lay(g, flat, frayed(rubbleBar, 92), 0x665f4c, 0.06, near)
     // Granite in long courses that point to the stage.
     lay(g, flat, pavers, 0x858a92, 0.068, near)
     for (let z = 12; z < 37; z += 0.76) {
@@ -873,6 +1108,7 @@ function gardens(g: Batch, ground: Ground, near: boolean, l?: Batch) {
     for (let i = 0; i < n; i++) {
       const a = from + ((to - from) * (i + 0.5)) / n
       g.box(i % 3 ? stone : 0xbda57f, x + r * Math.cos(a), y, z + r * Math.sin(a), 0.62, 0.48, (r * (to - from)) / n - 0.03, -a)
+      open(g)
     }
   }
   const { x, z } = lebermann,
@@ -924,12 +1160,12 @@ function gardens(g: Batch, ground: Ground, near: boolean, l?: Batch) {
       // Not on the edge of the pond's wall, nor through it.
       if (!inside(a, b, p) || nearest(a, b, westBank.line).far < 1.1) continue
       g.box([0xa49c8c, 0x91897a, 0xb3ac9e][i % 3], a, ground(a, b) + 0.06, b, s * 1.5, 0.42, s, i, 0.36 * (noise(i, seed, 4) - 0.5), 0.5 * (noise(i, seed, 5) - 0.5))
+      open(g)
     }
   }
   tumble(rock, 160, 6)
   tumble([[447.4, 137], [460, 136], [456.6, 144.6], [447.4, 152.6]], 34, 7)
-  tumble([[450.6, 14], [455.6, 14], [454, 60], [450.6, 60]], 60, 8)
-  tumble([[429.6, 30], [432.4, 30], [432, 45.6], [429.4, 45.6]], 22, 9)
+  tumble([[453, 14], [456, 14], [455, 60], [453, 60]], 26, 8)
   // Low wooden chairs in a row along the kerb.
   for (let i = 0; i < 9; i++) {
     const cx = 402.4 - i * 0.12,
@@ -991,5 +1227,6 @@ export function waterlooExterior(b: Building, g: Batch, ground: Ground, near: bo
   round(g, near, lamps)
   skyway(g, ground, near, lamps)
   arches(g, ground, near)
+  banks(g, ground, near)
   probeWindows(g, start, probe)
 }

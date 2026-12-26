@@ -10,6 +10,7 @@ import { Fall } from '../src/fall'
 import { drawn, grounded, kinds, layGround, soft, tread, underfoot, wet, type Footfall, type Sole } from '../src/footing'
 import { fountains } from '../src/longCenterPlan'
 import { isGone } from '../src/nowPlan'
+import { creekLevel, pondLevel, rapids, stillWater } from '../src/waterlooPlan'
 import { joinZilker, unpackZilker } from '../src/zilker'
 import { lakeAt, lakeLevel, lakeside, waterAt, waterside } from '../src/waterside'
 
@@ -156,8 +157,8 @@ test('The creeks splash in their beds and run close by, and are gone up the bank
       if (!waterAt(city, s.x, s.z)) continue
       assert.ok(wet(underfoot(city, p)), `${s.x}, ${s.z}`)
       bed++
-      // The lowest reaches stand level with the lake.
-      if (s.y < 0.3) continue
+      // The lowest reaches stand level with the lake, and Waterloo Park holds its creek still.
+      if (s.y < 0.3 || stillWater(s.x, s.z)) continue
       const { creek } = waterside(city, p)
       assert.ok(creek > 0.25, `${s.x}, ${s.z}: ${creek}`)
       beside++
@@ -166,6 +167,24 @@ test('The creeks splash in their beds and run close by, and are gone up the bank
       assert.ok(over.creek < 0.01 || s.x > 400 && Math.abs(s.z - 165) < 20, `${s.x}, ${s.z}`)
     }
   assert.ok(bed > 800 && beside > 700, `${bed}, ${beside}`)
+})
+test('In Waterloo Park the creek is waded from wall to wall, and heard only where it falls', () => {
+  // By the pond, below the sill, by the ledge, between the banks, and beside the old course in the pool above the bridge.
+  for (const [x, z] of [[430.5, 44], [446.5, 44], [438, 34], [434, 24], [443, 20], [430.5, 9], [434, -20], [432.5, -40]]) {
+    const w = waterAt(city, x, z)
+    assert.equal(w?.y, creekLevel(x, z), `${x}, ${z}`)
+    assert.ok(wet(underfoot(city, at(x, z, w!.bed))), `${x}, ${z}`)
+  }
+  assert.equal(waterAt(city, 420, 118)?.y, pondLevel)
+  // Out of it on both sides, and on the bridge over it.
+  treads(427.9, 23, 'step')
+  treads(440, -25, 'step-gravel')
+  treads(424, 11, 'step-grass')
+  treads(436, -5, 'step', 19.4)
+  // The still water makes no sound of its own. The riffle, the weir and the inlet do.
+  for (const [x, z] of [[438, 44], [434, 20], [434, -30], [440, 90]]) quiet(x, z)
+  for (const [x, z, , , y] of rapids) assert.ok(heard(x, z, y).creek > 0.3, `${x}, ${z}`)
+  assert.ok(heard(411, 143).creek > 0.3)
 })
 test('Nowhere on dry land splashes, or hears water that is more than 25 m from any', () => {
   const plays = fountains.map((p) => p.reduce(([a, b], [x, z]) => [a + x / p.length, b + z / p.length], [0, 0]))

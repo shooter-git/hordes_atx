@@ -16,7 +16,8 @@ Moody Amphitheater and the park round it opened in August 2021. Nothing was foun
 | Lawn | Three pieces between two paths, a kerb, granite paving with chairs, and the control desk under its black cloth |
 | Hill | Held by a ring-shaped path on a wall over the pond |
 | Pond and inlet | The round intake with its open roof, the service hall, two concrete spits, walls all round, loose stone on the west bank |
-| Skywalk and bridge | Both can be walked on and passed beneath |
+| Creek | Waller Creek from the weir to the pond: still water from wall to wall, a ribbed wall in the east, a ledge of limestone and a green bank with an oak in the west |
+| Skywalk and bridge | Both can be walked on and passed beneath. The old Fourteenth Street bridge has two arches on one pier, a balustrade, and a brick drain in its solid west end |
 | Play area, Lebermann Plaza, gardens | Climbing logs, limestone blocks, beds of shrubs and agaves, the oak with its steel ring, a food truck |
 
 ### Files
@@ -40,23 +41,33 @@ Moody Amphitheater and the park round it opened in August 2021. Nothing was foun
 
 Heights of the stage (19.8 m), the foot before it (18.5), the walls (24.5) and the underside of the canopy (27.5) were solved from the photograph of the amphitheater, with the camera fitted to places known from the aerial. All levels are metres above the game's lake.
 
+### The creek and its level
+
+The channel's edges were read at some thirty places between the pond and the weir, to about half a metre: off the aerial, and in the shade of the bridge and the trees off the photograph of the creek. The bridge (11.4 m wide), its pier and the bar of gravel above it come from the same two. The camera of the creek photograph was fitted to them, and the game can be pictured from the same place.
+
+- **Level.** The contours of 2021 give bounds, not a number: 14.06 m runs along both edges of the water up to the weir, 13.45 m crosses it only where the pond begins, so the creek lies between them, and above the weir between 14.06 and 14.67. The photograph shows it as high as the pond but for a thin line across, aslant from the end of the ramp's wall. So the pond and the creek up to that line stand at 13.60, the water above it at 13.66. A riffle at the bridge comes down from 13.85, and the weir from 14.48. These last two are estimates within the bounds.
+- **Depth** is not known. It is ankle-deep over the concrete floor by the pond, knee-deep above it.
+- `src/creekWater.ts` draws the creek north of the weir and south of the pond, `src/wallerWater.ts` the pond and the creek between them. All of it is one mesh in one material. Each vertex of the park's water carries the colour of its floor and a mark in `uv.x`: from 0 to -1 the old creek clears over the last 17 m above the weir, from -1 to -2 the water breaks white. Every other creek has 0 there and looks as it did.
+- The boulders of the weir follow the aerial. The single stones in the fast water and along the weir's banks are ours. None of them is in anybody's way.
+
 ### How it plays
 
 - **The stage is open.** Its steps run the whole front, a door in the wing leads to the rooms, and from there one gets to the court or the yard. The other wing is shut by the ivy wall.
 - **Upstairs** the plaza and the Tree Deck look down on the stage and the lawn over the heads of the walls. One can fire over them, not jump them: the ways down are the stairs and the paths round the outside.
 - **The walls are real cover.** They stop bodies, looks and shots, though they are only 45 cm thick.
-- **The infected get everywhere** a player can: tests walk 756 pairs of places, and real ones come at a player on the stage, in the rooms, on the plaza, on the skywalk and in the pond.
+- **The infected get everywhere** a player can: tests walk 992 pairs of places, and real ones come at a player on the stage, in the rooms, on the plaza, on the skywalk, in the pond and in the creek. They go round the three garages next door too, both ways.
 - **A last crowd** of 14 is still here: on the stage, before it, on the lawn, in the court, on the plaza and the terrace, under the oaks, in the rooms and in the yard. They are drawn from the two districts beside the park, so the city holds as many as before.
 - **Finds:** a guitar in the dressing room, a scoped rifle on the terrace, a pipe bomb by the inlet, and ammunition in the alley behind the racks of the yard. Older saves gain these, not the crowd.
-- **The pond** can be waded. One gets out by the creek at its north end.
+- **The pond and the creek** can be waded, under both arches and over the weir. One gets out on the limestone ledge, on the banks of earth by the bridge and above it.
 - Cars can use the lawn, the wide paths, the bridge and the yard. Walls, rails, columns and trees stop them.
-- **Older saves load.** Whoever and whatever stood here is set on the floors and the ground of today, once (`bedRevision` and `roofRevision` 6).
+- **Older saves load.** Whoever and whatever stood here is set on the floors and the ground of today, once (`bedRevision` and `roofRevision` 6). Saves made before the creek was dug to its real width are set down in it (`bedRevision` 7).
 
 ### Not exact
 
 - **Behind the walls** the layout is ours: the rooms, their doors and what stands in them. Only the glass front and the doors to the yard are seen from outside.
 - **Columns.** The real canopy stands on 45. Here are 31: fifteen read off the photograph, the rest where beams cross on the plaza.
 - **The night after a show** is made up: loudspeakers, lamps, drums, cases, the bus. On the photograph the stage is empty. So are the name on the north wall and the park signs.
+- **By the creek** the single stones, the bushes and what grows on the floor under the water are ours, laid where the aerial and the photograph show such stuff. The east bank's trees are the game's, thinner than the real ones.
 - Tree heights and the exact place of single logs, blocks and lamps are estimates. Plants are of the kinds the game has.
 - The kitchens, bars and toilets that come for concerts are missing, apart from tents at the Red River entrance.
 

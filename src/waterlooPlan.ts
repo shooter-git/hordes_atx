@@ -124,10 +124,22 @@ export const ring: Band = {
 }
 export const southBand: Band = { line: southWall.map(([x, z], i) => [x, z, i < 5 ? 23.2 : i < 6 ? 22.9 : 22.5]), wide: 4 }
 /** The walls of the pond: east below the creek's own bank, south-east below the path, west below the loose rock, where one can drop into the water but not climb out. */
-export const eastBank: Band = { line: [[445.8, 153, 15.9, 17.4], [445.83, 146, 15.85, 16.55], [445.87, 138, 15.8, 16.05], [446, 110, 15.6, 15.9], [446.3, 64, 15.4, 16.5], [447.6, 47, 15.4, 16.1]], wide: 3.6, rail: true }
+export const eastBank: Band = {
+  line: [[445.8, 153, 15.9, 17.4], [445.83, 146, 15.85, 16.55], [445.87, 138, 15.8, 16.05], [446, 110, 15.6, 15.9], [446.3, 64, 15.4, 16.5], [447.8, 47, 15.35, 16.6], [447.6, 38, 15.25, 16.6], [447.1, 32, 15.15, 16.4], [446.4, 29.4, 15.1, 16.15]],
+  wide: 3.6,
+  rail: true,
+}
 export const pathBank: Band = { line: [[427.3, 166.6, 17.3], [429, 166.3, 17.3], [434, 163.6, 17.2], [437, 161.2, 17.1], [441, 157.9, 17.1], [445.8, 153.9, 17.15], [445.8, 153, 17.15]], wide: 4.4, rail: true }
 export const westBank: Band = { line: [[408.4, 117, 17.8, 20.9], [403, 122.6, 17.7, 19.3], [397.4, 128.6, 17.7, 18.8], [394.3, 135.6, 17.7, 18.8], [393, 141, 17.7, 19], [394.4, 147, 17.7, 18.9], [397.6, 152.4, 17.8, 19.2]], wide: 3.6 }
-export const bands = [ring, southBand, eastBank, pathBank, westBank]
+/** Further up Waller Creek: the east wall without its rail to where the natural bank begins, and the wall of the ramp on the west. */
+export const creekBank: Band = { line: [[446.4, 29.4, 15.1, 16.15], [445.2, 25, 15.05, 15.75], [443.9, 20, 15, 15.3], [443.2, 17, 14.95, 15.2]], wide: 3.6 }
+export const rampBank: Band = {
+  line: [[431.1, 31.6, 15.85], [430.9, 35, 15.55], [430.2, 38, 15.3], [429.3, 41, 15.08], [428.8, 44, 14.86], [428.8, 47, 14.66], [429.2, 50.6, 14.55], [429.2, 52.6, 14.5]],
+  wide: 3.4,
+}
+export const bands = [ring, southBand, eastBank, pathBank, westBank, creekBank, rampBank]
+/** Where these two walls end they turn into the bank. */
+export const returns: [Point, Point, number][] = [[[446.7, 16.2], [443.2, 17], 14.95], [[427.7, 31.4], [431.1, 31.6], 15.85]]
 
 /** The skywalk above the garden and the old Fourteenth Street bridge, both free beneath. */
 export const skywalk = new Strip({
@@ -145,10 +157,10 @@ export const skywalk = new Strip({
 export const bridge = new Strip({
   id: 'bridge',
   kind: 'deck',
-  w: 4.2,
-  rails: [[1, 35], [1, 35]],
-  open: [2.5, 29.5],
-  p: [422, -10.3, 19.15, 432, -8.5, 19.3, 445, -5.7, 19.4, 457, -3.3, 19.45],
+  w: 5.7,
+  rails: [[0.4, 32.5], [0.4, 34]],
+  open: [9.8, 29.8],
+  p: [420.5, -9.83, 19.1, 431, -6.53, 19.3, 443, -2.75, 19.4, 454.5, 0.87, 19.45],
 })
 const spans = [skywalk, bridge]
 export const headroom = 1.2
@@ -169,12 +181,13 @@ function beside(x: number, z: number, a: readonly number[], b: readonly number[]
     l = u * u + v * v || 1
   return [((x - a[0]) * u + (z - a[1]) * v) / l, ((z - a[1]) * u - (x - a[0]) * v) / Math.sqrt(l)]
 }
-/** The nearest place on a line, its level and how far off it is; right of it is positive. */
+/** The nearest place on a line, its level and how far off it is, whether to the right of it, and whether past either end. */
 export function nearest(x: number, z: number, line: readonly (readonly number[])[]) {
   let far = Infinity,
     y = 0,
     inner = 0,
-    right = true
+    right = true,
+    past = false
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1],
       b = line[i],
@@ -189,9 +202,10 @@ export function nearest(x: number, z: number, line: readonly (readonly number[])
       const c = line[i + 1],
         turn = raw > 1 && c ? beside(c[0], c[1], a, b)[1] : raw < 0 && i > 1 ? beside(b[0], b[1], line[i - 2], a)[1] : 0
       right = turn ? turn < 0 : d >= 0
+      past = (raw < 0 && i === 1) || (raw > 1 && !c)
     }
   }
-  return { far, y, inner, right }
+  return { far, y, inner, right, past }
 }
 /** Where on a free walk, and how far off its middle. */
 export function onSpan(s: Strip, x: number, z: number, reach = 0) {
@@ -247,21 +261,17 @@ export function waterlooDeck(x: number, z: number, level?: number) {
   if (within(stageBox, x, z) && inside(x, z, stage)) return floor
   if (within(roofBox, x, z) && inside(x, z, roof)) return top
   for (let i = 0; i < bands.length; i++) if (within(bandBox[i], x, z)) {
-    const { far, y, inner, right } = nearest(x, z, bands[i].line)
-    if (right && far <= bands[i].wide && ends(bands[i].line, x, z)) return across(y, inner, far, bands[i].wide)
+    const { far, y, inner, right, past } = nearest(x, z, bands[i].line)
+    if (right && !past && far <= bands[i].wide) return across(y, inner, far, bands[i].wide)
   }
 }
 /** The level on a band so far in from its edge. */
 export const across = (y: number, inner: number, far: number, wide: number) => y + (inner - y) * Math.max(0, (far - 1) / (wide - 1))
-/** Not past either end of a band. */
-function ends(line: number[][], x: number, z: number) {
-  const n = line.length
-  return beside(x, z, line[0], line[1])[0] >= 0 && beside(x, z, line[n - 2], line[n - 1])[0] <= 1
-}
 
-/** The gate of the yard is slid back along its wall; the bridge's two piers part the creek. */
+/** The gate of the yard is slid back along its wall; the bridge's one pier parts the creek, with a cutwater at both ends. */
 export const gate: Wall = { a: [364.6, -47.4], b: [369.4, -45.77], to: 21.9, rail: true }
-export const piers: Wall[] = [11.4, 20.6].map((s) => ({ a: bridge.at(s, -bridge.w), b: bridge.at(s, bridge.w), to: 18.4 }))
+export const pier = 19.8
+export const piers: Wall[] = [-0.42, 0.42].map((d) => ({ a: bridge.at(pier + d, -bridge.w - 0.9), b: bridge.at(pier + d, bridge.w + 0.9), to: 18.4 }))
 /** What only a body notices: walls over doors, inside the rooms, below a band's edge, and rails. */
 const guards: Wall[] = [
   ...doors,
@@ -269,6 +279,7 @@ const guards: Wall[] = [
   gate,
   ...piers,
   ...bands.filter((b) => b !== southBand).flatMap((b) => run(b.line.map(([x, z]) => [x, z]), b.line.map((p) => p[2] + (b.rail ? 1.1 : 0.05)))),
+  ...returns.map(([a, b, y]): Wall => ({ a, b, to: y + 0.05 })),
 ]
 const guardBox = guards.map((g) => reach([g.a, g.b], 1.5))
 export function waterlooBarrier(x: number, z: number, y: number, r: number) {
@@ -313,7 +324,56 @@ export function parkShut(from: Eye, to: Eye) {
 // The inlet: a round wall in the pond with an open roof on it, and its hall.
 export const drum = { x: 411.2, z: 160.9, r: 17.2, inner: 8.7, deck: 17.7, rim: 18.5, eave: 22.4 }
 export const pondLevel = 13.6
-export const pond: Point[] = [[393, 141], [394.3, 135.6], [397.4, 128.6], [403, 122.6], [408.4, 117], [411, 113.4], [419, 110], [424.3, 107.3], [429.2, 103.8], [432.4, 100.4], [435.7, 95.8], [438.1, 88.4], [439.1, 81], [438.8, 75.3], [437.6, 69], [434.5, 62], [430, 56.5], [425.2, 52.4], [429, 47.5], [430.5, 46], [447.6, 46], [446.3, 64], [445.8, 153.9], [441, 157.9], [434, 163.6], [429, 166.5], [397.6, 154], [397.6, 152.4], [394.4, 147]]
+export const pond: Point[] = [[393, 141], [394.3, 135.6], [397.4, 128.6], [403, 122.6], [408.4, 117], [411, 113.4], [419, 110], [424.3, 107.3], [429.2, 103.8], [432.4, 100.4], [435.7, 95.8], [438.1, 88.4], [439.1, 81], [438.8, 75.3], [437.6, 69], [434.5, 62], [430.4, 57], [429.2, 52.6], [429.2, 50.6], [428.8, 47], [447.8, 47], [446.3, 64], [445.8, 153.9], [441, 157.9], [434, 163.6], [429, 166.5], [397.6, 154], [397.6, 152.4], [394.4, 147]]
+/**
+ * Waller Creek from the pond up to the weir of boulders: z, and x of its water's
+ * west and east edge, off the City's aerial of early 2025 and, in the shade of
+ * the bridge and the trees, a photograph of August 2026.
+ */
+export const channel: [z: number, west: number, east: number][] = [
+  [57, 430.4, 446.9], [52, 429.2, 447.4], [47, 428.8, 447.8], [44, 428.8, 447.75], [41, 429.3, 447.7], [38, 430.2, 447.6], [35, 430.9, 447.4], [31.6, 431.1, 447.1], [30, 431.5, 446.6], [27, 432.1, 445.7],
+  [23, 432.2, 444.7], [20, 431.9, 443.9], [17, 431.1, 443.2], [14, 430.3, 442], [11, 429.6, 441.2], [8, 429, 440.7], [4, 429, 440.7], [0, 429.4, 441.3], [-4, 430.2, 441.9], [-8, 431.2, 441.4],
+  [-11, 431.4, 439], [-14, 431.3, 437.2], [-18, 431.2, 436.6], [-24, 431.5, 436.2], [-30, 432, 435.9], [-35, 432, 435.9], [-40, 431.3, 436.8], [-46, 430.8, 437.2], [-52, 431.1, 437.6], [-57, 431.6, 438.1], [-61.4, 431.8, 437.6],
+]
+/** Both edges of the creek's water at one z. */
+export function shores(z: number): [number, number] {
+  let i = 1
+  while (i < channel.length - 1 && channel[i][0] > z) i++
+  const [a, b] = [channel[i - 1], channel[i]],
+    t = Math.max(0, Math.min(1, (a[0] - z) / (a[0] - b[0])))
+  return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+}
+/** Whether the creek's water lies here, or no further off than so. */
+export function inChannel(x: number, z: number, by = 0) {
+  if (z > 57 || z < -61.4 || x < 428 || x > 449) return false
+  const [w, e] = shores(z)
+  return x > w - by && x < e + by
+}
+/** How far below the sill, the upper edge of the concrete floor that runs aslant from wall to wall. */
+export const pastSill = (x: number, z: number) => z - 31.2 + 0.32 * (x - 431.1)
+/**
+ * The creek's level. The contours of 2021 have it between 13.45 and 14.06 all the
+ * way from the pond to the weir, and above that between 14.06 and 14.67. On the
+ * photograph it lies as high as the pond but for a step of a few centimetres at
+ * the sill, and comes down a riffle by the bridge.
+ */
+export function creekLevel(x: number, z: number) {
+  const step = (from: number, to: number) => Math.max(0, Math.min(1, (z - from) / (to - from)))
+  if (z > -3) {
+    const t = Math.max(0, Math.min(1, pastSill(x, z) / 2.5))
+    return pondLevel + 0.06 * (1 - t * t * (3 - 2 * t))
+  }
+  return z > -50 ? pondLevel + 0.06 + 0.19 * step(-3, -9) : pondLevel + 0.25 + 0.63 * step(-53.6, -57.4)
+}
+/** The rock that just breaks the water, and the rubble under the western arch. */
+export const flatRock: Point[] = [[434.4, 34.2], [435, 33.5], [436.1, 33.6], [436.6, 34.6], [436.3, 35.8], [435.7, 36.4], [435, 35.6]]
+export const rubbleBar: Point[] = [[428.6, 5.6], [431, 5.8], [433.4, 4.8], [434.6, 1.4], [436.2, 0.2], [437.2, -2.2], [436.4, -5.6], [433, -7.2], [429.6, -5]]
+/** The bar of gravel above the bridge, and the courses of limestone on both banks below it. */
+export const gravelBar: Point[] = [[435.9, -37.4], [439.2, -38], [441.2, -31], [442.4, -23], [442.6, -16], [442.1, -13.2], [440.5, -12.1], [438.2, -13], [436.7, -13.6], [436.2, -15.6], [435.8, -22], [435.3, -30]]
+export const ledges: Point[][] = [
+  [[431.4, 31.4], [432.3, 27], [432.4, 23], [432.1, 20], [431.3, 17], [430.5, 14], [429.8, 11], [429.2, 8], [429.2, 5.5], [427.2, 5.5], [427.2, 8], [427.8, 11], [428.4, 14], [427.2, 17.5], [427.3, 21], [428.4, 24.5], [430.3, 29.8]],
+  [[440.6, 3], [440.5, 8], [441, 11], [441.8, 14], [443, 16.6], [445, 16.4], [443.8, 14], [443, 11], [442.6, 8], [442.6, 3]],
+]
 /** Two spits of concrete that part the water before the inlet. */
 export const spits: Point[][] = [
   [[440.2, 49.3], [441.3, 49.3], [441.4, 56.5], [442.8, 60.6], [442.6, 64.1], [440.3, 66.5], [437.5, 61], [439.9, 56.5]],
@@ -331,6 +391,12 @@ const ringOf = (points: Point[]): Point[] => {
 export const service: BrazosPlate = [ringOf([[383.3, 159.4], [375.6, 183.6], [420.3, 197.6], [428, 173.4]]), null, 23.8]
 const drumRing = ringOf(Array.from({ length: 24 }, (_, i): Point => [drum.x + drum.r * Math.cos((i * Math.PI) / 12), drum.z + drum.r * Math.sin((i * Math.PI) / 12)]))
 
+/** Garages across Trinity Street, buildings 592310, 529265 and 529639, for whoever is led past them; their western recesses are left out. */
+export const neighbours: Point[][] = [
+  [[353.35, -95.29], [364.03, -128.84], [286.22, -153.66], [260.41, -72.78], [338.49, -47.87], [349.13, -81.33], [344.26, -82.87], [348.69, -96.77]],
+  [[329.67, -24.52], [294.95, -36.07], [284.68, -18.33], [298.31, -14.04], [299.6, -18.15], [325.15, -10.1]],
+  [[243.53, -16.69], [226.48, 28.44], [304.98, 53.28], [319.49, 7.35]],
+]
 /** The small house by Trinity Street that was there before, building 677405. */
 export const restroom: Point[] = [[323.76, 88.63], [321.97, 103.26], [327.71, 103.95], [329.49, 89.34]]
 /** Planted islands with a kerb to sit on: before the crescent wall, and in the court. */
@@ -403,15 +469,19 @@ export const waterlooPosts = () => [
 ]
 
 export const inPond = (x: number, z: number) => x > 393 && x < 448.5 && z > 55 && z < 167 && inside(x, z, pond)
-/** Where the creek has become the pond: from the apron it comes down over, and under the pond's east bank, where its middle once ran. */
-export const stillWater = (x: number, z: number) => x > 393 && x < 450 && z > 43 && z < 167
+/** The crest of the weir, where the creek's own water ends. */
+export const weir = -57.8
+/** Where the park draws the creek itself, from the weir down, and under the pond's east bank, where its middle once ran. */
+export const stillWater = (x: number, z: number) => x > 393 && x < 450 && z > weir && z < 167
+/** Where its water falls and is heard, the riffle by the bridge and the weir: x and z of the middle, half its width, and from which level to which. */
+export const rapids = [[436.3, -6, 5.1, 13.85, 13.66], [434.8, -55.5, 3.3, 14.48, 13.85]]
 /** Whether something of the park now stands here, or its own floor lies over the ground. */
 export const onPark = (x: number, z: number) => byPark(x, z) && (waterlooDeck(x, z) !== undefined || inletPlates.some(([p, base]) => base === null && inside(x, z, p)))
 
 const circle = (x: number, z: number, r: number, n = 18): Point[] => Array.from({ length: n }, (_, i) => [x + r * Math.cos((i * 2 * Math.PI) / n), z + r * Math.sin((i * 2 * Math.PI) / n)])
 /** Even ground laid out in the park, from the aerial of 2025. */
 export const promenade: Point[] = [
-  [368, -62], [380, -68], [389, -52], [398, -37], [402, -26], [407, -17.6], [416, -13.4], [421.6, -14.2], [422.6, -6], [418.4, -5.4], [412.4, 0], [407, 5], [405, 14], [404.4, 26], [406.4, 37],
+  [368, -62], [380, -68], [389, -52], [398, -37], [402, -26], [407, -17.6], [416, -13.6], [422.4, -15.4], [418.6, -4.2], [415.4, -2], [412.4, 0], [407, 5], [405, 14], [404.4, 26], [406.4, 37],
   [410, 45], [419.4, 49], [417.6, 54.6], [412, 53.4], [407, 62], [396, 71], [384, 78.4], [379.6, 82.4], [377, 84.6], [374.4, 78], [380, 76], [394, 66], [400, 58], [407, 49.4], [399, 39], [400, 30], [401, 18], [400.6, 7],
   [397.4, -4.4], [394.3, -8.2], [397.1, -11.6], [399.2, -16.4], [399, -20.3], [396.4, -26.8], [395.1, -31.7], [391.4, -38.3], [387.3, -41.8], [381, -42], [374, -44.6], [364.3, -48],
 ]
@@ -442,7 +512,7 @@ export const walks: [number, Point[]][] = [
   [3.2, [[351.6, 167.4], [354.6, 171.6], [356.9, 175.4], [356.3, 178.4], [354.6, 181.8], [352.9, 185.2], [351.3, 187.7], [349.4, 187.6], [347.4, 184.6], [345.2, 181.4], [342.6, 178], [339.4, 174.8], [336, 172], [332.8, 169.7], [329.6, 167.6], [326.8, 166.2], [324.4, 166.6], [323.8, 169], [325, 173.3], [326.4, 177.4], [327.6, 181], [328.7, 185], [328, 188.4], [324.4, 190.7], [320.6, 192.2], [314.4, 192.2], [308, 191]]],
   [2.4, [[357.8, 177], [357.6, 196]]],
   [2.6, [[350.4, 147], [345.6, 148.6]]],
-  [6.4, [[419.4, 1], [424, 14], [427.4, 28], [427, 47]]],
+  [5.6, [[412.8, -2], [417.4, 8], [421.4, 16], [425, 24], [427, 31], [427.2, 36], [426.4, 42], [426.2, 51]]],
   [4, [[443, 158.6], [448.4, 154.4], [458, 144], [473, 138]]],
   [3, creekWalk],
   [3.4, [[343.6, 44], [343.8, 56], [346, 66]]],
@@ -452,7 +522,7 @@ const underBox = under.map((p) => reach(p, 0.6))
 /** Whether paving, water or turf of the park lies here, a little to spare. */
 export function paved(x: number, z: number, by = 0) {
   if (!byPark(x, z)) return false
-  return under.some((p, i) => within(underBox[i], x, z) && inside(x, z, p)) || walks.some(([w, p]) => nearest(x, z, p).far < w / 2 + by) || spans.some((s) => !!onSpan(s, x, z, by))
+  return under.some((p, i) => within(underBox[i], x, z) && inside(x, z, p)) || inChannel(x, z, by) || walks.some(([w, p]) => nearest(x, z, p).far < w / 2 + by) || spans.some((s) => !!onSpan(s, x, z, by))
 }
 
 // Trees: x, z, height, and how far the crown reaches, from the aerial. The two
@@ -460,7 +530,7 @@ export function paved(x: number, z: number, by = 0) {
 export const parkTrees: [number, number, number, number][] = [
   [345.6, 70.4, 13, 9.4], [355.6, 63.6, 11.5, 8], [349.6, 57, 7, 4],
   [416.4, 57.4, 8.5, 5.6], [393, 98.6, 9, 6], [407.6, 100, 9, 6], [416.6, 100.4, 6, 3.4], [382.4, 84.6, 6, 3.2], [380.6, 113, 10, 6.4], [377.4, 121, 10, 6.4], [386.8, 1.2, 7, 4.2], [373, 70, 5.4, 3],
-  [418, 36.4, 6, 3.4], [417.2, 27, 5, 2.4], [424.6, 0.4, 7.6, 4.4], [432.6, 5, 7, 4], [433.6, 14, 6, 3.4],
+  [418, 36.4, 6, 3.4], [417.2, 27, 5, 2.4], [424.7, 9, 9, 5.8],
   [345, 100.8, 9.6, 6.4], [358, 127.6, 10, 7], [339.6, 121.4, 6.4, 3.6], [345.6, 126.8, 6, 3.4],
   [318.8, 137.4, 7, 4.4], [327.8, 144.4, 6.4, 3.6], [336, 158, 9.6, 6.4], [313.6, 178.6, 8, 5.4], [334, 180, 7, 4.4], [321.4, 167.2, 5, 2.6], [329, 172.4, 5, 2.4], [340, 166, 6, 3.4], [355, 140.4, 5, 2.6], [367, 139.8, 5, 2.4], [351.4, 157.2, 5, 2.4],
   [375, 131.4, 7, 3.8], [381.4, 146, 6, 3.2], [381, 158, 6, 3.4], [371.6, 175, 7, 4], [365, 180, 7, 4], [368, 190, 7, 4],
@@ -469,4 +539,4 @@ export const parkTrees: [number, number, number, number][] = [
 ]
 /** Where the lists of older trees no longer hold: the ground that was dug over from 2017 to 2021. */
 const dug: Point[] = [[371, -62], [392, -62], [405, -30], [414, -13], [447, -12], [447.6, 154], [430, 170], [429, 205], [262, 205], [307, 112], [348, -11]]
-export const waterlooCleared = ([x, z]: readonly number[]) => x > 262 && x < 448 && z > -62 && z < 205 && inside(x, z, dug)
+export const waterlooCleared = ([x, z]: readonly number[]) => x > 262 && x < 448 && z > -62 && z < 205 && (inside(x, z, dug) || inChannel(x, z, 0.5))
