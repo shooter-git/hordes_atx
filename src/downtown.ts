@@ -1138,7 +1138,8 @@ export class Downtown extends T.Group {
     yield* packing!
     yield
     this.add(this.bands)
-    const creek = creekWater(w).mesh(creekMaterial(this.water.mirror.material as T.ShaderMaterial))
+    const flowing = creekMaterial(this.water.mirror.material as T.ShaderMaterial),
+      creek = creekWater(w).mesh(flowing)
     // Before the ground: nobody sees that under the water, and its light costs more than the water's.
     creek.renderOrder = -1
     this.creeks = creekRuns(creek.geometry)
@@ -1149,7 +1150,7 @@ export class Downtown extends T.Group {
       this.add(this.freeway)
     }
     if (park) {
-      this.zilker = new ZilkerArt(park, { earth, asphalt, stone: concrete, paint: cityPaint, lamps: cityLamps, distant }, night)
+      this.zilker = new ZilkerArt(park, { earth, asphalt, stone: concrete, paint: cityPaint, lamps: cityLamps, distant, water: flowing, film: tentFilm }, night)
       this.add(this.zilker)
     }
   }

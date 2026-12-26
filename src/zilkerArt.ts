@@ -8,6 +8,8 @@ import { parkMark, sheet } from './parkSheet'
 import { rtin } from './rtin'
 import { grove } from './trees'
 import type { Crown, Deck, Zilker } from './zilker'
+import { SpringsArt, paintSprings } from './springs'
+import { frame as springs } from './springsPlan'
 import { landmarks, moonlight, tower } from './zilkerSites'
 
 // Draws Zilker Park. Two sheets of ground from the same heights, one within a
@@ -24,6 +26,10 @@ export interface ParkMaterials {
   paint: T.Material
   lamps: T.Material
   distant: T.Material
+  /** The creeks' water, for the pool. */
+  water?: T.Material
+  /** Glass that one sees through. */
+  film?: T.Material
 }
 type Heights = (x: number, z: number) => number
 
@@ -56,12 +62,20 @@ class Surface {
     const { x, z, step } = this.park.grid,
       X = x + c * step,
       Z = z + r * step
+    // Barton Springs Pool has a sheet of its own (src/springsSheet.ts).
+    if (X > springs.x && X < springs.X && Z > springs.z && Z < springs.Z) return -6
     let y = this.park.post(c, r)
     if (this.sunk(X, Z, every * step + 0.1)) y -= 2.4
     if (c % stride === 0 && r % stride === 0) {
       if (this.seam(X, Z)) y -= 0.085
     } else if ((c % stride === 0 || r % stride === 0) && this.seam(X, Z)) y -= 0.085
     return y
+  }
+  /** Whether a square touches the rim of that sheet, along which every post is used. */
+  brim(c0: number, r0: number, c1: number, r1: number) {
+    const { x, z, step } = this.park.grid,
+      [a, b, A, B] = [x + c0 * step, z + r0 * step, x + c1 * step, z + r1 * step]
+    return a <= springs.X && A >= springs.x && b <= springs.Z && B >= springs.z && !(a > springs.x && A < springs.X && b > springs.z && B < springs.Z)
   }
   slope(c: number, r: number, every = 1): V {
     const { park } = this,
@@ -88,6 +102,7 @@ export class ZilkerArt extends T.Group {
   private cells?: Set<number>
   private kerbs = new Map<number, [number, number][][]>()
   private sites = new T.Group()
+  private springs?: SpringsArt
   private painted = false
   private laid = false
   private lights?: T.Object3D
@@ -331,9 +346,10 @@ export class ZilkerArt extends T.Group {
       side,
       (i, j) => this.surface.height(c + i, r + j),
       limits.near,
-      part
+      part || this.surface.brim(c, r, c + side, r + side)
         ? (c0, r0, c1, r1) =>
-            this.mixed(a + (c0 >> 2), b0 + (r0 >> 2), a + Math.ceil(c1 / stride), b0 + Math.ceil(r1 / stride)) === 'some'
+            (part && this.mixed(a + (c0 >> 2), b0 + (r0 >> 2), a + Math.ceil(c1 / stride), b0 + Math.ceil(r1 / stride)) === 'some') ||
+            this.surface.brim(c + c0, r + r0, c + c1, r + r1)
         : undefined
     )
     const g = new T.Group(),
@@ -491,6 +507,7 @@ export class ZilkerArt extends T.Group {
       ctx.fill('evenodd')
     }
     fill('lawn', 'rgb(0,0,255)')
+    paintSprings(ctx, 'lawn')
     // Shade and litter spread a little past the leaves above them.
     for (const [spread, tone] of [
       [1.45, 'rgba(0,0,0,.2)'],
@@ -504,9 +521,11 @@ export class ZilkerArt extends T.Group {
         ctx.fill()
       }
     }
+    paintSprings(ctx, 'bare')
     ctx.globalCompositeOperation = 'lighter'
     fill('light', 'rgb(0,255,0)')
     fill('paved', 'rgb(255,0,0)')
+    paintSprings(ctx, 'walk')
     const t = new T.CanvasTexture(canvas)
     t.flipY = false
     t.anisotropy = handheld ? 1 : 4
@@ -565,8 +584,10 @@ export class ZilkerArt extends T.Group {
     if (!this.laid) {
       yield* this.lay()
       this.add(yield* landmarks(this.park, this.material))
+      this.add((this.springs = yield* SpringsArt.build(this.park, this.material)))
       changed = true
     }
+    changed = (this.springs?.stream(x, z, quality) ?? false) || changed
     const close = off < 900
     if (close && !this.painted) {
       this.paint()

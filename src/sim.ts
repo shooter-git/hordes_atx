@@ -34,9 +34,12 @@ import {freewayStops} from './freewayWalk'
 import {seatFreeway} from './freewaySeats'
 import {onTerrace} from './lbjPlan'
 import {bowl,byStadium} from './stadiumPlan'
+import {afloat} from './springsGround'
+import {rebuiltHere,springsCeiling} from './springsWalls'
 import * as gameDay from './stadiumCrowd'
 import {inletId} from './waterlooPlan'
 import * as lastShow from './waterlooCrowd'
+import * as lastSwim from './springsCrowd'
 import {freewayRoutes} from './freewayRoute'
 import {uniformAt} from './posts'
 import {PostGrid,type Post} from './postGrid'
@@ -613,6 +616,7 @@ export class Simulation extends City{
   this.openPark(origin.street)
   this.openPlace(bowl,gameDay,origin.street)
   this.openPlace(inletId,lastShow,origin.street)
+  this.openPlace(lastSwim.beside,lastSwim,origin.street)
   this.recount()
  }
  // Where the players begin: a street point, a lawn beside the Grackle or a
@@ -769,10 +773,14 @@ export class Simulation extends City{
   return this.free(x,z,.6)
  }
  // Everybody and everything on the open ground beside a creek, down to its bed
- // or up on its bank, on the LBJ Library's terrace and in the stadium.
+ // or up on its bank, on the LBJ Library's terrace, in the stadium and by Barton Springs.
  private lowerToBeds(){
   const {players,zombies,vehicles:cars,pickups,caches,gas}=this.state
-  const low=(a:Pos)=>{if(inBed(a.x,a.z)||onTerrace(a.x,a.z)||byStadium(a.x,a.z))a.y=this.ground(a.x,a.z,a.y)}
+  const low=(a:Pos)=>{
+   const pool=this.world.zilker&&rebuiltHere(a.x,a.z)
+   if(pool&&(this.blocked(a.x,a.z)||this.wet(a.x,a.z)))Object.assign(a,this.free(a.x,a.z,.6))
+   else if(pool||inBed(a.x,a.z)||onTerrace(a.x,a.z)||byStadium(a.x,a.z))a.y=this.ground(a.x,a.z,a.y)
+  }
   for(const m of zombies)if(!m.inside&&!m.roof&&!m.wall&&m.kind!=='drowned')low(m)
   for(const v of cars)if(!vehicles[v.name].water&&!v.bag&&(!v.air||v.air.landed)&&(!v.wing||v.wing.landed))low(v)
   for(const a of [...pickups,...caches])if(!a.inside)low(a)
@@ -920,9 +928,9 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:6,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:6,poolRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision,poolRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -1161,10 +1169,11 @@ export class Simulation extends City{
    if(y!==undefined&&(byViaduct(v.x,v.z)?v.y>y-3.5:!bedRevision))v.y=Math.max(v.y,y)
   }
   // The beds of the creeks lay metres higher.
-  if(this.creeks&&(bedRevision??0)<7)this.lowerToBeds()
+  if(this.creeks&&((bedRevision??0)<7||!poolRevision))this.lowerToBeds()
   if((roofRevision??0)<6)this.standOnRoofs(roofRevision??0)
   if((bedRevision??0)<5)this.openPlace(bowl,gameDay)
   if((bedRevision??0)<6)this.openPlace(inletId,lastShow)
+  if(!poolRevision)this.openPlace(lastSwim.beside,lastSwim)
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){
@@ -1230,7 +1239,7 @@ export class Simulation extends City{
   }
   this.stale=true
  }
- // Memorial Stadium opened later still, and Waterloo Park after it. What lies there
+ // Memorial Stadium opened later still, then Waterloo Park, then Barton Springs. What lies there
  // has IDs of its own; the crowd are infected of the districts beside it, so roster, IDs and RNG stay.
  private openPlace(id:string,place:Omit<typeof gameDay,'cart'>&Partial<typeof gameDay>,start?:Pos){
   const s=this.state
@@ -3334,7 +3343,7 @@ export class Simulation extends City{
   if(p.held&&!this.puppet&&p.held.until<s.tick)delete p.held
   const held=p.held
   const f=held?0:clamp(c.forward??0),r=held?0:clamp(c.right??0)
-  const wet=!p.inside&&!p.roof&&this.swimming(p)
+  const wet=!p.inside&&!p.roof&&(this.swimming(p)||p.y<1.2&&afloat(p.x,p.z))
   const top=wet?2.85:(p.aim?2.3:c.sprint?(p.role==='runner'?9.1:p.role==='demolitionist'?trades.demolitionist.sprint:7.2):4.6)*feelOf(p.gear[p.slot].name).carry
   const d=top*pace(s.slicks,p)*dt/Math.max(1,Math.hypot(f,r))
   const a=offset(p,p.yaw,f*d,r*d)
@@ -3360,7 +3369,7 @@ export class Simulation extends City{
    if(p.y>limit){p.y=Math.max(y,limit);p.vy=Math.min(0,p.vy)}
   }
   if(this.freeway&&p.y>y&&!p.roof&&!p.inside){
-   const soffit=freewayCeiling(p.x,p.z,y)
+   const soffit=freewayCeiling(p.x,p.z,y)??springsCeiling(p.x,p.z,y)
    if(soffit!==undefined&&p.y>soffit-1.76&&p.y<soffit+.6){p.y=Math.max(y,soffit-1.76);p.vy=Math.min(0,p.vy)}
   }
   if(p.y<=y)p.vy=0
@@ -3960,7 +3969,8 @@ export class Simulation extends City{
   const angle=Math.atan2(tx-m.x,m.z-tz)
   const turn=Math.atan2(Math.sin(angle-m.yaw),Math.cos(angle-m.yaw))
   if((parking||routed)&&active||steered)m.yaw=angle
-  else m.yaw+=clamp(turn,-elapsed*5,elapsed*5)
+  // One who goes by a way round turns within a step, or it would circle the next corner.
+  else{const quick=active&&m.way?15:5;m.yaw+=clamp(turn,-elapsed*quick,elapsed*quick)}
   const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1
   m.speed=(active?mindOf(m)?.pace??velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit||m.stun?.15:1)*(m.blow?lunging(m):1)*this.temper()*heft
   // Foam underfoot takes most of a body's pace.
@@ -3974,9 +3984,11 @@ export class Simulation extends City{
   // A Heavy held up by a vehicle shoves it out of the way.
   if(m.kind==='heavy'&&Math.hypot(m.x-x,m.z-z)<d*.5&&this.barge(m,d,target))return
   if(m.x===x&&m.z===z){
-   // Stopped dead: a quarter turn to the side it wants to go. By the other one
-   // a wall that leans in on it would hold it for good.
-   m.yaw+=turn<0?-Math.PI/2:Math.PI/2;m.tx=m.x;m.tz=m.z
+   if(active&&m.way&&Math.abs(turn)>.3)m.yaw=angle
+   // Stopped dead: a quarter turn to the side it wants to go, for by the other one
+   // a wall that leans in on it would hold it for good. On its way over a floor's
+   // own net it steps to one side, and then to the other.
+   else{m.yaw+=(m.way?s.tick&4:turn<0)?-Math.PI/2:Math.PI/2;m.tx=m.x;m.tz=m.z}
   }
  }
 

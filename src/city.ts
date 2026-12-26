@@ -82,6 +82,7 @@ import {firstDeck} from './firstGrade'
 import {isFirst} from './firstPlan'
 import {freewayDecks,freewayFloor,freewayGround,hasFreeway} from './freeway'
 import {freewayCrosses} from './freewayWalk'
+import {bySprings,inSprings,springsVolumes} from './springsWalls'
 import {bowl,byStadium,inStadium,southEnd,stadiumShut,stadiumVolumes,yard as stands} from './stadiumPlan'
 import {nearCreek,byPfluger,byFirst,underLamar,pflugerDeck,lowerGrade,replacedSpan} from './bridgeGrade'
 import {bedWalls} from './sanAntonioPlan'
@@ -292,6 +293,8 @@ export class City {
    for(let i=obstacles.length-1;i>=0;i--)if(obstacles[i].id===bowl||obstacles[i].id===southEnd)obstacles.splice(i,1)
    obstacles.push(...stadiumVolumes)
   }
+  // The bathhouse at Barton Springs has walls with doors to go through.
+  if(world.zilker&&this.creeks)obstacles.push(...springsVolumes)
   if(this.world.buildings.some(b=>b.id==='622559'))obstacles.push(...peaseBarriers())
   if(this.world.buildings.some(b=>b.id==='596897'))obstacles.push(...courtBank)
   const west=obstacles.findIndex(b=>b.id===ninthWest)
@@ -589,9 +592,9 @@ export class City {
   return this.creeks&&byStadium(x,z)&&stadiumShut(x,z,y,r)
  }
  // Whether a building at this place has gone, come or been measured anew, or
- // the substation's wall and frames, the LBJ Library's terrace, Waterloo Park's or the stadium's stands are here.
+ // the substation's wall and frames, the LBJ Library's terrace, Waterloo Park's, the stadium's stands or Barton Springs Pool are here.
  protected rebuilt(x:number,z:number,r=0){
-  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||onTerrace(x,z,1+r)||onPark(x,z)||byStadium(x,z)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
+  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||onTerrace(x,z,1+r)||onPark(x,z)||byStadium(x,z)||bySprings(x,z)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
  }
  protected recoverWalker(x:number,z:number){
   const aisle=this.recoverTrailer(x,z,.35)
@@ -709,7 +712,7 @@ export class City {
     const depth=((x-a[0])*(c[1]-a[1])-(z-a[1])*(c[0]-a[0]))/Math.hypot(c[1]-a[1],c[0]-a[0])
     return y<base+(depth<towerDepth?podium:b.h)
    }
-   if(b.id.startsWith('lbj-')||inStadium(b.id))return b.h>y&&within(x,z,b.p)
+   if(b.id.startsWith('lbj-')||inStadium(b.id)||inSprings(b.id))return b.h>y&&within(x,z,b.p)
    if(b.id===stacks)return topOfStack(...inLibrary(x,z))>y&&within(x,z,b.p)
    if(houses.has(b.id))return pavilionTop(b.id)>y&&within(x,z,b.p)
    if(b.id===capitol)return capitolHeight(x,z)>y&&within(x,z,b.p)
@@ -747,7 +750,7 @@ export class City {
    const u=clamp((x-t.x)/t.step,0,t.cols-1.00001),v=clamp((z-t.z)/t.step,0,t.rows-1.00001),i=Math.floor(v)*t.cols+Math.floor(u)
    const park=this.world.zilker
    const ground=park?.has(x,z)?park.bare(x,z)+1:Math.max(t.heights[i]||0,t.heights[i+1]||0,t.heights[i+t.cols]||0,t.heights[i+t.cols+1]||0)
-   h=inStadium(b.id)?b.h:Math.max(b.h,ground+b.h,...(plates?plates.map(s=>s.top):[]))
+   h=inStadium(b.id)||inSprings(b.id)?b.h:Math.max(b.h,ground+b.h,...(plates?plates.map(s=>s.top):[]))
    this.tops.set(b,h)
   }
   return h
