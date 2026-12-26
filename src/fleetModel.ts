@@ -247,7 +247,7 @@ export type Fitted = {
   parked: T.BufferGeometry[]
   frame: T.BufferGeometry[]
   glass: T.BufferGeometry[]
-  wheels: { hub: T.Vector3; geometry: T.BufferGeometry }[]
+  wheels: { hub: T.Vector3; geometry: T.BufferGeometry; further: T.BufferGeometry[] }[]
   triangles: number[]
   panes: Pane[]
 }
@@ -351,19 +351,24 @@ export function assemble(files: FleetFile[]): Fitted {
     g.boundingBox = whole.boundingBox
     return g
   }
-  const made = new Map<string, T.BufferGeometry>()
+  // A wheel that turns by itself, whole and as it is drawn further off.
+  const made = new Map<string, T.BufferGeometry[]>()
   const wheel = (w: FleetPart, sx: number) => {
     const key = w.name + sx
     const known = made.get(key)
     if (known) return known
-    const p = new Pool(), list: number[] = []
-    p.add(w, sx)(w.index[0], list)
-    const g = new T.BufferGeometry()
-    for (const [name, a] of Object.entries(p.attributes())) g.setAttribute(name, a)
-    g.setIndex(list)
-    g.computeBoundingSphere()
-    made.set(key, g)
-    return g
+    const p = new Pool(), put = p.add(w, sx), attributes = Object.entries(p.attributes())
+    const cuts = w.index.map((index) => {
+      const g = new T.BufferGeometry(), list: number[] = []
+      put(index, list)
+      for (const [name, a] of attributes) g.setAttribute(name, a)
+      g.setIndex(list)
+      return g
+    })
+    cuts[0].computeBoundingSphere()
+    for (const g of cuts) g.boundingSphere = cuts[0].boundingSphere
+    made.set(key, cuts)
+    return cuts
   }
   const parked = levels.map((l) => view([l.body[0], l.body[1] + l.wheels[1]]))
   return {
@@ -372,7 +377,10 @@ export function assemble(files: FleetFile[]): Fitted {
     glass: clear[0][1] ? clear.map(view) : [],
     wheels: parts
       .filter((p) => p.kind === 'wheel')
-      .flatMap((p) => (p.at ?? hubs).map((at) => ({ hub: new T.Vector3(...at), geometry: wheel(p, at[0] < 0 ? -1 : 1) }))),
+      .flatMap((p) => (p.at ?? hubs).map((at) => {
+        const [geometry, ...further] = wheel(p, at[0] < 0 ? -1 : 1)
+        return { hub: new T.Vector3(...at), geometry, further }
+      })),
     panes: windows,
     triangles: levels.map((l, i) => (l.body[1] + l.wheels[1] + (clear[i]?.[1] ?? 0)) / 3),
   }
@@ -380,8 +388,9 @@ export function assemble(files: FleetFile[]): Fitted {
 
 export const sources: Record<string, string[]> = {
   Sedan: ['sedan'],
-  // The cruiser is the sedan on steel wheels of its own.
-  'Police cruiser': ['sedan!wheel', 'police'],
+  // The cruiser is the sedan with wheels, door handles and a front plate of its
+  // own: the sedan's would hang behind the push guard's shelf.
+  'Police cruiser': ['sedan!wheel+handles+plate', 'police'],
   Pickup: ['pickup'],
   'City bus': ['bus'],
   'Fire truck': ['fire'],
@@ -401,8 +410,21 @@ export const sources: Record<string, string[]> = {
 }
 const fitted = new Map<string, Fitted>()
 export const install = (name: string, kind: Fitted) => fitted.set(name, kind)
-/** 'sedan!wheel' is the sedan's file without its wheel. */
-export const without = (file: FleetFile, part?: string): FleetFile => (part ? { ...file, wheels: part === 'wheel' ? [] : file.wheels, parts: file.parts.filter((p) => p.name !== part) } : file)
+// The sedan's door handles are no part by themselves but lie among its trim:
+// all of it that is on the doors below the glass.
+const handle = ({ position: p }: FleetPart, i: number) => p[i * 3] > 0.85 && p[i * 3 + 1] > 0.74 && p[i * 3 + 1] < 0.87 && p[i * 3 + 2] > -0.3 && p[i * 3 + 2] < 1.1
+// Nor is the front plate: it lies with the rear one.
+const ahead = ({ position: p }: FleetPart, i: number) => p[i * 3 + 2] < 0
+const trimmed = (p: FleetPart, name: string, gone: typeof handle): FleetPart => (p.name === name ? { ...p, index: p.index.map((list) => list.filter((_, i) => !gone(p, list[i - (i % 3)]))) } : p)
+/** 'sedan!wheel+handles' is the sedan's file without its wheel and its door handles. */
+export const without = (file: FleetFile, left?: string): FleetFile => {
+  const out = left?.split('+') ?? []
+  if (!left) return file
+  let parts = file.parts.filter((p) => !out.includes(p.name))
+  if (out.includes('handles')) parts = parts.map((p) => trimmed(p, 'fine', handle))
+  if (out.includes('plate')) parts = parts.map((p) => trimmed(p, 'plates', ahead))
+  return { ...file, wheels: out.includes('wheel') ? [] : file.wheels, parts }
+}
 /** A modelled vehicle's windows, once its model has arrived. */
 export const panesOf = (name: string): readonly Pane[] | undefined => fitted.get(name)?.panes
 export const fleetReady = (name: string) => fitted.has(name)
@@ -477,6 +499,12 @@ const coats: Record<string, number[]> = {
 }
 // Doors, sweeps and bands; then cloth, webbing and hose.
 const seconds: Record<string, number> = { 'Police cruiser': 0xe8e7df, 'City bus': 0x137282, 'Fire truck': 0xe4e3dd, 'State trooper SUV': 0xe6e5df }
+// The city's patrol car, alone on the sedan's body to have these: its white
+// roof, its door cups and its light bar (src/fleetShade.ts).
+// Where a white roof starts, behind its black front edge, and ends, short of
+// the back glass; then how far its front edge falls back toward the sides. The
+// other cars on the sedan's body have none.
+const roofs: Record<string, [number, number, number]> = { 'Police cruiser': [-0.205, 0.885, 0.07] }
 const thirds: Record<string, number> = { 'City bus': 0xd08a1e, 'Fire truck': 0xb9b09a }
 // Ids run in order, so stir them: neighbours must not match.
 const chance = (s: string) => (Math.imul(hash(s) ^ (hash(s) >>> 13), 0x9e3779b1) >>> 0) / 4294967296
@@ -491,11 +519,12 @@ function dressed(name: string, id: string) {
   c[0].setHex(coat(name, id))
   c[1].setHex(seconds[name] ?? coat(name, id))
   c[2].setHex(thirds[name] ?? 0x295063)
+  if (roofs[name]) wear.roof.value.set(...roofs[name], 1)
   wear.wear.value.set(chance('wear' + id), 0, 0, 0.35 + 0.55 * chance('dirt' + id))
   return wear
 }
 
-type State = { kind: Fitted; body: T.Mesh; glass?: T.Mesh; frame?: T.Mesh; glow?: T.Mesh; level: number; speed: number; brake: number; scar: number } & Bends
+type State = { kind: Fitted; body: T.Mesh; glass?: T.Mesh; frame?: T.Mesh; rolling?: T.Mesh[]; glow?: T.Mesh; level: number; speed: number; brake: number; scar: number } & Bends
 const stateOf = (o: T.Object3D) => o.userData.fleet as State | undefined
 export const vehicleWear = (o: T.Object3D) => stateOf(o)?.wear
 export const cabinWear = (o: T.Object3D) => (o.userData.cabin as CabinState | undefined)?.wear
@@ -551,6 +580,7 @@ export function modelledFrame(group: T.Object3D): T.Group | undefined {
     out.add(wheel)
   }
   s.frame = frame
+  s.rolling = out.children.slice(1) as T.Mesh[]
   if (s.bent) frame.customDepthMaterial = s.body.customDepthMaterial
   return out
 }
@@ -712,6 +742,37 @@ export function noseOf(o: T.Object3D, name: string) {
   return { version: body.version, at: [0, 1, 2].map((k) => (left[k] + middle[k] + right[k]) / 3), yaw: Math.atan2(left[2] - right[2], 1.4 * hull[0]) }
 }
 const robotaxis = new Set(['Cybercab', 'Waymo', 'Zoox'])
+/** Which of a light bar's lamps are lit t seconds in: 0 none, 1 red or 2 blue.
+ * On the city's bar both sides flash at once: 1 is red's outer lamps with blue's
+ * inner ones, 2 the reverse. */
+export function siren(name: string, t: number) {
+  // Two quick flashes of one, then two of the other.
+  const beat = (t * 2.4) % 2, in_ = beat % 1
+  const lit = roofs[name] ? in_ % 0.34 < 0.2 && in_ < 0.6 : (in_ * 5) % 1.6 < 0.8 && in_ < 0.66
+  return lit ? 1 + Math.floor(beat) : 0
+}
+/** The soft glow of the city car's light bar: one at each lit pair of blocks, on
+ * the face of the bar toward the eye, and only while they are lit. `t` is the
+ * clock its lenses flash by (dressVehicle), `night` how dark it is, 0 to 1. */
+export function barGlow(v: { name: string; x: number; y: number; z: number; yaw: number }, eye: T.Vector3, t: number, night: number) {
+  const out: { color: number; at: T.Vector3; size: number; alpha: number }[] = [], lit = siren(v.name, t)
+  const s = Math.sin(v.yaw), c = Math.cos(v.yaw), dx = eye.x - v.x, dz = eye.z - v.z
+  const across = dx * c + dz * s, back = dz * c - dx * s, far = Math.hypot(across, back), z = 0.05 + (back < 0 ? -0.14 : 0.14)
+  // Whoever sits in it has the roof between.
+  if (!lit || (far < 0.95 && eye.y < v.y + 1.5)) return out
+  for (const side of [-1, 1]) {
+    const outer = (lit === 1) === side < 0, x = side * (outer ? 0.45 : 0.21)
+    // The lenses look ahead and behind; only the corner's shine to its side.
+    const seen = Math.min(1, (1.6 * Math.max(Math.abs(back), outer ? side * across : 0)) / Math.max(far, 0.01))
+    if (seen < 0.02) continue
+    const at = new T.Vector3(v.x + x * c - z * s, v.y + 1.5, v.z + x * s + z * c)
+    // Brought toward the eye and made smaller by as much, it looks the same and
+    // the roof and the windscreen's frame no longer cut through it.
+    const near = Math.max(0.3, 1 - 0.85 / Math.max(at.distanceTo(eye), 0.01))
+    out.push({ color: side < 0 ? 0xff2020 : 0x2a5cff, at: at.lerpVectors(eye, at, near), size: near * (outer ? 1 : 0.85), alpha: seen * (0.22 + 0.5 * night) })
+  }
+  return out
+}
 type Seen = { dents?: Dent[]; name: string; hp: number; driver: string; speed: number; lights?: boolean }
 /** Level of detail, lamps and damage for one vehicle, once a frame. */
 export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: number, night: number, t: number, dt: number) {
@@ -725,6 +786,9 @@ export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: numb
     s.level = level
     s.body.geometry = s.kind.parked[level]
     if (s.frame) s.frame.geometry = s.kind.frame[level]
+    // The city car's wheels are half as costly again as any other's: under way,
+    // too, they are drawn no finer than its body.
+    if (roofs[v.name]) s.rolling?.forEach((w, i) => (w.geometry = level ? s.kind.wheels[i].further[level - 1] : s.kind.wheels[i].geometry))
     if (s.glass) {
       s.glass.visible = level < 2
       if (level < 2) s.glass.geometry = s.kind.glass[level]
@@ -744,10 +808,7 @@ export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: numb
   const slowing = on && dt > 0 && (Math.abs(v.speed) < 0.2 || (Math.abs(s.speed) - Math.abs(v.speed)) / dt > 2.2)
   s.brake += ((slowing ? 1 : 0) - s.brake) * Math.min(1, dt * 14)
   s.speed = v.speed
-  const siren = (on || v.lights) && (v.name === 'Police cruiser' || v.name === 'State trooper SUV' || v.name === 'Fire truck')
-  // Two quick flashes of one colour, then two of the other.
-  const beat = (t * 2.4) % 2
-  const flash = siren && ((beat % 1) * 5) % 1.6 < 0.8 && beat % 1 < 0.66 ? 1 + Math.floor(beat) : 0
+  const flash = (on || v.lights) && (v.name === 'Police cruiser' || v.name === 'State trooper SUV' || v.name === 'Fire truck') ? siren(v.name, t) : 0
   // A robotaxi with nobody in it stands with its hazards going.
   const waiting = !v.driver && v.hp > 0 && robotaxis.has(v.name) && level < 2 ? (t % 0.9 < 0.45 ? 1 : 0) : 0
   lamps.value.set(on ? 0.35 + 0.65 * night : waiting * 0.25, on ? 0.3 * Math.max(night, 0.25) + s.brake : waiting * 0.8, flash, waiting)

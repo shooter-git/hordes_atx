@@ -23,5 +23,7 @@ test('the headlamp levels off on bodies close to it, and other lamps are as thre
     // Ahead of the lighting it changes.
     const at = s.fragmentShader.indexOf(bodily)
     assert.ok(at >= 0 && at < s.fragmentShader.indexOf('#include <lights_pars_begin>'))
+    // Nor does either work out for itself how a lamp falls off: a negative decay would grow with the distance.
+    assert.doesNotMatch(s.fragmentShader, /getDistanceAttenuation\(/)
   }
 })

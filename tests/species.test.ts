@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { build, createSim, sighting, sky, species, type Command } from '../src/sim'
+import { build, createSim, hullGap, sighting, sky, species, type Command } from '../src/sim'
 import type { World } from '../src/world'
 
 // Flat ground at 4 m, a 50 m hall, and two 30 m blocks 5 m apart.
@@ -244,6 +244,29 @@ test('a Heavy shoves a parked car out of its way, where a shambler is held up', 
     if (kind === 'heavy') assert.ok(moved > 1, 'shoved ' + moved.toFixed(2))
     else assert.equal(moved, 0)
   }
+})
+
+test('Heavies never hold somebody to a wall with a car they push', async () => {
+  const { sim, s, p, run } = await setup()
+  // Against the side of a building, a cruiser between them and what comes.
+  Object.assign(p, { x: 59.5, z: 0 })
+  assert.ok(!sim.blocked(p.x, p.z))
+  const car = { id: 'car', name: 'Police cruiser', x: 56, y: 4, z: 0, yaw: 0, hp: 100, inside: '', roof: '', speed: 0, driver: '' }
+  s.vehicles.push(car)
+  for (const z of [-1.5, 0, 1.5]) sim.spawn({ x: 51, y: 4, z }, '', 'heavy').alert = 60
+  let least = Infinity
+  for (let i = 0; i < 60 * 20; i++) {
+    car.hp = 100
+    run(1)
+    least = Math.min(least, hullGap(car, p.x, p.z))
+  }
+  assert.ok(car.x > 56.3, 'they did push it: ' + car.x.toFixed(2))
+  assert.ok(least >= 0.44, 'room to breathe: ' + least.toFixed(2))
+  // And a way out along the wall.
+  s.zombies = []
+  const from = { x: p.x, z: p.z }
+  run(90, { forward: 1 })
+  assert.ok(Math.hypot(p.x - from.x, p.z - from.z) > 3, 'walked out from behind it')
 })
 
 test('crawlers are about 6% of an ordinary horde', async () => {

@@ -81,7 +81,8 @@ export class Flight extends T.Group {
       }
       o.scale.setScalar(1 - 0.45 * fromHand(s, p, camera, o.position, leaves))
       // Thrown stock tumbles end over end; bolts and flares point along the path.
-      if (tossed(s)) o.rotation.set(s.age * 11, Math.atan2(s.vx, s.vz), 0, 'YXZ')
+      if (tossed(s) && s.fuse !== undefined) o.rotation.set(0, 1.1, 0)
+      else if (tossed(s)) o.rotation.set(s.age * 11, Math.atan2(s.vx, s.vz), 0, 'YXZ')
       // A bottle swings off its hook and rolls slowly over as it drops.
       else if (s.name === bomb) o.rotation.set(Math.sin(s.age * 1.7) * 0.5 + s.age * s.age * 0.35, s.age * 1.3, 0.12, 'YXZ')
       else o.lookAt(s.x + s.vx, s.y + s.vy, s.z + s.vz)

@@ -378,8 +378,7 @@ def cloth(m, p, kind, bottom):
         if kind == 'coat':
             strips(put, np.where(sleeve, 9, y), (1.165, 0.034), (0.838, 0.034))
             strips(put, np.where(sleeve, t, 9), (0.300, 0.030), (0.445, 0.030))
-            for text, yy, w in (('AUSTIN', 1.335, 0.170), ('FIRE', 1.270, 0.170)):
-                put(np.where(sleeve, 0, stamp(text, p, 0, yy, w, True)) * step(0.72, 0.58, fbm(p, 150, 3, 12)), lin(0xb7c92c), 0.6)
+            put(np.where(sleeve, 0, stamp('FIRE', p, 0, 1.290, 0.225, True, 3)) * step(0.86, 0.70, fbm(p, 150, 3, 12)), lin(0xb7c92c), 0.6)
             for s in (1, -1):
                 edge = np.minimum(0.075 - np.abs(x - s * 0.090), 0.080 - np.abs(y - 0.985))
                 bump = bump + np.where(front & (edge > -0.004), 0.0022 * (edge > 0) + 0.0012 * line(edge - 0.004, 0.002), 0)
@@ -438,12 +437,12 @@ def finish(m, p, v, absolute, bump, r):
 FONT = os.environ.get('INFECTED_FONT', '/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf')
 
 
-def stamp(text, p, x, y, w, back=False):
-    """Coverage of printed text w metres wide, centred at x, y."""
+def stamp(text, p, x, y, w, back=False, bold=0):
+    """Coverage of printed text w metres wide, centred at x, y; `bold` is by how much its strokes are thickened."""
     font = ImageFont.truetype(FONT, 120)
-    box = font.getbbox(text)
+    box = font.getbbox(text, stroke_width=bold)
     im = Image.new('L', (box[2] - box[0] + 8, box[3] - box[1] + 8))
-    ImageDraw.Draw(im).text((4 - box[0], 4 - box[1]), text, 255, font)
+    ImageDraw.Draw(im).text((4 - box[0], 4 - box[1]), text, 255, font, stroke_width=bold)
     a = np.asarray(im, np.float32) / 255
     s = a.shape[1] / w
     # Seen from the front, the wearer's left is on the viewer's right.
@@ -523,7 +522,7 @@ for i, k in enumerate(names):
         base = lin(0x5a5a42) if name == 'guard' else lin(0x2a2d31)
         v = np.broadcast_to(base, (len(p), 3)) * (0.75 + 0.5 * weave(p, 0.6))[:, None]
         if name != 'guard':
-            for text, back, yy, w in (('POLICE', False, 1.340, 0.105), ('AUSTIN', True, 1.335, 0.130), ('POLICE', True, 1.280, 0.210)):
+            for text, back, yy, w in (('POLICE', False, 1.340, 0.105), ('POLICE', True, 1.300, 0.200)):
                 v = mix(v, lin(0xc8c8c0), stamp(text, p, 0, yy, w, back) * step(0.70, 0.55, fbm(p, 160, 3, 12)))
         finish(m, p, v.astype(np.float32), np.ones(len(p), np.float32), bump, np.full(len(p), 0.86, np.float32))
         bleed(m, p, True)

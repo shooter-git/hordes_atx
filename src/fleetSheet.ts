@@ -1,5 +1,6 @@
 import { dropAfterUpload } from './device'
 import * as T from 'three'
+import { cityBadge, stateBadge } from './insignia'
 
 // Number plates, lettering, dials and screens, drawn once with the page's own
 // fonts into a single sheet. pipeline/fleet/finish.py holds the same cells.
@@ -21,10 +22,38 @@ function star(c: CanvasRenderingContext2D, x: number, y: number, r: number, ink:
   c.fill()
 }
 
+// Heavy slab capitals such as the state's cars wear, each on a line 100 high.
+export const slab: Record<string, [number, string]> = {
+  S: [72, 'M66 0V34H55Q51 16 37 16Q28 16 28 24Q28 31 40 35Q70 44 70 70Q70 100 38 100Q25 100 17 93L12 100H2V63H14Q18 84 33 84Q43 84 43 76Q43 69 31 65Q2 56 2 30Q2 0 32 0Q44 0 51 7L56 0Z'],
+  T: [76, 'M0 0H76V36H64Q62 17 52 17V83H62V100H14V83H24V17Q14 17 12 36H0Z'],
+  A: [82, 'M14 0H58L74 83H82V100H46V83H51L49 72H31L29 83H35V100H0V83H7L20 17H14ZM34 57H47L41 22Z'],
+  E: [72, 'M0 0H70V34H58Q56 17 44 17H38V41H42Q46 41 46 33H54V66H46Q46 58 42 58H38V83H46Q58 83 60 64H72V100H0V83H10V17H0Z'],
+  R: [80, 'M0 0H48Q74 0 74 27Q74 46 60 52Q72 57 72 72V80Q72 84 76 84H80V100H62Q46 100 46 82V70Q46 59 38 59V83H46V100H0V83H10V17H0ZM38 17V42H41Q47 42 47 30Q47 17 41 17Z'],
+  O: [74, 'M37 0Q74 0 74 50Q74 100 37 100Q0 100 0 50Q0 0 37 0ZM37 17Q28 17 28 50Q28 83 37 83Q46 83 46 50Q46 17 37 17Z'],
+  P: [74, 'M0 0H48Q74 0 74 31Q74 62 48 62H38V83H48V100H0V83H10V17H0ZM38 17V45H41Q47 45 47 31Q47 17 41 17Z'],
+}
+function western(c: CanvasRenderingContext2D, text: string, x: number, y: number, w: number, h: number, ink: string) {
+  const long = [...text].reduce((n, l) => n + (slab[l]?.[0] ?? 30) + 6, -6)
+  c.save()
+  c.translate(x, y)
+  c.scale(w / long, h / 100)
+  c.fillStyle = ink
+  for (const l of text) {
+    if (slab[l]) c.fill(new Path2D(slab[l][1]), 'evenodd')
+    c.translate((slab[l]?.[0] ?? 30) + 6, 0)
+  }
+  c.restore()
+}
+
+// The city's cars wear the officers' badge as a line drawing, the state's the
+// troopers' in orange and white: both from src/insignia.ts, in millimetres.
+const drawn = { ink: '#1b1e22', face: '#e8e9e6', line: '#7d8287', gold: '#f8f6ee', first: '#f8f6ee', second: '#c2c6c9', field: '#b4b9bc', words: '#1b1e22' }
+const orange = { ink: '#15130f', face: '#ec8a2c', line: '#ffc27a', gold: '', first: '#f6f4ec', second: '#cfcabc', field: '#a4501a', words: '#f8f6ee' }
+
 export async function drawLettering() {
   if (lettering.value) return
   await Promise.all(
-    ['700 60px "Barlow Condensed"', '400 60px Anton', '500 40px "IBM Plex Mono"'].map((f) => document.fonts?.load(f).catch(() => []))
+    ['700 60px "Barlow Condensed"', '500 40px "IBM Plex Mono"'].map((f) => document.fonts?.load(f).catch(() => []))
   )
   const canvas = document.createElement('canvas')
   canvas.width = wide
@@ -47,6 +76,21 @@ export async function drawLettering() {
     c.font = '700 74px "Barlow Condensed", sans-serif'
     c.fillText(text, x + 128, y + 66, 224)
   })
+  // The corners of a panel are kept in bytes, up to four pixels from their true
+  // places: one letter would swell and the next be pinched. Where a panel has
+  // many, move what is drawn between them by as much, so that it lands true.
+  const settle = (x: number, y: number, w: number, h: number, across: number, down: number) => {
+    const was = document.createElement('canvas')
+    was.width = w
+    was.height = h
+    was.getContext('2d')!.drawImage(canvas, x, y, w, h, 0, 0, w, h)
+    c.clearRect(x, y, w, h)
+    const u = (i: number) => (Math.round(((x + (i * w) / across) / wide) * 255) / 255) * wide
+    const v = (j: number) => (1 - Math.round((1 - (y + (j * h) / down) / tall) * 255) / 255) * tall
+    for (let i = 0; i < across; i++)
+      for (let j = 0; j < down; j++)
+        c.drawImage(was, (i * w) / across, (j * h) / down, w / across, h / down, u(i), v(j), u(i + 1) - u(i), v(j + 1) - v(j))
+  }
   const words = (text: string, x: number, y: number, w: number, h: number, ink: string, font: string, spread = 0.94) => {
     c.fillStyle = ink
     c.font = font
@@ -78,8 +122,6 @@ export async function drawLettering() {
     c.fillText(name, u, v + 62)
   }
   const narrow = (px: number) => `700 ${px}px "Barlow Condensed", sans-serif`
-  const poster = (px: number) => `400 ${px}px Anton, sans-serif`
-  // Austin Police: spaced capitals with the department's name beneath.
   const spaced = (text: string, x: number, y: number, w: number, h: number, ink: string, font: string) => {
     c.fillStyle = ink
     c.font = font
@@ -93,36 +135,40 @@ export async function drawLettering() {
   }
   const plain = (px: number) => `700 ${px}px "Helvetica Neue", Arial, "Liberation Sans", sans-serif`
   const serif = (px: number) => `700 ${px}px Georgia, "Times New Roman", "Liberation Serif", serif`
+  // The city's police: the word stretched wide with a motto close beneath, our
+  // own words, which we found no force using. The
+  // shader brings this cell in to the front door (src/fleetShade.ts).
   c.save()
-  c.translate(512, 0)
-  c.scale(1.16, 1)
-  spaced('POLICE', 0, 0, 441, 92, '#14171c', plain(86))
+  c.translate(768, 58)
+  c.scale(1.58, 1)
+  words('POLICE', -166, -48, 332, 96, '#14171c', plain(86))
   c.restore()
-  words('AUSTIN POLICE DEPARTMENT', 512, 92, 512, 32, '#14171c', narrow(31), 0.98)
-  // A plain shield of our own.
+  words('Looking out for every street and every neighbor.', 512, 90, 512, 32, '#14171c', 'italic 400 25px "Times New Roman", "Liberation Serif", serif', 0.95)
   c.save()
-  c.translate(1028, 4)
-  c.scale(0.93, 0.95)
-  c.beginPath()
-  c.moveTo(64, 4)
-  c.bezierCurveTo(84, 18, 104, 20, 122, 16)
-  c.bezierCurveTo(128, 80, 112, 130, 64, 156)
-  c.bezierCurveTo(16, 130, 0, 80, 6, 16)
-  c.bezierCurveTo(24, 20, 44, 18, 64, 4)
-  c.fillStyle = '#20252c'
-  c.fill()
-  c.lineWidth = 5
-  c.strokeStyle = '#c3c8cd'
-  c.stroke()
-  words('APD', 0, 34, 128, 58, '#eceef0', poster(50), 0.7)
-  words('AUSTIN', 0, 90, 128, 22, '#c3c8cd', narrow(22), 0.6)
-  star(c, 64, 128, 12, '#c3c8cd')
+  c.translate(1920, 896)
+  c.scale(2.76, 2.76)
+  c.textBaseline = 'alphabetic'
+  cityBadge(c, drawn)
   c.restore()
-  // Unit numbers: the shader picks one of eight.
-  const units = ['9241', '9283', '9307', '9318', '9352', '9366', '9374', '9419']
-  units.forEach((n, i) => words(n, 1152 + (i % 4) * 128, (i >> 2) * 64, 128, 64, '#eceae2', plain(52)))
-  words('AUSTIN POLICE', 1152, 128, 256, 64, '#eceae2', narrow(48))
-  words('APD', 1408, 128, 128, 64, '#eceae2', plain(56))
+  settle(1824, 776, 192, 240, 4, 5)
+  // Unit numbers, a beat and a car, leaning a little: the shader picks one of eight.
+  const units = ['1-08', '2-15', '3-26', '4-17', '5-31', '6-04', '7-22', '8-13']
+  units.forEach((n, i) => {
+    c.save()
+    c.transform(1, 0, -0.13, 1, 1216 + (i % 4) * 128, 32 + (i >> 2) * 64)
+    words(n, -64, -32, 128, 64, '#eceae2', plain(48), 0.84)
+    c.restore()
+  })
+  // The same on its roof: large, upright and only a shape, which the shader
+  // inks black or white.
+  c.fillStyle = '#ffffff'
+  c.font = plain(109)
+  units.forEach((n, i) => {
+    const { actualBoundingBoxAscent: up, actualBoundingBoxDescent: down } = c.measureText(n)
+    c.fillText(n, 128 + (i % 4) * 256, 844 + (i >> 2) * 120 + (up - down) / 2, 240)
+  })
+  // On the boot; the shader puts the car's number in the other half.
+  words('POLICE', 1152, 128, 128, 64, '#dfe1e2', plain(43), 0.97)
   // Austin Fire: gold leaf capitals, the cross, the chevrons.
   const gold = '#e2b14a'
   words('ENGINE', 512, 256, 256, 64, gold, serif(52))
@@ -168,30 +214,22 @@ export async function drawLettering() {
     }
     c.restore()
   }
-  // Texas Highway Patrol: block capitals and the state's own outline, drawn
-  // from its corners.
-  c.lineJoin = 'round'
-  c.strokeStyle = '#0c0d0f'
-  c.lineWidth = 9
-  c.font = serif(56)
-  c.strokeText('STATE TROOPER', 1024 + 256, 290, 480)
-  words('STATE TROOPER', 1024, 256, 512, 64, '#f1f0ea', serif(56), 0.94)
-  c.beginPath()
-  const texas = [
-    [36, 0], [56, 0], [56, 21], [68, 26], [80, 25], [93, 30], [98, 31], [99, 45], [103, 55], [101, 64], [92, 69], [80, 79],
-    [75, 88], [78, 100], [66, 95], [60, 84], [50, 69], [41, 68], [36, 76], [28, 71], [22, 60], [8, 46], [7, 43], [36, 43],
-  ]
-  texas.forEach(([u, v], i) => c[i ? 'lineTo' : 'moveTo'](1024 + 28 + u * 1.92, 320 + v * 1.88))
-  c.closePath()
-  c.fillStyle = '#c98a3a'
-  c.fill()
-  c.lineWidth = 6
-  c.font = narrow(40)
-  ;['TEXAS', 'DEPARTMENT OF', 'PUBLIC SAFETY'].forEach((line, i) => {
-    c.strokeText(line, 1152, 372 + i * 34, 236)
-    words(line, 1024, 353 + i * 34, 256, 34, '#f1f0ea', narrow(40), 0.92)
-  })
-  words('TEXAS HIGHWAY PATROL', 1280, 320, 384, 64, '#f1f0ea', narrow(48))
+  // State troopers: heavy slab capitals, and on the door their badge over a line.
+  const white = '#f1f0ea'
+  western(c, 'STATE TROOPER', 1035, 264, 490, 48, white)
+  c.save()
+  c.translate(1152, 416)
+  c.scale(3.36, 3.36)
+  c.textBaseline = 'alphabetic'
+  stateBadge(c, orange)
+  c.restore()
+  spaced('TEXAS', 1372, 320, 200, 64, white, narrow(52))
+  for (const s of [-1, 1]) {
+    star(c, 1472 + s * 122, 353, 15, white)
+    c.fillRect(1472 + s * 166 - 24, 350, 48, 6)
+  }
+  settle(1024, 320, 256, 192, 11, 7)
+  settle(1280, 320, 384, 64, 9, 4)
   // The electric cars' own names, set plainly.
   spaced('TESLA', 1536, 256, 256, 64, '#c9ced2', `700 44px "Barlow Condensed", sans-serif`)
   c.strokeStyle = '#c9ced2'
@@ -266,7 +304,7 @@ export async function drawLettering() {
   // The radio and terminal.
   c.fillStyle = '#07120f'
   c.fillRect(512, 672, 256, 112)
-  words('APD DISPATCH', 512, 676, 256, 34, '#7fd0a4', narrow(28))
+  words('POLICE DISPATCH', 512, 676, 256, 34, '#7fd0a4', narrow(28))
   words('RETURN TO STATION', 512, 710, 256, 30, '#7fd0a4', narrow(24))
   words('NO REPLY  02:14', 512, 746, 256, 26, '#c9694a', narrow(22))
   c.fillStyle = '#081013'
@@ -279,7 +317,7 @@ export async function drawLettering() {
     c.fillRect(x, y, 256, 112)
     lines.forEach(([line, ink], i) => words(line, x, y + 4 + i * 35, 256, 34, ink, narrow(i ? 25 : 29)))
   }
-  terminal(1024, 896, [['DPS AUSTIN', '#e2c07a'], ['HOLD THE CAPITOL', '#e2c07a'], ['NO REPLY  03:40', '#c9694a']])
+  terminal(1024, 896, [['TROOPER DISPATCH', '#e2c07a'], ['HOLD THE CAPITOL', '#e2c07a'], ['NO REPLY  03:40', '#c9694a']])
   terminal(1664, 384, [['AFD ENGINE 1', '#e6a25a'], ['ALL COMPANIES RECALL', '#e6a25a'], ['NO REPLY  02:51', '#c9694a']])
   terminal(1280, 896, [['ROUTE 1  LINE ENDS', '#9fc7e0'], ['RETURN TO GARAGE', '#9fc7e0'], ['NOT DELIVERED', '#c9694a']])
   // An air-pressure gauge for the heavy vehicles.

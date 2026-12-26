@@ -225,6 +225,8 @@ test('walkers, the infected and a car cross the seam on the streets by Lamar', a
     assert.ok(far(p) > 25 && park.has(p.x, p.z), `on foot ${far(p).toFixed(0)} m along ${r.name}`)
     for (let i = 0; i < 1500 && !(park.has(walker.x, walker.z) && far(walker) > 20); i++) {
       p.hp = 100
+      // It is the ground that is tried here, not whether it loses the trail.
+      walker.alert = 10
       sim.step({ a: {} })
     }
     assert.ok(park.has(walker.x, walker.z) && far(walker) > 20, `the infected came ${far(walker).toFixed(0)} m along ${r.name}`)

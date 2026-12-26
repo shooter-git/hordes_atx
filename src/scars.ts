@@ -18,7 +18,12 @@ export type Scar = {
   look: number; add: number
   r: number; g: number; b: number; alpha: number
   still: boolean
+  // Kept when the pool is full, and seconds until the red has gone brown.
+  keep: boolean; dry: number
 }
+// The pool under a body stays as long as the body does (horde.corpse.life in
+// src/sim.ts), drying as it goes.
+export const pools = { life: 240, dry: 90, share: 0.45 }
 const side = 128, across = 4
 const hash = (i: number, s: number) => noise(i * 7.31 + 0.5, s * 3.17 + 0.5, 77)
 
@@ -160,7 +165,7 @@ void main(){
   gl_FragColor=vec4(gl_FragColor.rgb*a,a*(1.-vAdd));
 }`
 const up = new T.Vector3(0, 1, 0), forward = new T.Vector3(0, 0, -1)
-const blank = { x: 0, y: 0, z: 0, size: 0.1, life: 20, age: 0, from: 1, spread: 0, long: 1, turn: 0, lie: undefined, look: 0, add: 0, r: 1, g: 1, b: 1, alpha: 1, still: false }
+const blank = { x: 0, y: 0, z: 0, size: 0.1, life: 20, age: 0, from: 1, spread: 0, long: 1, turn: 0, lie: undefined, look: 0, add: 0, r: 1, g: 1, b: 1, alpha: 1, still: false, keep: false, dry: 0 }
 
 export class Scars extends T.InstancedMesh<T.BufferGeometry, T.ShaderMaterial> {
   private pool: Scar[] = []
@@ -216,10 +221,27 @@ export class Scars extends T.InstancedMesh<T.BufferGeometry, T.ShaderMaterial> {
     return s
   }
   stamp(color: number, o: Partial<Scar>) {
-    const s = (this.pool[this.next] ??= { ...blank, n: new T.Vector3() })
-    this.next = (this.next + 1) % this.limit
-    return this.fill(s, color, o)
+    const i = o.keep ? this.room() : this.spare()
+    return this.fill((this.pool[i] ??= { ...blank, n: new T.Vector3() }), color, o)
   }
+  // The oldest place, passing over what is to be kept: bullet holes make way
+  // for each other and not for the blood under the dead.
+  private spare() {
+    for (let tries = 0; tries < this.limit; tries++) {
+      const i = this.next, s = this.pool[i]
+      this.next = (this.next + 1) % this.limit
+      if (!s?.keep || s.age >= s.life) return i
+    }
+    return this.next
+  }
+  // Of the kept ones, too, there are only so many: the farthest off goes.
+  private room() {
+    const kept = this.pool.map((s, i) => [s, i] as const).filter(([s]) => s.keep && s.age < s.life)
+    if (kept.length < this.limit * pools.share) return this.spare()
+    const far = (s: Scar) => (s.x - this.eye.x) ** 2 + (s.z - this.eye.z) ** 2
+    return kept.reduce((a, b) => (far(b[0]) > far(a[0]) ? b : a))[1]
+  }
+  eye: { x: number; z: number } = { x: 0, z: 0 }
   now(color: number, o: Partial<Scar>) {
     if (this.used >= 150) return
     this.fill((this.once[this.used++] ??= { ...blank, n: new T.Vector3() }), color, o)
@@ -238,7 +260,9 @@ export class Scars extends T.InstancedMesh<T.BufferGeometry, T.ShaderMaterial> {
     this.m.makeBasis(this.bx.multiplyScalar(size), this.by.multiplyScalar(size * s.long), this.bz)
     this.m.setPosition(s.x, s.y, s.z)
     this.setMatrixAt(i, this.m)
-    this.tint.setXYZW(i, s.r, s.g, s.b, s.alpha * Math.min(1, (s.life - s.age) / Math.min(4, s.life * 0.5)))
+    // Blood goes from red to a dull brown.
+    const old = s.dry ? Math.min(1, s.age / s.dry) : 0
+    this.tint.setXYZW(i, s.r * (1 - 0.5 * old), s.g + 0.005 * old, s.b + 0.001 * old, s.alpha * Math.min(1, (s.life - s.age) / Math.min(4, s.life * 0.5)))
     this.kind.setXY(i, s.look, s.add)
   }
   update(dt: number) {

@@ -144,6 +144,7 @@ def foam(m):
 
 
 def ram(m):
+    """The troopers'. The city's car has a guard of its own to build on: wrap."""
     p = m.part('bumper', err=(.001, .005, .016))
     f = lambda x, y, z: smax(smax(np.abs(y - .52) - .155 - .02 * np.cos(x * 7), np.abs(z + 2.46 - .34 * np.maximum(np.abs(x) - .45, 0) ** 1.4 - .15 * (y - .52)) - .035, .03), np.abs(x) - .92, .04)
     s = surface(f, (0, .33, -2.55), (.96, .72, -2.18), .011)
@@ -160,17 +161,53 @@ def ram(m):
         bolts(p, [(x, y, -2.500 + .34 * max(x - .45, 0) ** 1.4) for x in (.34, .68)], (0, 0, -1), .018)
 
 
-def lightbar(m, nose=True):
-    """The patrol car has its bar already; the kit adds the horns and strobes."""
+def wrap(m):
+    """Bolted to the city car's push guard (police.py): a ram beam across the
+    front of its plates, and a rail round each head lamp, as its bigger cars
+    have. The lamps stay clear."""
+    p = m.part('bumper', err=(.001, .005, .016))
+    back = lambda x: .50 * np.maximum(np.abs(x) - .40, 0) ** 1.25
+    f = lambda x, y, z: smax(smax(np.abs(y - .415) - .080, np.abs(z + 2.508 - back(x)) - .040, .03), np.abs(x) - .87, .04)
+    s = surface(f, (0, .32, -2.57), (.90, .51, -2.24), .011)
+    s.mat[:] = TRIM
+    p.mesh(s)
+    # Rubber along its face, and the bolts through to the plates.
+    xs = np.linspace(.03, .80, 9)
+    p.grid(np.array([[(x, .415 + dy, -2.548 - dz + back(x)) for x in xs] for dy, dz in ((-.030, -.004), (-.026, .010), (.026, .010), (.030, -.004))]), RUBBER, flip=True)
+    bolts(p, [(x, y, -2.547 + back(x)) for x in (.318, .382) for y in (.360, .470)], (0, 0, -1), .013)
+    for y in (.360, .470):
+        p.box(STEEL, (.350, y, -2.452), (.085, .030, .050), .006)
+    hoop = [(.35, .735, -2.335), (.50, .745, -2.325), (.68, .742, -2.255), (.83, .725, -2.135), (.905, .660, -2.030), (.918, .560, -2.010), (.905, .465, -2.060), (.868, .425, -2.235), (.845, .415, -2.370)]
+    p.tube(TRIM, smooth(hoop, 5), .021, 9)
+    p.tube(TRIM, smooth([(.35, .560, -2.330), (.52, .548, -2.330), (.72, .540, -2.235), (.86, .535, -2.105), (.915, .550, -2.018)], 5), .016, 8)
+    for y, r in ((.735, .034), (.560, .028)):
+        p.lathe([STEEL, STEEL], [(0, r), (.010, r), (.012, 0)], (.350, y, -2.332), (1, 0, 0), 12)
+
+
+def horns(m):
+    """What the kit adds to the city car's own light bar: a horn and a beacon on
+    top of it, and two strobes behind the grille's edge."""
+    p = m.part('lights', err=(.0008, .004, .014))
+    y, z = 1.529, .05
+    p.lathe([TRIM, TRIM, TRIM, UNDER, UNDER], [(-.13, .03), (-.06, .035), (.04, .085), (.05, .088), (.03, .07), (-.05, .02), (-.05, 0)], (.20, y + .098, z), (0, 0, -1), 18)
+    p.box(TRIM, (.20, y + .034, z + .02), (.08, .068, .10), .012)
+    p.box(TRIM, (.44, y + .012, z), (.16, .024, .12), .008)
+    p.box(STROBE_BLUE, (.44, y + .046, z), (.15, .05, .10), .018)
+    # A piece by itself: it goes back with the nose (src/kitArt.ts).
+    p = m.part('lights:nose', err=(.0008, .004, .014))
+    for x in (.24, .62):
+        q = on(sedan.body, x=x, y=.705, side=-1)
+        p.box(STROBE_RED, q + [0, 0, -.012], (.11, .028, .03), .008)
+
+
+def lightbar(m):
+    """The troopers' car has its bar already; the kit adds the horns."""
     p = m.part('lights', err=(.0008, .004, .014))
     y = on(sedan.body, x=0, z=.02)[1] + .145
     p.lathe([TRIM, TRIM, TRIM, UNDER, UNDER], [(-.13, .03), (-.06, .035), (.04, .085), (.05, .088), (.03, .07), (-.05, .02), (-.05, 0)], (.20, y + .085, .02), (0, 0, -1), 18)
     p.box(TRIM, (.20, y + .01, .04), (.08, .05, .10), .012)
     p.box(TRIM, (.44, y + .02, .0), (.16, .05, .12), .016)
     p.box(STROBE_BLUE, (.44, y + .065, .0), (.15, .05, .10), .018)
-    for x in (.30, .62) if nose else ():
-        q = on(sedan.body, x=x, y=.705, side=-1)
-        p.box(STROBE_RED, q + [0, 0, -.012], (.11, .028, .03), .008)
 
 
 def flares(m):
@@ -369,12 +406,12 @@ def for_the_suv(m, fit, *moves):
 
 if __name__ == '__main__':
     model = Model('kits')
-    for fit in (plating, plow, fortress, hose, aerial, foam, ram, lightbar, flares, jingle, searchlight, generator, trailer, rack, seat, boat, paddler, battery):
+    for fit in (plating, plow, fortress, hose, aerial, foam, wrap, horns, flares, jingle, searchlight, generator, trailer, rack, seat, boat, paddler, battery):
         fit(model)
     top = lambda z: on(trooper.form().body, x=0, z=z)[1]
     was = lambda z: on(sedan.body, x=0, z=z)[1]
     for_the_suv(model, ram, 1.10, .17, -.36)
-    for_the_suv(model, lambda m: lightbar(m, False), 1.06, top(.05) - was(.02), .05)
+    for_the_suv(model, lightbar, 1.06, top(.05) - was(.02), .05)
     for_the_suv(model, flares, 1.0, top(2.05) - was(1.86), .19)
     for_the_suv(model, jingle, 1.0, top(.95) - was(.52), .43)
     model.save(sys.argv[1])

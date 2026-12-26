@@ -19,6 +19,7 @@ export const defaults: Record<string, string> = {
   pause: 'Escape',
   fire: 'KeyF',
   aim: 'KeyC',
+  shove: 'KeyV',
   // In the aircraft: the next payload on the Fire trigger.
   arm: 'KeyX',
 }
@@ -118,7 +119,7 @@ export class Input {
         return
       }
       if (!this.active) return
-      if (s === 'use' || s === 'jump' || s === 'fire') this.edges[s] = true
+      if (s === 'use' || s === 'jump' || s === 'fire' || s === 'shove') this.edges[s] = true
       if (s === 'cycle') this.edges.cycle = 1
       if (s === 'arm') {
         this.edges.arm = 1
@@ -230,6 +231,7 @@ export class Input {
         ['aim', 'Aim', '16%', '16%'],
         ['use', 'Use', '5%', '49%'],
         ['reload', 'Reload', '14%', '43%'],
+        ['shove', 'Shove', '24%', '44%'],
         ['cycle', 'Swap', '23%', '28%'],
         ['power', 'Burn', '70%', '40%'],
         ['jump', 'Jump', '25%', '9%'],
@@ -354,7 +356,7 @@ export class Input {
       if (e.type !== 'pointercancel') return
       if (s === 'aim') this.aim = false
       if (s === 'zoom-step') this.zoomStep = 0
-      if (s === 'jump' || s === 'fire' || s === 'use' || s === 'cycle') delete this.edges[s]
+      if (s === 'jump' || s === 'fire' || s === 'use' || s === 'cycle' || s === 'shove') delete this.edges[s]
     }
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
       window.addEventListener(name, release, true)
@@ -477,6 +479,7 @@ export class Input {
       if (this.canZoom && (press(12) || press(13))) this.zoomStep = buttons[12] ? 1 : -1
       if (press(0)) this.edges.jump = true
       if (press(2)) this.edges.use = true
+      if (press(11)) this.edges.shove = true
       // RB is the throttle in an open craft, so LB alone goes round the gear.
       if (press(4) || (press(5) && !this.open)) this.edges.cycle = press(4) && !this.open ? -1 : 1
       if (press(15)) this.edges.arm = 1

@@ -104,17 +104,28 @@ test('a wave due during an empty interval breaks the count immediately',async()=
  assert.equal(s.won,false)
 })
 
-test('depleted improvised gear breaks and an empty firearm resupplies when stationary',async()=>{
+// A search used to fill an empty gun while another still had rounds in it, in
+// five seconds and beside anyone. It is the last resort now, and says so.
+test('depleted improvised gear breaks, and with nothing left a search turns up one magazine',async()=>{
  const sim=await setup()
  const p=sim.state.players.one
  p.gear[1].ammo=1
  sim.step({one:{slot:1,fire:true}})
  assert.ok(!p.gear.some(item=>item.name==='Baseball bat'))
+ p.gear.splice(1);p.slot=0
  p.gear[0].ammo=p.gear[0].reserve=0
- for(let i=0;i<296;i++)sim.step({one:{slot:0}})
+ // Not with one of them near.
+ const near=sim.spawn({x:p.x,y:p.y,z:p.z-10})
+ for(let i=0;i<400;i++){near.x=p.x;near.z=p.z-10;near.stun=1;sim.step({one:{slot:0}})}
  assert.equal(p.gear[0].ammo,0)
- for(let i=0;i<8;i++)sim.step({})
+ sim.state.zombies=[]
+ for(let i=0;i<350;i++)sim.step({one:{slot:0}})
+ assert.equal(p.gear[0].ammo,0)
+ let said=''
+ for(let i=0;i<20;i++)for(const e of sim.step({}))if(e.type==='pickup')said=e.name
  assert.equal(p.gear[0].ammo,weapons.Pistol.mag)
+ assert.equal(p.gear[0].reserve,0)
+ assert.equal(said,'Found:Pistol')
 })
 
 test('chain reaction consumes each gas prop once and wrecks a nearby vehicle',async()=>{
@@ -252,11 +263,14 @@ test('blast reach follows the weapon',async()=>{
   sim.state.zombies=[]
   const target=sim.spawn({x:p.x,y:p.y,z:p.z-12})
   const bystander=sim.spawn({x:p.x+d,y:p.y,z:p.z-12})
+  // A pipe bomb lies there for a while first and draws them to it: hold these
+  // where they stand, for the reach is what is being measured.
+  const hold=()=>{for(const [m,x] of [[target,p.x],[bystander,p.x+d]] as const)Object.assign(m,{x,z:p.z-12,stun:1})}
   const hp=[target.hp,bystander.hp]
   p.gear=[{name,ammo:1,reserve:0}];p.slot=0;p.cooldown=p.reload=0
   sim.state.shots=[]
   sim.step({one:{fire:true,assist:true,pitch:-.12}})
-  for(let i=0;i<180&&(sim.state.shots.length||p.strike);i++)sim.step({})
+  for(let i=0;i<400&&(sim.state.shots.length||p.strike);i++){hold();sim.step({})}
   assert.ok(target.hp<hp[0],name)
   return bystander.hp<hp[1]
  }

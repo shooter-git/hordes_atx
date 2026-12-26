@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { feelOf } from './recoil'
 import { along, beats, hump, idle, kinds, racked, reload, stroke, strokes, type Work } from './reloads'
+import { palm, thrust } from './shove'
 import { Fall } from './fall'
 import { sightOf } from './sights'
 import { Swing, toss } from './strikes'
@@ -122,6 +123,10 @@ export class Handling {
   private twist = new Spring(24, 0.4)
   private wag = new Spring(20, 0.5)
   private jerkX = new Spring(30, 0.3)
+  // Seconds since a shove.
+  private pushed = 9
+  private reach = new T.Vector3()
+  private level = new T.Quaternion()
   private euler = new T.Euler(0, 0, 0, 'YXZ')
   private q = new T.Quaternion()
   // A steady but uneven random, so a burst never repeats itself.
@@ -402,6 +407,32 @@ export class Handling {
         this.held = o.held
       }
       if (fired) this.foley('cloth', 0.5)
+    }
+
+    // ---- A shove, over whatever the hands were doing ----
+    this.pushed += dt
+    const shoved = events.find((e) => e.type === 'shove' && e.id === p.id)
+    if (shoved) {
+      this.pushed = 0
+      this.foley('cloth', 0.6)
+      if (shoved.name !== 'miss') this.jolt += shoved.name === 'heavy' ? 0.28 : 0.16
+    }
+    const out = thrust(this.pushed, this.swing ? 'tool' : gun && !compacts.has(name) ? 'long' : 'small')
+    if (out) {
+      pos.x += out.x
+      pos.y += out.y
+      pos.z += out.z
+      this.quaternion.premultiply(this.q.setFromEuler(this.euler.set(out.rx, out.ry, out.rz)))
+      // With a handgun it is the free hand that goes out, from the eye's
+      // left whichever way the gun is turned.
+      if (out.free) {
+        const w = this.work, back = this.q.copy(this.quaternion).invert()
+        const at = this.reach.set(palm.x, palm.y, palm.z).sub(pos).applyQuaternion(back)
+        const e = this.euler.setFromQuaternion(back.multiply(this.level.setFromEuler(this.euler.set(palm.rx, palm.ry, palm.rz))))
+        w.left = { x: at.x, y: at.y, z: at.z, rx: e.x, ry: e.y, rz: e.z }
+        w.fist = 'mag'
+        w.leftFree = Math.max(w.leftFree, out.free)
+      }
     }
 
     // ---- The head ----

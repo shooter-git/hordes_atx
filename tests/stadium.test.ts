@@ -126,6 +126,31 @@ test('one hunted on any floor is found from the street', () => {
   }
 })
 
+test('nobody who walks down the west stands is caught by the wall beneath them', async () => {
+  const s = await createSim(world, ['p'], 'runner'), p = s.state.players.p
+  Object.assign(s.state, { infiltration: false, vehicles: [], zombies: [] })
+  // From row to row, slantwise too, over the whole length of that wall.
+  for (const [x, z, X, Z] of [[629.1, -937.8, 667.6, -982.8], [640, -962, 664, -985], [634, -958, 660, -975], [638, -985, 668, -1000]]) {
+    const at = { x, z, y: s.ground(x, z, 48) }, goal = { x: X, z: Z, y: s.ground(X, Z, 40) }
+    assert.ok(at.y > 44 && goal.y < 39, [at.y, goal.y].join())
+    Object.assign(p, at, { vehicle: '', roof: '', inside: '', vy: 0 })
+    for (let i = 0; i < 60 * 20 && Math.hypot(p.x - X, p.z - Z) > 1; i++) {
+      p.hp = 100
+      s.step({ p: { yaw: Math.atan2(X - p.x, p.z - Z), forward: 1 } })
+    }
+    assert.ok(Math.hypot(p.x - X, p.z - Z) <= 1, `on foot from ${x}, ${z}: stopped at ${[p.x, p.z, p.y].map((v) => v.toFixed(1)).join()}`)
+    const after = (['shambler', 'runner', 'heavy', 'runner'] as const).map((kind, i) => Object.assign(s.spawn(at, '', kind), { hp: 1e6, x: x + i * 0.4 }))
+    // The slowest needs over a minute for it.
+    for (let i = 0; i < 60 * 120 && after.some((m) => Math.hypot(m.x - X, m.z - Z) >= 4); i++) {
+      Object.assign(p, goal, { hp: 100, vehicle: '', roof: '', inside: '' })
+      for (const m of after) Object.assign(m, { alert: 60, tx: X, tz: Z })
+      s.step({ p: {} })
+    }
+    for (const m of after) assert.ok(Math.hypot(m.x - X, m.z - Z) < 4, `${m.kind} from ${x}, ${z}: stopped at ${[m.x, m.z, m.y].map((v) => v.toFixed(1)).join()}`)
+    s.state.zombies = []
+  }
+})
+
 test('a game saved when the stadium was closed puts nobody in a wall, and no car in the seats', async () => {
   const old = await createSim(world, ['p'], 'runner'),
     next = await createSim(world, ['p'], 'runner')

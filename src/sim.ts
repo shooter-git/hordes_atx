@@ -45,7 +45,7 @@ import * as lineSide from './unionCrowd'
 import {bySite,siteShut} from './siteYard'
 import {byUnion,unionShut} from './unionYard'
 import {freewayRoutes} from './freewayRoute'
-import {uniformAt} from './posts'
+import {campus,officer,uniformAt} from './posts'
 import {PostGrid,type Post} from './postGrid'
 import {countyGarage,garageWalk,byGarage,garageMouth,garagePoint,deckHeight,garageCeiling,garageAccess,garageInterior,garageTop,garageAxis} from './garagePlan'
 import {garagePursuit,garageRecover} from './garageRoute'
@@ -65,7 +65,7 @@ import { gear, kitBody, kitByName, kitIds, kitName, kits, kitSites, mariachi, ma
 export { gear, kitName, kits, kitSites, mariachi, modes, modeName, type Kit } from './upgrades'
 export type Role='runner'|'marksman'|'clearer'|'medic'|'mechanic'|'demolitionist'
 // power: the paramotor's throttle or the balloon's burner, on a control of its own.
-export type Command={power?:boolean,arm?:number,forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean,hold?:boolean}
+export type Command={power?:boolean,arm?:number,forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean,hold?:boolean,shove?:boolean}
 export type Pos={x:number,y:number,z:number}
 export type Body=Pos & {jumpFloor?:number,id:string,yaw:number,hp:number,inside:string,roof:string,speed:number}
 export type Item={name:string,ammo:number,reserve:number}
@@ -82,7 +82,8 @@ export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:n
 // In a shared run, down: seconds left for a friend to come, none once dead for
 // good. help: seconds a friend has been at it. helping: who this player is
 // helping up.
-export type Player=Body & {down?:number,help?:number,helping?:string,held?:{by:string,at:Pos,grip:number,until:number,heave?:number,ledge?:boolean},flung?:{x:number,z:number},recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,berth?:number,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
+// brace: the arms after a shove (src/shove.ts).
+export type Player=Body & {brace?:Brace,down?:number,help?:number,helping?:string,held?:{by:string,at:Pos,grip:number,until:number,heave?:number,ledge?:boolean},flung?:{x:number,z:number},recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,berth?:number,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
 // flesh: what is left of a body to feed on (1 when it falls). meal: the body
 // this one is feeding on. pile and rank: the climbing pile it is part of.
 // trek: where a migrating herd is bound.
@@ -93,7 +94,13 @@ export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'
 // stun: seconds off balance after a hard hit. shove: metres it is still being
 // driven back. legs: damage its legs have taken.
 // attack: seconds left of an attack (src/attacks.ts). blow: it has yet to land.
-export type Zombie=Body & {blow?:boolean,beast?:Beast,way?:[number,number],stun?:number,shove?:{x:number,z:number},legs?:number,look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
+// fell: how it was thrown as it died (src/falls.ts). reel: the last blow it
+// lived through: which way it was driven, how hard, for how long and where it
+// struck, for the picture. topple: seconds left of going down with its legs shot away.
+// act, left, rests, roused: what holds it, for how long, the tick before which it
+// does nothing sudden again, and that it has noticed someone (src/nerves.ts).
+// sway: damage a Heavy has just taken; knelt: it has been brought to its knee once.
+export type Zombie=Body & {fell?:Fell,reel?:Reel,topple?:number,act?:Act,left?:number,rests?:number,roused?:boolean,sway?:number,knelt?:boolean,blow?:boolean,beast?:Beast,way?:[number,number],stun?:number,shove?:{x:number,z:number},legs?:number,look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
 // ferry: flying itself to a charging pad after a call, from ox, oz through
@@ -124,16 +131,20 @@ export type Vehicle=Body & {dents?:Dent[],mend?:number,alarmed?:boolean,name:str
  water?:number,foam?:number,flares?:number,bombs?:number,shells?:number,salvo?:Salvo,can?:boolean,lights?:boolean,lamp?:boolean,grill?:boolean,cargo?:boolean,
  jingle?:boolean,runaway?:number,dust?:number,dusting?:boolean,
  rack?:string,riders?:string[],gun?:Gun,ladder?:Pos,fall?:number,dropper?:string,slung?:string,drop?:number}
-export type Pickup=Pos & {id:string,name:string,inside:string}
+// until: the tick loose rounds are gone by (src/scavenge.ts).
+export type Pickup=Pos & {id:string,name:string,inside:string,until?:number}
 // A street ammo cache can be used again once it has been restocked.
 export type Cache=Pos & {id:string,inside:string,ready:number}
 export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:boolean}
 // door: where a player stands to go in. front: the plain doors on the wall there.
 export type Access=Pos & {id:string,name:string,door:Pos,front?:Front,roofX:number,roofY:number,roofZ:number,w:number,d:number}
-export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam'|'dust'|'music'|'beast'|'foley'|'blow',id:string,name:string,gain?:number,rate?:number}
+// A hit also says whose it was, whether it killed, and where it struck.
+export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam'|'dust'|'music'|'beast'|'foley'|'blow'|'shove',id:string,name:string,gain?:number,rate?:number,by?:string,kill?:boolean,spot?:[number,number,number]}
 // A launched body in flight: bullet, bolt, flare or thrown stock. cone widens
-// the hit radius with distance for spread charges and aim assist.
-export type Shot=Pos & {id:string,owner:string,name:string,vx:number,vy:number,vz:number,travel:number,age:number,inside:string,roof:string,hits:string[],cone:number}
+// the hit radius with distance for spread charges and aim assist. pellets: what
+// is left of a shell (src/pellets.ts). fuse: seconds until something that has
+// landed goes off (src/decoys.ts).
+export type Shot=Pos & {id:string,owner:string,name:string,vx:number,vy:number,vz:number,travel:number,age:number,inside:string,roof:string,hits:string[],cone:number,pellets?:number,fuse?:number}
 export type Resupply=Pos & {name:string,at:number}
 // The start location and outbreak size chosen for a new game.
 export type Setup={start:string,horde:string}
@@ -164,9 +175,20 @@ import catalog from './data/gear.json'
 import { City, clamp, dist, within, type Defer } from './city'
 import { atOnce, slices } from './slices'
 import { courseTop, searching, type Waypoint } from './airway'
-import { blowAt, leaps, lunging, period as spell, reels } from './attacks'
+import { aside, blowAt, front, leaps, lunging, period as spell, reels, swivel } from './attacks'
+import { among, apart, over } from './apart'
+import { clamber, topmost } from './heap'
+import { tempo } from './gaits'
+import { carry, fling, lands, reelOf, settled, type Fell, type Reel } from './falls'
+import { burstPace, calmDown, dull, dullness, facesWalls, held, nerve, notice, stands, swerve, type Act } from './nerves'
+import { stature } from './wreck'
 import { feelOf, footingOf, kick, legless, roll, scatter, settle, sightLine, stray, type Recoil } from './recoil'
 import { advance, boxHit, breakables, cylinderHit, durability, gravity, lob, throwSpeed, type Breakable } from './ballistics'
+import { cover, force as spent, loads, skull, strike as volley, type Load } from './pellets'
+import { bodyHit, headshot, onHead } from './headZone'
+import { push, recover, rested, shovedBy, spend, type Brace } from './shove'
+import { box, carries, destitute, finds, pocket, search, turnUp } from './scavenge'
+import { calls, decoys, heard, quiet, snap, turned } from './decoys'
 
 // radius: blast reach in metres. feed: rounds load one at a time and
 // firing interrupts the reload, as with a tube magazine.
@@ -235,9 +257,9 @@ export const payload={
 // - A car alarm sounds when a parked sedan or pickup is struck: a shot, a
 //   ram or anything thrown at it. About a block.
 // time is seconds sounding; rearm is game hours before a site can sound again.
-export type LureKind='alarm'|'bells'|'car'|'speaker'|'flare'|'show'
-export type Lure=Pos & {id:string,kind:LureKind,left:number,radius:number,source:Pos}
-export const lures={alarm:{radius:220,time:90,rearm:1/3},bells:{radius:500,time:60,rearm:.5},car:{radius:120,time:45},speaker:{radius:gear.speaker.radius,time:gear.speaker.time},flare:{radius:gear.flares.radius,time:gear.flares.time},show:{radius:gear.fireworks.show,time:gear.fireworks.time}}
+export type LureKind='alarm'|'bells'|'car'|'speaker'|'flare'|'show'|'bomb'|'crackers'
+export type Lure=Pos & {id:string,kind:LureKind,left:number,radius:number,source:Pos,owner?:string,inside?:string}
+export const lures={alarm:{radius:220,time:90,rearm:1/3},bells:{radius:500,time:60,rearm:.5},car:{radius:120,time:45},speaker:{radius:gear.speaker.radius,time:gear.speaker.time},flare:{radius:gear.flares.radius,time:gear.flares.time},show:{radius:gear.fireworks.show,time:gear.fireworks.time},...calls}
 export type LureSite={id:string,kind:'alarm'|'bells',name:string,at:Pos,source:Pos}
 const alarmed=new Set(['Sedan','Pickup','Tesla Model 3','Tesla Model Y','Cybertruck','Cybercab','Waymo','Zoox'])
 // Cars with no engine to hear.
@@ -351,11 +373,12 @@ const body=(id:string,{x,y,z}:Pos,yaw=0):Body=>({id,x,y,z,yaw,hp:100,inside:'',r
 const at=({x,y,z}:Pos):Pos=>({x,y,z})
 const eye=(p:Player):Pos=>({x:p.x,y:p.y+1.62,z:p.z})
 const look=(p:Player)=>{const {yaw,pitch}=sightLine(p);return {x:Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)}}
+const cm=(v:number)=>Math.round(v*100)/100
 const lerp=(a:Pos,b:Pos,t:number):Pos=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t})
 const cellOf=(x:number,z:number)=>(Math.floor(x/10)+2048)*4096+Math.floor(z/10)+2048
 // What a flight segment struck first, as a fraction t along it.
 type Strike={speaker?:Speaker,t:number,kind:'zombie'|'vehicle'|'gas'|'prop'|'world'|'water'|'speaker'|'cloth',zombie?:Zombie,part?:string,spot?:string,vehicle?:Vehicle,gas?:Pos,prop?:Breakable}
-type Flight={inside:string,roof:string,hits:string[],cone:number,travel:number,owner?:string}
+type Flight={inside:string,roof:string,hits:string[],cone:number,travel:number,owner?:string,pellets?:number}
 const offset=(a:Pos,yaw:number,d:number,r=0)=>({x:a.x+d*Math.sin(yaw)+r*Math.cos(yaw),y:a.y,z:a.z-d*Math.cos(yaw)+r*Math.sin(yaw)})
 // How a prompt names a vehicle.
 const called=(v:Vehicle)=>v.bag?'the balloon':v.name
@@ -367,7 +390,7 @@ const sameLevel=(a:Pos,b:Pos)=>Math.abs(a.y-b.y)<2
 // The fourth figure is the body's height for shots.
 export const hulls:Record<string,[number,number,number,number]>={
  'E-scooter':[.22,.59,.59,1.16],Bike:[.22,.87,.87,1.16],Pedicab:[.6,.87,1.57,1.82],Sedan:[.95,2.29,2.27,1.5],
- Pickup:[1.02,2.71,2.71,1.75],'City bus':[1.45,6.08,5.85,3.41],'Police cruiser':[.95,2.4,2.27,1.64],
+ Pickup:[1.02,2.71,2.71,1.75],'City bus':[1.45,6.08,5.85,3.41],'Police cruiser':[.95,2.4,2.27,1.53],
  'Fire truck':[1.45,4.79,4.56,3.17],'Golf cart':[.68,1.22,1.2,1.88],Kayak:[.4,1.87,1.87,.53],'Pontoon boat':[1.21,3.11,2.96,1.4],
  'Paramotor':[.74,.48,.81,1.75],
  'Grackle':[.62,1.26,1.18,1.12],[balloonName]:[.95,.75,.75,1.24],
@@ -419,17 +442,17 @@ export const species={
  drowned:{hp:120,reach:30,hit:12,boat:10,tip:.35,deep:1.8,lake:8},
 }
 // Size for drawing and for hits: overall scale and how much wider than tall.
-export function build(m:{kind:Kind,mass?:number}){
+export function build(m:{kind:Kind,mass?:number,id?:string}){
  if(m.kind==='gorger'){const n=m.mass??0;return {scale:1.25+species.gorger.grow*n,width:1+species.gorger.widen*n}}
  if(m.kind==='howler')return {scale:1.04,width:.82}
  if(m.kind==='spire')return {scale:1.2,width:.74}
- return {scale:m.kind==='heavy'?1.27:m.kind==='runner'?.95:1,width:1}
+ return {scale:(m.kind==='heavy'?1.27:m.kind==='runner'?.95:1)*stature(m),width:1}
 }
 const special=new Set<Kind>(['gorger','howler','spire','brood','drowned'])
 // A rare infected is marked when seen within `seen` metres or heard roaring
 // within `heard`, somewhere within `blur` of where it really was.
 export const sighting={seen:150,heard:220,blur:25}
-const height=(m:Zombie):number=>mindOf(m)?.hull?.(m).height??(m.kind==='brood'?1.6:m.kind in elevation?elevation[m.kind as keyof typeof elevation]:1.64*build(m).scale)
+const height=(m:Zombie):number=>mindOf(m)?.hull?.(m).height??(m.kind==='brood'?1.6:m.kind in elevation?elevation[m.kind as keyof typeof elevation]*(m.kind==='crawler'?1:stature(m))+(m.topple?m.topple/toppling*.95:m.act==='knee'?-.5:0):1.64*build(m).scale)
 const girth=(m:Zombie):number=>mindOf(m)?.hull?.(m).girth??(m.kind==='brood'?1.3:m.kind==='heavy'?.59:m.kind==='gorger'?.42*build(m).scale*build(m).width:m.kind==='howler'||m.kind==='spire'?.33:.39)
 // How the horde behaves as a crowd.
 // - corpse: bodies stay until eaten or burned, at most life seconds and cap
@@ -446,11 +469,14 @@ export const horde={
  spread:{gap:.9,chance:.3},
  temper:{night:1.25,heat:.82},
  pile:{body:.34,rate:.4,max:7,cap:30,climb:1.2,reach:1.3},
+ knee:{damage:180,time:.95},
  trek:{hour:19.5,share:.12,max:60,speed:1.05,arrive:20},
 }
 export type Pile=Pos & {id:string,target:string,height:number,next:number,count:number}
-const elevation={shambler:1.64,runner:1.57,crawler:.6,heavy:2.04}
+const elevation={shambler:1.64,runner:1.57,crawler:.55,heavy:2.04}
 const decay=(n:number)=>Math.max(0,n-dt)
+// Seconds a walker takes to go down when its legs are shot away.
+const toppling=.42
 const districtKey=Symbol('district')
 type DistrictCache={i:number,x:number,z:number,slack:number}
 type Source=Pos & {id:string}
@@ -934,7 +960,7 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:6,poolRevision:1,siteRevision:1,railRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:2,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:6,poolRevision:1,siteRevision:1,railRevision:1,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision,poolRevision,siteRevision,railRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -1211,7 +1237,9 @@ export class Simulation extends City{
   else this.moveBalloon()
   // Saves from before the troopers' cars gain them; the rest stay as saved.
   if(!patrolRevision)this.parkAt(config.patrol)
-  if(!postRevision)for(const m of this.state.zombies)this.enlist(m)
+  // Saves from before the posts gain their uniforms. One from before the campus
+  // had police of its own gains only those: the others may have walked since.
+  if((postRevision??0)<2)for(const m of this.state.zombies)this.enlist(m,postRevision?campus:undefined)
   if(!parkRevision)this.openPark()
   // Before I-35 was surveyed everything on it stood on one smoothed slope.
   if(!freewayRevision&&this.freeway)this.seatAll(false)
@@ -1294,12 +1322,14 @@ export class Simulation extends City{
    if('vy' in actor)actor.vy=0
   }
  }
- // Deputies fell at the courthouses and troopers at the Capitol. A body in a
- // lobby belongs to the building whose door it is behind.
- private enlist(m:Zombie){
+ // Deputies fell at the courthouses, troopers at the Capitol and the campus
+ // police at the university. A body in a lobby belongs to the building whose
+ // door it is behind. `only`: deal out this one uniform, and leave the rest.
+ private enlist(m:Zombie,only?:number){
   if(m.kind==='brood'||m.kind==='gorger'||m.kind==='drowned')return
   const at=m.inside?this.rooms.get(m.inside)?.door??m:m
   const look=uniformAt(m.id,at.x,at.z)
+  if(only!==undefined&&(look!==only||m.look!==undefined&&m.look!==officer))return
   if(look!==undefined)m.look=look
  }
  spawn(a:Pos,inside='',special?:Kind,quiet=false){
@@ -1641,6 +1671,7 @@ export class Simulation extends City{
  }
  private restock(){
   const s=this.state
+  if(s.tick%60===0&&s.pickups.some(a=>a.until&&a.until<=s.tick))s.pickups=s.pickups.filter(a=>!a.until||a.until>s.tick)
   if(s.tick%60||!s.resupply?.length)return
   for(const r of [...s.resupply])if(s.hours>=r.at){
    s.pickups.push({id:this.next(),x:r.x,y:r.y,z:r.z,name:r.name,inside:''})
@@ -1751,7 +1782,7 @@ export class Simulation extends City{
    s.pickups.splice(s.pickups.indexOf(kit),1)
    this.fx('pickup',p,kit.name)
   }}
-  const pick=nearest(p,s.pickups.filter(a=>a.inside===p.inside&&a.name!==ammoCrate&&!kitNames.has(a.name)&&sameLevel(p,a)))
+  const pick=nearest(p,s.pickups.filter(a=>a.inside===p.inside&&a.name!==ammoCrate&&!a.until&&!kitNames.has(a.name)&&sameLevel(p,a)))
   if(pick && canCollect && dist(p,pick)<2.55)return {label:'Take '+pick.name,run:()=>{
    const i=p.gear.findIndex(w=>w.name===pick.name)
    const loot=item(pick.name)
@@ -2069,7 +2100,7 @@ export class Simulation extends City{
   else delete s.crew
  }
  // name and from: the weapon, and where the blow came from, for its force.
- private damage(m:Zombie,p:Player,d:number,part='torso',name='',from:{x:number,z:number}=p,force=1){
+ private damage(m:Zombie,p:Player,d:number,part='torso',name='',from:{x:number,z:number}=p,force=1,spot?:Pos){
   if(m.hp<=0)return
   // A blast or a long shot can reach a sleeper; it wakes at once.
   if(!m.alert&&!m.hit)this.stale=true
@@ -2077,10 +2108,63 @@ export class Simulation extends City{
   if(mind?.struck)d=mind.struck(this.arena,m,{damage:d,part,by:p})
   m.hp=Math.max(0,m.hp-d)
   m.hit=.22;m.reaction=part
-  this.fx('hit',m,part)
+  this.events.push({type:'hit',id:m.id,...at(m),name:part,by:p.id,...m.hp?{}:{kill:true},...spot?{spot:[spot.x,spot.y,spot.z]}:{}})
   if(!m.hp&&m.beast)mind?.died?.(this.arena,m,{damage:d,part,by:p})
-  if(!m.hp){m.dead=dt;p.kills++;this.fx('death',m,m.kind);delete this.state.sightings?.[m.id]}
-  else if(name)this.rock(m,d,part,name,from,force)
+  if(!m.hp){m.dead=dt;if(!special.has(m.kind)&&!m.mother)m.fell??=fling(m,part,name,from,force,d);p.kills++;this.fx('death',m,m.kind);delete this.state.sightings?.[m.id]}
+  else{
+   // A bang rocks whoever lives through it in full, however little of it reached them.
+   const jolt=feelOf(name).stagger
+   if(name)this.rock(m,d,part,name,from,part==='blast'?1:force)
+   if(!special.has(m.kind)&&!m.mother)m.reel=reelOf(m,part,part==='blast'?Math.max(.5,jolt):part==='snap'?0:name?jolt*force:.5,from)
+  }
+ }
+ // Some of the dead have rounds on them (src/scavenge.ts), which lie where they come to rest.
+ private spill(m:Zombie){
+  const s=this.state
+  if(this.puppet||m.roof||!carries(m))return
+  const lying=s.pickups.filter(a=>a.until)
+  if(lying.length>=finds.cap)s.pickups.splice(s.pickups.indexOf(lying[0]),1)
+  // Beside the body, not under it: it lies along the way it was thrown, or
+  // faced. Only where somebody could walk to from there.
+  const f=m.fell,along=f&&Math.hypot(f.x,f.z)>.6?Math.atan2(f.x,-f.z):m.yaw,side=(m.phase>3.14?1:-1)*finds.aside/3
+  const beside=(k:number)=>{
+   const q={...m}
+   for(let i=0;i<3;i++)q.y=this.move(q,Math.cos(along)*k,Math.sin(along)*k)
+   return q
+  }
+  let q=beside(side)
+  if(dist(q,m)<.6){const other=beside(-side);if(dist(other,m)>dist(q,m))q=other}
+  s.pickups.push({id:'r'+m.id,x:cm(q.x),y:cm(q.y),z:cm(q.z),name:box,inside:m.inside,until:s.tick+finds.life})
+ }
+ // Walking over loose rounds picks them up, if there is a gun they are for.
+ // A copy of a run sees a box again until its owner hears: once is enough.
+ private pocketed=new Set<string>()
+ private scoop(p:Player){
+  const s=this.state
+  for(const a of s.pickups){
+   if(!a.until||a.inside!==p.inside||Math.abs(a.x-p.x)>finds.reach||Math.abs(a.z-p.z)>finds.reach||!sameLevel(p,a)||this.puppet&&this.pocketed.has(a.id))continue
+   const got=pocket(p)
+   if(!got)return
+   if(this.puppet)this.pocketed.add(a.id)
+   s.pickups.splice(s.pickups.indexOf(a),1)
+   this.fx('pickup',p,'Rounds:'+got)
+   return
+  }
+ }
+ // Both hands into whoever is at arm's length (src/shove.ts).
+ private shoveOff(p:Player){
+  const from=eye(p),moved=shovedBy(p,this.awake).filter(m=>p.inside||this.visible(from,{...at(m),y:m.y+1},p.roof))
+  spend(p)
+  this.fx('shove',p,!moved.length?'miss':moved.every(m=>footingOf(m)<.4)?'heavy':'body')
+  for(const m of moved){
+   const k=footingOf(m),x=m.x-p.x,z=m.z-p.z,r=Math.hypot(x,z)||1
+   if(!m.alert)this.stale=true
+   m.alert=Math.max(m.alert,14);m.tx=p.x;m.tz=p.z;delete m.meal
+   if(!k)continue
+   m.stun=Math.max(m.stun??0,push.stun*k);m.hit=.22;m.reaction='shove'
+   if(!m.mother)m.reel=reelOf(m,'shove',push.stun*k,p)
+   m.shove={x:x/r*push.drive*k,z:z/r*push.drive*k}
+  }
  }
  // A body that lives through a hit is knocked off balance and driven back by
  // the weapon's weight, more by a head or a leg hit. Enough damage to the
@@ -2094,8 +2178,27 @@ export class Simulation extends City{
   }
   if(part==='leg'&&(m.kind==='shambler'||m.kind==='runner')){
    m.legs=(m.legs??0)+d
-   if(m.legs>=legless){m.kind='crawler';delete m.pile;delete m.rank}
+   if(m.legs>=legless){m.kind='crawler';m.topple=toppling;m.stun=Math.max(m.stun??0,toppling+.2);m.attack=0;delete m.blow;delete m.pile;delete m.rank;calmDown(m)}
   }
+  // A Heavy goes down on one knee, once, under enough of it at a time.
+  if(m.kind==='heavy'){
+   if(d>=120)m.stun=Math.max(m.stun??0,.45)
+   m.sway=(m.sway??0)+d
+   if(m.sway>=horde.knee.damage&&!m.knelt){m.knelt=true;m.act='knee';m.left=horde.knee.time;m.stun=horde.knee.time;m.attack=0;delete m.blow}
+  }
+ }
+ // A dead body goes on the way it was thrown, over whatever ground is there,
+ // until a wall or a car stops it; one killed up on a pile comes down.
+ private tumble(m:Zombie,was:number){
+  if(m.dead>settled||special.has(m.kind)||m.mother)return
+  const v=m.fell?carry(m.fell,m.dead)*dt:0
+  if(v||m.climb){
+   const floor=this.move(m,v?m.fell!.x*v:0,v?m.fell!.z*v:0)
+   if(m.climb&&m.y>floor+.02)m.y=Math.max(floor,m.y-9.81*m.dead*dt)
+   else{m.y=floor;m.climb=0}
+  }
+  // What it had on it lies beside it once it lies still.
+  if(m.fell&&was<lands(m.fell)&&m.dead>=lands(m.fell))this.spill(m)
  }
  // One tick of being driven back: most of the way in the first tenth of a second.
  private slide(m:Zombie){
@@ -2104,26 +2207,27 @@ export class Simulation extends City{
   v.x*=1-k;v.z*=1-k
   if(Math.hypot(v.x,v.z)<.015)delete m.shove
  }
- private blast(p:Player,a:Pos,name:string){
+ // inside and roof: where it goes off, which need not be where the thrower is by then.
+ private blast(p:Player,a:Pos,name:string,inside=p.inside,roof=p.roof){
   this.fx('blast',{...at(a),id:p.id},name)
   const w=arms(name),r=(w?.radius??9)*(w&&p.role==='demolitionist'?trades.demolitionist.blast:1),hurt=w?.damage??300
   for(const m of this.state.zombies){
    const d=Math.hypot(m.y-a.y,dist(m,a))
-   if(d<r && m.inside===p.inside&&
-    (!(parkingRoom(p.roof)||parkingRoom(m.roof))||this.visible(a,{...at(m),y:m.y+1})))this.damage(m,p,hurt*(1-d/(r+1))*(m.kind==='brood'?species.brood.blast:1),'blast')
+   if(d<r && m.inside===inside&&
+    (!(parkingRoom(roof)||parkingRoom(m.roof))||this.visible(a,{...at(m),y:m.y+1})))this.damage(m,p,hurt*(1-d/(r+1))*(m.kind==='brood'?species.brood.blast:1),'blast',name,a,1-d/r)
   }
-  if(!p.inside)for(const pipe of [...this.state.gas])if(Math.hypot(a.y-pipe.y,dist(a,pipe))<r-1&&this.state.gas.includes(pipe)){
+  if(!inside)for(const pipe of [...this.state.gas])if(Math.hypot(a.y-pipe.y,dist(a,pipe))<r-1&&this.state.gas.includes(pipe)){
    this.state.gas.splice(this.state.gas.indexOf(pipe),1)
-   this.blast(p,pipe,'Gas line')
+   this.blast(p,pipe,'Gas line','','')
   }
-  if(!p.inside)for(const v of this.state.vehicles){
+  if(!inside)for(const v of this.state.vehicles){
    const d=Math.hypot(v.y-a.y,dist(v,a))
    if(v.bag&&name===bomb){this.shoveBag(v,v.bag,d);continue}
    if(v.hp>0&&d<r-1)this.wreck(v,p,190*r/9*(1-d/r),'blast',{at:a,by:'blast'})
   }
-  if(!p.inside&&this.state.fuel?.length)this.kindleFuel(a,r)
-  if(!p.inside)for(const s of [...this.state.speakers??[]])if(Math.hypot(s.x-a.x,s.z-a.z,s.y-a.y)<r)this.smash(s)
-  if(!p.inside)for(const b of this.propsNear(a.x,a.z,r)){
+  if(!inside&&this.state.fuel?.length)this.kindleFuel(a,r)
+  if(!inside)for(const s of [...this.state.speakers??[]])if(Math.hypot(s.x-a.x,s.z-a.z,s.y-a.y)<r)this.smash(s)
+  if(!inside)for(const b of this.propsNear(a.x,a.z,r)){
    const d=Math.hypot(b.y+b.h/2-a.y,dist(b,a))
    if(d<r)this.wearProp(b,hurt*1.3*(1-d/(r+1)))
   }
@@ -2587,14 +2691,22 @@ export class Simulation extends City{
   for(let i=list.length-1;i>=0;i--)if((list[i].left-=dt)<=0)list.splice(i,1)
   for(const l of list){
    if(s.tick%15===0)this.fx('lure',{...l.source,id:l.id},l.kind)
-   if(s.tick%30)continue
-   for(const m of s.zombies){
-    if(m.hp<=0||m.inside||Math.abs(m.x-l.x)>l.radius||Math.abs(m.z-l.z)>l.radius||dist(m,l)>l.radius)continue
-    if(!m.alert)this.stale=true
-    m.alert=Math.max(m.alert,20)
-    if(l.kind==='speaker'||l.kind==='flare'||l.kind==='show')m.drawn=1
-    m.tx=l.x+(this.random()-.5)*10;m.tz=l.z+(this.random()-.5)*10
-   }
+   if(s.tick%30===0)this.call(l)
+   // The rest of a box of fireworks going off round their feet.
+   if(l.kind==='crackers'&&(s.tick+7)%snap.every===0&&s.players[l.owner??''])for(const m of this.awake)
+    if(m.hp>0&&m.inside===(l.inside??'')&&Math.abs(m.y-l.y)<2&&dist(m,l)<snap.reach)this.damage(m,s.players[l.owner!],snap.damage,'snap','',l)
+  }
+ }
+ private call(l:Lure){
+  const near=l.kind in calls,wide=near?3:10
+  for(const m of this.state.zombies){
+   if(m.hp<=0||m.inside!==(l.inside??'')||Math.abs(m.x-l.x)>l.radius||Math.abs(m.z-l.z)>l.radius||dist(m,l)>l.radius)continue
+   if(!m.alert)this.stale=true
+   m.alert=Math.max(m.alert,20)
+   // Whatever it was at, or about to do: this comes first.
+   if(near){m.drawn=2;delete m.meal;if(m.act!=='knee')calmDown(m)}
+   else if(l.kind==='speaker'||l.kind==='flare'||l.kind==='show')m.drawn=1
+   m.tx=l.x+(this.random()-.5)*wide;m.tz=l.z+(this.random()-.5)*wide
   }
  }
  // ---- Grackle payloads ----
@@ -2693,7 +2805,7 @@ export class Simulation extends City{
   if(m.hp<=0)return
   if(!m.alert&&!m.burn)this.stale=true
   m.hp=Math.max(0,m.hp-d)
-  if(!m.hp){m.dead=dt;if(p)p.kills++;this.fx('death',m,m.kind);delete this.state.sightings?.[m.id]}
+  if(!m.hp){m.dead=dt;if(!special.has(m.kind)&&!m.mother)m.fell??=fling(m,'fire','',m,0,d);if(p)p.kills++;this.fx('death',m,m.kind);delete this.state.sightings?.[m.id]}
  }
  private kindle(m:Zombie,p:Player|undefined){
   m.burn=Math.max(m.burn??0,payload.burning.time)
@@ -2811,6 +2923,15 @@ export class Simulation extends City{
   const garage=ramp||(!room&&byGarage(a.x,a.z)&&this.rooms.has(countyGarage))
   const span=!room&&(this.world.zilker?.nearDeck(a.x,a.z)||byPfluger(a.x,a.z)||byFirst(a.x,a.z)||byRiver(a.x,a.z)||underLamar(a.x,a.z))&&a.y>0
   const oldFloor=ramp?garageWalk(a.x,a.z,a.y,this.ground):span?this.ground(a.x,a.z,a.jumpFloor??a.y):undefined
+  // The level a step leads down to counts as well, or whoever walks down past the
+  // top of a wall stands shut in for good. One who jumps may still come over a rail.
+  const shut=(x:number,z:number)=>{
+   const level=oldFloor??a.y
+   if(shoalBarrier(x,z,level,.32))return true
+   if(!byShoal(x,z)||this.wet(x,z))return false
+   const y=this.ground(x,z,level)
+   return y<level&&!('vy' in a&&(Number(a.vy)>0||a.y-y>.3))&&shoalBarrier(x,z,y,.32)
+  }
   const valid=(x:number,z:number)=>{
    if(garage&&(ramp||garageMouth(x,z))){
     const y=garageWalk(x,z,oldFloor??a.y,this.ground)
@@ -2832,7 +2953,7 @@ export class Simulation extends City{
     if(!water&&Math.abs(this.ground(x,z,oldFloor)-oldFloor)>(this.river&&riverDeck(x,z,oldFloor)!==undefined?.36:.22))return false
    }
    if(this.freeway&&!room&&!this.afloat(a.y,x,z)&&freewayStops(a,x,z,.32,'vy' in a&&a.vy!==0))return false
-   return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!(this.creeks&&shoalBarrier(x,z,oldFloor??a.y,.32))&&!this.blocked(x,z)&&this.crowding(a,x,z,close())<=this.crowding(a,a.x,a.z,close())&&
+   return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!(this.creeks&&shut(x,z))&&!this.blocked(x,z)&&this.crowding(a,x,z,close())<=this.crowding(a,a.x,a.z,close())&&
     // Tree trunks, posts and unbroken street fixtures stand in the way.
     // A walker already caught in one may still step out of it.
     (a.inside||this.snag(x,z,walker,a.y)<=Math.max(0,this.snag(a.x,a.z,walker,a.y)-1e-6))
@@ -2882,21 +3003,24 @@ export class Simulation extends City{
  }
  // A mounted gun passes its muzzle and fixed line. Hand weapons fire from the eye.
  private shoot(p:Player,w:Weapon,name:string,assist:boolean,gun?:Pos & {yaw:number,pitch:number}){
-  const s=this.state
   this.fx('shot',gun?{...at(gun),id:p.id}:p,name)
   // A swing takes a moment to come round and a throw to wind up; a running
   // saw bites at once.
   const windup=gun?0:feelOf(name).contact
   if(windup)p.strike={t:windup,name,...(assist?{assist}:{})}
-  else if(w.kind==='melee')this.swing(p,w,name)
+  else if(w.kind==='melee')this.swing(p,w,name,assist)
   else this.launch(p,w,name,assist,gun)
-  const radius=(w.kind==='melee'?8:w.kind==='bolt'?35:140)*this.temper()
-  for(const m of s.zombies){
+  // A throw is quiet: it is the bang that is heard, from where it goes off.
+  this.startle(p,p.inside,w.kind==='melee'?8:w.kind==='bolt'?35:thrown(w)?quiet:140)
+ }
+ private startle(a:Pos,inside:string,loud:number){
+  const radius=loud*this.temper()
+  for(const m of this.state.zombies){
    // A body bent over a meal hears half as far.
-   if(m.inside===p.inside&&dist(m,p)<radius*(m.meal?.5:1)){if(!m.alert)this.stale=true;m.alert=14;m.tx=p.x;m.tz=p.z;delete m.meal}
-   else if(!p.inside&&m.inside&&dist(this.rooms.get(m.inside)!.door,p)<radius*.8){
+   if(m.inside===inside&&dist(m,a)<radius*(m.meal?.5:1)){if(!m.alert)this.stale=true;m.alert=14;m.tx=a.x;m.tz=a.z;delete m.meal}
+   else if(!inside&&m.inside&&dist(this.rooms.get(m.inside)!.door,a)<radius*.8){
     if(!m.alert)this.stale=true
-    m.alert=30;m.tx=p.x;m.tz=p.z
+    m.alert=30;m.tx=a.x;m.tz=a.z
    }
   }
  }
@@ -2910,7 +3034,7 @@ export class Simulation extends City{
    const v=thrown(w)?lob(from,this.aimPoint(p,w),throwSpeed(w.range),p.yaw,p.pitch):{x:dir.x*w.speed,y:dir.y*w.speed,z:dir.z*w.speed}
    const craft=gun?undefined:this.craft(p)
    if(craft)this.convey(v,craft,dir,assist&&!thrown(w))
-   const shot:Shot={id:this.next(),owner:p.id,name,...from,vx:v.x,vy:v.y,vz:v.z,travel:0,age:0,inside:p.inside,roof:p.roof,hits:[],cone:w.kind==='spread'?.08:assist?.032:0}
+   const shot:Shot={id:this.next(),owner:p.id,name,...from,vx:v.x,vy:v.y,vz:v.z,travel:0,age:0,inside:p.inside,roof:p.roof,hits:[],cone:assist?.032:0,...(loads[name]?{cone:assist?.08:loads[name].open+.01,pellets:loads[name].pellets}:{})}
    s.shots.push(shot)
    this.fly(shot)
    if(!gun&&!thrown(w))kick(p,name,luck)
@@ -2931,7 +3055,7 @@ export class Simulation extends City{
   v.x+=held?dir.x*along:c.x;v.y+=held?dir.y*along:c.y;v.z+=held?dir.z*along:c.z
  }
  // A blow lands along the line of sight, wherever the player has turned by then.
- private swing(p:Player,w:Weapon,name:string){
+ private swing(p:Player,w:Weapon,name:string,assist=false){
   const s=this.state,feel=feelOf(name)
   const from={x:p.x,z:p.z,y:p.y+1.62}
   const x=Math.sin(p.yaw),z=-Math.cos(p.yaw)
@@ -2948,7 +3072,12 @@ export class Simulation extends City{
    if(!p.inside&&!this.visible(from,{x:m.x,z:m.z,y:m.y+h*.8},p.roof))continue
    candidates.push({m,d,part:y<h*.34?'leg':y>h*.8?'head':'torso'})
   }
+  // The one under the eye takes it first, and only that one can be hit on the head.
+  const sight=look(p),eyed=(c:typeof candidates[0])=>onHead(c.m,from,sight,assist,this.aloft(c.m))
   candidates.sort((a,b)=>a.d-b.d)
+  const first=candidates.find(eyed)
+  if(first&&first.d<candidates[0].d+.7)candidates.sort((a,b)=>Number(b===first)-Number(a===first))
+  for(const c of candidates)if(!mindOf(c.m)?.part)c.part=c===first&&c===candidates[0]?'head':c.part==='head'?'torso':c.part
   const vehicle=p.inside?undefined:s.vehicles.filter(v=>{
    const d=dist(v,p)
    return v.hp>0&&d<Math.min(w.range,candidates[0]?.d??Infinity)&&Math.abs(from.y+Math.tan(p.pitch)*d-v.y-.95)<1&&dist(offset(p,p.yaw,d),v)<vehicles[v.name].r&&this.visible(from,{...at(v),y:v.y+1},p.roof)
@@ -2963,7 +3092,7 @@ export class Simulation extends City{
   }else if(vehicle)this.wreck(vehicle,p,w.damage*.42,'shot',{at:p,by:'body',up:.9})
   else if(candidates.length)for(const [i,{m,part}] of candidates.slice(0,feel.cleave).entries()){
    // The first body takes the weight of the swing; those behind it less.
-   this.damage(m,p,w.damage*(part==='leg'&&!mindOf(m)?.struck?.8:1),mindOf(m)?.part?.(m,{x:p.x+x*w.range*.6,y:from.y+Math.tan(p.pitch)*dist(m,p),z:p.z+z*w.range*.6})??part,name,p,1/(1+i*.6))
+   this.damage(m,p,w.damage*(mindOf(m)?.struck?1:part==='leg'?.8:part==='head'?feel.skull:1),mindOf(m)?.part?.(m,{x:p.x+x*w.range*.6,y:from.y+Math.tan(p.pitch)*dist(m,p),z:p.z+z*w.range*.6})??part,name,p,1/(1+i*feel.fade))
   }else if(!p.inside){
    // Nothing alive in reach: the swing lands on a fixture.
    const from=eye(p),dir=look(p),to={x:from.x+dir.x*w.range,y:from.y+dir.y*w.range,z:from.z+dir.z*w.range}
@@ -3121,6 +3250,8 @@ export class Simulation extends City{
   this.fx('break',{...at(b),id:b.id},b.kind)
  }
  // The first thing the segment a→b strikes, for a body flying with c.
+ // Up on the backs of the others at a wall, as src/horde.ts draws it.
+ aloft(m:Zombie){return !!m.pile&&m.y-this.ground(m.x,m.z)>.35}
  private collide(a:Pos,b:Pos,c:Flight):Strike|undefined{
   const s=this.state,len=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)
   let best:Strike|undefined
@@ -3134,11 +3265,9 @@ export class Simulation extends City{
     if(t!==undefined)take({t,kind:'zombie',zombie:m,part:q.part,spot:q.part})
    }
    if(m.hp<=0||m.inside!==c.inside||m.x<x0||m.x>x1||m.z<z0||m.z>z1||c.hits.includes(m.id))continue
-   const h=height(m)
-   const t=cylinderHit(a,b,m.x,m.z,girth(m)+slack,m.y-.05-slack,m.y+h+.2+slack)
-   if(t===undefined)continue
-   const y=a.y+(b.y-a.y)*t-m.y
-   take({t,kind:'zombie',zombie:m,part:y>h*.8?'head':y<h*.34?'leg':'torso'})
+   // Aim assist and a shell's width find bodies more easily than heads.
+   const on=bodyHit(a,b,m,girth(m),height(m),slack,slack*(c.pellets?.25:.5),!mindOf(m)?.part,this.aloft(m))
+   if(on)take({...on,kind:'zombie',zombie:m})
   }
   if(c.inside){
    // Rooms are open boxes from the stepped lobby floor to a 6 m ceiling.
@@ -3194,8 +3323,17 @@ export class Simulation extends City{
   const blasting=w.kind==='blast'
   const done=()=>{const i=s.shots.indexOf(b);if(i>=0)s.shots.splice(i,1)}
   b.age+=dt
+  // Landed, and waiting to go off.
+  if(b.fuse!==undefined){
+   if((b.fuse-=dt)>0)return
+   done()
+   if(p){this.blast(p,at(b),b.name,b.inside,b.roof);this.startle(b,b.inside,heard[b.name])}
+   return
+  }
   const a=at(b),{end,v}=advance(a,{x:b.vx,y:b.vy,z:b.vz},w.drag,dt)
-  const hit=p?this.collide(a,end,b):undefined
+  let hit=p?this.collide(a,end,b):undefined
+  // A shell gives each body its share of the pellets and flies on with the rest.
+  for(const load=loads[b.name];load&&p&&hit?.zombie;hit=this.collide(a,end,b))if(!this.riddle(p,b,load,hit,a)){done();return}
   if(!hit){
    b.travel+=Math.hypot(end.x-a.x,end.y-a.y,end.z-a.z)
    Object.assign(b,end,{vx:v.x,vy:v.y,vz:v.z})
@@ -3231,25 +3369,20 @@ export class Simulation extends City{
    done()
    const y=hit.zombie?hit.zombie.y:hit.vehicle&&hit.kind!=='cloth'?hit.vehicle.y:hit.kind==='water'?0:q.y
    if(hit.gas){s.gas.splice(s.gas.indexOf(hit.gas),1);this.blast(p,hit.gas,'Gas line')}
+   else if(decoys[b.name]&&hit.kind!=='water'&&hit.kind!=='cloth')this.bait(p,b,hit.zombie||hit.vehicle?{x:q.x,y,z:q.z}:this.beneath(q,b))
    else{
-    this.blast(p,{x:q.x,y,z:q.z},b.name)
+    this.blast(p,{x:q.x,y,z:q.z},b.name,b.inside,b.roof)
     if(b.name===rocket)this.gather(p,{x:q.x,y,z:q.z})
     if(b.name==='Molotov'&&!b.inside&&hit.kind!=='water')this.ignite(p,{x:q.x,y,z:q.z},'fuel',payload.molotov)
+    if(thrown(w))this.startle(q,b.inside,heard[b.name]??quiet)
    }
    return
   }
   const m=hit.zombie
   if(m){
    // A creature's own mind says where it is soft.
-   const gorger=m.kind==='gorger',mind=mindOf(m),part=hit.spot??mind?.part?.(m,q)??hit.part
-   this.damage(m,p,w.damage*(mind?.struck?1:part==='head'?(gorger?1:2):part==='leg'?.8:gorger?1.5:1),part,b.name,{x:q.x-b.vx,z:q.z-b.vz},w.kind==='spread'?1/(1+b.travel/14):1)
-   // A spread charge carries on through up to six bodies.
-   if(w.kind==='spread'&&b.hits.length<5){
-    b.hits.push(m.id)
-    b.travel+=Math.hypot(q.x-a.x,q.y-a.y,q.z-a.z)
-    Object.assign(b,q)
-    return
-   }
+   const mind=mindOf(m),part=hit.spot??mind?.part?.(m,q)??hit.part
+   this.damage(m,p,w.damage*(mind?.struck?1:part==='head'?headshot:part==='leg'?.8:1),part,b.name,{x:q.x-b.vx,z:q.z-b.vz},1,q)
   }else if(hit.vehicle){
    if(hit.vehicle.hp>0)this.wreck(hit.vehicle,p,w.damage*.42,'shot')
   }else if(hit.speaker){
@@ -3261,6 +3394,41 @@ export class Simulation extends City{
   }else if(hit.prop)this.wearProp(hit.prop,w.damage)
   if(!m&&!hit.gas)this.fx('impact',{...q,id:b.id},hit.kind==='water'?'water':hit.kind==='world'?b.name:hit.kind)
   done()
+ }
+ // Something thrown to draw a crowd comes to rest (src/decoys.ts): it calls
+ // them over from where it lies.
+ private bait(p:Player,b:Shot,a:Pos){
+  const {kind,fuse}=decoys[b.name]
+  if(fuse){Object.assign(b,a,{vx:0,vy:0,vz:0,fuse});this.state.shots.push(b)}
+  else{this.blast(p,a,b.name,b.inside,b.roof);this.startle(a,b.inside,heard[b.name])}
+  this.sound(kind+':'+b.id,kind,a,{...a,y:a.y+.15})
+  const l=this.state.lures!.at(-1)!
+  l.owner=p.id
+  if(b.inside)l.inside=b.inside
+  this.call(l)
+ }
+ // The floor under where it struck, a little back from the wall.
+ private beneath(q:Pos,b:Shot):Pos{
+  const flat=Math.hypot(b.vx,b.vz)||1,x=q.x-b.vx/flat*.12,z=q.z-b.vz/flat*.12
+  const room=b.inside?this.rooms.get(b.inside):undefined
+  return {x,y:room?lobbyY(room,z):Math.min(q.y,this.support(x,z,q.y+.3).y),z}
+ }
+ // What a shell does to one body in its way. False once no pellets are left.
+ private riddle(p:Player,b:Shot,load:Load,hit:Strike,a:Pos){
+  const m=hit.zombie!,mind=mindOf(m),w=weapons[b.name],flat=Math.hypot(b.vx,b.vz)||1e-6,ux=b.vx/flat,uz=b.vz/flat
+  const q=lerp(a,{x:a.x+b.vx*dt,y:a.y+b.vy*dt,z:a.z+b.vz*dt},hit.t),d=b.travel+Math.hypot(q.x-a.x,q.y-a.y,q.z-a.z)
+  const from={x:q.x-b.vx,z:q.z-b.vz},part=hit.spot??mind?.part?.(m,q)??hit.part!,left=b.pellets??load.pellets
+  // The biggest of them take whatever is left of it, where it strikes.
+  if(mind?.struck){this.damage(m,p,w.damage*left/load.pellets*spent(d),part,b.name,from,1/(1+d/14),q);return false}
+  b.hits.push(m.id)
+  const dx=m.x-a.x,dz=m.z-a.z,line=a.y+b.vy/flat*(dx*ux+dz*uz)
+  const share=cover(load,d,dx*uz-dz*ux,m.y-line,m.y+height(m)+.16-line,girth(m)/.39,b.cone>=.08)
+  // Half a pellet's worth is a miss.
+  if(left*share<.6)return true
+  const {used,damage}=volley(load,left,share,d,m.hp,part==='head'?skull:part==='leg'?.8:1)
+  b.pellets=left-used
+  this.damage(m,p,damage,part,b.name,from,Math.min(1,used/3)/(1+d/14),q)
+  return b.pellets>=1
  }
  // Down: they can look about, and that is all.
  private lie(p:Player,c:Command){
@@ -3276,6 +3444,7 @@ export class Simulation extends City{
   const s=this.state
   p.cooldown=decay(p.cooldown);p.hurt=decay(p.hurt)
   if(p.recoil)settle(p,dt)
+  if(p.brace)recover(p,dt)
   if(p.hp<=0){
    if(p.down)this.lie(p,c)
    return
@@ -3288,7 +3457,7 @@ export class Simulation extends City{
     const {name,assist}=p.strike,w=weapons[name]
     delete p.strike
     if(free){
-     if(w.kind==='melee')this.swing(p,w,name)
+     if(w.kind==='melee')this.swing(p,w,name,!!assist)
      else{this.launch(p,w,name,!!assist);this.discard(p,p.gear.findIndex(a=>a.name===name))}
     }
    }
@@ -3344,7 +3513,14 @@ export class Simulation extends City{
   }
   if(v?.air){this.pilot(p,v,c);return}
   if(v){p.aim=false;this.drive(p,v,c);return}
-  p.yaw=c.yaw??p.yaw;p.pitch=clamp(c.pitch??p.pitch,-1.49,1.49);p.aim=!!c.aim
+  p.yaw=c.yaw??p.yaw;p.pitch=clamp(c.pitch??p.pitch,-1.49,1.49)
+  // Raising something held in both hands is a shove as well.
+  const shove=c.shove||c.aim&&!p.aim&&!c.fire&&weapons[p.gear[p.slot]?.name]?.kind==='melee'
+  p.aim=!!c.aim
+  // On their own feet: not in a seat, nor under a canopy.
+  const afoot=!seat&&(!p.rig||p.rig.phase==='spent')
+  if(shove&&afoot&&!p.held&&!p.strike&&rested(p))this.shoveOff(p)
+  if(afoot)this.scoop(p)
   if(seat)this.perch(p,seat)
   else if(!(p.rig&&this.skydive(p,p.rig,c))){
   // In a copy of a run, its owner says when they are let go.
@@ -3415,12 +3591,10 @@ export class Simulation extends City{
  private handle(p:Player,c:Command,strapped=false){
   if(!this.choose(p,c,strapped))return
   const loot=p.gear[p.slot],w=weapons[loot.name]
-  p.idle=!p.speed&&!loot.ammo&&!loot.reserve?p.idle+dt:0
-  if(p.idle>=5){
-   p.idle=0
-   Object.assign(loot,item(loot.name))
-   this.fx('pickup',p,loot.name)
-  }
+  p.idle=!p.speed&&!loot.ammo&&!loot.reserve&&destitute(p)&&!this.awake.some(m=>m.hp>0&&m.inside===p.inside&&dist(m,p)<search.clear&&Math.abs(m.y-p.y)<4)?p.idle+dt:0
+  if(p.idle>=search.time){p.idle=0;this.fx('pickup',p,'Found:'+turnUp(p).name)}
+  // A shove takes both hands: a reload waits for it.
+  if(p.brace?.busy)return
   // A tube-fed weapon can fire whatever is already loaded.
   if(p.reload>0&&w.feed&&c.fire&&loot.ammo>0)p.reload=0
   if(p.reload>0){
@@ -3600,10 +3774,16 @@ export class Simulation extends City{
   }
  }
  // Move a vehicle by hand, only where it could be driven: never into another
- // vehicle, a building, a tree or post, or off the land.
+ // vehicle, a building, a tree or post, or off the land. Nor up against anybody
+ // on foot: with a wall behind them they could never get out again.
  private budge(v:Vehicle,dx:number,dz:number){
   const k=vehicles[v.name],a={x:v.x+dx,y:v.y,z:v.z+dz}
   if(k.water||v.bag||aloft(v))return false
+  for(const p of Object.values(this.state.players)){
+   if(p.hp<=0&&!p.down||p.vehicle||p.seat||p.inside||p.roof||!sameLevel(p,v)||Math.abs(p.x-a.x)>7||Math.abs(p.z-a.z)>7)continue
+   const gap=hullGap({...v,...a},p.x,p.z)
+   if(gap<walker+.15&&gap<hullGap(v,p.x,p.z))return false
+  }
   if(this.state.vehicles.some(o=>o!==v&&sameLevel(o,v)&&dist(o,a)<k.r+vehicles[o.name].r&&dist(o,a)<dist(o,v)))return false
   if(this.freeway&&freewayStops(v,a.x,a.z,Math.min(k.r,1.7)))return false
   if(this.blocked(a.x,a.z,k.r)||this.wet(a.x,a.z)||this.sweep(v,dx,dz,k.r)||this.snag(a.x,a.z,k.r*.5,v.y)>this.snag(v.x,v.z,k.r*.5,v.y))return false
@@ -3753,6 +3933,7 @@ export class Simulation extends City{
   }
   if(pile.count>=k.cap)return false
   m.pile=pile.id;m.rank=this.state.tick+m.phase;m.climb=1;m.speed=0;pile.count++
+  calmDown(m)
   delete m.meal
   return true
  }
@@ -3768,28 +3949,23 @@ export class Simulation extends City{
    const rise=p?p.y-pile.y:0
    const held=!!p&&p.hp>0&&!p.vehicle&&!!p.roof&&rise>1.2&&rise<=k.max+.5&&Math.hypot(p.x-pile.x,p.z-pile.z)<25
    if(!held||!members.length){
-    for(const m of members){delete m.pile;delete m.rank;m.y=pile.y;m.climb=.6}
-    piles.splice(i,1)
+    // It comes down: the ones on top drop, and take a moment to find their feet.
+    let falling=false
+    for(const m of members){
+     if(m.y>pile.y+.6)m.stun=.4
+     if(m.y>pile.y+.02){m.y=Math.max(pile.y,m.y-6*dt);m.speed=0;falling=true;continue}
+     delete m.pile;delete m.rank;m.y=pile.y;m.climb=0
+    }
+    if(!falling)piles.splice(i,1)
     continue
    }
    pile.count=members.length
    pile.height+=clamp(Math.min(members.length*k.body,rise)-pile.height,-2*k.rate*dt,k.rate*dt)
-   const toward=Math.atan2(p.x-pile.x,pile.z-p.z),side=toward+Math.PI/2
-   // A heap against the wall: the widest layer at the foot, each one above
-   // narrower and closer in, rising with the pile. Later arrivals climb higher.
-   const layers:Zombie[][]=[]
-   for(let j=0,size=4;j<members.length;size=Math.max(1,size-(layers.length%2)))layers.push(members.slice(j,j+=size))
-   const step=layers.length>1?pile.height/(layers.length-1):0
-   layers.forEach((layer,t)=>layer.forEach((m,j)=>{
-    const across=(j-(layer.length-1)/2)*.5,back=.3+(layers.length-1-t)*.38
-    m.x=pile.x+Math.sin(side)*across-Math.sin(toward)*back
-    m.z=pile.z-Math.cos(side)*across+Math.cos(toward)*back
-    m.y=pile.y+t*step
-    m.climb=1;m.speed=0;m.yaw=toward
-   }))
+   const toward=Math.atan2(p.x-pile.x,pile.z-p.z)
+   clamber(members,pile,toward,dt)
    pile.next=Math.max(0,pile.next-dt)
-   if(pile.height+k.reach>=rise&&!pile.next){
-    const top=members[members.length-1]
+   const top=pile.height+k.reach>=rise&&!pile.next?topmost(members,pile):undefined
+   if(top){
     let spot:Pos|undefined
     for(const d of [1,1.6,2.4,3.2]){
      const q=offset(pile,toward,d),t=this.support(q.x,q.z,p.y+.5)
@@ -3864,7 +4040,7 @@ export class Simulation extends City{
   }
  }
  private think(m:Zombie,players:Player[],i:number){
-  if(m.hp<=0){m.dead+=dt;return}
+  if(m.hp<=0){const was=m.dead;m.dead+=dt;this.tumble(m,was);return}
   const s=this.state
   const mind=mindOf(m)
   if(mind){
@@ -3875,6 +4051,12 @@ export class Simulation extends City{
   if(m.climb>0){m.climb=decay(m.climb);m.speed=0;return}
   if(m.shove)this.slide(m)
   if(m.stun&&!(m.stun=decay(m.stun)))delete m.stun
+  // Going down with its legs shot away, or on one knee, it does nothing else.
+  if(m.topple||m.act==='knee'){m.hit=decay(m.hit);m.alert=decay(m.alert)}
+  if(m.topple){m.speed=0;if(!(m.topple=decay(m.topple)))delete m.topple;return}
+  if(m.act==='knee'){m.speed=0;if((m.left=decay(m.left??0))<=0)calmDown(m);return}
+  if(m.sway&&!(m.sway=Math.max(0,m.sway-60*dt)))delete m.sway
+  if(m.reel&&!m.hit&&!m.stun)delete m.reel
   if(m.shout)m.shout=decay(m.shout)
   m.attack=decay(m.attack);m.hit=decay(m.hit);m.alert=decay(m.alert)
   if(m.drawn)m.drawn=decay(m.drawn)
@@ -3892,19 +4074,22 @@ export class Simulation extends City{
    const car=ride&&d<8?s.vehicles.find(v=>v.id===ride):undefined
    // A player on a roof is out of reach unless this body has climbed up too.
    const big=m.kind==='gorger'?girth(m)*.8:0
-   const reach=(car?hullGap(car,m.x,m.z)<.9+big:!p.vehicle&&d<1.56+big)&&(!p.roof||!!m.roof||!!parkingRoom(p.roof))&&(ride?sameLevel(p,m):Math.abs(p.y-m.y)<2.3)
+   const reach=(car?hullGap(car,m.x,m.z)<.9+big:!p.vehicle&&d<1.56+big+over(this.push.get(m),m,p))&&(!p.roof||!!m.roof||!!parkingRoom(p.roof))&&(ride?sameLevel(p,m):Math.abs(p.y-m.y)<2.3)
    const touch=reach&&(!!m.inside||this.visible({...at(m),y:m.y+1},{...at(p),y:p.y+1}))
    if(touch||(!contact&&d<distance)){distance=d;target=p;contact=touch}
   }
   // The hand or the teeth arrive: on whoever is still there.
   if(m.blow&&m.attack<=spell(m.kind)-blowAt(m)){
    delete m.blow
-   if(contact&&target)this.land(m,target);else this.fx('blow',m,'miss')
+   if(contact&&target&&Math.abs(aside(m,target))<front)this.land(m,target);else this.fx('blow',m,'miss')
   }
+  if(m.act&&!target)calmDown(m)
   if(m.inside&&m.alert&&!target){
    const a=this.rooms.get(m.inside)!
-   const d={x:a.x,z:a.z+a.d/2-.68}
-   if(dist(d,m)<.55){
+   // Something loud on the floor keeps them in the room, whoever has left it.
+   const kept=(m.drawn??0)>1,d=kept?{x:m.tx,z:m.tz}:{x:a.x,z:a.z+a.d/2-.68}
+   if(kept&&dist(d,m)<.55)m.speed=0
+   else if(dist(d,m)<.55){
     Object.assign(m,a.door,{inside:'',climb:1+m.phase*.12})
     m.yaw=Math.atan2(m.tx-m.x,m.z-m.tz)
     this.fx('crash',m,'Breach')
@@ -3929,11 +4114,14 @@ export class Simulation extends City{
   const elapsed=calm?period/60:dt
   let routed=false
   const keen=1+company.senses*((s.crew??1)-1)
-  const active=target&&(sameDecks||distance<(target.vehicle?this.hushed.get(target.id)??89:target.speed>5?48:31)*keen*(m.meal?.5:1)||m.alert)
+  const active=target&&(sameDecks||distance<(target.vehicle?this.hushed.get(target.id)??89:(target.speed>5?48:31)*(dull(m)?dullness:1))*keen*(m.meal?.5:1)||m.alert)
+  // One with its mind on a lure has yet to see you.
+  if(active){if(!turned(m,distance))notice(m,distance)}
+  else if(m.roused){if(m.act)calmDown(m);if(!target||distance>45)delete m.roused}
   if(target&&active){
-   if((distance<31*keen||target.vehicle||target.speed>5)&&!(m.drawn&&distance>12)){m.tx=target.x;m.tz=target.z}
+   if((distance<31*keen||target.vehicle||target.speed>5)&&!turned(m,distance)){m.tx=target.x;m.tz=target.z}
    // A runner is in the air before it is within arm's reach.
-   const ready=!m.attack&&!m.hit&&!m.stun&&s.tick>=(this.spent.get(m)??0)
+   const ready=!m.attack&&!m.hit&&!m.stun&&s.tick>=(this.spent.get(m)??0)&&Math.abs(aside(m,target))<front
    if(ready&&(contact||m.kind==='runner'&&distance<leaps&&!target.vehicle&&!target.seat&&!target.roof===!m.roof&&Math.abs(target.y-m.y)<1.2&&this.visible({...at(m),y:m.y+1},{...at(target),y:target.y+1}))){
     m.attack=spell(m.kind);m.blow=true
     if(m.kind==='gorger'){this.fx('growl',m,'gorger-roar');this.sighted(m)}
@@ -3943,7 +4131,17 @@ export class Simulation extends City{
    }
    if(contact){
     m.speed=0
-    m.yaw=Math.atan2(target.x-m.x,m.z-target.z)
+    calmDown(m)
+    if(!m.stun)m.yaw+=clamp(aside(m,target),-swivel(m)*dt,swivel(m)*dt)
+    this.ease(m)
+    return
+   }
+   nerve(m,s.tick,distance,dt,()=>this.visible({...at(m),y:m.y+1.4},{...at(target),y:target.y+1.4}))
+   if(held(m)){
+    // The head goes round first (src/bearing.ts), the body after it.
+    m.speed=0
+    if(m.act!=='notice'||m.left!<.35)m.yaw+=clamp(aside(m,target),-3.5*dt,3.5*dt)
+    this.ease(m)
     return
    }
    // A Gorger on the hunt roars rather than growls, and is heard.
@@ -3965,8 +4163,10 @@ export class Simulation extends City{
   }else if(m.trek&&!m.inside){
    m.tx=m.trek.x;m.tz=m.trek.z
    if(dist(m,m.trek)<horde.trek.arrive)delete m.trek
-  }else if((s.tick+i)%240<elapsed*60||dist(m,{x:m.tx,z:m.tz})<.2){
+  }else if(!m.drawn&&stands(m,s.tick)){m.speed=0;this.ease(m,elapsed);return}
+  else if((s.tick+i)%240<elapsed*60||dist(m,{x:m.tx,z:m.tz})<.2){
    m.tx=m.x+this.random()*12-6;m.tz=m.z+this.random()*12-6
+   if(facesWalls(m))this.toWall(m)
   }
   let tx=m.tx,tz=m.tz,steered=false
   // Round the walls of Woodmansee Plaza, up its steps or down them.
@@ -3974,31 +4174,71 @@ export class Simulation extends City{
    const way=this.court.steer(m,{x:tx,z:tz},s.tick)
    if(way){tx=way.x;tz=way.z;steered=true}
   }
-  const angle=Math.atan2(tx-m.x,m.z-tz)
+  const angle=Math.atan2(tx-m.x,m.z-tz)+(active&&!steered&&!routed&&!m.way?swerve(m,s.tick,distance):0)
   const turn=Math.atan2(Math.sin(angle-m.yaw),Math.cos(angle-m.yaw))
   if((parking||routed)&&active||steered)m.yaw=angle
   // One who goes by a way round turns within a step, or it would circle the next corner.
   else{const quick=active&&m.way?15:5;m.yaw+=clamp(turn,-elapsed*quick,elapsed*quick)}
   const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1
-  m.speed=(active?mindOf(m)?.pace??velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit||m.stun?.15:1)*(m.blow?lunging(m):1)*this.temper()*heft
+  const was=m.speed
+  m.speed=(active?mindOf(m)?.pace??velocities[m.kind]*tempo(m):m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit||m.stun?.15:1)*(m.blow?lunging(m):m.act==='burst'?burstPace:1)*this.temper()*heft
   // Foam underfoot takes most of a body's pace.
   if(s.foam?.length&&this.inFoam(m))m.speed*=gear.foam.slow
   const d=m.speed*elapsed
-  const x=m.x,z=m.z,y=m.y
-  m.y=this.move(m,Math.sin(m.yaw)*d,-Math.cos(m.yaw)*d)
+  const x=m.x,z=m.z,y=m.y,step={x:Math.sin(m.yaw)*m.speed,z:-Math.cos(m.yaw)*m.speed},press=this.push.get(m)
+  const v=press?among({id:m.id,speed:was},step,press,s.tick):step
+  // Held up by the ones in front: it stands and waits its turn.
+  if(!v){m.speed=0;return}
+  if(press)m.speed=Math.min(m.speed,Math.hypot(v.x,v.z))
+  m.y=this.move(m,v.x*elapsed,v.z*elapsed)
   // A burning flare line holds them back.
   if(s.lines?.length&&this.fenced(m,x,z)){m.x=x;m.z=z;m.y=y}
   if(m.kind==='gorger')this.rampage(m,target)
   // A Heavy held up by a vehicle shoves it out of the way.
   if(m.kind==='heavy'&&Math.hypot(m.x-x,m.z-z)<d*.5&&this.barge(m,d,target))return
   if(m.x===x&&m.z===z){
+   // Up against a wall, some just stay there with their face to it.
+   if(!active&&!m.trek&&facesWalls(m)){m.speed=0;return}
+   // Stopped by a corner while still coming round, it goes straight for a way
+   // that is free: a quarter turn there would only bring it back, for ever.
+   if(active&&d){
+    const q={...m}
+    this.move(q,Math.sin(angle)*d,-Math.cos(angle)*d)
+    if(q.x!==x||q.z!==z){m.yaw=angle;return}
+   }
    if(active&&m.way&&Math.abs(turn)>.3)m.yaw=angle
-   // Stopped dead: a quarter turn to the side it wants to go, for by the other one
+   // Otherwise a quarter turn to the side it wants to go, for by the other one
    // a wall that leans in on it would hold it for good. On its way over a floor's
    // own net it steps to one side, and then to the other.
    else{m.yaw+=(m.way?s.tick&4:turn<0)?-Math.PI/2:Math.PI/2;m.tx=m.x;m.tz=m.z}
   }
  }
+ // The nearest wall within a few steps, for one that goes and stands at it.
+ private toWall(m:Zombie){
+  if(m.inside||m.roof)return
+  for(const r of [1.2,2.5,4])for(let k=0;k<8;k++){
+   const q=offset(m,k*Math.PI/4,r)
+   if(this.blocked(q.x,q.z,.1)){m.tx=q.x;m.tz=q.z;return}
+  }
+ }
+ // The ones near anybody ease out of one another. Worked out anew every step:
+ // an older answer makes a packed crowd tremble, and is in no save.
+ private spread(players:Player[]){
+  this.pressed.length=0
+  for(const m of this.awake)for(const p of players){
+   if(Math.abs(p.x-m.x)>=46||Math.abs(p.z-m.z)>=46)continue
+   if(m.hp>0&&!m.pile&&!m.climb&&!m.inside&&!m.wall&&!special.has(m.kind)&&!m.mother)this.pressed.push(m)
+   break
+  }
+  apart(this.pressed,this.push,players.filter(p=>p.hp>0&&!p.vehicle&&!p.seat&&!p.inside))
+ }
+ // One that is not walking is still pressed aside.
+ private ease(m:Zombie,t=dt){
+  const v=this.push.get(m)
+  if(v&&Math.hypot(v.x,v.z)>.3)m.y=this.move(m,v.x*t,v.z*t)
+ }
+ private push=new Map<Zombie,{x:number,z:number}>()
+ private pressed:Zombie[]=[]
 
  // ---- Vehicle kits ----
  // Players driving a quiet golf cart, heard only as close as a walker.
@@ -4833,6 +5073,7 @@ export class Simulation extends City{
   const awake=this.awake
   this.corpses.length=0;this.corpseIds.clear()
   for(const m of awake)if(m.hp<=0&&(m.flesh??1)>0){this.corpses.push(m);this.corpseIds.set(m.id,m)}
+  this.spread(players)
   for(let i=0;i<awake.length;i++)this.think(awake[i],players,i)
   if(s.slicks||s.hurled)fallout(this)
   this.herd()

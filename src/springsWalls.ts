@@ -1,4 +1,4 @@
-import { tooHigh, landHere } from './springsGround'
+import { landHere, reach, tooHigh } from './springsGround'
 import { awningPosts, bareFrame, courtPosts, drumRoof, eliza, fences, frame, glass, heads, house, inHouse, inner, inside, lows, masts, outer, playPosts, plinth, porchPosts, porchRing, roofs, sheds, shelter, shelterPosts, stands, train, trainTurn, wallThick } from './springsPlan'
 import type { Point } from './world'
 
@@ -65,6 +65,8 @@ for (const b of bars) {
 export const bySprings = (x: number, z: number) => x > frame.x && x < frame.X && z > 1146 && z < frame.Z
 /** Wherever the place has changed: the pool, the train and the playground above it, and the creek that runs on up to the dam. */
 export const rebuiltHere = (x: number, z: number) => x > frame.x && x < -2672 && z > 1100 && z < frame.Z
+/** Where the map of the water runs a hand's breadth on under the top of a bank: who comes to the edge there still stands. */
+export const ashore = (x: number, z: number) => rebuiltHere(x, z) && landHere(x, z) > reach
 const indoors = (x: number, z: number) => {
   const [a, b] = inHouse(x, z)
   return b > 4.5 && inside(a, b, plinth)
