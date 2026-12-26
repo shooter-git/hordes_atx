@@ -71,6 +71,12 @@ class Surface {
     } else if ((c % stride === 0 || r % stride === 0) && this.seam(X, Z)) y -= 0.085
     return y
   }
+  /** Whether a square touches the rim of that sheet, along which every post is used. */
+  brim(c0: number, r0: number, c1: number, r1: number) {
+    const { x, z, step } = this.park.grid,
+      [a, b, A, B] = [x + c0 * step, z + r0 * step, x + c1 * step, z + r1 * step]
+    return a <= springs.X && A >= springs.x && b <= springs.Z && B >= springs.z && !(a > springs.x && A < springs.X && b > springs.z && B < springs.Z)
+  }
   slope(c: number, r: number, every = 1): V {
     const { park } = this,
       l = 2 * every * park.grid.step
@@ -340,9 +346,10 @@ export class ZilkerArt extends T.Group {
       side,
       (i, j) => this.surface.height(c + i, r + j),
       limits.near,
-      part
+      part || this.surface.brim(c, r, c + side, r + side)
         ? (c0, r0, c1, r1) =>
-            this.mixed(a + (c0 >> 2), b0 + (r0 >> 2), a + Math.ceil(c1 / stride), b0 + Math.ceil(r1 / stride)) === 'some'
+            (part && this.mixed(a + (c0 >> 2), b0 + (r0 >> 2), a + Math.ceil(c1 / stride), b0 + Math.ceil(r1 / stride)) === 'some') ||
+            this.surface.brim(c + c0, r + r0, c + c1, r + r1)
         : undefined
     )
     const g = new T.Group(),

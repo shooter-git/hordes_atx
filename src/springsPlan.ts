@@ -138,7 +138,7 @@ const porchEdge = Array.from({ length: 15 }, (_, i): Point => {
   const t = Math.PI * (1.09 + (i / 14) * 1.02)
   return [drum.a + Math.cos(t) * drum.porch, drum.b + Math.sin(t) * drum.porch]
 })
-const plinth: Point[] = [
+export const plinth: Point[] = [
   [0, 0], [26.2, 0], [26.4, -1], [46.6, -1], ...porchEdge.filter(([a, b]) => a > 46.6 && b < 13), [58.6, 13], [81, 12.9], [81.2, 24.4], [81.7, 30.4],
   [59, 30.4], [46.6, 31], [46.6, 20], [26.4, 20], [26.4, 18], [0, 18],
 ]

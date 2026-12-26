@@ -1,5 +1,5 @@
 import { tooHigh, landHere } from './springsGround'
-import { awningPosts, courtPosts, drumRoof, eliza, fences, frame, glass, heads, house, inHouse, inner, inside, lows, masts, outer, playPosts, porchPosts, porchRing, roofs, sheds, shelter, shelterPosts, stands, train, trainTurn, wallThick } from './springsPlan'
+import { awningPosts, courtPosts, drumRoof, eliza, fences, frame, glass, heads, house, inHouse, inner, inside, lows, masts, outer, playPosts, plinth, porchPosts, porchRing, roofs, sheds, shelter, shelterPosts, stands, train, trainTurn, wallThick } from './springsPlan'
 import type { Point } from './world'
 
 // What stops a body, a look or a shot at Barton Springs. The walls of the
@@ -63,12 +63,18 @@ for (const b of bars) {
 }
 /** By the pool, the bathhouse and their fences, where walls of one's own height count. */
 export const bySprings = (x: number, z: number) => x > frame.x && x < frame.X && z > 1146 && z < frame.Z
-/** Wherever something stands now that was not there before: the pool, and the train and the playground above it. */
-export const rebuiltHere = (x: number, z: number) => x > frame.x && x < frame.X && z > 1100 && z < frame.Z
+/** Wherever the place has changed: the pool, the train and the playground above it, and the creek that runs on up to the dam. */
+export const rebuiltHere = (x: number, z: number) => x > frame.x && x < -2672 && z > 1100 && z < frame.Z
+const indoors = (x: number, z: number) => {
+  const [a, b] = inHouse(x, z)
+  return b > 4.5 && inside(a, b, plinth)
+}
 export function springsBarrier(x: number, z: number, y: number, r: number) {
   if (x < frame.x || x > frame.X || z < 1100 || z > frame.Z) return false
   // Within the ring of the spring no one is to come at all.
   if (tooHigh(x, z, y) || (x > -2908 && x < -2870 && inside(x, z, eliza))) return true
+  // The doors stand open, but not to a car.
+  if (r > 0.6 && indoors(x, z)) return true
   const near = cells.get(key(x, z))
   if (!near) return false
   for (const { ax, az, bx, bz, h, half } of near) {

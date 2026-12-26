@@ -17,7 +17,13 @@ const { house, lawnStairs, mainGate, poolStairs, shelf, frame } = await import('
 const file = readFileSync(new URL('../public/data/zilker.bin', import.meta.url))
 const park = await unpackZilker(file.buffer.slice(file.byteOffset, file.byteOffset + file.length))
 const sim = await createSim(joinZilker(JSON.parse(readFileSync(new URL('../public/data/world.json', import.meta.url), 'utf8')), park), ['walker'])
-const world = swum(sim)
+const swims = swum(sim)
+// Nor by a step that is almost too high: a hand's breadth to the side it might be.
+const sheer = (x, z) => {
+  const y = swims.ground(x, z)
+  return Array.from({ length: 8 }, (_, k) => swims.ground(x + Math.cos((k * Math.PI) / 4) * 0.4, z + Math.sin((k * Math.PI) / 4) * 0.4)).some((g) => Math.abs(g - y) > 0.72)
+}
+const world = { ground: swims.ground, blocked: (x, z, r) => swims.blocked(x, z, r) || sheer(x, z) }
 
 const nodes = []
 const add = (x, z, near = 2.4, rim = false) => {
@@ -43,7 +49,7 @@ for (const { line } of [...lawnStairs, ...poolStairs]) {
   for (const o of [1.4, 3.4]) add(ax - ((bx - ax) / l) * o, az - ((bz - az) / l) * o, 0.8)
   for (let i = 0; i < line.length; i++) {
     add(...line[i], 0.8)
-    if (i) for (const t of [1 / 3, 2 / 3]) add(...mid(line[i - 1], line[i], t), 1)
+    if (i) for (const t of [1 / 3, 2 / 3]) add(...mid(line[i - 1], line[i], t), 2.2)
   }
   for (const o of [1.2, 3.2]) add(end[0] + ((end[0] - before[0]) / k) * o, end[1] + ((end[1] - before[1]) / k) * o, 0.8)
 }
@@ -68,7 +74,7 @@ for (let z = 1214; z < 1251; z += 5) add(-3110.2, z, 2)
 // Up beside the east gate to the lawn between it and the spring's stream.
 for (const [x, z] of [[-2830.6, 1159.8], [-2832.6, 1160.2], [-2835, 1160.5], [-2838.4, 1161.1], [-2843, 1162.4], [-2849.4, 1161.6]]) add(x, z, 0.8)
 // The rooms and courts, and then everything on a grid.
-for (let a = 1; a < 92; a += 1.5) for (let b = 1; b < 36; b += 1.5) if (shapeAt(...house(a, b))?.floor?.id === 'house') add(...house(a, b), 3.1)
+for (let a = 1; a < 92; a += 1.5) for (let b = 1; b < 36; b += 1.5) if (['house', 'terrace'].includes(shapeAt(...house(a, b))?.floor?.id)) add(...house(a, b), 3.1)
 const pitch = 7.4
 for (let x = -3164; x < frame.X + 12; x += pitch)
   for (let z = 1130; z < 1302; z += pitch) {

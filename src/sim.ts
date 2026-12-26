@@ -778,7 +778,7 @@ export class Simulation extends City{
   const {players,zombies,vehicles:cars,pickups,caches,gas}=this.state
   const low=(a:Pos)=>{
    const pool=this.world.zilker&&rebuiltHere(a.x,a.z)
-   if(pool&&this.blocked(a.x,a.z))Object.assign(a,this.free(a.x,a.z,.6))
+   if(pool&&(this.blocked(a.x,a.z)||this.wet(a.x,a.z)))Object.assign(a,this.free(a.x,a.z,.6))
    else if(pool||inBed(a.x,a.z)||onTerrace(a.x,a.z)||byStadium(a.x,a.z))a.y=this.ground(a.x,a.z,a.y)
   }
   for(const m of zombies)if(!m.inside&&!m.roof&&!m.wall&&m.kind!=='drowned')low(m)
@@ -3968,7 +3968,8 @@ export class Simulation extends City{
   const angle=Math.atan2(tx-m.x,m.z-tz)
   const turn=Math.atan2(Math.sin(angle-m.yaw),Math.cos(angle-m.yaw))
   if((parking||routed)&&active||steered)m.yaw=angle
-  else m.yaw+=clamp(turn,-elapsed*5,elapsed*5)
+  // One who goes by a way round turns within a step, or it would circle the next corner.
+  else{const quick=active&&m.way?15:5;m.yaw+=clamp(turn,-elapsed*quick,elapsed*quick)}
   const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1
   m.speed=(active?mindOf(m)?.pace??velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit||m.stun?.15:1)*(m.blow?lunging(m):1)*this.temper()*heft
   // Foam underfoot takes most of a body's pace.
@@ -3982,7 +3983,8 @@ export class Simulation extends City{
   // A Heavy held up by a vehicle shoves it out of the way.
   if(m.kind==='heavy'&&Math.hypot(m.x-x,m.z-z)<d*.5&&this.barge(m,d,target))return
   if(m.x===x&&m.z===z){
-   m.yaw+=Math.PI/2;m.tx=m.x;m.tz=m.z
+   if(active&&m.way&&Math.abs(turn)>.3)m.yaw=angle
+   else{m.yaw+=Math.PI/2;m.tx=m.x;m.tz=m.z}
   }
  }
 

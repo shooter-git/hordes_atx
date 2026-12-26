@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { createSim } from '../src/sim'
 import { shoalBarrier } from '../src/shoalSpans'
-import { shapeAt } from '../src/springsGround'
-import { floors, house } from '../src/springsPlan'
+import { afloat, shapeAt } from '../src/springsGround'
+import { ammo, beside, crowd, finds } from '../src/springsCrowd'
+import { floors, house, inHouse, shelf, swimLevel } from '../src/springsPlan'
 import { links, nodes, springsWay, swum } from '../src/springsWay'
 import { footing, reaches } from '../src/stepNet'
 import type { World } from '../src/world'
@@ -107,4 +108,153 @@ test('one hunted anywhere at the pool is found from the car park, and from the w
       }
       assert.ok(Math.hypot(m.x - x, m.z - z) < 13 && reaches(m, goal, own), `${name}: at ${m.x},${m.z},${m.y} after ${n} by ${by.slice(-12).join(' ')}`)
     }
+})
+
+test('the last swimmers and what they left are in place, and a save gives them back', async () => {
+  const ours = (a: { id: string }) => a.id.startsWith('springs:')
+  for (const [x, z, y] of [...crowd, ...finds.map((f) => f.slice(2)), ...ammo.map((f) => f.slice(1))] as [number, number, number][]) {
+    assert.ok(!sim.blocked(x, z, 0.35) && !shoalBarrier(x, z, sim.ground(x, z, y), 0.32), `${x}, ${z} is not free`)
+    assert.ok(Math.abs(sim.ground(x, z, y) - y) < 0.9, `${x}, ${z}: ${sim.ground(x, z, y)}, not ${y}`)
+    const k = Math.floor((z - area.z) / area.step) * area.cols + Math.floor((x - area.x) / area.step)
+    assert.ok(tour().there[k], `${x}, ${z} is out of reach`)
+  }
+  assert.ok(crowd.some(([x, z]) => afloat(x, z)))
+  const stood = sim.state.zombies.filter((m) => crowd.some(([x, z]) => m.x === x && m.z === z))
+  assert.equal(stood.length, crowd.length)
+  const bare = { ...world, buildings: world.buildings.map((b) => (b.id === beside ? { ...b, id: 'elsewhere' } : b)) }
+  const without = await createSim(bare, ['p'], 'runner'),
+    ids = (s: typeof sim) => s.state.zombies.map((m) => `${m.id} ${m.kind}`)
+  assert.deepEqual(ids(sim), ids(without))
+
+  const next = await createSim(world, ['p'], 'runner')
+  next.load(sim.save())
+  assert.deepEqual(JSON.parse(next.save()).state, JSON.parse(sim.save()).state)
+  // One from before gains the finds, and nobody is moved to the pool.
+  const saved = JSON.parse(without.save())
+  delete saved.poolRevision
+  next.load(JSON.stringify(saved))
+  const left = () => [next.state.pickups, next.state.caches, next.state.vehicles].map((l) => l.filter(ours))
+  assert.deepEqual(left().map((l) => l.length), [finds.length, ammo.length, 1])
+  assert.deepEqual(ids(next), ids(without))
+  assert.equal(next.state.zombies.filter((m) => crowd.some(([x, z]) => m.x === x && m.z === z)).length, 0)
+  next.state.pickups = next.state.pickups.filter((a) => a.id !== 'springs:cliff')
+  next.load(next.save())
+  assert.deepEqual(left().map((l) => l.length), [finds.length - 1, ammo.length, 1])
+})
+
+test('a game saved before the pool puts nobody in a wall, the train or the air', async () => {
+  const next = await createSim(world, ['p'], 'runner')
+  // Where one could stand then: the car park, the walk before the old wall, the platform, the playground, the dry creek.
+  for (const [x, z] of [[-3010, 1148], [-2952.7, 1158], [-2852, 1136.4], [-2868, 1137.6], [-2856, 1146], [-2850.4, 1117.6], [-2836, 1164], [-2700, 1180], [-2912, 1134]]) {
+    const saved = JSON.parse(sim.save()),
+      car = saved.state.vehicles.find((v: { name: string }) => v.name === 'Sedan'),
+      find = saved.state.pickups[0]
+    delete saved.poolRevision
+    Object.assign(saved.state.players.p, { x, z, y: 8, roof: '', inside: '', vehicle: '' })
+    Object.assign(car, { x, z, y: 8, driver: '' })
+    Object.assign(find, { x, z, y: 8, inside: '' })
+    next.load(JSON.stringify(saved))
+    const p = next.state.players.p,
+      v = next.state.vehicles.find((q) => q.id === car.id)!,
+      left = next.state.pickups.find((q) => q.id === find.id)!
+    for (const q of [v, left]) assert.ok(Math.abs(q.y - next.ground(q.x, q.z, q.y)) < 0.05, [x, z, q.x, q.z, q.y].join())
+    assert.ok(!next.blocked(p.x, p.z, 0.35) && !next.blocked(left.x, left.z, 0.2), [x, z].join())
+    for (let i = 0; i < 40; i++) next.step({ p: {} })
+    assert.ok(next.wet(p.x, p.z) || Math.abs(p.y - next.ground(p.x, p.z, p.y)) < 0.05, [x, z, p.y].join())
+  }
+})
+
+/** Walks or swims through places in turn, and tells how far one got. */
+function go(s: typeof sim, way: number[][], each?: () => void) {
+  const p = s.state.players.p
+  let next = 0
+  for (let i = 0; i < way.length * 60 * 40 && next < way.length; i++) {
+    const [x, z] = way[next]
+    if (Math.hypot(p.x - x, p.z - z) < 0.9) next++
+    s.state.zombies = []
+    s.step({ p: { forward: 1, yaw: Math.atan2(x - p.x, p.z - z) } })
+    each?.()
+  }
+  return next === way.length ? '' : `stopped at ${[p.x, p.z, p.y].map((v) => v.toFixed(1)).join()} before ${way[next]}`
+}
+test('one dives in, swims across and climbs out on every side', async () => {
+  const s = await createSim(world, ['p'], 'runner'),
+    p = s.state.players.p
+  s.state.infiltration = false
+  s.state.vehicles = []
+  Object.assign(p, { x: -2900, z: 1182.6, y: s.ground(-2900, 1182.6, 2), hp: 100, roof: '', inside: '', vehicle: '' })
+  let swam = 0,
+    high = 0
+  const count = () => {
+    if (!afloat(p.x, p.z)) return
+    swam++
+    if (Math.abs(p.y - swimLevel) > 0.05) high++
+  }
+  // Over the south walk and lawn, back in, and out by each kind of edge.
+  assert.equal(go(s, [[-2900, 1200], [-2900, 1220], [-2902, 1234], [-2900, 1220], [-2880, 1200]], count), '')
+  // But for the moment of the fall.
+  assert.ok(swam > 200 && high < 80, `${high} of ${swam} not at the water's level`)
+  for (const out of [[-2850, 1168.6], [-2947, 1197], [-3012, 1217.6], [-3100, 1244], [-2976, 1239], [-2964, 1221.6], [-2890, 1217], [-2822.6, 1200]]) {
+    assert.equal(go(s, [out]), '')
+    assert.ok(!afloat(p.x, p.z) && p.y > swimLevel + 0.05, `still in the water at ${out}`)
+    assert.equal(go(s, [[-2990, 1225]].concat(out[0] > -2940 ? [[-2900, 1200]] : []).slice(-1)), '')
+  }
+  // The walk is too high to climb at the shallow end, but for the ramp.
+  assert.equal(go(s, [[-3040, 1224.6], [-3046, 1224], [-3059, 1224.8], [-3080, 1223.4]]), '')
+  // Round by the shelf under the cliff, over the upper dam and back by the north walk.
+  assert.equal(go(s, [[-2990, 1225], [-2976, 1239], [-2981, 1244.6], ...shelf.map(([x, z]) => [x, z]), [-3112, 1246], [-3112, 1218], [-3108, 1212.4], [-3094, 1223.6]]), '')
+  assert.equal(p.hp, 100)
+})
+test('one walks in at the porch, through the hall, the show and both courts, and down to the water', async () => {
+  const s = await createSim(world, ['p'], 'runner'),
+    p = s.state.players.p
+  s.state.infiltration = false
+  s.state.vehicles = []
+  Object.assign(p, { x: -3012, z: 1150, y: s.ground(-3012, 1150), hp: 100, roof: '', inside: '', vehicle: '' })
+  const rooms = [[50.6, 2], [50.6, 8], [45, 9.4], [36, 9.4], [27.6, 9], [24.8, 9], [13.4, 11.4], [19, 12.1], [25.2, 12.1], [25.2, 16.8], [21.6, 16.8], [21.6, 19.4], [32, 19.6], [35, 16.6], [35, 12], [46, 9.4], [50.6, 10], [50.6, 16], [56.6, 19.8], [60, 19.8], [70, 21.8], [66.3, 22.2], [63.4, 23.6], [62.9, 27.6], [62.9, 31.4], [76, 32]]
+  assert.equal(go(s, rooms.map(([a, b]) => house(a, b))), '')
+  assert.equal(go(s, [[-2959.6, 1184.6], [-2958.9, 1197.4], [-2950, 1206]]), '')
+})
+test('the infected come at somebody anywhere at the pool, and swim after them', async () => {
+  const s = await createSim(world, ['p'], 'runner')
+  s.state.infiltration = false
+  s.state.vehicles = []
+  const spots: Record<string, readonly [number, number]> = {
+    lot: [-2990, 1146], court: house(12, 11.4), show: house(29, 9), north: [-2900, 1183], south: [-2900, 1219.6], lawn: [-2880, 1245], cliff: [-3040, 1251.2], water: [-2890, 1198], dam: [-2823.8, 1196], train: [-2875, 1143],
+  }
+  for (const goal of ['court', 'south', 'water', 'cliff', 'dam'])
+    for (const from of ['lot', 'show', 'north', 'lawn', 'water', 'train']) {
+      if (goal === from) continue
+      s.state.zombies = []
+      const place = (k: string) => ({ x: spots[k][0], z: spots[k][1], y: s.ground(...spots[k], 5) }),
+        p = s.state.players.p,
+        m = s.spawn(place(from), '', 'runner')
+      let hurt = false
+      for (let i = 0; i < 60 * 90 && !hurt; i++) {
+        Object.assign(p, place(goal), { hp: 100, vehicle: '', roof: '', inside: '' })
+        Object.assign(m, { alert: 60, tx: p.x, tz: p.z })
+        s.step({ p: {} })
+        hurt = p.hp < 100
+      }
+      assert.ok(hurt, `${from} to ${goal}: stopped at ${[m.x, m.z, m.y].map((v) => v.toFixed(1)).join()}`)
+    }
+})
+test('no car gets into the bathhouse, onto the walks or into the pool', async () => {
+  const s = await createSim(world, ['p'], 'runner'),
+    p = s.state.players.p,
+    sedan = JSON.stringify(s.state.vehicles.find((v) => v.name === 'Sedan')!)
+  s.state.infiltration = false
+  for (const [x, z, X, Z] of [[-3010, 1146, -3009, 1180], [-2960, 1148, -2966, 1200], [-2940, 1150, -2944, 1200], [-3090, 1150, -3080, 1230], [-2990, 1146, -3040, 1180], [-2836, 1150, -2838, 1200], [-2800, 1150, -2840, 1190]]) {
+    const place = { x, z, y: s.ground(x, z), yaw: Math.atan2(X - x, z - Z) }
+    s.state.vehicles = [Object.assign(JSON.parse(sedan), place, { id: 'car', speed: 0, driver: 'p' })]
+    Object.assign(p, place, { vehicle: 'car', hp: 100, vy: 0 })
+    for (let i = 0; i < 700; i++) {
+      s.state.zombies = []
+      s.step({ p: { forward: 1, yaw: place.yaw } })
+      const c = s.state.vehicles[0],
+        at = shapeAt(c.x, c.z)
+      // The porch is as level as the car park, but nobody drives in at the door.
+      assert.ok(!at || at.floor?.kind === 'bed' || (at.floor?.id === 'house' && inHouse(c.x, c.z)[1] < 4.5), `a car from ${x}, ${z} on ${at?.floor?.id ?? 'the water'} at ${c.x.toFixed(1)}, ${c.z.toFixed(1)}`)
+    }
+  }
 })

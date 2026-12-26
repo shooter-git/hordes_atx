@@ -235,7 +235,8 @@ export function* springsSheet(park: Zilker): Generator<void, Sheet> {
       const v = [at(i), at(i + 1)].map(([c, r]) => [X + c * step, Z + r * step] as P2),
         y = v.map(([x, z]) => lawn(x, z))
       const [a, b, d, e] = [0, 1, 1, 0].map((k, j) => put(v[k][0], y[k] - (j > 1 ? 1.6 : 0), v[k][1], slope(...v[k]), parkMark))
-      index.push(a, b, d, a, d, e)
+      // Seen from either side.
+      index.push(a, b, d, a, d, e, a, d, b, a, e, d)
     }
   const earth = new T.BufferGeometry()
   earth.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3))
