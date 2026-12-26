@@ -1,5 +1,6 @@
 import bank from './data/sfx'
 import type { Player, Simulation } from './sim'
+import { waterside } from './waterside'
 
 // Exposure and high-frequency cutoff in Hz. These are mix decisions for
 // shelter and foliage, not measured acoustic properties of the districts.
@@ -22,13 +23,23 @@ export const districts: Record<string, [number, number]> = {
   Seaholm: [1, 1990],
   'Convention Center': [0.76, 1050],
   Rainey: [0.9, 1800],
-  'Auditorium Shores': [1.16, 3340],
+  // Bright wind over a lawn beside the lake is taken for running water.
+  'Auditorium Shores': [1.04, 1500],
   'South First': [1.05, 2290],
   SoCo: [0.97, 2140],
-  Zilker: [1.22, 3500],
+  Zilker: [1.05, 1500],
 }
 
 const unit = (n: number) => Math.max(0, Math.min(1, n))
+
+/**
+ * How hard the wind blows just now: its level and its treble, round 1. A steady
+ * rush of leaves is taken for a river. Gusts, brighter as they rise, are wind.
+ */
+export function gust(t: number) {
+  const v = unit(0.5 + 0.3 * Math.sin(t * 0.67 + 1.6 * Math.sin(t * 0.11)) + 0.2 * Math.sin(t * 0.41 + 2) + 0.12 * Math.sin(t * 1.33))
+  return { level: 0.2 + 1.05 * v ** 1.5, hz: 0.55 + 0.5 * v }
+}
 
 export function soundscape(sim: Simulation, p: Player) {
   const { hours, sectors } = sim.state
@@ -50,20 +61,19 @@ export function soundscape(sim: Simulation, p: Player) {
     sum += w
   }
   const shelter = p.inside ? 0.25 : 1
-  const height = Math.max(0, p.y)
-  const shore = sim.shoreDistance(p.x, p.z, 65)
-  const wash = unit(1 - Math.hypot(shore, height) / 65)
-  // The shore is louder than open water. A boat still hears water
-  // mid-channel, while someone crossing far overhead hears only wind.
-  const afloat = height < 14 && sim.water(p.x, p.z) ? 0.63 * (1 - height / 14) : 0
+  const water = waterside(sim, p)
+  // Down by the lake it is still. A bridge stands up in the wind.
+  const still = unit((12 - p.y) / 6) * (sim.water(p.x, p.z) ? 1 : 1 - sim.shoreDistance(p.x, p.z, 60) / 60)
   return {
-    wind: ((0.098 + day * 0.062) * shelter * exposure) / sum,
-    cutoff: ((p.inside ? 0.36 : 1) * (0.55 + 0.45 * day) * brightness) / sum,
-    lake: (0.21 - day * 0.03) * shelter * Math.max(afloat, wash * wash),
+    wind: ((water.under ? 0.02 : 0.098 + day * 0.062) * shelter * exposure * (1 - 0.55 * still)) / sum,
+    cutoff: water.under ? 400 : ((p.inside ? 0.36 : 1) * (0.55 + 0.45 * day) * (1 - 0.35 * still) * brightness) / sum,
+    creek: 0.2 * shelter * water.creek,
+    /** The most treble that comes through from the water. */
+    clear: water.under ? 400 : p.inside ? 780 : 6500,
   }
 }
 
-type Layer = 'ambience-wind' | 'ambience-lake'
+type Layer = 'ambience-wind' | 'ambience-creek'
 // Some mobile browsers permit the first media element started by a tap
 // but block later ones. Decode only the active take on those devices.
 // Both recordings are band-limited below 8 kHz.

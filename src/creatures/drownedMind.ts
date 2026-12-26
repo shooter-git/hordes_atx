@@ -581,7 +581,7 @@ addCues({
   'drowned-haul': {
     sounds: [
       ['hit-flesh', 0.4, 0.5],
-      ['step-water', 0.3, 0.7],
+      ['step-wet', 0.22, 0.7],
     ],
   },
   'drowned-bank': {

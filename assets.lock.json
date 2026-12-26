@@ -5,6 +5,13 @@
       "license": "own"
     },
     {
+      "path": "public/data/ground.bin",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
       "path": "public/data/world.bin",
       "license": "ODbL-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
@@ -623,40 +630,40 @@
       "title": "alarm"
     },
     {
-      "path": "public/sfx/ambience-lake-1.mp3",
+      "path": "public/sfx/ambience-creek-1.mp3",
       "license": "CC0-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
-      "title": "ambience-lake"
+      "title": "ambience-creek"
     },
     {
-      "path": "public/sfx/ambience-lake-1.webm",
+      "path": "public/sfx/ambience-creek-1.webm",
       "license": "CC0-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
-      "title": "ambience-lake"
+      "title": "ambience-creek"
     },
     {
-      "path": "public/sfx/ambience-lake-2.mp3",
+      "path": "public/sfx/ambience-creek-2.mp3",
       "license": "CC0-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
-      "title": "ambience-lake"
+      "title": "ambience-creek"
     },
     {
-      "path": "public/sfx/ambience-lake-2.webm",
+      "path": "public/sfx/ambience-creek-2.webm",
       "license": "CC0-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
-      "title": "ambience-lake"
+      "title": "ambience-creek"
     },
     {
-      "path": "public/sfx/ambience-lake-3.mp3",
+      "path": "public/sfx/ambience-creek-3.mp3",
       "license": "CC0-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
-      "title": "ambience-lake"
+      "title": "ambience-creek"
     },
     {
-      "path": "public/sfx/ambience-lake-3.webm",
+      "path": "public/sfx/ambience-creek-3.webm",
       "license": "CC0-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
-      "title": "ambience-lake"
+      "title": "ambience-creek"
     },
     {
       "path": "public/sfx/ambience-wind-1.mp3",
@@ -3671,6 +3678,210 @@
       "title": "step"
     },
     {
+      "path": "public/sfx/step-brush-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-brush"
+    },
+    {
+      "path": "public/sfx/step-brush-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-brush"
+    },
+    {
+      "path": "public/sfx/step-brush-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-brush"
+    },
+    {
+      "path": "public/sfx/step-brush-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-brush"
+    },
+    {
+      "path": "public/sfx/step-brush-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-brush"
+    },
+    {
+      "path": "public/sfx/step-brush-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-brush"
+    },
+    {
+      "path": "public/sfx/step-brush-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-brush"
+    },
+    {
+      "path": "public/sfx/step-brush-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-brush"
+    },
+    {
+      "path": "public/sfx/step-brush-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-brush"
+    },
+    {
+      "path": "public/sfx/step-brush-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-brush"
+    },
+    {
+      "path": "public/sfx/step-grass-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-grass"
+    },
+    {
+      "path": "public/sfx/step-grass-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-grass"
+    },
+    {
+      "path": "public/sfx/step-grass-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-grass"
+    },
+    {
+      "path": "public/sfx/step-grass-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-grass"
+    },
+    {
+      "path": "public/sfx/step-grass-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-grass"
+    },
+    {
+      "path": "public/sfx/step-grass-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-grass"
+    },
+    {
+      "path": "public/sfx/step-grass-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-grass"
+    },
+    {
+      "path": "public/sfx/step-grass-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-grass"
+    },
+    {
+      "path": "public/sfx/step-grass-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-grass"
+    },
+    {
+      "path": "public/sfx/step-grass-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-grass"
+    },
+    {
+      "path": "public/sfx/step-grass-6.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-grass"
+    },
+    {
+      "path": "public/sfx/step-grass-6.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-grass"
+    },
+    {
+      "path": "public/sfx/step-gravel-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-gravel"
+    },
+    {
+      "path": "public/sfx/step-gravel-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-gravel"
+    },
+    {
+      "path": "public/sfx/step-gravel-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-gravel"
+    },
+    {
+      "path": "public/sfx/step-gravel-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-gravel"
+    },
+    {
+      "path": "public/sfx/step-gravel-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-gravel"
+    },
+    {
+      "path": "public/sfx/step-gravel-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-gravel"
+    },
+    {
+      "path": "public/sfx/step-gravel-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-gravel"
+    },
+    {
+      "path": "public/sfx/step-gravel-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-gravel"
+    },
+    {
+      "path": "public/sfx/step-gravel-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-gravel"
+    },
+    {
+      "path": "public/sfx/step-gravel-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-gravel"
+    },
+    {
+      "path": "public/sfx/step-gravel-6.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-gravel"
+    },
+    {
+      "path": "public/sfx/step-gravel-6.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-gravel"
+    },
+    {
       "path": "public/sfx/step-water-1.mp3",
       "license": "CC0-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
@@ -3741,6 +3952,90 @@
       "license": "CC0-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
       "title": "step-water"
+    },
+    {
+      "path": "public/sfx/step-wet-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-wet"
+    },
+    {
+      "path": "public/sfx/step-wet-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-wet"
+    },
+    {
+      "path": "public/sfx/step-wet-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-wet"
+    },
+    {
+      "path": "public/sfx/step-wet-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-wet"
+    },
+    {
+      "path": "public/sfx/step-wet-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-wet"
+    },
+    {
+      "path": "public/sfx/step-wet-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-wet"
+    },
+    {
+      "path": "public/sfx/step-wood-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-wood"
+    },
+    {
+      "path": "public/sfx/step-wood-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-wood"
+    },
+    {
+      "path": "public/sfx/step-wood-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-wood"
+    },
+    {
+      "path": "public/sfx/step-wood-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-wood"
+    },
+    {
+      "path": "public/sfx/step-wood-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-wood"
+    },
+    {
+      "path": "public/sfx/step-wood-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-wood"
+    },
+    {
+      "path": "public/sfx/step-wood-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-wood"
+    },
+    {
+      "path": "public/sfx/step-wood-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-wood"
     },
     {
       "path": "public/sfx/swing-1.mp3",

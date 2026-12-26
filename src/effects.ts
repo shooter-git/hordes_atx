@@ -11,6 +11,7 @@ import { fire, glow, lit, look, noise, Puffs, turn, type Puff } from './puffs'
 import { mark, Scars } from './scars'
 import { Openings, type Pane } from './panes'
 import { groundSurface, namedSurface, struck, wallSurface, type Surface } from './surfaces'
+import { waterAt } from './waterside'
 
 // What fighting does to the air, the street and the light. Everything here is
 // drawn from three pools with hard caps (see puffs.ts, scars.ts, litter.ts):
@@ -466,10 +467,14 @@ export class Effects extends T.Group {
     // climbs clear of the gun ring at any range.
     const gun = e.name === mountedGun || this.belt.has(e.id), k = gun ? Math.min(30, Math.max(1, far / 10)) : 1
     dir.normalize()
-    if (e.name === 'water') {
+    // The run knows the lake. A creek or a pond is found here, over the bed that was struck.
+    const pool = room || !arms(e.name) ? undefined : waterAt(sim, point.x, point.z)
+    if (pool && point.y < pool.y + 0.05) point.y = pool.y
+    if (e.name === 'water' || pool && point.y === pool.y) {
       const s = struck.water
       this.spray(gun ? 7 : 5, s.dust, (i) => ({ ...point, vx: wobble(0.7) * k, vy: (1.6 + i * 0.5) * Math.sqrt(k), vz: wobble(0.7) * k, size: 0.16 * k, grow: 2.6, life: 0.55, look: look.spray, alpha: 0.75, fall: 8, roll: turn() }))
       this.scars.stamp(s.stain, { x: point.x, y: point.y + 0.03, z: point.z, size: 1.5 * Math.min(4, k), from: 0.12, spread: 1.1, life: 1.3, look: mark.ripple, alpha: 0.45 })
+      if (!gun && dist(e, p) < 45 && this.heard.length < 3) this.heard.push({ name: 'strike-water', at: point, gain: 0.5 })
       return
     }
     this.ray.set(camera.position, dir)
