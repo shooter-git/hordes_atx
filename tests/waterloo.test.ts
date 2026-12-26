@@ -388,6 +388,59 @@ test('real infected come round the garages next door, to the end of the plaza, a
   }
 })
 
+test('a runner that a corner of the pond stops while it turns comes on', async () => {
+  const sim = await createSim(world, ['p'], 'runner')
+  sim.state.infiltration = false
+  sim.state.vehicles = []
+  sim.plant(waterlooPosts())
+  // Which of them it stops hangs on their stride and on how they stand.
+  for (const z of [135.9, 137.3])
+    for (let phase = 0; phase < 6.2; phase += 0.5)
+      for (const yaw of [0, 1.5, 3]) {
+        sim.state.zombies = []
+        const p = sim.state.players.p, m = sim.spawn(stand(417.5, z), '', 'runner')
+        Object.assign(m, { phase, yaw })
+        let hurt = false
+        for (let i = 0; i < 60 * 12 && !hurt; i++) {
+          Object.assign(p, places.pond, { hp: 100, vehicle: '', roof: '', inside: '' })
+          Object.assign(m, { alert: 60, tx: p.x, tz: p.z })
+          sim.step({ p: {} })
+          hurt = p.hp < 100
+        }
+        assert.ok(hurt, `from ${[z, phase, yaw]}: stopped at ${[m.x, m.z].map((v) => v.toFixed(2)).join()}`)
+      }
+})
+
+test('a mixed crowd round somebody on the spit of the pond stands and does not shiver', async () => {
+  const sim = await createSim(world, ['p'], 'runner')
+  sim.state.infiltration = false
+  sim.state.vehicles = []
+  sim.state.zombies = []
+  sim.plant(waterlooPosts())
+  const p = sim.state.players.p, spot = stand(420.4, 134)
+  for (let i = 0; sim.state.zombies.length < 44; i++) {
+    const x = spot.x + Math.cos(i * 2.4) * (3 + (i % 23) / 2), z = spot.z + Math.sin(i * 2.4) * (3 + (i % 23) / 2)
+    if (sim.blocked(x, z, 0.4)) continue
+    Object.assign(sim.spawn(stand(x, z), '', (['shambler', 'shambler', 'shambler', 'runner', 'heavy', 'crawler'] as const)[i % 6]), { x, z, hp: 1e6, alert: 60 })
+  }
+  let path = 0, net = 0
+  const step = () => {
+    Object.assign(p, spot, { hp: 100, vehicle: '', roof: '', inside: '' })
+    sim.step({ p: {} })
+  }
+  for (let i = 0; i < 60 * 20; i++) step()
+  const from = sim.state.zombies.map((m) => [m.x, m.z])
+  let was = from
+  for (let i = 0; i < 30; i++) {
+    step()
+    const now = sim.state.zombies.map((m) => [m.x, m.z])
+    now.forEach((q, k) => (path += Math.hypot(q[0] - was[k][0], q[1] - was[k][1])))
+    was = now
+  }
+  was.forEach((q, k) => (net += Math.hypot(q[0] - from[k][0], q[1] - from[k][1])))
+  assert.ok((path - net) / 44 < 0.08, 'to and fro: ' + (path - net) / 44)
+})
+
 test('one of them that runs against a leaning wall frees itself', async () => {
   const sim = await createSim(world, ['p'], 'runner')
   sim.state.infiltration = false

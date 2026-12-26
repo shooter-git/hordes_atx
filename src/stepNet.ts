@@ -30,7 +30,8 @@ export function footing(a: Place, X: number, Z: number, world: Footing, wide = 0
       r = l - k * stride < 0.6 ? Math.min(wide, 0.3) : wide
     if (shoalBarrier(x, z, from.y, r) || latticeRail(x, z, from.y, r) || freewayStops(from, x, z, r) || world.blocked(x, z, r)) return
     const y = world.ground(x, z, from.y)
-    if (Math.abs(y - from.y) > climb) return
+    // Nor may what it comes down to be shut, as in the simulation's own steps.
+    if (Math.abs(y - from.y) > climb || (y < from.y && shoalBarrier(x, z, y, r))) return
     from = { x, z, y }
   }
   return from.y

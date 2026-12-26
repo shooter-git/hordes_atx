@@ -27,12 +27,16 @@ export type Feel = {
   contact: number
   arc: number
   cleave: number
+  // How much more a swing does to a head, and how much less force it has
+  // left for each body after the first.
+  skull: number
+  fade: number
 }
 const base: Feel = {
   hip: 0, aimed: 0, bloom: 0, most: 0, move: 0,
   climb: 0, drift: 0, settle: 0.2,
   stagger: 0, push: 0, carry: 1,
-  contact: 0, arc: 0.75, cleave: 3,
+  contact: 0, arc: 0.75, cleave: 3, skull: 1.6, fade: 0.6,
 }
 const f = (o: Partial<Feel>): Feel => ({ ...base, ...o })
 export const feels: Record<string, Feel> = {
@@ -48,20 +52,27 @@ export const feels: Record<string, Feel> = {
   'Nail gun': f({ hip: 0.012, aimed: 0.007, bloom: 0.08, most: 0.9, move: 0.004, climb: 0.0042, drift: 0.003, settle: 0.09, stagger: 0.02, carry: 0.98 }),
   'Flare gun': f({ hip: 0.008, aimed: 0.003, move: 0.006, climb: 0.028, drift: 0.005, settle: 0.2, stagger: 0.2 }),
   'Compound bow': f({ hip: 0.006, aimed: 0.0003, move: 0.009, climb: 0.006, drift: 0.004, settle: 0.14, stagger: 0.4, push: 0.18 }),
+  // Each tool has a job. The bat drives three back and the road sign four,
+  // neither killing at once. The crowbar and the golf club are for skulls, near
+  // and far. The machete is the quickest and wants the head. The shovel and the
+  // fire axe kill with no need to aim, and the sledgehammer everything in front
+  // of it, slowly. The chainsaw holds what it
+  // touches. The guitar does all of that and soon breaks.
   Chainsaw: f({ stagger: 0.12, carry: 0.93, arc: 0.6, cleave: 2 }),
-  'Baseball bat': f({ stagger: 0.65, push: 0.55, contact: 0.11, arc: 0.9 }),
-  Crowbar: f({ stagger: 0.4, push: 0.22, contact: 0.11, arc: 0.7 }),
-  'Fire axe': f({ stagger: 0.6, push: 0.3, contact: 0.2, carry: 0.97, arc: 0.65 }),
-  Machete: f({ stagger: 0.25, push: 0.08, contact: 0.09, arc: 0.85 }),
-  'Golf club': f({ stagger: 0.45, push: 0.35, contact: 0.15, arc: 0.8 }),
+  'Baseball bat': f({ stagger: 0.8, push: 0.9, contact: 0.11, arc: 0.9 }),
+  Crowbar: f({ stagger: 0.7, push: 0.25, contact: 0.11, arc: 0.7, cleave: 2, skull: 2.4 }),
+  'Fire axe': f({ stagger: 0.6, push: 0.3, contact: 0.2, carry: 0.97, arc: 0.65, cleave: 2 }),
+  Machete: f({ stagger: 0.35, push: 0.1, contact: 0.09, arc: 0.85 }),
+  'Golf club': f({ stagger: 0.8, push: 1.5, contact: 0.15, arc: 0.8, cleave: 2, skull: 2.4 }),
   Guitar: f({ stagger: 0.55, push: 0.4, contact: 0.19, carry: 0.98, arc: 0.8 }),
-  'Road sign': f({ stagger: 0.6, push: 0.55, contact: 0.21, carry: 0.97, arc: 0.95, cleave: 4 }),
-  Sledgehammer: f({ stagger: 0.9, push: 1, contact: 0.26, carry: 0.94, arc: 0.6 }),
-  Shovel: f({ stagger: 0.55, push: 0.45, contact: 0.17, carry: 0.98, arc: 0.85 }),
-  'Propane tank': f({ contact: 0.3, carry: 0.92 }),
+  'Road sign': f({ stagger: 0.9, push: 0.8, contact: 0.21, carry: 0.97, arc: 0.95, cleave: 4 }),
+  Sledgehammer: f({ stagger: 0.9, push: 1, contact: 0.26, carry: 0.94, arc: 0.6, cleave: 5, fade: 0 }),
+  Shovel: f({ stagger: 0.7, push: 0.45, contact: 0.17, carry: 0.98, arc: 0.85, cleave: 2 }),
+  // What a blast does to those who live through it.
+  'Propane tank': f({ contact: 0.3, carry: 0.92, stagger: 1.2, push: 1.6 }),
   Molotov: f({ contact: 0.2 }),
-  Fireworks: f({ contact: 0.2 }),
-  'Pipe bomb': f({ contact: 0.2 }),
+  Fireworks: f({ contact: 0.2, stagger: 0.6, push: 0.4 }),
+  'Pipe bomb': f({ contact: 0.2, stagger: 1.2, push: 1.6 }),
   'Cinder block': f({ contact: 0.24, stagger: 0.7, push: 0.5, carry: 0.94 }),
 }
 export const feelOf = (name: string) => feels[name] ?? base

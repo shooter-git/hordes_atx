@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import { clips, frames, crowdSample, type Movement } from '../src/crowd'
+import { clips, frames, crowdSample, type Movement, type Plight } from '../src/crowd'
 import { Contacts } from '../src/contact'
 import { Horde, looks } from '../src/horde'
 import { cullDecor, StreetVisibility } from '../src/streetVisibility'
@@ -30,7 +30,7 @@ test('distant actors keep their own walk cycles, rest without marching and stop 
   assert.equal(end.to, (clips.indexOf('fall') + 1) * frames - 1)
 })
 
-test('all thirteen animation clips are reachable, including attack and climb states', () => {
+test('every animation clip is reachable, from the walks to the ways of falling', () => {
   const seen = new Set<string>()
   for (const [speed, run, crawl] of [
     [1, false, false],
@@ -45,11 +45,13 @@ test('all thirteen animation clips are reachable, including attack and climb sta
       [0, 0.84, 0],
       [0, 0, 1.1],
     ]) {
-      for (let cycle = 0; cycle < 3; cycle++) {
-        const sample = crowdSample(0.03, 0.13, speed, cycle, run, crawl, dead, attack, climb, 0.04)
-        seen.add(clips[sample.start / frames])
-        for (const tick of [sample.from, sample.to]) {
-          assert.ok(tick >= sample.start && tick < sample.start + frames && Number.isInteger(tick))
+      for (let cycle = 0; cycle < 6; cycle++) {
+        for (const plight of [undefined, { fall: 1 }, { fall: 2 }, { feed: 0.2 }, { reel: 0.4 }] as (Plight | undefined)[]) {
+          const sample = crowdSample(0.03, 0.13, speed, cycle, run, crawl, dead, attack, climb, 0.04, undefined, undefined, undefined, plight)
+          seen.add(clips[sample.start / frames])
+          for (const tick of [sample.from, sample.to]) {
+            assert.ok(tick >= sample.start && tick < sample.start + frames && Number.isInteger(tick))
+          }
         }
       }
     }
@@ -117,7 +119,8 @@ test('a crowd of 500 shares one indexed animated mesh with stable colors and no 
   assert.ok(mesh.geometry.index)
   assert.equal(mesh.count, 500)
   const { palette, region, skinWeight } = mesh.geometry.attributes
-  assert.equal(new Set(zombies.map((_, i) => palette.getW(i))).size, looks)
+  // What a body has lost is packed above its look.
+  assert.equal(new Set(zombies.map((_, i) => palette.getW(i) % 64)).size, looks)
   assert.equal(new Set(Array.from({ length: region.count }, (_, i) => region.getX(i))).size, 7)
   assert.ok(skinWeight.array.some((x) => x > 0 && x < 1))
   const instance = new T.Matrix4()

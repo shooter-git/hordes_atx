@@ -1,6 +1,6 @@
-"""The Texas Highway Patrol's full-size SUV: long and tall, the glasshouse drawn
-in and raked at the tail, black but for its white bonnet. The state's outline
-and lettering are drawn, the seal left off."""
+"""The state troopers' full-size SUV: long and tall, the glasshouse drawn in and
+raked at the tail, black but for its white bonnet. The force and its badge are
+invented."""
 import sys
 
 from carbody import *
@@ -162,8 +162,8 @@ def build():
     words = plate_pair(model, B, .875, 1.015, (.600,), rear_z=on(B, x=0, y=.945)[2] - .028)
     for s in (-1, 1):
         letter(words, B, TROOPER, -1.84, -1.00, 1.075, 1.180, s, 12, .006)
-        letter(words, B, TEXAS, -.74, -.12, .690, 1.155, s, 12, .007, rows=8)
-        letter(words, B, HIGHWAY, -.82, -.04, .545, .675, s, 10, .006)
+        letter(words, B, STAR, -.74, -.12, .690, 1.155, s, 12, .007, rows=8)
+        letter(words, B, UNDERLINE, -.82, -.04, .545, .675, s, 10, .006)
         letter(words, B, UNIT, 2.10, 2.40, 1.10, 1.25, s, 6)
     across(words, B, TROOPER, -.42, .42, 1.120, 1.225, 1)
     cabin(model, .80, .61, 1.31, -.18, screen=(0, .30, .18), dash_y=1.275, w=.90, mat=SEAT)

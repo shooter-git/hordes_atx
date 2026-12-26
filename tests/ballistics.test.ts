@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
+import { headOf } from '../src/headZone'
 import { createSim, weapons, type Sfx } from '../src/sim'
 import { gravity, type Breakable } from '../src/ballistics'
 import type { World } from '../src/world'
@@ -139,13 +140,14 @@ test('rifle rounds keep a flat path at short range and drop at long range', asyn
   const near = sim.spawn({ x: 0, y: 4, z: 60 })
   Object.assign(near, { kind: 'shambler', hp: 1000 })
   const hits: string[] = []
-  // 40 m: aimed at the head line, the round still finds the head.
-  let events = fire(0, Math.atan((1.45 - eye) / 40))
+  // 40 m: aimed at the middle of the head, which its walk sets, the round still finds it.
+  const { y0, y1 } = headOf(near)!, line = (y0 + y1) / 2 - 4
+  let events = fire(0, Math.atan((line - eye) / 40))
   hits.push(...events.filter((e) => e.type === 'hit').map((e) => e.name))
   near.z = -300
   // 400 m: the same hold drops about 1.3 m, from the head to the shin. Without
   // drag it would drop 1.1 m.
-  events = fire(0, Math.atan((1.45 - eye) / 400))
+  events = fire(0, Math.atan((line - eye) / 400))
   hits.push(...events.filter((e) => e.type === 'hit').map((e) => e.name))
   assert.deepEqual(hits, ['head', 'leg'])
 })

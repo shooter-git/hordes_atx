@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Raycaster, SkinnedMesh, Vector3 } from 'three'
 import { City } from '../src/city'
-import { createSim, lobbyY } from '../src/sim'
+import { build, createSim, lobbyY } from '../src/sim'
 import { Horde } from '../src/horde'
 import { interior } from '../src/rooms'
 import type { World } from '../src/world'
@@ -52,7 +52,8 @@ test('stance feet remain planted through a forward stride and death animation se
   for(let tick=0;tick<18;tick++){
     z.z-=1/60
     const foot=pose().skeleton.bones[11].getWorldPosition(new Vector3())
-    assert.ok(Math.abs(foot.y-z.y-.076)<.003)
+    // The ankle is as high as the body is tall (src/wreck.ts).
+    assert.ok(Math.abs(foot.y-z.y-.076*build(z).scale)<.003)
     assert.ok(foot.distanceTo(first)<.003)
   }
   z.hp=0

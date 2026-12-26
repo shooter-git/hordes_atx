@@ -381,7 +381,8 @@ export class Puffs extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial> {
       at[k + 1] = p.y
       at[k + 2] = p.z
       at[k + 3] = size
-      const fade = (p.rise ? Math.min(1, f / p.rise) : 1) * (p.life === 1 && !p.age ? 1 : p.mode === lit ? 1 - f * f * f : Math.min(1, (1 - f) * 2.2))
+      // A drop stays a drop until it is gone: half faded it is a pink petal.
+      const fade = (p.rise ? Math.min(1, f / p.rise) : 1) * (p.life === 1 && !p.age ? 1 : p.mode === lit ? 1 - f ** (p.look === look.drop || p.look === look.drop + 1 ? 9 : 3) : Math.min(1, (1 - f) * 2.2))
       tint[k] = p.r
       tint[k + 1] = p.g
       tint[k + 2] = p.b

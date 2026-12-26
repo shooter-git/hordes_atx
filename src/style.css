@@ -503,14 +503,25 @@ input {
   transform: scale(var(--wide, 1));
   transition: transform 60ms linear;
 }
-#cross svg,
-#hit svg {
+#cross svg {
   width: 32px;
   height: 32px;
 }
-#hit {
-  color: #ff511e;
+#hit svg {
+  display: block;
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.7;
+  stroke-linecap: round;
 }
+#hit .body {opacity:.85}
+#hit .head {stroke:#ffb02e;stroke-width:2.4}
+#hit .edge {stroke:#120403;stroke-opacity:.62;stroke-width:4.4}
+#hit .kill .core {stroke:#fff}
+#hit .kill {stroke:#ff3b22;stroke-width:2.6;animation:close-in .13s cubic-bezier(.2,.8,.3,1)}
+@keyframes close-in {from {transform:scale(1.7);opacity:.2} to {transform:none;opacity:1}}
 /* Gun pipper: where the nose M249's rounds will strike. */
 .pipper {
   position: var(--screen-layer, fixed);
@@ -1236,7 +1247,9 @@ article a {
 }
 #touch #zoom-step[hidden] {display:none}
 /* Use shows only when there is something to use. */
-#touch .use[hidden] {display:none}
+#touch :is(.use, .shove)[hidden] {display:none}
+/* Over Reload, beside Use. */
+#touch .shove {background:#b8431fcc}
 @media (orientation: landscape) {
   #touch #zoom-step {left:max(188px, 22%);bottom:9%;width:66px}
   #touch .aim {bottom:21% !important}
@@ -1248,6 +1261,7 @@ article a {
   #touch .use {right:calc(3% + 20px) !important;bottom:max(52%, 172px) !important}
   /* Reload just over Aim, and Up just over Down. */
   #touch .reload {right:calc(3% + 92px) !important;bottom:calc(max(22%, 82px) + 52px) !important}
+  #touch .shove {right:calc(3% + 92px) !important;bottom:calc(max(22%, 82px) + 104px) !important}
   #touch .aim {right:calc(3% + 92px) !important;bottom:max(22%, 82px) !important}
   #touch .jump {right:calc(3% + 143px) !important;bottom:calc(max(18%, 5vh + 62px) + 52px) !important}
   #touch .cycle {right:calc(3% + 143px) !important;bottom:max(18%, 5vh + 62px) !important}
@@ -1303,8 +1317,8 @@ article a {
 #touch .power::before {content:'\2039';left:8px}
 #touch .power::after {content:'\203A';right:8px}
 #touch .power:active {background:#36b3a6}
-#touch[data-driving=true] :is(.aim,.fire,.cycle,.reload) {display:none}
-#touch:is([data-grip=controls],[data-grip=kit]) :is(.aim,.cycle,.reload) {display:none}
+#touch[data-driving=true] :is(.aim,.fire,.cycle,.reload,.shove) {display:none}
+#touch:is([data-grip=controls],[data-grip=kit]) :is(.aim,.cycle,.reload,.shove) {display:none}
 #touch[data-driving=true] .jump {right:5% !important;bottom:26% !important;width:62px;height:62px}
 #touch :is(.pause,.map) {top:12px;bottom:auto !important}
 #touch .map {right:calc(3% + 58px) !important}
@@ -1353,6 +1367,7 @@ article a {
   #touch .use {right:4% !important;bottom:calc(28% + 86px) !important}
   #touch .aim {right:calc(4% + 86px) !important;bottom:calc(28% - 10px) !important}
   #touch .reload {right:calc(4% + 86px) !important;bottom:calc(28% + 43px) !important}
+  #touch .shove {right:calc(4% + 86px) !important;bottom:calc(28% + 96px) !important}
   #touch .jump {right:4% !important;bottom:calc(28% - 54px) !important}
   #touch .cycle {right:calc(4% + 50px) !important;bottom:calc(28% - 54px) !important}
   #touch #zoom-step {bottom:13%}
@@ -1475,6 +1490,7 @@ footer {
   #touch .fire {right:5% !important;bottom:27% !important}
   #touch .use {right:calc(5% + 20px) !important;bottom:calc(27% + 104px) !important}
   #touch .reload {right:calc(5% + 104px) !important;bottom:calc(27% + 62px) !important}
+  #touch .shove {right:calc(5% + 104px) !important;bottom:calc(27% + 128px) !important}
   #touch .aim {right:calc(5% + 104px) !important;bottom:calc(27% - 4px) !important}
   #touch .jump {right:5% !important;bottom:calc(27% - 62px) !important}
   #touch .cycle {right:calc(5% + 60px) !important;bottom:calc(27% - 62px) !important}
@@ -1640,7 +1656,7 @@ nav #friends {text-align:left;white-space:nowrap;letter-spacing:.05em}
 #fallen i {display:block;height:4px;margin-top:9px;background:linear-gradient(90deg, #28ccb9 var(--done), #ffffff26 var(--done))}
 #fallen i.left {background:linear-gradient(90deg, #ff6a3d var(--done), #ffffff26 var(--done))}
 #hud.down :is(#ammo, #cross, #prompt), #hud.helping #cross {visibility:hidden}
-#hud.down #touch :is(.fire, .aim, .use, .reload, .cycle, .power, .jump, #stick) {display:none}
+#hud.down #touch :is(.fire, .aim, .use, .shove, .reload, .cycle, .power, .jump, #stick) {display:none}
 @media (max-height:550px) and (orientation:landscape) {
   .mate {font-size:11px}
   #fallen {top:56%;padding:7px 12px 9px}
