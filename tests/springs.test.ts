@@ -245,6 +245,22 @@ test('the infected come at somebody anywhere at the pool, and swim after them', 
       assert.ok(hurt, `${from} to ${goal}: stopped at ${[m.x, m.z, m.y].map((v) => v.toFixed(1)).join()}`)
     }
 })
+test('the infected who come off the bank below the lower dam are not caught at its edge', async () => {
+  const s = await createSim(world, ['p'], 'runner'), p = s.state.players.p
+  Object.assign(s.state, { infiltration: false, vehicles: [], zombies: [] })
+  const goal = { x: -2823.8, z: 1196, y: s.ground(-2823.8, 1196) },
+    all = Array.from({ length: 16 }, (_, i) => {
+      const x = -2801.8 + (i % 4) * 0.3, z = 1203.3 + Math.floor(i / 4) * 0.3
+      return Object.assign(s.spawn({ x, z, y: s.ground(x, z) }, '', (['shambler', 'runner', 'heavy', 'crawler'] as const)[i % 4]), { x, z, hp: 1e6 })
+    })
+  for (let i = 0; i < 60 * 75; i++) {
+    Object.assign(p, goal, { hp: 100, vehicle: '', roof: '', inside: '' })
+    for (const m of all) Object.assign(m, { alert: 60, tx: p.x, tz: p.z })
+    s.step({ p: {} })
+  }
+  for (const m of all) assert.ok(Math.hypot(m.x - goal.x, m.z - goal.z) < 4, `${m.kind}: stopped at ${[m.x, m.z, m.y].map((v) => v.toFixed(1)).join()}`)
+})
+
 test('no car gets into the bathhouse, onto the walks or into the pool', async () => {
   const s = await createSim(world, ['p'], 'runner'),
     p = s.state.players.p,

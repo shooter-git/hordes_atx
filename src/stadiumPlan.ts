@@ -250,7 +250,7 @@ screen(ring, tunnel.t[0], tunnel.t[1], lower[1], [], (a, b) => upright(a, b, low
 /** Doors through its outer wall: to the covered court in the north, and by passages to San Jacinto Boulevard. */
 export const passages: Point[] = [[29, 34.4], [94, 99.4]]
 const courtDoors: Point[] = [[4, 0.1], [corner.n + 0.13, 0.05], [corner.ne - 0.1, 0.05], [corner.ne + 3, 0.1]].map(([t, w]) => [t - w, t + w])
-screen(ring, cutW, corner.nw, deepW, passages.map(([a, b]): Point => [alongW(a), alongW(b)]), (a, b) => upright(a, b, field - 1, mid - 0.5))
+screen(ring, cutW, corner.nw, deepW, passages.map(([a, b]): Point => [alongW(a), alongW(b)]), (a, b) => upright(a, b, field - 1, mid - 0.7))
 screen(ring, corner.nw, corner.e, deepN, courtDoors, (a, b, t, T) => {
   const under = t < tunnel.t[1] && T > tunnel.t[0]
   // The tunnel leaves beneath this floor.

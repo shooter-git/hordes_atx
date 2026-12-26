@@ -18,7 +18,8 @@ export const leaps = 1.8
 /** A stagger longer than this breaks off a wind-up (seconds). */
 export const reels = 0.12
 
-const seeds = (id: string) => {
+/** One number, 0 to 1, that is this one's own on every page. */
+export const seeds = (id: string) => {
   let h = 2166136261
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619)
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d)
@@ -40,6 +41,18 @@ export const handOf = (m: Pick<Zombie, 'id'>) => ((seeds(m.id) * 53) % 1 < 0.36 
 export const blowAt = (m: One) => {
   const s = styleOf(m)
   return (m.kind === 'heavy' && s === 'swipe' ? 0.68 : lands[s]) + (((seeds(m.id) * 29) % 1) - 0.5) * 0.07
+}
+/** It strikes only at what is in front of it (radians to either side). */
+export const front = 1.15
+/**
+ * How fast it turns on its feet with someone in reach (radians a second), half
+ * that once it has begun to swing: a dash round the side gets clear of the blow.
+ */
+export const swivel = (m: Pick<Zombie, 'kind' | 'blow'>) => (m.kind === 'runner' ? 7.3 : m.kind === 'heavy' ? 2.8 : 4.2) * (m.blow ? 0.5 : 1)
+/** How far off its own heading something lies (radians, negative to its left). */
+export function aside(m: Pick<Zombie, 'x' | 'z' | 'yaw'>, to: { x: number; z: number }) {
+  const a = Math.atan2(to.x - m.x, m.z - to.z) - m.yaw
+  return Math.atan2(Math.sin(a), Math.cos(a))
 }
 /** How fast one in the middle of a wind-up goes after a target out of reach, against its usual pace. */
 export function lunging(m: Zombie) {

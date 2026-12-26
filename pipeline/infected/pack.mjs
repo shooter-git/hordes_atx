@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { materials, outfit, packed } from './gear.mjs'
 
 const [arrays, sheets, out = 'public/models/infected'] = process.argv.slice(2)
 const basisu = 'node_modules/.bin/basisu-linux-x64'
@@ -79,6 +80,8 @@ const read = (name, ext, Type) => {
   return new Type(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
 }
 const bodies = {}
+// The finished bodies of those who carry anything, at each level.
+const wearers = { full: {}, less: {} }
 for (const [name, info] of Object.entries(index)) {
   const n = info.vertices
   const src = {
@@ -100,8 +103,12 @@ for (const [name, info] of Object.entries(index)) {
     attributes.set(src.uv.subarray(i * 2, i * 2 + 2), i * 5 + 3)
   }
   const [small, error] = MeshoptSimplifier.simplifyWithAttributes(idx, src.pos, 3, attributes, 5, [0.25, 0.25, 0.25, 4, 4], null, Math.floor((idx.length * Number(process.env.KEEP ?? 0.45)) / 3) * 3, Number(process.env.ERR ?? 0.02), [])
-  const full = encode(n, src, idx.slice())
-  const less = encode(n, src, sound(src, small))
+  const level = (at, idx) => {
+    if (['officer', 'deputy', 'trooper'].includes(name)) wearers[at][name] = { ...src, idx: idx.slice(), parts: info.parts }
+    return encode(n, src, idx)
+  }
+  const full = level('full', idx.slice())
+  const less = level('less', sound(src, small))
   bodies[name] = { shoulder: info.shoulder, parts: info.parts, full, less }
   console.log(name, 'full', full.vertices, full.indices / 3, 'less', less.vertices, less.indices / 3, 'error', error.toFixed(4))
   if (process.env.SKIP_SHEETS || (process.env.ONLY && !process.env.ONLY.split(',').includes(name))) continue
@@ -113,7 +120,21 @@ for (const [name, info] of Object.entries(index)) {
     console.log('  ', kind, (statSync(join(out, `${name}-${kind}.ktx2`)).size / 1024) | 0, 'KB')
   }
 }
-const head = Buffer.from(JSON.stringify({ stride: STRIDE, scale: 1 / 16000, bodies }))
+// What the four forces carry is laid on last, so that no reducer touches it and
+// every body is what it was. What is alike is in the file once, and the game puts
+// it on each (readBodies in src/infected.ts).
+const things = {}
+for (const at of ['full', 'less']) {
+  const { things: made, wears } = outfit(wearers[at], at === 'full')
+  for (const [name, thing] of Object.entries(made)) {
+    const src = packed(thing)
+    const l = ((things[name] ??= {})[at] = encode(src.count, src, new Uint32Array(thing.idx)))
+    console.log('  ', at, name, l.vertices, l.indices / 3, 'faces', l.v[1] + l.i[1], 'bytes')
+  }
+  const short = (_, x) => (typeof x === 'number' ? +x.toFixed(6) : x)
+  for (const [name, list] of Object.entries(wears)) bodies[name][at].wears = JSON.parse(JSON.stringify(list, short))
+}
+const head = Buffer.from(JSON.stringify({ stride: STRIDE, scale: 1 / 16000, materials, things, bodies }))
 const pad = Buffer.alloc(-(head.length + 4) & 3, 32)
 const size = Buffer.alloc(4)
 size.writeUInt32LE(head.length + pad.length)

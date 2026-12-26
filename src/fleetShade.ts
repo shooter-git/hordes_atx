@@ -111,6 +111,9 @@ export type Wear = {
   // From inside: the sun's direction in the cabin, and the cabin's shape.
   sun: { value: T.Vector3 }
   room: { value: T.Vector4 }
+  // A white roof: where it starts and ends along the car, and whether it has
+  // one (src/fleetModel.ts).
+  roof: { value: T.Vector4 }
   // The driver sits this far left of the cabin's middle.
   berth: { value: number }
   // Its windows: metres each is wound down, 7 all the way, 9 shot out
@@ -148,6 +151,8 @@ export const newWear = (): Wear => ({
   lamps: { value: new T.Vector4(0, 0, 0, 0) },
   sun: { value: new T.Vector3(0, 1, 0) },
   room: { value: new T.Vector4(1, -0.36, 0.5, -0.6) },
+  // A new Vector4 ends in 1, which would give every car the roof.
+  roof: { value: new T.Vector4(0, 0, 0, 0) },
   berth: { value: 0 },
   panes: { value: new Float32Array(16) },
   blow: { value: new T.Vector4() },
@@ -280,7 +285,119 @@ vec3 dented(vec3 n,float h){
 }
 `
 
-const holeHead = `uniform float holed; uniform vec4 holeAt[${mostHoles}]; uniform vec3 holeTo[${mostHoles}];\n`
+// The city cruiser wears the sedan's body, and its white roof belongs to no
+// other sedan. So it is worked out here from the place on the car: no other car
+// carries a seam for it, and its edge is one clean line at any distance, dented
+// or not. It fills the skin between the two grooves (roof_ditch in
+// pipeline/fleet/sedan.py). The car's number is on it twice, as crews overhead
+// and in front read it.
+const whiteRoof = `
+float flush=0.;
+#ifndef CABIN
+if(roof.w>.5){
+  // Its doors are white below their windows only: the frames and the pillars
+  // are black. The sedan's own paint runs on up the foot of the pillar.
+  if(${is('paint')}&&vLocal.y>.985+.033*vLocal.z) base=coat[0];
+  vec2 at=vLocal.xz;
+  vec3 in_=vec3(.545-.03*(at.y-.3)*(at.y-.3)-abs(at.x),at.y-roof.x-roof.z*at.x*at.x,roof.y-at.y);
+  vec2 atX=dFdx(at),atY=dFdy(at);
+  // Shared with the pixels it only partly covers.
+  vec3 over=clamp(in_/max(sqrt(dFdx(in_)*dFdx(in_)+dFdy(in_)*dFdy(in_)),1e-5)+.5,0.,1.);
+  if(vLocal.y>1.25&&${is('paint')}){
+    float white=over.x*over.y*over.z;
+    base=mix(base,coat[1],white);
+    // A flat black strip lies in the grooves: no rounded lips to glint there.
+    flush=1.-smoothstep(.014,.03,abs(in_.x));
+    // Large and black behind the light bar, read from behind; small and white
+    // on the black edge ahead of it, read from in front.
+    bool front=at.y<roof.x+.02;
+    vec4 cell=front?vec4(0.,roof.x-.055,-.308,-.111):vec4(0.,.525,.985,.46);
+    vec2 q=vec2(at.x-cell.x,cell.y-at.y)/cell.zw+.5;
+    if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){
+      vec2 to=vec2(.125,.1171875);
+      vec2 dx=vec2(atX.x,-atX.y)/cell.zw*to,dy=vec2(atY.x,-atY.y)/cell.zw*to;
+      float ink=textureGrad(sheetMap,(q+vec2(floor(own*4.),-floor(fract(own*7.3)*2.)))*to+vec2(0.,.1171875),dx,dy).a;
+      // Close to, a dot of the sheet is wider than a pixel: keep the edge as fine.
+      float dot_=max(length(dx*vec2(2048.,1024.)),length(dy*vec2(2048.,1024.)));
+      ink=clamp((ink-.5)*clamp(1./dot_,1.,6.)+.5,0.,1.);
+      base=mix(base,front?vec3(.84,.83,.79):vec3(.011,.012,.013),ink);
+    }
+  }
+}
+#endif
+`
+// The same car's door handles stand over round cups pressed in the doors, and
+// the doors are every sedan's: cut them away over the cups the car brings,
+// which are marked in vSheet (pull() in pipeline/fleet/police.py). So are the
+// pale silver and clear fronts of its light bar and the lacquer and bright cap
+// of its wheels (mark() there): the finishes they share with other cars mirror
+// the street, and by day the bar would be the darkest thing on a white roof.
+const cityCar = `
+float led=0.,polish=0.;
+#ifndef CABIN
+if(roof.w>.5){
+  if(${is('paint')}&&vSheet.x<.5&&abs(vLocal.x)>.8){
+    vec2 cup=vLocal.zy-(vLocal.z<.4?vec2(-.083,.8):vec2(.962,.815));
+    if(dot(cup,cup)<.00245) discard;
+  }
+  // Stuck on the outside: not to be read backwards through the windscreen.
+  if((${is('decal')}||${is('letter')})&&inside>.5) discard;
+  // Nor do its tail lamps show red there: that is the back of their housing.
+  if(${is('tail')}&&inside>.5){ base=vec3(.012); metal=0.; rough=.8; }
+  // A faint shadow in the cup, and most of it behind the handle.
+  if(${is('paint')}&&vSheet.x>.5){ ao=mix(1.,ao,.45)*(1.-.24*vSheet.y); gloss=.4; }
+  if(${is('beacon')}){
+    // Six lamps in a row, just seen in each clear pale lens.
+    vec2 at=vec2(vSheet.x*6.,vSheet.y*1.9);
+    led=mix(smoothstep(.45,.16,length(vec2(fract(at.x)-.5,at.y-.95))),.3,smoothstep(.25,.8,fwidth(at.x)));
+    base=mix(vec3(.60,.63,.61),vec3(.78,.80,.78),led);
+  }else if(vSheet.x>.5&&vLocal.y>1.4){
+    base=${is('head')}?vec3(.58,.61,.60):vec3(.80,.81,.82);
+    metal=.12; rough=.45;
+    // Fine ribs along the top, until they are thinner than a pixel.
+    float r=vLocal.z*125.;
+    base*=1.-.2*step(.5,vSheet.y)*mix(smoothstep(.12,.45,abs(fract(r)-.5)),.5,smoothstep(.3,.7,fwidth(r)));
+  }else if(vSheet.x>.5&&(${is('gloss')}||${is('metal')})) polish=1.;
+}
+#endif
+`
+// The door that is cut away over a cup still stands in the shadow map: the cup
+// takes its light where the door would, still behind the handle.
+const cupLight = `
+#include <worldpos_vertex>
+#ifdef USE_SHADOWMAP
+if(roof.w>.5&&sheet.x>.5&&${is('paint')}) worldPosition.xyz+=mat3(modelMatrix)*vec3(sign(position.x)*.022,0.,0.);
+#endif
+`
+// Its red stands on the left and its blue on the right, and both flash in the
+// same beat (siren in src/fleetModel.ts): on one side the outermost block with
+// its corner, on the other the two further in, then the reverse. An amber block
+// in the middle of the rear goes with the outermost of its side. The white roof
+// beside a lit block takes its colour.
+const cityGlow = `
+#ifndef CABIN
+if(roof.w>.5&&lamps.z>.5){
+  bool left=vLocal.x<0.,outer=left==(lamps.z<1.5);
+  vec3 red=vec3(1.,.012,.010),blue=vec3(.006,.060,.80);
+  if(${is('beacon')}){
+    float k=abs(vLocal.x)/.106;
+    glow=vec3(0.);
+    if(outer?k>3.||k<1.:k>1.&&k<3.){
+      outgoingLight*=.3;
+      glow=(k<1.?vec3(1.,.30,.02):left?red:blue)*(1.1+5.*led)+.5*led;
+    }
+  }else if(${is('paint')}&&vLocal.y>1.3){
+    float away=max(abs(vLocal.z-.05)-.14,0.);
+    vec2 d=(vec2(-vLocal.x,vLocal.x)-(lamps.z<1.5?vec2(.42,.21):vec2(.21,.42)))/(.11+.5*away);
+    d=exp(-6.*away-d*d);
+    glow=base*(red*d.x+blue*d.y)*1.4;
+  }
+}
+// The bar's clear fronts are no head lamps.
+if(roof.w>.5&&(vSheet.x>.5&&${is('head')}||inside>.5&&${is('tail')})) glow=vec3(0.);
+#endif
+`
+const holeHead = `uniform vec4 roof; uniform vec3 coat[3]; uniform float holed; uniform vec4 holeAt[${mostHoles}]; uniform vec3 holeTo[${mostHoles}];\n`
 
 // A pane slides down into its door, or is gone altogether once shot out.
 const slideHead = 'uniform float panes[16]; varying float vDrop;\n'
@@ -301,6 +418,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
     })
     if (inside) f0 = '#define CABIN\n'
     s.vertexShader = vertexHead + (glass ? slideHead : '') + s.vertexShader.replace('#include <begin_vertex>', vertexBody + (glass ? slide : '')).replace('#include <project_vertex>', nearer)
+    if (!glass) s.vertexShader = 'uniform vec4 roof;\n' + s.vertexShader.replace('#include <worldpos_vertex>', cupLight)
     let f = s.fragmentShader
     const swap = (chunk: string, code: string) => (f = f.replace(`#include <${chunk}>`, code))
     swap(
@@ -329,7 +447,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       ${
         glass
           ? ''
-          : `
+          : `${whiteRoof}${cityCar}
       if(${is('paint')}||${is('gloss')}||${is('grain')}||${is('tail')}){
         // A panel gap, widened to a pixel and thinned by the same amount, so
         // it neither breaks up nor thickens with distance.
@@ -338,19 +456,41 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         gap=clamp((.0032+.5*wide-d)/wide,0.,1.)*min(1.,.0064/px);
       }
       if(${is('decal')}||${is('screen')}){
-        vec2 at=vSheet;
+        // Slopes come from the panel, not the moved place: at a cell's edge the
+        // jump would otherwise read as a great distance and leave a stray line.
+        vec2 at=vSheet,atX=dFdx(vSheet),atY=dFdy(vSheet);
+        bool word=false;
         // One of eight number plates.
         if(at.x<.12501&&at.y>.8866) at+=vec2(mod(floor(own*2.),2.)*.125,-floor(fract(own*3.7)*4.)*.11328125);
-        // And one of eight unit numbers.
-        else if(at.x>.56249&&at.x<.62501&&at.y>.9374) at+=vec2(floor(own*4.)*.0625,-floor(fract(own*7.3)*2.)*.0625);
-        vec4 ink=texture2D(sheetMap,at);
-        if(ink.a<.36) discard;
-        base=ink.rgb;
+        // POLICE has a panel across both doors but belongs on the front one:
+        // drawn in from that end, whichever side it is on.
+        else if(at.x>.25&&at.x<.5&&at.y>.875){
+          word=true;
+          vec2 from=vec2(vLocal.x<0.?.25:.5,.9375);
+          at=from+(at-from)*1.7; atX*=1.7; atY*=1.7;
+          // Short of the cell's ends, where a number plate would show through.
+          if(at.x<.254||at.x>.496||abs(at.y-.9375)>.0625) discard;
+        }
+        // And one of eight unit numbers, on the boot beside the word as well.
+        // The state's cars wear none on their flanks.
+        else{
+          if(at.x>.625&&at.x<.6875&&at.y>.8125&&at.y<.875) at+=vec2(-.0625,.125);
+          if(at.x>.56249&&at.x<.62501&&at.y>.9374){
+            if(vLocal.z>2.&&abs(vLocal.x)>.9) discard;
+            at+=vec2(floor(own*4.)*.0625,-floor(fract(own*7.3)*2.)*.0625);
+          }
+        }
+        vec4 ink=textureGrad(sheetMap,at,atX,atY);
+        // The motto under it is finer than a pixel from a few steps away, so
+        // its ink thins into the white of the door and not into dots.
+        if(ink.a<(word?.05:.36)) discard;
+        base=word?mix(vec3(.60,.59,.55),ink.rgb,min(1.,ink.a*1.5)):ink.rgb;
         if(${is('screen')}) glow=ink.rgb*ink.rgb*1.6;
       }
       if(${is('grain')}) { base*=.86+.3*pebble;
         #ifdef CABIN
-        base=base*2.5+.008;
+        // Not the city car's guard, which stands out in the street.
+        if(roof.w<.5||vLocal.z>-1.06) base=base*2.5+.008;
         #endif
         rough=min(1.,rough+.2*(pebble-.5)); }
       if(${is('cloth')}) base*=.82+.38*weave;
@@ -383,6 +523,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       dust=wear.w*(max(vFacing.y,0.)*(vLocal.z>-1.06?.16:.10)*smoothstep(.40,.70,cloud.r)+.05*speck.r);
       #endif
       if(${is('head')}||${is('beacon')}||${is('screen')}||${is('decal')}) dust*=.4;
+      dust*=1.-.6*polish;
       float nick=0.;
       if(${is('paint')}&&inside<.5){
         nick=smoothstep(.25,.75,texture2D(grit,tile*.83+own*vec2(.9,.4)).g)*(.25+.75*max(wear.w-.3,wear.y));
@@ -480,7 +621,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       // One height field for every relief, so its slope is known everywhere:
       // the rounded lips of a panel gap, pebbled plastic, tyre rubber.
       float footprint=max(length(dFdx(vLocal)),length(dFdy(vLocal)));
-      float lip=${is('paint')}||${is('gloss')}||${is('grain')}?1.:0.;
+      float lip=${is('paint')}||${is('gloss')}||${is('grain')}?1.-flush:0.;
       float bumps=-.0030*lip*(1.-smoothstep(.002,.0085,vSurf.w*.014));
       bumps+=(${is('grain')}?.00022:0.)*pebble*clamp(1.-400.*footprint,0.,1.);
       bumps+=(${is('tyre')}?.0012:0.)*speck.r*clamp(1.-60.*footprint,0.,1.);
@@ -612,13 +753,17 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         // So close to the eye the probe's steps would show.
         vec3 bounced=street(ray,wp,.6);
         #else
-        vec3 bounced=street(ray,wp,.42)*1.3;
+        vec3 bounced=street(ray,wp,.42-.3*polish)*1.3;
+        coatF=min(1.,coatF*(1.+1.8*polish));
+        // Where the city car's black bonnet folds over, away from the eye, the
+        // glancing coat would be a hole full of sky.
+        if(roof.w>.5&&vBent>.03) coatF*=smoothstep(-.12,.06,dot(normal,eye));
         #endif
         outgoingLight=outgoingLight*(1.-.8*coatF)+bounced*coatF;
         outgoingLight+=street(normalize(ray+vec3(0.,.35,0.)),wp,.8)*base*metal*.55*shut;
         #if NUM_DIR_LIGHTS>0
         float sunny=smoothstep(.0,.25,dot(reflectedLight.directDiffuse,vec3(1.))/max(.01,dot(base,vec3(1.))));
-        outgoingLight+=directionalLights[0].color*pow(max(dot(reflect(-eye,normal),directionalLights[0].direction),0.),1400.)*2.4*gloss*shiny*sunny;
+        outgoingLight+=directionalLights[0].color*pow(max(dot(reflect(-eye,normal),directionalLights[0].direction),0.),1400.-1100.*polish)*2.4*gloss*shiny*sunny;
         #endif
       }else if(${is('metal')}||${is('head')}||${is('checker')}){
         #ifdef CABIN
@@ -626,7 +771,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         // Trim mostly mirrors the dim cabin; the mirrors look out behind.
         if(vLocal.z>-1.06) bounced*=vSurf.x>.95&&vTone.w<.12&&vFacing.z>.8?.55:.38;
         #else
-        vec3 bounced=street(ray,wp,rough);
+        vec3 bounced=street(ray,wp,rough)*(1.+.7*polish);
         #endif
         #ifdef CABIN
         if(vTone.w<.05){
@@ -658,9 +803,10 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       if(${is('beacon')}){
         float phase=vTone.r>vTone.b?1.:2.;
         float cell_=fract(vLocal.x*9.);
-        outgoingLight*=.7+.5*smoothstep(.1,.3,abs(cell_-.5));
+        if(roof.w<.5) outgoingLight*=.7+.5*smoothstep(.1,.3,abs(cell_-.5));
         glow=(vTone.r>vTone.b?vec3(1.,.012,.010):vec3(.004,.045,.62))*step(.5,1.-abs(lamps.z-phase))*3.2;
       }
+      ${cityGlow}
       outgoingLight+=glow*(1.-burn);
       `
       }

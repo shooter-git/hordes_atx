@@ -483,6 +483,15 @@ def patrol(name='police-cab', uv=RADIO, off=.37, w=.83):
     for y in (-.5, -.05, .45):
         x = w - .16 * (y + .36)
         s.tube(STEEL, [(-x, y, .56), (x, y, .56)], .011, 6)
+    if name == 'police-cab':
+        # The top of the city car's push guard stands above the bonnet's nose:
+        # guard() in police.py, measured from that edge.
+        g = centred(model, 'guard', err=(.001, .004, .014))
+        rim = smooth([(z - 2.465, y - .993) for z, y in ((.015, .38), (.043, .445), (.080, .515), (.135, .580), (.172, .602), (.205, .610), (.236, .601), (.253, .572), (.255, .515))], 3)
+        for x in (-.35, .35):
+            g.tube(RUBBER, [(x, y - .012, z) for z, y in rim], .0190, 8)
+            g.plate(TRIM, [(z, y - .014) for z, y in rim], .006, (x, 0, 0), (0, 0, 1), (0, 1, 0), r=.0008, back=True)
+        g.tube(TRIM, [(-.35, -.436, -2.255), (.35, -.436, -2.255)], .0215, 10, cap=False)
     return berth(model, off)
 
 

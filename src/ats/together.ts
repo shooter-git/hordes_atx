@@ -69,7 +69,8 @@ type Snapshot = {
   s: Simulation['state']['shots']
   g?: NonNullable<Simulation['state']['slicks']>
   h?: NonNullable<Simulation['state']['hurled']>
-  e: [Sfx['type'], string, string, number, number, number][]
+  // A hit goes on to say whose it was, whether it killed and where it struck.
+  e: [Sfx['type'], string, string, number, number, number, ...(string | number)[]][]
 }
 
 // How far around each player the owner sends the world (metres), at most how
@@ -541,7 +542,7 @@ export class Together {
       .slice(Math.max(0, since - this.dropped))
       .filter((e) => !own.has(e.id) && Math.abs(e.x - center.x) < 220 && Math.abs(e.z - center.z) < 220)
       .slice(-60)
-      .map((e) => [e.type, e.id, e.name, round(e.x), round(e.y), round(e.z)] as Snapshot['e'][number])
+      .map((e) => [e.type, e.id, e.name, round(e.x), round(e.y), round(e.z), ...(e.by ? [e.by, e.kill ? 1 : 0, ...(e.spot ?? []).map(round)] : [])] as Snapshot['e'][number])
     const common = {
       a: ack,
       hd: {
@@ -560,7 +561,12 @@ export class Together {
       },
       p: Object.values(s.players),
       v: s.vehicles.filter((v) => v.driver || dist(v, center) < reach),
-      k: within(s.pickups),
+      // Loose rounds only as near as they are drawn, and not too many: what
+      // they take up comes off the number of infected that fit.
+      k: [
+        ...within(s.pickups.filter((k) => !k.until)),
+        ...within(s.pickups.filter((k) => k.until && dist(k, center) < 45)).sort((a, b) => dist(a, center) - dist(b, center)).slice(0, 14),
+      ],
       q: within(s.caches).map((c) => [c.id, c.ready] as [string, number]),
       f: within(s.fires ?? []),
       l: s.lures ?? [],
@@ -839,7 +845,8 @@ export class Together {
     s.slicks = snap.g ?? []
     s.hurled = snap.h ?? []
     s.shots = s.shots.filter((b) => b.owner === local).concat(snap.s)
-    for (const [type, id, name, x, y, z] of snap.e) events.push({ type, id, name, x, y, z })
+    for (const [type, id, name, x, y, z, by, kill, ...spot] of snap.e)
+      events.push({ type, id, name, x, y, z, ...(by ? { by } : {}), ...(kill ? { kill: true } : {}), ...(spot.length === 3 ? { spot: spot as [number, number, number] } : {}) } as Sfx)
   }
 
   // The balloon you fly. The owner says what has hit it and what is in its
@@ -983,7 +990,7 @@ const round = (v: number) => Math.round(v * 10) / 10
 function fold(list: Command[]): Command {
   const last = { ...list[list.length - 1] }
   for (const c of list) {
-    for (const k of ['use', 'jump', 'reload', 'fire'] as const) if (c[k]) last[k] = true
+    for (const k of ['use', 'jump', 'reload', 'fire', 'shove'] as const) if (c[k]) last[k] = true
     last.cycle ??= c.cycle
     last.slot ??= c.slot
     last.arm ??= c.arm
@@ -1085,6 +1092,8 @@ function dress(m: Zombie, r: Record, extra?: Extra) {
   const fields = m as unknown as { [key: string]: unknown }
   for (const k of extraKeys) {
     if (extra?.[k] !== undefined) fields[k] = extra[k]
+    // Sent only as it falls (src/ats/wire.ts); it lies the way it fell.
+    else if (k === 'fell' && r.dead) continue
     else if (k === 'inside' || k === 'roof') fields[k] = ''
     else delete fields[k]
   }

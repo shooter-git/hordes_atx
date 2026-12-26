@@ -168,9 +168,10 @@ test('distant actor phases, colors and matrices are packed together and only use
   ] as T.InstancedBufferAttribute[]
   horde.update(sim, p, 0, 0)
   const expected = attrs.map((a) => Array.from(a.array.slice(0, 4 * a.itemSize)))
+  // In the order of the list: the distant ones are not sorted (src/nearSet.ts).
   for (const [v, ids] of [
-    [view(), [1, 3]],
-    [view(Math.PI), [0, 2]],
+    [view(), [0, 2]],
+    [view(Math.PI), [1, 3]],
     [view(Math.PI / 2), []],
     [undefined, [0, 1, 2, 3]],
   ] as const) {
@@ -206,10 +207,11 @@ test('turns preserve skinned pose and facial animation while displaced corpses s
   }))
   const sim = { state: { zombies, players: { p } }, ground: () => 0 } as unknown as Simulation
   const models = (h: Horde) => h.children.filter((o) => o instanceof T.SkinnedMesh) as T.SkinnedMesh[]
+  // On High. Below it a body out of view is given up to one in view, as at the end here.
   for (let j = 0; j < 12; j++) {
     for (const z of zombies) z.z -= 0.03
-    control.update(sim, p, 0, 1 / 60)
-    trimmed.update(sim, p, 0, 1 / 60, view(j === 11 ? Math.PI : 0).frustum)
+    control.update(sim, p, 2, 1 / 60)
+    trimmed.update(sim, p, 2, 1 / 60, view(j === 11 ? Math.PI : 0).frustum)
     assert.equal(models(trimmed).filter((m) => m.visible).length, j === 11 ? 4 : 1)
     control.updateMatrixWorld(true)
     trimmed.updateMatrixWorld(true)
@@ -226,4 +228,9 @@ test('turns preserve skinned pose and facial animation while displaced corpses s
       }
     }
   }
+  const shown = () => models(trimmed).filter((m) => m.visible).length
+  trimmed.update(sim, p, 0, 1 / 60, view(0).frustum)
+  assert.equal(shown(), 0)
+  trimmed.update(sim, p, 0, 1 / 60, view(Math.PI).frustum)
+  assert.equal(shown(), 4)
 })

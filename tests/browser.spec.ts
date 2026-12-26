@@ -61,7 +61,8 @@ async function finishEncounter(page: Page, mode: 'touch'|'pad'|'keyboard') {
     sim.state.infiltration = false
     sim.state.zombies = []
     const last = sim.spawn({x:p.x+Math.sin(p.yaw)*4, y:p.y, z:p.z-Math.cos(p.yaw)*4})
-    Object.assign(last, {kind:'shambler', hp:1, climb:4})
+    // Facing the player: heads lean out over the feet, and it stands as it was put.
+    Object.assign(last, {kind:'shambler', hp:1, climb:4, yaw:p.yaw+Math.PI})
     return p.kills
   })
   if (mode === 'touch') await page.locator('#touch .fire').tap()

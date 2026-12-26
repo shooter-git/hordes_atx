@@ -33,7 +33,8 @@ test('an infected walks around a tree trunk, never through it', async () => {
   sim.plant([{ x: 0, z: 0, r: 0.3 }])
   Object.assign(p, { x: 0, z: 12 })
   const m = sim.spawn({ x: 0.05, y: 4, z: -12 })
-  m.kind = 'shambler'
+  // On its way from the start: some are slow to notice anybody.
+  Object.assign(m, { kind: 'shambler', alert: 60 })
   let closest = Infinity
   for (let i = 0; i < 60 * 30; i++) {
     run(1)

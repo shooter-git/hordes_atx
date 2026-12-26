@@ -118,9 +118,11 @@ export function sweep(sim, assist, step, progress, searchRate = 0.042) {
       old = { x: p.x, z: p.z }
       lastKill = p.kills
     }
-    const rifle = p.gear[1]
-    if (!rifle.ammo && !rifle.reserve) {
-      step({ slot: 1 })
+    // The rifle, then whatever else is left. With nothing at all, stand and
+    // search: that turns up a magazine once nobody is near.
+    const slot = [1, 0, 2].find((i) => p.gear[i]?.ammo || p.gear[i]?.reserve)
+    if (slot === undefined) {
+      step({})
       continue
     }
     const live = s.zombies.filter((m) => m.hp > 0)
@@ -149,7 +151,7 @@ export function sweep(sim, assist, step, progress, searchRate = 0.042) {
       }
     }
     const target = goal(hunt)
-    const cmd = { slot: 1, sprint: true, assist }
+    const cmd = { slot, sprint: true, assist }
     if (aim) {
       cmd.fire = true
       cmd.yaw = Math.atan2(aim.x - p.x, p.z - aim.z)
