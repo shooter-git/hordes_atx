@@ -7,7 +7,8 @@
 //   node pipeline/sfx.mjs            build every key
 //   node pipeline/sfx.mjs step pump  build only these keys
 // A key's optional `filter` is an FFmpeg audio filter chain applied on decode.
-// A variant's own `filter` replaces it. `bits` works the same way; see encode().
+// A variant's own `filter` replaces it. `drive` and `bits` work the same way; see
+// limit() and encode().
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs'
@@ -160,7 +161,7 @@ for (const [key, spec] of Object.entries(sources)) {
     // Only streamed beds need it: decoded loops repeat sample-accurately.
     if (spec.streamed) a = quietSeam(a)
     else a = fade(trim(a, db(spec.threshold ?? -48)), spec.fade, spec.attack)
-    a = normalize(limit(a, spec.drive, spec.recover), { loop: spec.loop, peak: spec.peak, rms: spec.rms })
+    a = normalize(limit(a, v.drive ?? spec.drive, spec.recover), { loop: spec.loop, peak: spec.peak, rms: spec.rms })
     if (v.gain) for (let j = 0; j < a.length; j++) a[j] *= db(v.gain)
     const name = key + (variants.length > 1 ? '-' + (i + 1) : '')
     encode(a, name, v.bits ?? spec.bits)

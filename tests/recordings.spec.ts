@@ -91,6 +91,7 @@ test('recorded effects decode in both formats and play every variant in rotation
     console.log({ codec: ext, decodedBytes: result.bytes, sampleRate: result.sampleRate })
     expect(result.decoded).toEqual({ ...clips, ...Object.fromEntries(motors.map((key) => [key, 1])) })
     // The soundtrack asks for its list of songs too, and for no song when there's no list.
-    expect(result.requests.sort()).toEqual([...Object.keys(files), 'music.json'].sort())
+    // Steps ask for the map of the ground.
+    expect(result.requests.sort()).toEqual([...Object.keys(files), 'ground.bin', 'music.json'].sort())
   }
 })

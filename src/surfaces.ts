@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { drawn, kinds } from './footing'
 import { groundCover } from './lighting'
 
 // What a round struck, as far as its dust, its mark and its sound go.
@@ -35,10 +36,14 @@ export function wallSurface(hit: T.Intersection): Surface {
   return hsl.s > 0.17 && (hsl.h < 0.075 || hsl.h > 0.95) ? 'brick' : 'concrete'
 }
 export function groundSurface(x: number, z: number, paved: boolean): Surface {
-  const over = groundCover(x, z)
+  const kind = drawn(x, z),
+    over = groundCover(x, z)
+  if (kind > kinds.hard) return 'grass'
+  // Where nothing tells a walk from a street, the bare ground says it is paved.
+  if (kind && !over) return paved ? 'concrete' : 'asphalt'
   if (paved || !over) return paved ? 'concrete' : 'asphalt'
   if (over.road > 0.5) return 'asphalt'
-  return over.green > 0.4 ? 'grass' : 'concrete'
+  return !kind && over.green > 0.4 ? 'grass' : 'concrete'
 }
 const wooden = new Set(['bench'])
 // Bodies the simulation names for itself.
