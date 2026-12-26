@@ -30,13 +30,17 @@ REACH = 76
 APART = {"W 15TH ST", "E 2ND ST"}
 STEP = 4
 # The trail's bridge beside Fourth Street is drawn by src/creekSpans.ts.
-KEPT = {"E 4TH ST": (-7.7, 5.9)}
+KEPT = {"E 4TH ST": (-9.0, 5.9)}
 # What the City's aerial of early 2025 shows otherwise than the flight of 2017.
-# Fourth Street's bridge was widened to the north for the new railway station.
+# Fourth Street's bridge was widened to the north for the new railway station, and
+# its south rail stands clear of the south track.
 # At Twenty-first the flight counts the headwall in, and at Red River the front
 # of the hotel.
-EDGES = {"E 4TH ST": (-7.7, 11.0), "E 21ST ST": (-9.5, None), "RED RIVER ST 951": (None, 12.4)}
+EDGES = {"E 4TH ST": (-9.0, 11.0), "E 21ST ST": (-9.5, None), "RED RIVER ST 951": (None, 12.4)}
 ENDS = {"E 4TH ST": (-11.5, 0.5, 10.0, 0.3)}
+# One narrow lane is left on its north side since the railway station opened: where
+# its middle runs, and the side whose edge carries tracks and no footway.
+LANES = {"E 4TH ST": dict(kerb=2.8, bend=[3.9, 4.1, 4.4, 4.6, 4.8, 5.0, 5.2, 5.5, 5.7, 5.9], bare=0)}
 # Arches under a fill, which the flight files as culverts.
 ARCHED = {"E 5TH ST", "E 6TH ST", "E 7TH ST", "BARTON SPRINGS RD"}
 # No street leans more than this from its middle to its side.
@@ -218,8 +222,8 @@ def fit(r, p):
         open=[round(a, 1), round(ka, 2), round(b, 1), round(kb, 2)], edge=[round(left, 1), round(right, 1)],
         kerb=round(half, 1), span=[round(start, 1), round(stop, 1)], y=rows, walls=walls,
         clear=round(crown - float(under), 1), rails=[1, 1],
-        **({"bend": bend.round(1).tolist()} if abs(bend).max() > 0.25 else {}),
-    )
+        **{**({"bend": bend.round(1).tolist()} if abs(bend).max() > 0.25 else {}), **{k: v for k, v in LANES.get(r["name"], {}).items() if k != "kerb"}},
+    ) | {k: v for k, v in LANES.get(r["name"], {}).items() if k == "kerb"}
 
 
 def ramps(r, side):

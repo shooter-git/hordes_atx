@@ -80,11 +80,10 @@ The citywide comparison uses eleven USGS TX Central B1 point clouds, about 933 M
 ```sh
 python pipeline/fetch.py --survey
 python pipeline/setbacks.py --check
-python pipeline/excavation.py --check
 python pipeline/city_scan.py --check
 ```
 
-Omit the check flag on those three generators to refresh the two geometry files and the [comparison table](../docs/flight.csv) in that order. The survey verifies byte counts, checksums and datums before taking per-cell maxima across seams. It uses the game mesh exporter for the fifteen fitted blocks. [Field definitions and coverage](../docs/setbacks.md) include exclusions and incomplete areas. After changing the plates, run both lighting and probe bakes again. The aerial flight remains outside Git and the browser bundle.
+Omit the check flag on those two generators to refresh the geometry file and the [comparison table](../docs/flight.csv) in that order. The survey verifies byte counts, checksums and datums before taking per-cell maxima across seams. It uses the game mesh exporter for the fifteen fitted blocks. [Field definitions and coverage](../docs/setbacks.md) include exclusions and incomplete areas. After changing the plates, run both lighting and probe bakes again. The aerial flight remains outside Git and the browser bundle.
 
 To reproduce the [Congress profiles](../docs/frontages.md), run `python pipeline/congress_scan.py --check` with the pinned survey files available. Omit the flag to regenerate `docs/congress-roofs.csv`. The profile pass uses `node --import tsx pipeline/campus-roofs.mjs --congress` to sample the rendered buildings.
 

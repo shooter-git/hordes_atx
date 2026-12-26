@@ -1,5 +1,4 @@
 import type { Fixture } from './furniture'
-import { avenue } from './avenuePlan'
 import { bicycleDocks } from './fourthWalk'
 import type { Batch } from './mesh'
 
@@ -120,41 +119,4 @@ export function middleWalk(id: string, g: Batch, lights: Batch, grade: Grade) {
   if (id === '527558') bicycleDocks(middleDocks[1], g, lights, grade, 1, [0, 3, 5, 6, 10], 0.08)
   if (id === '656414')
     bicycleDocks(middleDocks[2], g, lights, grade, -1, [1, 3, 6, 7, 11, 13, 14], 0.08, true)
-  if (id === '655736') channelizers(g, grade)
-}
-
-// Temporary traffic control on the convention center perimeter. Leave
-// room for the northbound works route and the west sidewalk at each cut.
-export const constructionRoute: [number, number][] = []
-for (const [a, b] of [
-  [1015, 1099],
-  [1128, 1208],
-  [1237, 1262],
-]) {
-  for (let v = a; v <= b; v += 4.2) {
-    const taper = Math.max(0, 1 - Math.min(v - a, b - v) / 14)
-    constructionRoute.push([315.26 + 1.43 * taper, v])
-  }
-}
-for (let u = 274; u < 304; u += 4.2) constructionRoute.push([u, 1107.45])
-function channelizers(g: Batch, grade: Grade) {
-  for (const [u, v] of constructionRoute) {
-    const [x, z] = avenue(u, v),
-      y = grade(x, z) + 0.073
-    g.cyl(0x343239, x, y + 0.037, z, 0.325, 0.094, 0, 0, 8)
-    for (let i = 0; i < 5; i++)
-      g.cyl(
-        i % 2 === 0 ? 0xdf591b : 0xe3e0d3,
-        x,
-        y + 0.18 + i * 0.173,
-        z,
-        0.217 - i * 0.008,
-        0.176,
-        0,
-        0,
-        8
-      )
-    g.cyl(0x463730, x, y + 0.958, z, 0.116, 0.048, 0, 0, 8)
-    g.box(0xf69a2f, x, y + 1.04, z, 0.153, 0.128, 0.056, -0.306)
-  }
 }

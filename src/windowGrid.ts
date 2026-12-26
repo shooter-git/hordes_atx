@@ -61,7 +61,7 @@ export function probeWindows(g: Batch, start: number, row: number) {
 
 export function windowPaint(night: { value: number }, horizon: { value: Texture | null }, trailGrain: { value: Texture | null } = {value:null}) {
   const material = finish(paint.clone())
-  material.customProgramCacheKey = () => 'custom-lit-bays-v12'
+  material.customProgramCacheKey = () => 'custom-lit-bays-v13'
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uDarkness = night
     shader.uniforms.gridPower = gridPower
@@ -100,7 +100,11 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
           `
     #include <color_fragment>
     ${ageGlsl}
-    if(vHorizon<=0.){${ageColor}}else masonry=0.;
+    // Sheet metal and printed cloth, from 18400, keep clear of the rain's streaks.
+    if(vSuite.x>=18400. && vSuite.x<18600.){
+      diffuseColor.rgb*=1.+.16*aged;
+      masonry=min(masonry,.6);
+    }else if(vHorizon<=0.){${ageColor}}else masonry=0.;
     // Concrete deck under the open steel trusses. In presets without
     // shadow maps, project the truss grid along the changing sun vector.
     if(vSuite.x>=22000. && vSuite.x<22100.){

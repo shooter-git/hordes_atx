@@ -407,9 +407,13 @@ The [planting and memorial sources](docs/avenue.md#capitol-square-and-the-great-
 
 The [county study](docs/avenue.md#county-block) describes the City, OSM and USGS data. The twin barrel roofs use 24 curved sections each with raised seams in the closer mesh. Both detail levels retain the arch profiles, lower roofs and recessed section. The game uses the shared wall and window materials with no new image maps. Roof heights are fitted, with finishes and trim still under review.
 
-## Downtown stepped exteriors and convention worksite
+## Downtown stepped exteriors
 
-[Building notes](docs/setbacks.md) identify the references. Original procedural geometry in the existing city material batches uses 110 sections across twenty footprints and a construction parcel with three cranes. Both detail levels retain the same roof silhouettes. The resident foundation and apron prevent holes during streaming. The far level removes small fittings, internal framing, bay trim and railings. The construction layout, metal finishes and balconies are estimates. These use the existing vertex colors, procedural materials and light textures. No external texture, logo or aerial imagery is embedded. The updated reflection atlas uses 4,064 rows and 256 bearings. Two 1,800 × 2,325 ground-light maps retain the six existing lighting channels.
+[Building notes](docs/setbacks.md) identify the references. Original procedural geometry in the existing city material batches uses 110 sections across twenty footprints. Both detail levels retain the same roof silhouettes. The far level removes small fittings, internal framing, bay trim and railings. Metal finishes and balconies are estimates. These use the existing vertex colors, procedural materials and light textures. No external texture, logo or aerial imagery is embedded. The updated reflection atlas uses 4,064 rows and 256 bearings. Two 1,800 × 2,325 ground-light maps retain the six existing lighting channels.
+
+## Convention center site and Downtown Station
+
+[The dig](docs/convention-site.md) and [the station](docs/downtown-station.md) name their sources, dates and licences. All of it is original geometry in the city's own materials, drawn from facts: the wall, ramps, columns, cranes, machines and fence on one side, and the platforms, canopies, tracks and train on the other. The far shapes stay under 42,000 triangles together and the near ones under 110,000. The lettering is drawn by us with the real names. No photograph, logo or aerial picture is embedded, and there is no new image file.
 
 ## Congress frontages
 

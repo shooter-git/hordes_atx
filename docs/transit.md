@@ -1,6 +1,6 @@
 # Transit fixtures inside the game boundary
 
-[transit.csv](transit.csv) records **121 bus and Rapid locations** plus one separately labeled rail station. It is an audit of public stop points and fixture counts. No objects are placed in the game by this register.
+[transit.csv](transit.csv) records **121 bus and Rapid locations** plus one separately labeled rail station. It is an audit of public stop points and fixture counts. No objects are placed in the game by this register. The rail station itself stands since December 2026: see [Downtown Station](downtown-station.md).
 
 The [City of Austin Capital Metro Bus Stops layer](https://maps.austintexas.gov/gis/rest/Shared/Transportation_1/MapServer/3) returned 356 active point records across the project’s source rectangle. Every record carries a source date of **August 15, 2026**. Clipping to the playable polygon in [world.json](../public/data/world.json) retained 122. Bus-only review can select the first two rows of the table by `stop_type`.
 

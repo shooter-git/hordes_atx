@@ -10,7 +10,10 @@ import { Fall } from '../src/fall'
 import { drawn, grounded, kinds, layGround, soft, tread, underfoot, wet, type Footfall, type Sole } from '../src/footing'
 import { fountains } from '../src/longCenterPlan'
 import { isGone } from '../src/nowPlan'
+import { lines } from '../src/railPlan'
+import { dug, siteDeck } from '../src/siteYard'
 import { creekLevel, pondLevel, rapids, stillWater } from '../src/waterlooPlan'
+import * as site from '../src/worksPlan'
 import { joinZilker, unpackZilker } from '../src/zilker'
 import { lakeAt, lakeLevel, lakeside, waterAt, waterside } from '../src/waterside'
 
@@ -29,6 +32,15 @@ const quiet = (x: number, z: number, y?: number) => {
   assert.equal(heard(x, z, y).creek, 0, `water at ${x}, ${z}`)
 }
 const treads = (x: number, z: number, sole: Sole, y?: number) => assert.equal(underfoot(city, at(x, z, y)), sole, `at ${x}, ${z}`)
+/** The middle of the northernmost track of the Red Line, across the site's frame. */
+const trackAt = (u: number) => {
+  for (const { p } of lines)
+    for (let i = 1; i < p.length; i++) {
+      const [a, b] = [p[i - 1], p[i]].sort((c, d) => c[0] - d[0])
+      if (u >= a[0] && u <= b[0]) return a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0])
+    }
+  throw Error(`No track at ${u}`)
+}
 /** Everywhere on foot between two places, a metre and a half apart. */
 function* walk([x, z]: number[], [X, Z]: number[]) {
   const n = Math.ceil(Math.hypot(X - x, Z - z) / 1.5)
@@ -112,7 +124,8 @@ test('Congress Avenue, a lobby and a roof are hard, dry and out of earshot of wa
     // Well inside the walls: the map's squares are a metre wide.
     if (isGone(b.id) || !drawn(x, z) || [-1.5, 0, 1.5].some((d) => !within(x + d, z, b.p) || !within(x, z + d, b.p))) continue
     // The floor inside, and the roof over it, by the lake as anywhere.
-    if (city.dock(x, z) || waterAt(city, x, z)) continue
+    // The convention center is a hole in the ground today.
+    if (city.dock(x, z) || waterAt(city, x, z) || dug(x, z)) continue
     treads(x, z, 'step')
     treads(x, z, 'step', city.ground(x, z) + b.h)
     rooms++
@@ -125,6 +138,18 @@ test('A room, a garage under a lawn and a deck over one are hard', () => {
   assert.equal(underfoot(city, { ...at(x, z), inside: 'lobby' }), 'step')
   treads(x, z, 'step', city.ground(x, z) - 3)
   treads(x, z, 'step', city.ground(x, z) + 3)
+})
+test("The convention center's dig is broken rock under a hard deck, and the railway lies in stones", () => {
+  const on = (u: number, v: number, sole: Sole, y?: number) => treads(...site.at(u, v), sole, y)
+  for (const [u, v] of [[10, 0], [-60, -60], [60, -100], [43, 120]]) on(u, v, 'step-gravel', siteDeck(...site.at(u, v), 0))
+  on(-50, 100, 'step', site.deck)
+  // Under the deck there is rock again.
+  on(-50, 100, 'step-gravel', site.floor)
+  // Between the rails, on a platform, on the red path and where a street crosses.
+  for (const u of [20, 150, 290]) on(u, trackAt(u), 'step-gravel')
+  on(30, -150.4, 'step')
+  on(20, -141.8, 'step')
+  on(111, trackAt(111), 'step')
 })
 test('Along the edge of a path the feet keep to one sound', () => {
   const changes = (steady: boolean) => {

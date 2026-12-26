@@ -47,6 +47,4 @@ The largest difference is 204.16 m in the [Austonian study](second-streets.md). 
 
 ## Convention district
 
-The [October 2026 project update](https://unconventionalatx.com/site-progress/) documents nearly complete excavation, foundation pours, three cranes and rising steel. The [redevelopment FAQ](https://unconventionalatx.com/frequently-asked-questions/) documents demolition and the expected reopening. The former hall, City 655736, stays in the historical register. The simulation uses its perimeter as a closed site. It has no playable interior or roof.
-
-Both terrain detail levels remove 532 grid triangles covering 26,600 m² entirely within that perimeter. An independently resident apron, retaining panels and foundation floor cover the opening. The three lattice cranes and incomplete framing are art estimates. Excavation limits, depth, fence, crane positions, construction heights and exact December progress have not been surveyed. Street grades and player collision are unchanged. The replacement block and the other fifteen sites now inform the baked ground shadows and reflection probes. The probes approximate curved caps as horizontal plates and omit thin spires and open trusses.
+The former hall, City 655736, stays in the historical register. Its block is the building site of December 2026, with a plan of its own: see [the convention center's dig](convention-site.md).

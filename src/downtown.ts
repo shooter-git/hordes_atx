@@ -133,6 +133,9 @@ import { byCreekStreet, byRaised, byViaduct, keepOn, overCreek, passesUnder, wal
 import { shoalCrossings } from './shoalBridges'
 import { shoalDeck } from './shoalSpans'
 import { byLamar, isLamarSpan, isLamarWalk, lamarGrade } from './lamarPlan'
+import { bySite, convention } from './siteYard'
+import { byPath } from './railPlan'
+import { siteCleared } from './worksPlan'
 import { byStadium } from './stadiumPlan'
 import { groundsPosts, onGrounds } from './groundsPlan'
 import { groundsPaving, groundsPlanting } from './stadiumGrounds'
@@ -170,7 +173,8 @@ import { chapel } from './chapel'
 import { dobieGarage, perimeter } from './mulvaPlan'
 import { mulvaHall } from './mulvaHall'
 import { cityLamps, signLamps } from './signArt'
-import { convention, conventionWorks, constructionCut, worksiteFloor } from './works'
+import { lowerCorner, openSite } from './worksGround'
+import { ConventionSite } from './siteArt'
 import { setbacks, steppedBuilding } from './setbacks'
 import { campusTrees, refineCampus, isHall } from './hallsPlan'
 import { uptownTrees } from './uptownTrees'
@@ -522,16 +526,11 @@ function* terrain(w: World, grade: (x: number, z: number) => number) {
           x + 10 * i >= -110 &&
           x + 10 * i <= 200 &&
           z + 10 * j >= 1020 &&
-          z + 10 * j <= 1400) ||
+          z + 10 * j <= 1420) ||
         (t.step === 10 && refineCampus(x + 10 * i, z + 10 * j)) ||
         (campusLibrary && refineLibrary(x + 10 * i, z + 10 * j)) ||
         (cut && refineCourt(x + 10 * i, z + 10 * j))
     )
-    if (rebuilding && x <= 200 && x + dx * 10 >= -110 && z <= 1400 && z + dz * 10 >= 1020) {
-      m.geometry.setIndex(constructionCut(m.geometry.index!.array, dx + 1, x, z))
-      m.userData.fine = m.geometry.index
-      coarse = constructionCut(coarse, dx + 1, x, z)
-    }
     if (t.step === 10 && x <= 20 && x + dx * 10 >= 60 && z <= -1030 && z + dz * 10 >= -1000) {
       coarse = fountainCut(m.geometry, coarse)
       m.userData.fine = m.geometry.index
@@ -681,6 +680,12 @@ function* terrain(w: World, grade: (x: number, z: number) => number) {
         m.userData.fine=m.geometry.index
       }
     }
+    if (rebuilding && x <= 200 && x + dx * 10 >= -110 && z <= 1420 && z + dz * 10 >= 1020) {
+      coarse = openSite(m.geometry, coarse)
+      m.userData.fine = m.geometry.index
+      lowerCorner(m.geometry)
+      regrade(m.geometry)
+    }
     yield
     releaseNormals(m.geometry)
     let tile: GarageCuts | undefined
@@ -805,6 +810,7 @@ export class Downtown extends T.Group {
   streamed = 0
   spans!: Scenery
   gardens!: Scenery
+  private site?: ConventionSite
   private previousQuality = -1
   land!: T.Group
   bands!: TerrainBands
@@ -868,7 +874,7 @@ export class Downtown extends T.Group {
     this.bank = remember(park ? (x, z) => (park.has(x, z) ? park.bare(x, z) : street(x, z)) : street)
     // North Lamar's lanes and islands stay below; its two bridges are drawn whole.
     // The stadium's floors are drawn whole too, over the ground.
-    this.ground = spans ? (x, z) => (byLamar(x, z) || byStadium(x, z) ? undefined : shoalDeck(x, z)) ?? this.bank(x, z) : this.bank
+    this.ground = spans ? (x, z) => (byLamar(x, z) || byStadium(x, z) || bySite(x, z) ? undefined : shoalDeck(x, z)) ?? this.bank(x, z) : this.bank
     const top = this.ground
     if (spans) this.below = (x, z) => (byViaduct(x, z) ? this.bank : top)(x, z)
     else this.below = top
@@ -934,7 +940,7 @@ export class Downtown extends T.Group {
       }
     yield
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !replacesTrail(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !isLamarSpan(r) && !replacedSpan(r)) for (const part of freeway ? outsideFreeway(r) : [r]) cell(part.p[Math.floor(part.p.length / 2)]).roads.push(part)
-    const side = sideWalks((w.sidewalks ?? []).filter((r) => !isLamarWalk(r)).flatMap((r) => spans ? walksBeside(r) : [r]).flatMap((r) => this.avenue ? offPlay(r).flatMap((q) => offPlay(q, onGrounds)) : [r]))
+    const side = sideWalks((w.sidewalks ?? []).filter((r) => !isLamarWalk(r)).flatMap((r) => spans ? walksBeside(r) : [r]).flatMap((r) => this.avenue ? offPlay(r).flatMap((q) => offPlay(q, onGrounds)).flatMap((q) => offPlay(q, siteCleared)).flatMap((q) => offPlay(q, byPath)) : [r]))
     yield
     const upper = upperWalks(side)
     yield
@@ -1011,7 +1017,7 @@ export class Downtown extends T.Group {
     if (w.buildings.some((b) => b.id === '655373')) {
       // Nor may one stand where a building has gone up since the list was made.
       const sites = changedRings().filter((a) => a.built)
-      const under = (x: number, z: number) => onPlay(x, z) || onConfluence(x, z, 0.7) || onTerrace(x, z, 0.7) || sites.some((a) => x > a.x && x < a.X && z > a.z && z < a.Z && within(x, z, a.p))
+      const under = (x: number, z: number) => onPlay(x, z) || siteCleared(x, z) || onConfluence(x, z, 0.7) || onTerrace(x, z, 0.7) || sites.some((a) => x > a.x && x < a.X && z > a.z && z < a.Z && within(x, z, a.p))
       for (const c of this.cells.values()) {
         c.trees = c.trees.filter((t) => !felled(t[0], t[1]) && !under(t[0], t[1]))
         c.planted = c.planted.filter((t) => !felled(...t) && !under(...t) && !waterlooCleared(t))
@@ -1019,7 +1025,7 @@ export class Downtown extends T.Group {
       yield
       const taken = [...this.cells.values()].flatMap((c) => [...c.trees, ...c.signs.map((s) => [s[0], s[1]]), ...c.fixtures.map((f) => [f.row[0], f.row[1]])])
       for (const t of yield* rooting(w, sim, taken))
-        if (!onPlay(t[0], t[1]) && !onConfluence(t[0], t[1], 0.7) && !onTerrace(t[0], t[1], 0.7) && !waterlooCleared(t) && !underSail(t[0], t[1]) && !(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]) || stream(t[0], t[1], 0.35) !== undefined)))
+        if (!onPlay(t[0], t[1]) && !siteCleared(t[0], t[1]) && !onConfluence(t[0], t[1], 0.7) && !onTerrace(t[0], t[1], 0.7) && !waterlooCleared(t) && !underSail(t[0], t[1]) && !(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]) || stream(t[0], t[1], 0.35) !== undefined)))
           cell([t[0], t[1]]).trees.push(t)
     }
     yield
@@ -1123,11 +1129,7 @@ export class Downtown extends T.Group {
     if (w.roads.some(isCreekSpan)) this.add(...creekCrossings(), ...shoalCrossings(), lamarUnderpass(asphalt), ...creekStreetBridges((x, z) => inLane(w, x, z), this.bank))
     const { group, fills } = yield* terrain(w, (x, z) => grid(w, x, z))
     if (w.buildings.some((b) => b.landmark === 'capitol')) this.add(northCourt(this.ground).mesh())
-    if (w.terrain.step === 10 && w.buildings.some((b) => b.id === convention)) {
-      const floor = new Batch()
-      worksiteFloor(floor, this.ground)
-      this.add(floor.mesh(cityPaint))
-    }
+    if (w.terrain.step === 10 && w.buildings.some((b) => b.id === convention)) this.add((this.site = new ConventionSite(cityPaint, cityLamps, this.ground)))
     fills.get(policeId)?.push(...policeBacking())
     this.fill = new ParkingFill(fills)
     this.add(this.fill)
@@ -1172,6 +1174,7 @@ export class Downtown extends T.Group {
     const colony = this.spans.getObjectByName('Congress Avenue bats')
     if (colony) colony.visible = duskFlight.value > 0
     if (yield* this.gardens.approach(park)) this.revision++
+    if (this.site && (yield* this.site.stream(x, z, quality))) this.revision++
     yield
     this.water.select(x, z, quality)
     // From Zilker Park the towers stand two kilometres off across the water.
@@ -1450,7 +1453,7 @@ export class Downtown extends T.Group {
       }
       if(near)middleWalk(b.id,mat,lighting,this.ground)
       if (b.id === convention) {
-        conventionWorks(b, this.ground, mat, lighting, near)
+        // Drawn from its own plan: siteArt.ts.
         continue
       }
       congressWalls(b, shells)

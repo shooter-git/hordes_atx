@@ -2,6 +2,7 @@ import type { City } from './city'
 import { onBoards } from './creekSpans'
 import { strips } from './confluencePlan'
 import { pierLevel } from './landingPlan'
+import { onRock } from './siteYard'
 import { waterAt, type Shore } from './waterside'
 
 // What is underfoot, and what a step, a fall or a spent case sounds like there.
@@ -93,6 +94,7 @@ export function underfoot(c: Streets, p: Place): Sole {
     return deep > 1.2 ? 'paddle' : deep > 0.3 ? 'step-water' : 'step-wet'
   }
   if (wooden(c, p)) return 'step-wood'
+  if (onRock(p.x, p.z, p.y)) return 'step-gravel'
   const deck = c.bridge(p.x, p.z, p.y)
   if (deck !== undefined && Math.abs(deck - p.y) < 0.8) return 'step'
   // Roofs, garages, and whatever else is a metre clear of the ground or under it.
