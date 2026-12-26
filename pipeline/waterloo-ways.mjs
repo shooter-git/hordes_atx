@@ -17,14 +17,15 @@ for (const s of [skywalk, bridge]) for (const c of s.columns) for (const d of [-
 for (const s of [skywalk, bridge]) for (const t of [0, ...s.row.open, s.length]) for (const d of [-s.w, s.w]) corners[0].push(s.at(t, d))
 const plates = waterlooPlates({ id: inletId }).filter((p) => p[1] === null)
 const inWall = (x, z) => inside(x, z, restroom) || neighbours.some((p) => inside(x, z, p)) || plates.some(([p]) => inside(x, z, p))
+/** Whether the ground layer is there: under the free walks, and on the plaza over the rooms. */
+const onGround = (x, z) => [-50, undefined].some((from) => layersAt({ x, y: waterlooDeck(x, z, from) ?? 19, z }).includes(0))
 const nodes = []
 for (const layer of [0, 1])
   for (const [x, z] of corners[layer])
     for (const r of [1.2, 2.2])
       for (let k = 0; k < 8; k++) {
         const p = [+(x + r * Math.cos((k * Math.PI) / 4 + 0.2)).toFixed(1), +(z + r * Math.sin((k * Math.PI) / 4 + 0.2)).toFixed(1)]
-        const y = layer ? floor : (waterlooDeck(p[0], p[1], -50) ?? 19)
-        if (inWall(...p) || !layersAt({ x: p[0], y, z: p[1] }).includes(layer) || (layer && !inside(...p, rooms))) continue
+        if (inWall(...p) || !(layer ? layersAt({ x: p[0], y: floor, z: p[1] }).includes(1) && inside(...p, rooms) : onGround(...p))) continue
         if (!open(layer, p, [p[0] + 0.01, p[1]], room)) continue
         if (ports.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1)) continue
         if (nodes.every((q) => q[0] !== layer || Math.hypot(q[1] - p[0], q[2] - p[1]) > 0.7)) nodes.push([layer, ...p])
@@ -46,8 +47,7 @@ const people = []
 for (let x = 306; x < 460; x += 3.1)
   for (let z = -56; z < 200; z += 3.1) {
     if (inWall(x, z)) continue
-    const deck = waterlooDeck(x, z, -50)
-    if (open(0, [x, z], [x + 0.01, z], 0.45) && layersAt({ x, y: deck ?? 19, z }).includes(0)) people.push([0, x, z])
+    if (open(0, [x, z], [x + 0.01, z], 0.45) && onGround(x, z)) people.push([0, x, z])
     if (inside(x, z, rooms) && open(1, [x, z], [x + 0.01, z], 0.45)) people.push([1, x, z])
   }
 // The plaza between the kiosk and its western wall, seen from few places.

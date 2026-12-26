@@ -54,7 +54,7 @@ The channel's edges were read at some thirty places between the pond and the wei
 - **The stage is open.** Its steps run the whole front, a door in the wing leads to the rooms, and from there one gets to the court or the yard. The other wing is shut by the ivy wall.
 - **Upstairs** the plaza and the Tree Deck look down on the stage and the lawn over the heads of the walls. One can fire over them, not jump them: the ways down are the stairs and the paths round the outside.
 - **The walls are real cover.** They stop bodies, looks and shots, though they are only 45 cm thick.
-- **The infected get everywhere** a player can: tests walk 930 pairs of places, and real ones come at a player on the stage, in the rooms, on the plaza, on the skywalk, in the pond and in the creek. They go round the three garages next door too.
+- **The infected get everywhere** a player can: tests walk 992 pairs of places, and real ones come at a player on the stage, in the rooms, on the plaza, on the skywalk, in the pond and in the creek. They go round the three garages next door too, both ways.
 - **A last crowd** of 14 is still here: on the stage, before it, on the lawn, in the court, on the plaza and the terrace, under the oaks, in the rooms and in the yard. They are drawn from the two districts beside the park, so the city holds as many as before.
 - **Finds:** a guitar in the dressing room, a scoped rifle on the terrace, a pipe bomb by the inlet, and ammunition in the alley behind the racks of the yard. Older saves gain these, not the crowd.
 - **The pond and the creek** can be waded, under both arches and over the weir. One gets out on the limestone ledge, on the banks of earth by the bridge and above it.

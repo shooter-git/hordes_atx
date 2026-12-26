@@ -26,6 +26,8 @@ const places = {
   dressing: stand(363.4, -9, floor),
   plaza: stand(345, 22),
   above: stand(364, -2),
+  // The plaza's east end, over the rooms: seen from few places.
+  edge: stand(374.2, 2.9),
   terrace: stand(388, -22),
   oaks: stand(350, 68),
   crescent: stand(368, 76),
@@ -58,6 +60,7 @@ test('the stage stands above the lawn and below the plaza, and its steps run the
   assert.equal(places.plaza.y, top)
   assert.equal(places.terrace.y, top)
   assert.equal(places.above.y, top)
+  assert.equal(places.edge.y, top)
   assert.equal(places.rooms.y, floor)
   assert.ok(floor - places.lawn.y > 0.7 && floor - places.lawn.y < 1.7, String(places.lawn.y))
   assert.ok(Math.abs(places.court.y - court) < 0.35 && places.apron.y < 18.7, [places.court.y, places.apron.y].join())
@@ -290,13 +293,14 @@ test('real infected come at somebody on the stage from every side', async () => 
     }
 })
 
-test('real infected come round the garages next door, and into the creek and out again', async () => {
+test('real infected come round the garages next door, to the end of the plaza, and into the creek and out again', async () => {
   const sim = await createSim(world, ['p'], 'runner')
   sim.state.infiltration = false
   sim.state.vehicles = []
   sim.plant(waterlooPosts())
   for (const [from, goal] of [
     [stand(322, -49.8), places.lawn], [stand(333, -47), places.lawn], [stand(312, -6), places.lawn],
+    [places.lawn, stand(330.8, -49.8)], [places.lawn, stand(318.4, -49.8)], [places.lawn, places.edge], [places.edge, places.lawn],
     [places.lawn, places.creek], [places.river, places.creek], [places.pond, places.creek], [places.shoal, places.creek], [places.creek, places.shoal], [places.creek, places.bridge], [places.creek, places.river],
   ]) {
     sim.state.zombies = []
@@ -311,6 +315,23 @@ test('real infected come round the garages next door, and into the creek and out
     }
     assert.ok(hurt, `${from.x}, ${from.z} to ${goal.x}, ${goal.z}: stopped at ${[m.x, m.z, m.y].map((v) => v.toFixed(1)).join()}`)
   }
+})
+
+test('one of them that runs against a leaning wall frees itself', async () => {
+  const sim = await createSim(world, ['p'], 'runner')
+  sim.state.infiltration = false
+  sim.state.vehicles = []
+  sim.plant(waterlooPosts())
+  // By the spit before the inlet, whose wall leans in on whoever goes south; facing it.
+  const p = sim.state.players.p,
+    m = sim.spawn(stand(420.357, 136.24), '', 'runner')
+  Object.assign(m, { x: 420.357, z: 136.24, yaw: 1.76 })
+  for (let i = 0; i < 360; i++) {
+    Object.assign(p, places.pond, { hp: 100, vehicle: '', roof: '', inside: '' })
+    Object.assign(m, { alert: 60, tx: p.x, tz: p.z })
+    sim.step({ p: {} })
+  }
+  assert.ok(m.z < 130, `still at ${m.x.toFixed(1)}, ${m.z.toFixed(1)}`)
 })
 
 test('somebody on foot walks up onto the stage, out by the wing and through the rooms, and up the creek', async () => {

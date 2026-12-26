@@ -3974,7 +3974,9 @@ export class Simulation extends City{
   // A Heavy held up by a vehicle shoves it out of the way.
   if(m.kind==='heavy'&&Math.hypot(m.x-x,m.z-z)<d*.5&&this.barge(m,d,target))return
   if(m.x===x&&m.z===z){
-   m.yaw+=Math.PI/2;m.tx=m.x;m.tz=m.z
+   // Stopped dead: a quarter turn to the side it wants to go. By the other one
+   // a wall that leans in on it would hold it for good.
+   m.yaw+=turn<0?-Math.PI/2:Math.PI/2;m.tx=m.x;m.tz=m.z
   }
  }
 
