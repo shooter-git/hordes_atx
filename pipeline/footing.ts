@@ -16,7 +16,7 @@ import { paving } from '../src/eastAvenueGround'
 import { kinds } from '../src/footing'
 import { freewayKind, groundKinds } from '../src/freeway'
 import { isGone } from '../src/nowPlan'
-import { woodchips } from '../src/waterlooPlan'
+import { mulch, rock, stage } from '../src/waterlooPlan'
 import { standing } from '../src/woods'
 import type { Point, World } from '../src/world'
 import { joinZilker, unpackZilker } from '../src/zilker'
@@ -127,8 +127,11 @@ for (const sheets of [covers, lots] as unknown as Record<string, Record<string, 
     const [left, top] = key.split(',').map((v) => Number(v) * 240)
     if (row[2]) fill(paving(row[2], left, top), lay(gravel, (i, x, z) => map[i] === hard && !park.has(x, z)))
   }
-// The playground in Waterloo Park lies deep in bark.
-fill([woodchips as Point[]], lay(brush))
+// In Waterloo Park the playground lies deep in bark, the bank over the pond in
+// loose rock, and the stage is a floor.
+fill([mulch], lay(brush))
+fill([rock], lay(gravel))
+fill([stage], lay(hard))
 // Interstate 35 and its banks are drawn from their own sheet.
 for (let r = 0; r < rows; r++)
   for (let c = Math.floor(100 - west); c < cols; c++) {
