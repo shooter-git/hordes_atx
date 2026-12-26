@@ -277,7 +277,14 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
        // Seen from the side on a wall, where the ground's own pattern is drawn out.
        float steep=1.-smoothstep(.55,.92,abs(vPark.y));
        vec2 wall=vec2(site.x+.8*site.y,alt*1.2);
-       rock*=.5+.5*clamp(dot(mix(textureLod(map,site/2.9,size),textureLod(map,wall/2.9,size),steep).rgb,vec3(1.))/mean,0.,2.);
+       // Weathered limestone: the crushed stone of the roads, large and soft as
+       // pits and lumps, larger still as stains. The ground's own map has fibres.
+       vec2 face=mix(site,wall,step(.5,steep));
+       float stony=max(.02,dot(textureLod(pavingDiffuse,vec2(.5),16.).rgb,vec3(1.)));
+       float lumps=dot(textureLod(pavingDiffuse,face/11.,size+1.).rgb,vec3(1.))/stony;
+       float stains=dot(textureLod(pavingDiffuse,face.yx/67.,size+2.5).rgb,vec3(1.))/stony;
+       float grit=dot(textureLod(pavingDiffuse,face/3.7,size).rgb,vec3(1.))/stony;
+       rock*=clamp(.12+.4*lumps+.33*stains+.15*grit,.45,1.5)*(1.-.3*(1.-smoothstep(.5,.78,lumps)));
        float drift=dot(textureLod(map,vec2(site.x+.6*site.y,site.y-.6*site.x)/190.,max(size,4.)).rgb,vec3(1.))/mean;
        float bed=alt+.42*drift+.03*sin(site.x*.9);
        float streak=dot(textureLod(map,vec2(wall.x*.045,bed*.31),size).rgb,vec3(1.))/mean;
@@ -330,7 +337,7 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
       const normal = T.ShaderChunk.normal_fragment_maps.replace(
         'texture2D( normalMap, vNormalMapUv ).xyz',
         // Grass is softer than the stones of the pattern beneath it.
-        'mix(mix(texture2D(normalMap,vNormalMapUv).xyz,vec3(.5,.5,1.),join*max(.6*smoothstep(.8,.9,vPark.y),1.-smoothstep(.6,.85,abs(vPark.y)))),texture2D(pavingNormal,metres/3.15).xyz,sealed)'
+        'mix(mix(texture2D(normalMap,vNormalMapUv).xyz,vec3(.5,.5,1.),join*max(.6*smoothstep(.8,.9,vPark.y),1.-smoothstep(.74,.9,vPark.y))),texture2D(pavingNormal,metres/3.15).xyz,sealed)'
       )
       s.fragmentShader =
         'varying vec2 vPark;uniform vec4 parkFrame;uniform sampler2D surveyMap,pavingDiffuse,pavingNormal,parkMap;\n' +

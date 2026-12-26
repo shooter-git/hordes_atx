@@ -1,9 +1,9 @@
-import { wall } from './frontage'
+import { wall, type Face } from './frontage'
 import { shade, type Batch, type V } from './mesh'
 import { lettering } from './rioLetters'
 import { landHere, shapeAt } from './springsGround'
 import { table } from './springsHouse'
-import { block, boulder, dice, face, flight, level, lying, tube, tubes } from './springsKit'
+import { block, boulder, dice, face, flight, legend, level, lying, tube, tubes } from './springsKit'
 import {
   bareFrame, cliffEdge, eliza, fences, kerb, lawnStairs, masts, northEdge, oval, playPosts, poolStairs, ribbon, sheds, shelter, shelterPosts, southEdge, spill, stands, stream, train,
   trainTurn, waterline,
@@ -134,39 +134,59 @@ function cliff(g: Batch) {
           g.rgb.push(tint[0] * t, tint[1] * t, tint[2] * t)
           g.uv.push(22000 + run, up)
         }
-      // Where it stands out to along its run, with a step at every joint and a blunt end.
-      const spots: [u: number, out: number][] = []
+      // Where it stands out to along its run, with a step at every joint.
+      type Spot = [u: number, out: number, tall: number]
+      const spots: Spot[] = []
       for (let i = 0; i <= n; i++) {
         const u = Math.min(-2984.8, from + (long * (i + (i % n ? 0.5 * (dice(from, i, 1) - 0.5) : 0))) / n),
           behind = walked(u, meets(u, lo + high * 0.6) - 0.35),
           out = behind ? 0.12 + 0.1 * dice(i, from, k) : (i % n ? 1 : 0.6) * (0.14 + 0.62 * waver(u, k + 30, 2.7)) + 0.16 * dice(i, from, k)
-        if (!i) spots.push([u, -0.15])
-        spots.push([u, out])
-        if (i % n && dice(i, from, k + 5) < 0.4) spots.push([u + 0.04, Math.max(0.05, out - 0.3 * (dice(i, k, from) - 0.35))])
-        if (i === n) spots.push([u, -0.15])
+        spots.push([u, out, 1])
+        if (i % n && dice(i, from, k + 5) < 0.4) spots.push([u + 0.04, Math.max(0.05, out - 0.3 * (dice(i, k, from) - 0.35)), 1])
+      }
+      // Where the slope crosses the shelf the bed is broken off.
+      const back = (u: number) => meets(u, lo + high * 0.6),
+        parts: Spot[][] = [[]]
+      let was = 0
+      for (const o of spots) {
+        const z = back(o[0]),
+          open = walked(o[0], z - o[1] + 0.3)
+        if (z >= 1262) break
+        if (open || (was && Math.abs(z - was) > 0.9)) parts.push([])
+        was = z
+        if (!open) parts.at(-1)!.push(o)
       }
       const at: number[] = []
-      let was = 0
-      for (const [u, out] of spots) {
-        const z = meets(u, lo + high * 0.6),
-          y = hi + 0.13 * (waver(u, k + 60, 1.9) - 0.5),
-          foot = lo + 0.07 * waver(u, k + 70, 0.8),
-          stain = 0.8 + 0.26 * waver(u, k + 90, 1.3),
-          run = u + 3110
-        if (z >= 1262) break
-        const f = z - out
-        // Where the slope crosses the shelf the bed is broken off.
-        if (walked(u, f + 0.3) || (at.length && Math.abs(z - was) > 0.9)) at.push(-1)
-        was = z
-        if (walked(u, f + 0.3)) continue
-        at.push(g.pos.length / 3)
-        // Underneath, the face and the top, each with edges of its own.
-        put(u, lo - 0.06, f + 0.3, 0.24, run, 0)
-        put(u, foot, f + 0.05, 0.42 * stain, run, 0.3)
-        put(u, foot, f + 0.05, 0.8 * stain, run, 0.1)
-        put(u, y, f, 1.02 * stain, run, 0.1 + high)
-        put(u, y, f, 1.04, run, 40 + f)
-        put(u, y + 0.05, Math.max(f, z) + 0.6, 0.96, run, 40.6 + Math.max(f, z))
+      for (const part of parts) {
+        if (part.length < 2) continue
+        // Each end crumbles away in uneven steps and runs back into the rock.
+        const crumbled = ([u, out]: Spot, s: number): Spot[] => {
+          const far = 0.35 + 0.75 * dice(u, k, 41),
+            steps = [[0.2 + 0.2 * dice(u, k, 42), 0.9, 0.7 + 0.25 * dice(u, k, 43)], [0.62, 0.55, 0.36 + 0.3 * dice(u, k, 44)], [1, 0, 0.12]],
+            list = steps.map(([t, o, h]): Spot => [u + s * far * t, o ? out * o : -0.2, h])
+          return list.some(([a, o]) => a > -2984.8 || walked(a, back(a) - o + 0.3) || Math.abs(back(a) - back(u)) > 0.9) ? [[u + s * 0.03, -0.2, 0.6]] : list
+        }
+        let run = part[0][0] + 3110,
+          last: [number, number] | undefined
+        at.push(-1)
+        for (const [u, out, tall] of [...crumbled(part[0], -1).reverse(), ...part, ...crumbled(part.at(-1)!, 1)]) {
+          const z = back(u),
+            f = z - out,
+            y = lo + high * tall + 0.13 * (waver(u, k + 60, 1.9) - 0.5),
+            foot = Math.min(y - 0.02, lo + 0.07 * waver(u, k + 70, 0.8)),
+            stain = 0.8 + 0.26 * waver(u, k + 90, 1.3)
+          // The grain is laid along the face, round every step in it.
+          if (last) run += Math.hypot(u - last[0], f - last[1])
+          last = [u, f]
+          at.push(g.pos.length / 3)
+          // Underneath, the face and the top, each with edges of its own.
+          put(u, lo - 0.06, f + 0.3, 0.24, run, 0)
+          put(u, foot, f + 0.05, 0.42 * stain, run, 0.3)
+          put(u, foot, f + 0.05, 0.8 * stain, run, 0.1)
+          put(u, y, f, 1.02 * stain, run, 0.1 + y - foot)
+          put(u, y, f, 1.04, run, 40 + f)
+          put(u, y + 0.05, Math.max(f, z) + 0.6, 0.96, run, 40.6 + Math.max(f, z))
+        }
       }
       for (let i = 1; i < at.length; i++) {
         const [m, q] = [at[i - 1], at[i]]
@@ -245,8 +265,8 @@ function engine(g: Batch) {
     const ahead = wall(g, [at(cab, -w, 0)[0], at(cab, -w, 0)[2]], [at(cab, w, 0)[0], at(cab, w, 0)[2]], y)
     for (const s of [-1, 1]) {
       ahead.plate(0x0f161b, ahead.m + s * 0.3, 2.0, 0.02, 0.5, 0.28)
-      ahead.plate(0xe6e8e4, ahead.m + s * 0.27, 2.34, 0.13, 0.27, 0.13)
-      lettering(ahead, '512', ahead.m + s * 0.27, 2.34, 0.14, 0.085, 0x23282c, undefined, 0.9, true)
+      ahead.plate(0xe6e8e4, ahead.m + s * 0.29, 2.34, 0.13, 0.36, 0.18)
+      legend(ahead, '512', ahead.m + s * 0.29, 2.34, 0.14, 0.13, 0x14181b, 0.31)
       g.cyl(0xe0852a, ...at(-2.17, s * 0.39, 1.66), 0.06, 0.05, 0, Math.PI / 2 - trainTurn, 8)
       tubes(g, 0.05, white, at(-half + 0.1, s * 0.66, 0.5), at(-half + 0.1, s * 0.66, 1.78), at(-half + 0.55, s * 0.68, 1.94), at(cab, s * 0.68, 1.82))
       tube(g, at(-half + 0.55, s * 0.68, 0.8), at(-half + 0.55, s * 0.68, 1.94), 0.05, white)
@@ -329,7 +349,7 @@ export function yardNear(g: Batch, ground: Ground) {
     g.cyl(0x8d9494, x, h + 0.42, z, 0.29, 0.84, 0, 0, 12)
     g.cyl(0x6e7575, x, h + 0.86, z, 0.31, 0.05, 0, 0, 12)
   }
-  for (const [x, z, t, a, b] of [[-3019.4, 1197, 0.35, 'POOL RULES', 'SWIM AT YOUR RISK'], [-2962.6, 1185.4, 0.2, 'POOL RULES', 'SWIM AT YOUR RISK'], [-3101.5, 1218, 1.4, 'SHALLOW', 'NO DIVING'], [-2830.6, 1163, -0.6, 'DEEP WATER', 'NO DIVING'], [-2954, 1228.6, 3.4, 'DEEP WATER', 'ONE AT A TIME']] as [number, number, number, string, string][]) sign(g, x, foot(x, z), z, t, a, b)
+  for (const [x, z, t, a, b] of [[-3019.4, 1197, 0.35, 'POOL RULES', 'NO GLASS'], [-2962.6, 1185.4, 0.2, 'POOL RULES', 'NO GLASS'], [-3101.5, 1218, 1.4, 'SHALLOW', 'NO DIVING'], [-2830.6, 1163, -0.6, 'DEEP WATER', 'NO DIVING'], [-2954, 1228.6, 3.4, 'DEEP WATER', 'ONE AT A TIME']] as [number, number, number, string, string][]) sign(g, x, foot(x, z), z, t, a, b)
   spring(g)
   plaza(g, ground)
   playground(g, ground)
@@ -415,16 +435,16 @@ function walks(g: Batch) {
     for (const [a, b] of red) stripe(a, b, 0x9c4134)
     for (const x of bars) stripe(x - 1.25, x + 1.25, 0xe2e0d8, 0.012)
     for (const x of dots) stripe(x - 0.3, x + 0.3, 0xe2e0d8, 0.012)
-    // White fields with the depth, for one who stands at the edge and looks away from the water.
+    // White fields with the depth, for one who comes to the water.
     for (const [x, feet] of signs) {
       const o = on(x, 1.75),
         [n, m] = [on(x, 2)[0] - o[0], on(x, 2)[2] - o[2]],
         f = lying(g, o[0], o[1], o[2], Math.atan2(n, -m) + Math.PI)
       f.plate(0xdedcd4, 0, 0, 0.006, 0.62, 1.5)
-      lettering(f, String(feet), 0, 0.4, 0.012, 0.27, 0x30343a, undefined, 0.8, true)
-      lettering(f, 'FEET', 0, 0.12, 0.012, 0.12, 0x30343a, undefined, 0.8, true)
-      lettering(f, 'NO', 0, -0.24, 0.012, 0.15, 0x9c3a30, undefined, 0.8, true)
-      lettering(f, 'DIVING', 0, -0.46, 0.012, 0.09, 0x9c3a30, undefined, 0.8, true)
+      legend(f, String(feet), 0, 0.46, 0.012, 0.36, 0x1d2125, 0.5, 1.15)
+      legend(f, 'FEET', 0, 0.09, 0.012, 0.17, 0x1d2125, 0.5, 1.2)
+      legend(f, 'NO', 0, -0.24, 0.012, 0.17, 0x9c2a20, 0.5, 1.2)
+      legend(f, 'DIVING', 0, -0.54, 0.012, 0.17, 0x9c2a20, 0.55, 1.7)
     }
     // Joints between the slabs.
     for (const o of steps(edge, 3.05)) {
@@ -496,11 +516,11 @@ function sign(g: Batch, x: number, y: number, z: number, t: number, a: string, b
   const [u, v] = [Math.cos(t), Math.sin(t)]
   for (const s of [-0.42, 0.42]) tube(g, [x + u * s, y - 0.1, z + v * s], [x + u * s, y + 2.05, z + v * s], 0.06, 0x5f6563)
   for (const w of [wall(g, [x - u * 0.6, z - v * 0.6], [x + u * 0.6, z + v * 0.6], y), wall(g, [x + u * 0.6, z + v * 0.6], [x - u * 0.6, z - v * 0.6], y)]) {
-    w.plate(0xd8d6cb, 0.6, 1.55, 0.035, 1.2, 0.95)
-    w.plate(0x23576a, 0.6, 1.87, 0.04, 1.2, 0.3)
-    lettering(w, a, 0.6, 1.87, 0.045, 0.1, 0xe8e6da, undefined, 0.9, true)
-    lettering(w, b, 0.6, 1.62, 0.045, Math.min(0.09, 1.05 / b.length), 0x9d2f28, undefined, 0.9, true)
-    for (let i = 0; i < 4; i++) w.plate(0x6a7270, 0.6 - 0.1 * dice(i, x), 1.46 - i * 0.09, 0.04, 0.9 - 0.2 * dice(i, x), 0.035)
+    w.plate(0xd8d6cb, 0.6, 1.55, 0.035, 1.5, 1.05)
+    w.plate(0x1d4c5e, 0.6, 1.89, 0.04, 1.5, 0.37)
+    legend(w, a, 0.6, 1.89, 0.045, 0.19, 0xf1eee2, 1.36)
+    legend(w, b, 0.6, 1.54, 0.045, 0.17, 0x92221b, 1.36)
+    for (let i = 0; i < 3; i++) w.plate(0x6a7270, 0.6 - 0.1 * dice(i, x), 1.34 - i * 0.1, 0.04, 1.1 - 0.3 * dice(i, x), 0.035)
   }
 }
 
@@ -545,8 +565,8 @@ function plaza(g: Batch, ground: Ground) {
     const n = g.pos.length / 3
     for (const v of [o.at(m + 0.95 * tip, 3.47, 0.03), o.at(m + 0.95 * tip, 4.41, 0.03), o.at(m + 1.35 * tip, 3.94, 0.03)]) g.vertex(...v, 0x7e92a2)
     g.triangle(n, n + 1, n + 2)
-    lettering(o, 'BARTON', m, 4.13, 0.045, 0.27, 0x20282d, undefined, 0.95, true)
-    lettering(o, 'SPRINGS', m, 3.76, 0.045, 0.25, 0x20282d, undefined, 0.95, true)
+    legend(o, 'BARTON', m, 4.16, 0.045, 0.31, 0x101619, 1.8, 1.1)
+    legend(o, 'SPRINGS', m, 3.72, 0.045, 0.31, 0x101619, 1.8, 1.1)
   }
   for (const [a, b, u, h, v] of [[-2979.4, 1157, 1.6, 0.95, 1.2], [-2977, 1158, 1.1, 0.6, 0.9], [-2981.6, 1157.8, 0.9, 0.45, 0.7], [-2976.6, 1156, 0.7, 0.4, 0.6]]) boulder(g, a, ground(a, b) - 0.05, b, u, h, v, a, 0xaca18a)
   const bronze = 0x3a3226
@@ -586,6 +606,23 @@ function plaza(g: Batch, ground: Ground) {
   }
 }
 
+/** Somebody in a wheelchair, in white strokes: head, back, seat, leg and the open ring of the wheel. */
+function wheelchair(f: Face, x: number, y: number, d: number, size: number) {
+  const s = size / 20,
+    line = (w: number, ...p: [number, number][]) =>
+      p.slice(1).forEach(([a, b], i) => {
+        const [m, n] = p[i],
+          k = (w * s) / 2 / Math.hypot(a - m, b - n),
+          [u, v] = [(a - m) * k, (b - n) * k],
+          at = (t: number, h: number) => f.at(x + t, y + h, d)
+        f.g.quad(at(m * s - u + v, n * s - v - u), at(a * s + u + v, b * s + v - u), at(a * s + u - v, b * s + v + u), at(m * s - u - v, n * s - v + u), 0xf2f4f2)
+      }),
+    ring = (from: number, to: number, r: number, a: number, b: number) => Array.from({ length: 10 }, (_, i): [number, number] => [a + r * Math.cos(from + ((to - from) * i) / 9), b + r * Math.sin(from + ((to - from) * i) / 9)])
+  line(3.4, [-2.6, 8], [-2.6, 8.6])
+  line(2.5, [-2.4, 5], [-2, -1.6], [4, -1.6], [6.2, -7.4], [8.2, -6.8])
+  line(1.9, [-2.2, 2], [3.4, 2])
+  line(1.9, ...ring(2, 5.75, 5.5, -1.4, -3.4))
+}
 /** The kerb, yellow where one may not stop, and the bays along it. */
 function parking(g: Batch, ground: Ground) {
   for (const o of steps(kerb, 3)) {
@@ -604,8 +641,9 @@ function parking(g: Batch, ground: Ground) {
     tube(g, [x, y, z], [x, y + 1.7, z], 0.05, 0x8a8f8e)
     for (const s of [1, -1]) {
       const f = wall(g, [x - 0.16 * o.u * s, z - 0.16 * o.v * s], [x + 0.16 * o.u * s, z + 0.16 * o.v * s], y)
-      f.plate(0xd8d9d4, 0.16, 1.62, 0.03, 0.32, 0.46)
-      f.plate(0x2a55a0, 0.16, 1.55, 0.035, 0.24, 0.24)
+      f.plate(0xd8d9d4, 0.16, 1.62, 0.03, 0.34, 0.5)
+      f.plate(0x1f4a98, 0.16, 1.56, 0.035, 0.3, 0.3)
+      wheelchair(f, 0.16, 1.56, 0.04, 0.26)
     }
   }
 }
@@ -685,7 +723,7 @@ function counters(g: Batch) {
           f.plate(0x3a4a4c, t - 0.55, y + 1.55, 0.045, 0.06, 1.15)
         }
         if (!i) continue
-        lettering(f, 'CONCESSIONS', f.length / 2, y + 2.75, 0.05, 0.34, 0x2f5a60, undefined, 0.85, true)
+        legend(f, 'CONCESSIONS', f.length / 2, y + 2.75, 0.05, 0.4, 0x1c444a)
       }
       for (const [i, t] of [[1, 6], [2, 2.6]]) {
         const f = wall(g, p[(i + 1) % 4], p[i], 0)
@@ -704,7 +742,7 @@ function counters(g: Batch) {
       for (let i = 0; i < 4; i++) for (const f of [wall(g, p[(i + 1) % 4], p[i], 0), wall(g, p[i], p[(i + 1) % 4], 0)]) {
         f.plate(0x1f2628, f.m, y + 1.55, 0.03, f.length - 1.3, 0.95)
         f.box(0x8a8374, f.m, y + 1.03, 0.1, f.length - 1.1, 0.07, 0.3)
-        if (i === 2) lettering(f, 'TICKETS', f.m, y + 2.24, 0.05, 0.24, 0x2f4a50, undefined, 0.8, true)
+        if (i === 2) legend(f, 'TICKETS', f.m, y + 2.26, 0.05, 0.28, 0x1c3a40)
       }
     } else if (o.look === 'depot') {
       const f = side(0).at(0, 0, 1)[1] === 0 ? wall(g, p[0], p[1], 0) : side(0),
@@ -723,8 +761,8 @@ function counters(g: Batch) {
       s.box(0x2a3b8a, s.m, 0.5, 0, s.length, 0.9, 0.06)
       for (const [t, c] of [[0.5, 0xc2357f], [1, 0x6b3fa0], [4, 0x9c3f97], [4.5, 0x2f9fb4]]) s.plate(c, t, 0.5, 0.034, 0.5, 0.88)
       lettering(s, 'ZILKER EAGLE', s.m, 0.5, 0.045, 0.34, 0xe9ecec, undefined, 0.6, true)
-      w.plate(0x2f7f6a, 5.9, y + 2.4, 0.05, 1.2, 0.26)
-      lettering(w, 'TICKETS', 5.9, y + 2.4, 0.06, 0.14, 0xe9ecec, undefined, 0.9, true)
+      w.plate(0x236453, 3.6, y + 2.42, 0.05, 1.8, 0.31)
+      legend(w, 'TICKETS', 3.6, y + 2.42, 0.06, 0.21, 0xf1f3f0)
     }
   }
 }
@@ -735,10 +773,13 @@ function boats(g: Batch, ground: Ground) {
     f = wall(g, p[1], p[0], 0),
     w = Math.abs(f.at(f.m, 0, 1)[2]) > Math.abs(f.at(f.m, 0, 0)[2]) ? f : wall(g, p[0], p[1], 0),
     y = ground(-2646, 1138)
-  w.plate(0x23282a, w.m, y + 1.9, 0.03, 2.8, 1.2)
-  w.box(0xa8a294, w.m, y + 1.25, 0.2, 3.1, 0.07, 0.44)
-  w.box(0x23576a, w.m, y + 3.1, 0.32, 4.4, 0.62, 0.06)
-  lettering(w, 'BOAT RENTAL', w.m, y + 3.1, 0.36, 0.33, 0xe8e6da, undefined, 0.85, true)
+  // The name on the west half, where the surveyed tree before the hut hides least of it.
+  const west = w.at(0, 0, 0)[0] < w.at(w.length, 0, 0)[0] ? 1 : -1
+  w.plate(0x23282a, w.m + west * 1.2, y + 1.9, 0.03, 2, 1.2)
+  w.box(0xa8a294, w.m + west * 1.2, y + 1.25, 0.2, 2.2, 0.07, 0.44)
+  w.box(0x1d4c5e, w.m - west * 1.15, y + 2.45, 0.05, 2.4, 1.15, 0.06)
+  legend(w, 'BOAT', w.m - west * 1.15, y + 2.72, 0.09, 0.37, 0xf1eee2, 2.15)
+  legend(w, 'RENTAL', w.m - west * 1.15, y + 2.19, 0.09, 0.37, 0xf1eee2, 2.15)
   const tones = [0xb23a2e, 0x2f6d4a, 0xc79a2a, 0x9aa1a2, 0x2d5f96]
   for (let i = 0; i < 3; i++)
     for (let k = 0; k < 5; k++) {

@@ -1,5 +1,6 @@
 import type { Face } from './frontage'
 import { shade, type Batch, type V } from './mesh'
+import { lettering } from './rioLetters'
 import type { Point } from './world'
 
 // Shapes that Barton Springs is built of: coursed limestone, slabs, tubes.
@@ -105,6 +106,26 @@ export function boulder(g: Batch, x: number, y: number, z: number, u: number, h:
     for (const [j, k, up, tone] of [[i, 1, -0.3 * h, 0.66], [i + 1, 1, -0.3 * h, 0.66], [i + 1, 0.98, h * 0.7, 0.9], [i, 0.98, h * 0.7, 0.9], [i, 0.82, h, 1.04], [i + 1, 0.82, h, 1.04]]) put(at(j % n, k, up), tone)
     put([x, y + h, z], 1.08)
     for (const t of [[0, 1, 2], [0, 2, 3], [3, 2, 5], [3, 5, 4], [4, 5, 6]]) g.idx.push(m + t[0], m + t[1], m + t[2])
+  }
+}
+/**
+ * Words to be read from some way off: strokes thin enough that a W keeps its
+ * gaps, and each letter as wide as it needs. No wider in all than `most`, and
+ * drawn out in height by `tall`.
+ */
+export function legend(f: Face, words: string, x: number, y: number, d: number, size: number, c: number, most = Infinity, tall = 1) {
+  const stroke = 0.46,
+    gap = 1.5,
+    broad = (k: string) => k === 'M' || k === 'W',
+    wide = (k: string) => (k === ' ' ? 1.2 : k === 'I' ? 0 : k === '1' ? 2 : broad(k) ? 5.4 : 4) + 2 * stroke,
+    all = [...words].reduce((n, k) => n + wide(k) + gap, -gap),
+    s = Math.min(size / 6, most / all)
+  let from = x - (all * s) / 2
+  for (const k of words) {
+    const o = from + (wide(k) * s) / 2,
+      by = broad(k) ? 1.35 : 1
+    lettering({ ...f, at: (t, h, e) => f.at(o + (t - o) * by, y + (h - y) * tall, e) }, k, o, y, d, s * 6, c, undefined, stroke, true)
+    from += (wide(k) + gap) * s
   }
 }
 /** Something to letter on that lies flat: read by one who looks along `turn`, clockwise from the north. */

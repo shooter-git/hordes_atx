@@ -181,7 +181,8 @@ export function* springsSheet(park: Zilker): Generator<void, Sheet> {
         for (let i = 2; i < p.length; i++) made.triangle(j, j + i, j + i - 1)
       }
     }
-    if (at && !at.floor && Math.min(...y) < waterline) {
+    // Over the pool, and over the lower steps of the stairs that go down into it.
+    if (at && (!at.floor || kind === 'step') && Math.min(...y) < waterline) {
       const j = wet.pos.length / 3
       for (const [i, [x, z]] of p.entries()) {
         wet.pos.push(x, waterline, z)
