@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { feelOf } from './recoil'
 import { along, beats, hump, idle, kinds, racked, reload, stroke, strokes, type Work } from './reloads'
+import { Fall } from './fall'
 import { sightOf } from './sights'
 import { Swing, toss } from './strikes'
 import { thrown, weapons, type Player, type Sfx } from './sim'
@@ -115,6 +116,7 @@ export class Handling {
   private side = new Spring(10, 0.7)
   private fore = new Spring(9, 0.75)
   private bump = new Spring(15, 0.42)
+  private fall = new Fall()
   private back = new Spring(26, 0.52)
   private lift = new Spring(21, 0.46)
   private twist = new Spring(24, 0.4)
@@ -172,7 +174,8 @@ export class Handling {
     const borne = !!p.vehicle || !!p.seat, own = borne ? 0 : 1
     const strafe = own * clamp(((x - was.x) * cy + (z - was.z) * sy) * inv, -9, 9)
     const ahead = own * clamp(((x - was.x) * sy - (z - was.z) * cy) * inv, -9, 9)
-    if (was.vy < -1.5 && vy === 0) {
+    const down = p.y === undefined || this.fall.land({ x, y: p.y, z }, dt, vy === 0)
+    if (was.vy < -1.5 && vy === 0 && down) {
       // Landing: the knees give, then the arms.
       this.bump.v -= Math.min(1.5, -was.vy * 0.2) * (0.7 + 0.5 * heft)
       this.foley('land', Math.min(0.8, -was.vy * 0.12))

@@ -240,6 +240,10 @@ After `python pipeline/fetch.py --survey`, run `python pipeline/uptown.py --grid
 
 The freeway keeps its own surveyed surfaces beside the terrain grid. [The study](../docs/interstate-35.md) lists its sources and the rebuild steps: plan, surfaces, routes, error check and clearances, in that order.
 
+## What is underfoot
+
+`node bench/paving-map.mjs .cache/kinds --kinds`, then `npx tsx pipeline/footing.ts`, writes `public/data/ground.bin`: hard, grass, brush or gravel for every metre of the city, for the sound of a step. Run it after anything that lays paving, or changes `public/surfaces/pavement.webp` or `zilker.bin`. [How it is used](../docs/sound.md#underfoot).
+
 ## Zilker Park
 
 The ground west of Lamar is a sheet of its own, `public/data/zilker.bin`. [The study](../docs/zilker.md#rebuild) lists its sources and the rebuild steps: fetch, scan, build, error check and skyline tiles, in that order.

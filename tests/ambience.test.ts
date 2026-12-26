@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
-import { districts, soundscape } from '../src/ambience'
+import { districts, gust, soundscape } from '../src/ambience'
 import { City } from '../src/city'
 import type { Player, Simulation } from '../src/sim'
 import config from '../src/data/districts.json'
@@ -15,14 +15,7 @@ const sectors = [...config.sectors, [zilker.name, ...zilker.centre]].map(([name,
 }))
 const city = new City(JSON.parse(readFileSync('public/data/world.json', 'utf8')))
 const sample = (x: number, z: number, hours = 12, y = 0, inside = '') =>
-  soundscape(
-    {
-      state: { hours, sectors },
-      water: city.water.bind(city),
-      shoreDistance: city.shoreDistance.bind(city),
-    } as Simulation,
-    { x, y, z, inside } as Player
-  )
+  soundscape(Object.assign(Object.create(city), { state: { hours, sectors } }) as Simulation, { x, y, z, inside } as Player)
 
 test('All district centres have a daytime and nocturnal mix with indoor attenuation', () => {
   assert.deepEqual(Object.keys(districts).sort(), sectors.map((s) => s.name).sort())
@@ -45,48 +38,57 @@ test('All district centres have a daytime and nocturnal mix with indoor attenuat
   assert.ok(Math.abs(left.cutoff - right.cutoff) < 1)
 })
 
-test('Water follows real shoreline segments and drops out on land or above the lake', () => {
-  const edge = city.world.water[0]
-  let tested = 0
-  for (let i = 1; i < edge.length; i++) {
-    const [a, b] = edge[i - 1],
-      [c, d] = edge[i]
-    const x = (a + c) / 2,
-      z = (b + d) / 2
+test('The lake makes no sound of its own, on its bank or out on it', () => {
+  let bank = 0
+  for (const [x, z] of city.world.water[0]) {
     if (x < -1600 || x > 250) continue
-    assert.ok(city.shoreDistance(x, z, 65) < 1e-6)
-    const day = sample(x, z)
-    assert.ok(day.lake > 0.17 && sample(x, z, 23).lake > day.lake)
-    assert.ok(sample(x, z, 12, 10).lake < day.lake)
-    assert.equal(sample(x, z, 12, 100).lake, 0)
-    assert.equal(sample(x, z, 12, 0, 'garage').lake, day.lake / 4)
-    tested++
+    // The wind is all there is, where no creek runs in.
+    const mix = sample(x, z)
+    assert.ok(!('lake' in mix) && mix.wind > 0)
+    if (!mix.creek) bank++
   }
-  assert.ok(tested > 150)
-  assert.equal(sample(-162, 468).lake, 0)
-  let openWater = 0
+  assert.ok(bank > 100, `${bank}`)
+  let open = 0
   for (let x = -1450; x <= 0; x += 80)
     for (let z = 950; z <= 2100; z += 40) {
       if (!city.water(x, z) || city.shoreDistance(x, z, 65) < 65) continue
-      assert.ok(sample(x, z).lake > 0.09)
-      assert.equal(sample(x, z, 12, 24).lake, 0)
-      openWater++
+      assert.equal(sample(x, z).creek, 0)
+      // With the head under, what is left of the wind is a dull rumble.
+      const [over, under] = [sample(x, z, 12, -0.7), sample(x, z, 12, -1.8)]
+      assert.ok(under.wind < over.wind / 4 && under.cutoff < over.cutoff)
+      open++
     }
-  assert.ok(openWater > 20)
+  assert.ok(open > 20, `${open}`)
+})
+
+test('Wind comes in gusts, and it is still down by the lake', () => {
+  const blown = Array.from({ length: 1200 }, (_, i) => gust(i / 2)).map((g) => 20 * Math.log10(g.level)).sort((a, b) => a - b)
+  // The leaves alone swing by under 2 dB from one second to the next, as a river does.
+  assert.ok(blown[1080] - blown[120] > 8, `${blown[1080] - blown[120]} dB`)
+  // No louder than it was, all in all.
+  const mean = 10 * Math.log10(blown.reduce((sum, d) => sum + 10 ** (d / 10), 0) / blown.length)
+  assert.ok(mean < 0 && mean > -5, `${mean} dB`)
+  // From the lawn at Auditorium Shores to the edge and out, and up on the bridge.
+  const [lawn, edge, out] = [1370, 1252, 1160].map((z) => sample(-1100, z))
+  assert.ok(edge.wind < lawn.wind * 0.6 && edge.cutoff < lawn.cutoff && out.wind < lawn.wind * 0.6)
+  assert.ok(sample(-530, 1539, 12, city.ground(-530, 1539)).wind > lawn.wind * 0.8)
 })
 
 test('The ambient recordings have separate cuts from each other and the pilot wind', () => {
   const prior = [...sources['wing-wind'].variants]
-  for (const group of [sources['ambience-lake'], sources['ambience-wind']]) {
-    assert.ok(group.streamed && group.loop && group.variants.length >= 3)
-    for (const clip of group.variants) {
-      assert.match(clip.sha256, /^[a-f0-9]{64}$/)
-      for (const old of prior) {
-        if (old.file !== clip.file) continue
-        assert.equal(clip.sha256, old.sha256)
-        assert.ok(clip.start >= old.start + old.duration || old.start >= clip.start + clip.duration)
-      }
-      prior.push(clip)
+  // The creek's three takes are one short recording, laid end to end at other speeds.
+  const creek = sources['ambience-creek']
+  assert.ok(creek.streamed && creek.loop)
+  assert.equal(new Set(creek.variants.map((v) => v.filter)).size, 3)
+  const wind = sources['ambience-wind']
+  assert.ok(wind.streamed && wind.loop && wind.variants.length >= 3)
+  for (const clip of wind.variants) {
+    assert.match(clip.sha256, /^[a-f0-9]{64}$/)
+    for (const old of prior) {
+      if (old.file !== clip.file) continue
+      assert.equal(clip.sha256, old.sha256)
+      assert.ok(clip.start >= old.start + old.duration || old.start >= clip.start + clip.duration)
     }
+    prior.push(clip)
   }
 })

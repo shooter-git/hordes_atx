@@ -127,6 +127,7 @@ const spans = [
   ]),
 ]
 
+const wooden = spans.findIndex((p) => p.id === 2327)
 const along = (p: Span, x: number, z: number) => (x - p.x) * p.dx + (z - p.z) * p.dz
 const offset = (p: Span, x: number, z: number) => (x - p.x) * p.dz - (z - p.z) * p.dx
 const nearby = (p: Span, x: number, z: number) => x >= p.minX && x <= p.maxX && z >= p.minZ && z <= p.maxZ
@@ -160,6 +161,11 @@ export function creekDeck(x: number, z: number, level?: number): number | undefi
     if (level !== undefined && level < y - 1.1 && value(p, s, 3) < y - 0.85) return
     return y
   }
+}
+/** On the boards of West 3rd Street's bridge, the one timber deck of the five. */
+export function onBoards(x: number, z: number, y: number) {
+  const p = spans[wooden]
+  return nearby(p, x, z) && Math.abs((creekDeck(x, z, y) ?? Infinity) - y) < 0.6
 }
 export const onCreekSpan = (x: number, z: number) => creekDeck(x, z) !== undefined
 
