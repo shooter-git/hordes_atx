@@ -1,3 +1,4 @@
+import { free } from './free'
 import type { Face } from './frontage'
 import { shade, type Batch, type V } from './mesh'
 import { lettering } from './rioLetters'
@@ -16,8 +17,39 @@ export const dice = (a: number, b = 0, c = 0) => {
   const s = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453
   return s - Math.floor(s)
 }
+/**
+ * Packs a batch between two shapes, before its lists grow long. A long list is
+ * copied each time it grows, and the browser leaves the copies lying for a
+ * minute: thirty megabytes for the pool, on a phone in the middle of a run.
+ */
+export function stow(g: Batch) {
+  if (g.pos.length > 9000) g.pack()
+}
+/** Numbers in a row that gives its memory back when it grows and when it is done. */
+export class Row<A extends Float32Array | Uint32Array> {
+  length = 0
+  constructor(private held: A) {}
+  push(...more: number[]) {
+    if (this.length + more.length > this.held.length) {
+      const old = this.held
+      this.held = new (old.constructor as new (n: number) => A)(old.length * 2)
+      this.held.set(old)
+      free(old)
+    }
+    this.held.set(more, this.length)
+    this.length += more.length
+  }
+  /** What it holds, at its own size. The row is empty from then on. */
+  done() {
+    const out = this.held.slice(0, this.length) as A
+    free(this.held)
+    this.length = 0
+    return out
+  }
+}
 /** An upright face from a to b. Limestone is darker under its head, where the rain has run, and at its foot. */
 export function face(g: Batch, a: Point, b: Point, lo: number, hi: number, c: number, look: Look = 'plain') {
+  stow(g)
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
     start = Math.floor(dice(a[0], a[1]) * 200)
   const [wide, high, from] = look === 'stone' ? [0.52, 0.235, blocks] : look === 'tile' ? [0.6, 0.3, tiles] : [1, 1, look === 'cast' ? formed : 0]
@@ -40,6 +72,7 @@ export function face(g: Batch, a: Point, b: Point, lo: number, hi: number, c: nu
 }
 /** A level sheet of aggregate, or plain. */
 export function level(g: Batch, p: Point[], y: number, c: number, rough = true) {
+  stow(g)
   const i = g.uv.length
   g.cap(p, y, c)
   if (rough)
@@ -78,6 +111,7 @@ export function flight(g: Batch, line: readonly (readonly [number, number, numbe
 }
 /** Two crossed strips from one place to another: a pipe or a pole from a few steps away. */
 export function tube(g: Batch, a: V, b: V, w: number, c: number) {
+  stow(g)
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
     l = Math.hypot(...d) || 1,
     flat = Math.hypot(d[0], d[2]),
@@ -88,6 +122,7 @@ export function tube(g: Batch, a: V, b: V, w: number, c: number) {
 export const tubes = (g: Batch, w: number, c: number, ...p: V[]) => p.slice(1).forEach((q, i) => tube(g, p[i], q, w, c))
 /** A weathered boulder or a ledge's slab: its outline crooked, its top smaller than its foot. */
 export function boulder(g: Batch, x: number, y: number, z: number, u: number, h: number, v: number, turn: number, c: number) {
+  stow(g)
   const n = 7,
     at = (i: number, k: number, up: number): V => {
       const t = (i / n) * Math.PI * 2 + 0.4 * dice(x, z, i),

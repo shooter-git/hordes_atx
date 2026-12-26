@@ -1,6 +1,6 @@
 import { wall } from './frontage'
 import type { Batch, V } from './mesh'
-import { block, dice, face, legend, level, tube, tubes } from './springsKit'
+import { block, dice, face, legend, level, stow, tube, tubes } from './springsKit'
 import { awningPosts, courtPosts, drum, drumBack, drumRoof, floorLevel, glass, heads, house, houseTurn, lows, porchPosts, roofs, terraceLevel, tops, wallThick, type Low } from './springsPlan'
 import { landHere } from './springsGround'
 import { wallBlocks } from './springsWalls'
@@ -208,6 +208,7 @@ function exhibition(g: Batch) {
 
 /** Counters, benches, cases, beds and lockers. */
 function piece(g: Batch, film: Batch, { a, b, u, v, h, look }: Low) {
+  stow(g)
   const long = u > v,
     size = long ? u : v,
     p = (s: number, t: number): Point => (long ? [a + s, b + t] : [a + t, b + s]),

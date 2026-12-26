@@ -90,6 +90,30 @@ It used to run north of the pool. Now it follows what stops a person there: the 
 - **Sound.** Steps are hard on the walks, floors and rock, soft on the lawns and the trodden earth, loose on the gravel, and wade or paddle in the water. The pool stands still and makes no sound. The gap in the lower dam is heard from about 14 m, with the brook that the creeks use (`src/waterside.ts`, `pipeline/footing.ts`).
 - **Saves.** `poolRevision: 1` marks a save that knows the pool. An older one gains the finds, and whoever stood where something is now is set beside it. `bedRevision` 7 and `roofRevision` 6 are those of Waterloo Park; a save without `poolRevision` is set down in the beds of today whatever they say.
 
+## What it costs
+
+Against `main` as it was before (bd677d66), 26 December 2026.
+
+| | Before | With the pool |
+|---|---|---|
+| Whole build | 125,092,760 bytes | 125.2 MB, 0.12 MB more |
+| Before the menu | 8,182,969 bytes | 8.22 MB, 0.04 MB more |
+| Phone test, memory held after a walk | 666 MB | 675 MB |
+| Phone test, script memory during the walk | about 135 MB | about 140 MB |
+
+The graphics card's own time for a frame, in milliseconds, on a GTX 1080 at 1280 by 720, each build in turns. Before, the edge of play kept everyone out of these places, and they were bare.
+
+| From | High before | High now | Low before | Low now | Draws and triangles on High now |
+|---|---|---|---|---|---|
+| South lawn | 1.3 | 1.8 | 0.4 | 0.5 | 133, 0.52 million |
+| North walk by the lower dam | 1.4 | 2.6 | 0.5 | 0.5 | 186, 1.10 million |
+| Before the bathhouse | 1.0 | 1.5 | 0.3 | 0.5 | 92, 0.47 million |
+| In the water before the cliff | 1.0 | 1.2 | 0.3 | 0.4 | 82, 0.43 million |
+| On the shelf of the cliff | 2.0 | 2.2 | 1.3 | 1.3 | 299, 1.49 million |
+| Congress Avenue, for comparison | 2.7 | 2.6 | 0.8 | 0.8 | 361, 2.13 million |
+
+The pool's shapes are made in short steps while one plays. Their lists are packed between two shapes (`stow` in `src/springsKit.ts`): long ones left thirty megabytes of copies lying in a phone's memory until the browser next cleared up. `tests/springs.test.ts` fails when a list grows long again. Not tried on a phone.
+
 ## Files
 
 | File | Holds |

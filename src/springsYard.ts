@@ -4,7 +4,7 @@ import { lettering } from './rioLetters'
 import { cliffFoot, laidBeds, waver } from './springsCliff'
 import { landHere, shapeAt } from './springsGround'
 import { table } from './springsHouse'
-import { block, boulder, dice, face, flight, legend, level, lying, tube, tubes } from './springsKit'
+import { block, boulder, dice, face, flight, legend, level, lying, stow, tube, tubes } from './springsKit'
 import {
   bareFrame, eliza, fences, kerb, lawnStairs, masts, northEdge, oval, playPosts, poolStairs, ribbon, sheds, shelter, shelterPosts, southEdge, spill, stands, stream, train,
   trainTurn, waterline,
@@ -94,6 +94,7 @@ function cliff(g: Batch) {
   const tones = [0xb9ae97, 0xaca08a, 0xc4baa4, 0x9d927d, 0xb3a68d],
     laid = laidBeds()
   for (const { row, tone, lo, spots } of laid.beds) {
+    stow(g)
     const tint = shade(tones[tone]),
       first = g.pos.length / 3,
       put = (u: number, y: number, v: number, t: number, run: number, up: number) => {
@@ -237,6 +238,7 @@ export function track(g: Batch, ground: Ground, p: Point[], near: boolean) {
     return [x, ground(x, z) + up, z]
   }
   for (const o of steps(p, near ? 2 : 3, 0)) {
+    stow(g)
     if (last && Math.hypot(o.x - last.x, o.z - last.z) < 6) {
       const c = last
       g.quad(put(c, -0.75, 0.035), put(c, 0.75, 0.035), put(o, 0.75, 0.035), put(o, -0.75, 0.035), 0x857b6c)
@@ -248,8 +250,10 @@ export function track(g: Batch, ground: Ground, p: Point[], near: boolean) {
     last = o
   }
   if (near)
-    for (const o of steps(p, 0.55))
+    for (const o of steps(p, 0.55)) {
+      stow(g)
       g.quad(put({ ...o, x: o.x - o.u * 0.07, z: o.z - o.v * 0.07 }, -0.5, 0.07), put({ ...o, x: o.x - o.u * 0.07, z: o.z - o.v * 0.07 }, 0.5, 0.07), put({ ...o, x: o.x + o.u * 0.07, z: o.z + o.v * 0.07 }, 0.5, 0.07), put({ ...o, x: o.x + o.u * 0.07, z: o.z + o.v * 0.07 }, -0.5, 0.07), 0x5b4a3a)
+    }
 }
 
 /** What one sees from the walks and the lawns. */
@@ -320,6 +324,7 @@ function fence(g: Batch, { p, h, look, closed }: (typeof fences)[number]) {
   if (last) for (const up of rail ? [h, h * 0.55] : [0.14, h - 0.12]) { const e = line[line.length - 1]; tube(g, at(last, up), at({ x: e[0], z: e[1] }, up), 0.045, rail ? 0x4a4f50 : iron) }
   if (!rail)
     for (const o of steps(line, 0.13)) {
+      stow(g)
       const [a, b] = [at(o, 0.1), at(o, h)]
       g.quad([a[0] - o.u * 0.011, a[1], a[2] - o.v * 0.011], [a[0] + o.u * 0.011, a[1], a[2] + o.v * 0.011], [b[0] + o.u * 0.011, b[1], b[2] + o.v * 0.011], [b[0] - o.u * 0.011, b[1], b[2] - o.v * 0.011], iron)
     }

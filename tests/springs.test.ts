@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import * as T from 'three'
 import { Batch } from '../src/mesh'
 import { createSim } from '../src/sim'
 import { shoalBarrier } from '../src/shoalSpans'
@@ -11,6 +12,7 @@ import { ammo, beside, crowd, finds } from '../src/springsCrowd'
 import { byLedges, floors, house, inHouse, shelf, swimLevel } from '../src/springsPlan'
 import { links, nodes, springsWay, swum } from '../src/springsWay'
 import { footing, reaches } from '../src/stepNet'
+import { SpringsArt } from '../src/springs'
 import { yardFar } from '../src/springsYard'
 import type { World } from '../src/world'
 import { joinZilker, unpackZilker } from '../src/zilker'
@@ -281,17 +283,19 @@ test('the cliff faces out of the slope and up, not into it', () => {
   const g = new Batch(),
     [up, down, out, back] = [[], [], [], []] as number[][]
   yardFar(g, new Batch())
-  for (let i = 0; i < g.idx.length; i += 3) {
-    const [a, b, c] = [0, 1, 2].map((k) => g.idx[i + k]),
-      at = (k: number, n: number) => g.pos[k * 3 + n]
+  const drawn = g.geo(),
+    [pos, uv, idx] = [drawn.attributes.position.array, drawn.attributes.uv.array, drawn.index!.array]
+  for (let i = 0; i < idx.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => idx[i + k]),
+      at = (k: number, n: number) => pos[k * 3 + n]
     // The beds are the only coarse stone there that lies as high as this over the water's edge.
-    if (![a, b, c].every((k) => g.uv[k * 2] >= 22000 && g.uv[k * 2] < 22130 && at(k, 0) > -3110 && at(k, 0) < -2984 && at(k, 1) > 2.5)) continue
+    if (![a, b, c].every((k) => uv[k * 2] >= 22000 && uv[k * 2] < 22130 && at(k, 0) > -3110 && at(k, 0) < -2984 && at(k, 1) > 2.5)) continue
     const [u, v] = [b, c].map((k) => [0, 1, 2].map((n) => at(k, n) - at(a, n))),
       [x, y, z] = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
       size = Math.hypot(x, y, z)
     if (size < 1e-4) continue
     // Tops have their grain at 40 and more; the rest is face, and the dark underneath.
-    if ([a, b, c].every((k) => g.uv[k * 2 + 1] > 1000)) (y > 0 ? up : down).push(size)
+    if ([a, b, c].every((k) => uv[k * 2 + 1] > 1000)) (y > 0 ? up : down).push(size)
     else if (Math.abs(z) / size > 0.7) (z < 0 ? out : back).push(size)
   }
   const sum = (l: number[]) => l.reduce((s, v) => s + v, 0)
@@ -319,4 +323,21 @@ test('no trunk on the cliff comes through the face of a bed', () => {
         }
       }
   }
+})
+
+test('the pool is built without long lists, whose copies a phone would have to hold', () => {
+  const { pack } = Batch.prototype
+  let longest = 0
+  Batch.prototype.pack = function () {
+    longest = Math.max(longest, this.pos.length)
+    pack.call(this)
+  }
+  try {
+    const m = new T.MeshBasicMaterial(),
+      making = SpringsArt.build(park, { earth: m, asphalt: m, stone: m, paint: m, lamps: m, distant: m, water: m, film: m } as Parameters<typeof SpringsArt.build>[1])
+    while (!making.next().done);
+  } finally {
+    Batch.prototype.pack = pack
+  }
+  assert.ok(longest > 6000 && longest < 14000, `${longest} numbers in one list`)
 })

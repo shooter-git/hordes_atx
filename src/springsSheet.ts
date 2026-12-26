@@ -1,8 +1,10 @@
 import * as T from 'three'
+import { free } from './free'
 import { Batch } from './mesh'
 import { parkMark, rockMark } from './parkSheet'
 import { rtin } from './rtin'
 import { poolBed, shapeAt, shapes } from './springsGround'
+import { Row, stow } from './springsKit'
 import { frame, oval, ovals, ribbon, stream, waterline, type Floor } from './springsPlan'
 import type { Zilker } from './zilker'
 
@@ -79,10 +81,10 @@ export function* springsSheet(park: Zilker): Generator<void, Sheet> {
     })
   const whole = lines.map((l, i) => (l.length ? undefined : (shapeAt(X + ((i % cols) + 0.5) * step, Z + (Math.floor(i / cols) + 0.5) * step) ?? null)))
 
-  const pos: number[] = [],
-    normal: number[] = [],
-    uv: number[] = [],
-    index: number[] = []
+  const pos = new Row(new Float32Array(48000)),
+    normal = new Row(new Float32Array(48000)),
+    uv = new Row(new Float32Array(32000)),
+    index = new Row(new Uint32Array(32000))
   const slope = (x: number, z: number) => {
     const u = (lawn(x - 1.25, z) - lawn(x + 1.25, z)) / 2.5,
       w = (lawn(x, z - 1.25) - lawn(x, z + 1.25)) / 2.5,
@@ -138,7 +140,7 @@ export function* springsSheet(park: Zilker): Generator<void, Sheet> {
   yield
 
   const made = new Batch(),
-    wet: { pos: number[]; uv: number[]; index: number[] } = { pos: [], uv: [], index: [] }
+    wet = { pos: new Row(new Float32Array(24000)), uv: new Row(new Float32Array(16000)), index: new Row(new Uint32Array(12000)) }
   type Piece = { p: P2[]; at: ReturnType<typeof shapeAt> }
   const under = (at: Piece['at'], x: number, z: number) => (!at ? lawn(x, z) : at.floor ? at.floor.y(x, z) : poolBed(x, z))
   const rocky = (at: Piece['at']) => !at || !at.floor || at.floor.kind === 'rock'
@@ -223,6 +225,7 @@ export function* springsSheet(park: Zilker): Generator<void, Sheet> {
   }
   for (let r = 0; r < rows; r++) {
     if (r % 2) yield
+    stow(made)
     for (let c = 0; c < cols; c++) {
       const at = whole[r * cols + c]
       if (at === null) continue
@@ -266,17 +269,28 @@ export function* springsSheet(park: Zilker): Generator<void, Sheet> {
       // Seen from either side.
       index.push(a, b, d, a, d, e, a, d, b, a, e, d)
     }
+  const lean = normal.done(),
+    count = pos.length / 3,
+    shortened = (row: Row<Uint32Array>, most: number) => {
+      const list = row.done()
+      if (most > 65535) return new T.BufferAttribute(list, 1)
+      const short = new Uint16Array(list)
+      free(list)
+      return new T.BufferAttribute(short, 1)
+    }
   const earth = new T.BufferGeometry()
-  earth.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3))
-  earth.setAttribute('normal', new T.BufferAttribute(Int8Array.from({ length: (normal.length / 3) * 4 }, (_, i) => (i % 4 === 3 ? 0 : Math.round(normal[Math.floor(i / 4) * 3 + (i % 4)] * 127))), 4, true))
-  earth.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2))
-  earth.setIndex(index)
+  earth.setAttribute('position', new T.BufferAttribute(pos.done(), 3))
+  earth.setAttribute('normal', new T.BufferAttribute(Int8Array.from({ length: count * 4 }, (_, i) => (i % 4 === 3 ? 0 : Math.round(lean[Math.floor(i / 4) * 3 + (i % 4)] * 127))), 4, true))
+  free(lean)
+  earth.setAttribute('uv', new T.BufferAttribute(uv.done(), 2))
+  earth.setIndex(shortened(index, count))
   earth.computeBoundingSphere()
-  const water = new T.BufferGeometry()
-  water.setAttribute('position', new T.BufferAttribute(new Float32Array(wet.pos), 3))
-  water.setAttribute('uv', new T.BufferAttribute(new Float32Array(wet.uv), 2))
-  water.setAttribute('normal', new T.BufferAttribute(Float32Array.from({ length: wet.pos.length }, (_, i) => (i % 3 === 1 ? 1 : 0)), 3))
-  water.setIndex(wet.index)
+  const water = new T.BufferGeometry(),
+    drops = wet.pos.length / 3
+  water.setAttribute('position', new T.BufferAttribute(wet.pos.done(), 3))
+  water.setAttribute('uv', new T.BufferAttribute(wet.uv.done(), 2))
+  water.setAttribute('normal', new T.BufferAttribute(Float32Array.from({ length: drops * 3 }, (_, i) => (i % 3 === 1 ? 1 : 0)), 3))
+  water.setIndex(shortened(wet.index, drops))
   water.computeBoundingSphere()
   return { earth, made, water }
 }
