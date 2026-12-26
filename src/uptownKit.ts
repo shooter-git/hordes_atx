@@ -1,3 +1,4 @@
+import { extraRings } from './roofExtras'
 import type { Building, Point } from './world'
 import type { Batch, V } from './mesh'
 import { wall, type Face } from './frontage'
@@ -248,19 +249,20 @@ export function balcony(f: Face, t: number, T: number, y: number, slab: number, 
 }
 
 /** A flat roof at its surveyed height behind a parapet, with a coping and scattered plant. */
-export function flatRoof(s: Stage, ring: Point[], Y: number, look: Look, plant = true, hidden?: (i: number) => boolean) {
+export function flatRoof(s: Stage, ring: Point[], Y: number, look: Look, plant = true, hidden?: (i: number) => boolean, holes: Point[][] = []) {
   const lip = look.parapet ?? 0.7,
     top = Y + lip
-  s.g.cap(ring, Y, look.roof && !look.tile ? look.roof : 0x9a958b)
+  s.g.cap(ring, Y, look.roof && !look.tile ? look.roof : 0x9a958b, holes)
   if (!s.near) return
-  for (let i = 0; i < ring.length; i++) {
-    const f = edgeFace(s.g, ring, i)
-    if (f.length < 0.8 || hidden?.(i)) continue
+  const edges = [ring, ...holes.map((h) => [...facing(h)].reverse())]
+  for (const [k, i] of edges.flatMap((p, k) => p.map((_, i) => [k, i]))) {
+    const f = edgeFace(s.g, edges[k], i)
+    if (f.length < 0.8 || (!k && hidden?.(i))) continue
     const out = look.brim ?? 0.07
     ledge(f, look.trim, -out, f.length + out, top - (look.brim ? 0.42 : 0.16), top + 0.04, out, -0.34)
     if (lip > 0.3) s.g.quad(f.at(0, Y, -0.34), f.at(f.length, Y, -0.34), f.at(f.length, top, -0.34), f.at(0, top, -0.34), tint(look.paint, 0.8))
   }
-  if (plant) equipment(s, ring, Y)
+  if (plant) equipment(s, ring, Y, 1, [...holes, ...extraRings(s.b.id)])
 }
 const inside = (x: number, z: number, p: Point[]) => {
   let hit = false
@@ -271,7 +273,7 @@ const inside = (x: number, z: number, p: Point[]) => {
   }
   return hit
 }
-export function equipment(s: Stage, ring: Point[], y: number, density = 1) {
+export function equipment(s: Stage, ring: Point[], y: number, density = 1, holes: Point[][] = []) {
   const [x0, z0, x1, z1] = bounds(ring),
     size = Math.abs(area(ring)) / 2
   const f = edgeFace(s.g, ring, longest(ring))
@@ -286,7 +288,7 @@ export function equipment(s: Stage, ring: Point[], y: number, density = 1) {
     const r = (k: number) => (((s.seed + i * 7919 + k * 104729) % 9973) * 0.6180339) % 1
     const x = x0 + (x1 - x0) * r(1),
       z = z0 + (z1 - z0) * r(2)
-    if (![-2.6, 2.6].every((a) => [-2.2, 2.2].every((b) => inside(x + a * ux - b * uz, z + a * uz + b * ux, ring)))) continue
+    if (![-2.6, 2.6].every((a) => [-2.2, 2.2].every((b) => inside(x + a * ux - b * uz, z + a * uz + b * ux, ring) && !holes.some((h) => inside(x + a * ux - b * uz, z + a * uz + b * ux, h))))) continue
     made++
     const big = r(3) < 0.4
     if (big) {

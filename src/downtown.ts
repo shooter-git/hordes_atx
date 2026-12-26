@@ -254,6 +254,7 @@ import { litter } from './strewn'
 import { rooftop } from './rooftops'
 import { fits, uptownPlates } from './uptownPlan'
 import { isOpenDeck, parkingTops, type Top } from './roofDecks'
+import { hasExtras, roofExtras } from './roofExtras'
 import { roofing, roofTone } from './roofTones'
 import { loadWeather, turf } from './weathering'
 import { facadeSkin } from './facadeSkin'
@@ -1390,10 +1391,13 @@ export class Downtown extends T.Group {
         tops: Top[] = []
       const measured = Object.hasOwn(fits, b.id)
       mat.topping = measured ? undefined : roofing(b, street, tops)
-      const parking = () => {
-        if (!near || !isOpenDeck(b.id)) return
+      const dressRoof = () => {
+        const deck = near && isOpenDeck(b.id)
+        if (!deck && !hasExtras(b.id)) return
         mat.topping = undefined
-        parkingTops(mat, b.id, measured ? uptownPlates(b).map(([p, , top]): Top => [p, top]) : tops, street)
+        const levels = measured ? uptownPlates(b).map(([p, , top]): Top => [p, top]) : tops
+        if (deck) parkingTops(mat, b.id, levels, street)
+        roofExtras(mat, b.id, levels, near)
       }
       const custom=northExterior(b.id)
       if(b.id==='596897') bankWall(mat,near)
@@ -1501,7 +1505,7 @@ export class Downtown extends T.Group {
         bremondGrounds(b.id,mat,this.ground,near)
         yield
         custom(b,mat,isNinthSouth(b.id)?(x,z)=>avenueGrade(x,z,grid(this.world,x,z)):this.ground,near,rowFor.get(b)!,lighting)
-        parking()
+        dressRoof()
         continue
       }
       if (b.id === offices || b.id === bakery || b.id === ninthWest) {
@@ -1520,7 +1524,7 @@ export class Downtown extends T.Group {
         continue
       }
       if (steppedBuilding(b, y, this.ground, near, walls, mat, lighting, parcels, rowFor.get(b)!)) {
-        parking()
+        dressRoof()
         continue
       }
       if (b.id === monarch || b.id === shoal) {

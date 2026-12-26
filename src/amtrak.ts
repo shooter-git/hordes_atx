@@ -10,7 +10,7 @@ import type { Point } from './world'
 // photographs of 2008 and 2014: docs/union-pacific.md.
 export const stationId = '222269'
 
-const tile = 0xa4523a,
+const tile = 0x97553f,
   ridge = 0x8c4431,
   buff = 0xc3ac83,
   base = 0x74453a,

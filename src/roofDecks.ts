@@ -50,7 +50,7 @@ function rows(g: Batch, ring: Point[], y: number, free: (x: number, z: number) =
   const { f, l, w } = boxOf(ring),
     n = Math.max(1, Math.round((w * 2) / 18.3)),
     module = (w * 2) / n,
-    up = y + 0.03
+    up = y + 0.05
   const mark = (u: number, v: number, U: number, V: number) => {
     const p = (a: number, b: number): [number, number, number] => {
       const [x, z] = f.point(a, b)
@@ -90,12 +90,25 @@ const topAt = (tops: Top[], [x, z]: Point) => tops.reduce((y, [p, Y]) => (Y > y 
 const court = siteFrame([-846.38, 836.15], 1.8833)
 const courts = { id: '505683', ground: court.rect(-33.4, -19.4, 4.8, 22.6) }
 function pickleball(g: Batch, tops: Top[]) {
-  const flat = (c: number, u: number, v: number, U: number, V: number, lift: number, y: number) => {
-    const p = (a: number, b: number): [number, number, number] => {
+  type Paint = [number, number, number, number, number]
+  // Colours lie side by side, not on one another: thin layers flicker from the air.
+  const quilt = (paints: Paint[], y: number) => {
+    const cut = (i: number, j: number) => [...new Set(paints.flatMap((p) => [p[i], p[j]]))].sort((a, b) => a - b)
+    const us = cut(1, 3),
+      vs = cut(2, 4)
+    const at = (a: number, b: number): [number, number, number] => {
       const [x, z] = court.point(a, b)
-      return [x, y + lift, z]
+      return [x, y + 0.06, z]
     }
-    g.quad(p(u, V), p(U, V), p(U, v), p(u, v), c)
+    for (let j = 0; j + 1 < vs.length; j++) {
+      const v = (vs[j] + vs[j + 1]) / 2
+      const colour = (i: number) => paints.findLast(([, a, b, c, d]) => us[i] < c - 0.001 && us[i + 1] > a + 0.001 && v > b && v < d)?.[0]
+      for (let i = 0, k = 0; i + 1 < us.length; i = k) {
+        const c = colour(i)
+        for (k = i + 1; k + 1 < us.length && colour(k) === c; k++);
+        if (c !== undefined) g.quad(at(us[i], vs[j + 1]), at(us[k], vs[j + 1]), at(us[k], vs[j]), at(us[i], vs[j]), c)
+      }
+    }
   }
   for (const [v0, v1, net] of [
     [-18.9, 0.8, -8.5],
@@ -103,35 +116,31 @@ function pickleball(g: Batch, tops: Top[]) {
   ]) {
     const y = topAt(tops, court.point(-15, (v0 + v1) / 2))
     if (!Number.isFinite(y)) return
-    flat(0x7d828c, -32.7, v0, 4.2, v1, 0.03, y)
-    for (const [a, b] of [
-      [-21.3, -18.7],
-      [-9.1, -5.6],
-    ])
-      flat(0x3f7f55, a, v0, b, v1, 0.045, y)
+    const paints: Paint[] = [
+      [0x7d828c, -32.7, v0, 4.2, v1],
+      [0x3f7f55, -21.3, v0, -18.7, v1],
+      [0x3f7f55, -9.1, v0, -5.6, v1],
+    ]
     for (const u of [-26.2, -14.1, -0.5]) {
-      flat(0xd8d9dc, u - 3.1, net - 6.8, u + 3.1, net + 6.8, 0.045, y)
-      for (const s of [-1, 1]) {
-        flat(0x4356a4, u - 3, net + (s < 0 ? -2.13 : 0), u + 3, net + (s < 0 ? 0 : 2.13), 0.06, y)
-        for (const t of [-1, 1]) flat(0x353c78, t < 0 ? u - 3 : u + 0.05, s < 0 ? net - 6.7 : net + 2.2, t < 0 ? u - 0.05 : u + 3, s < 0 ? net - 2.2 : net + 6.7, 0.06, y)
-      }
+      paints.push([0xd8d9dc, u - 3.1, net - 6.8, u + 3.1, net + 6.8], [0x353c78, u - 3, net - 6.7, u + 3, net + 6.7], [0x4356a4, u - 3, net - 2.13, u + 3, net + 2.13])
+      paints.push([0xd8d9dc, u - 0.04, net - 6.7, u + 0.04, net - 2.13], [0xd8d9dc, u - 0.04, net + 2.13, u + 0.04, net + 6.7])
       const [x, z] = court.point(u, net)
       g.box(0x2a2d30, x, y + 0.45, z, 6.6, 0.8, 0.04, -court.angle)
       g.box(0xdedfdc, x, y + 0.88, z, 6.6, 0.07, 0.06, -court.angle)
     }
+    quilt(paints, y)
   }
   const y = topAt(tops, court.point(25, 31))
   if (!Number.isFinite(y)) return
-  flat(0x26282b, 10.8, 22.4, 38.2, 40.3, 0.03, y)
   const line = 0xc9cac6
-  for (const [a, b, c, d] of [
-    [13.6, 23.8, 37.9, 23.92],
-    [13.6, 38.9, 37.9, 39.02],
-    [13.6, 23.8, 13.72, 39],
-    [37.78, 23.8, 37.9, 39],
-    [25.7, 23.8, 25.82, 39],
-  ])
-    flat(line, a, b, c, d, 0.045, y)
+  quilt([
+    [0x26282b, 10.8, 22.4, 38.2, 40.3],
+    [line, 13.6, 23.8, 37.9, 23.92],
+    [line, 13.6, 38.9, 37.9, 39.02],
+    [line, 13.6, 23.8, 13.72, 39],
+    [line, 37.78, 23.8, 37.9, 39],
+    [line, 25.7, 23.8, 25.82, 39],
+  ], y)
   for (const v of [23.6, 39.2]) {
     const [x, z] = court.point(25.75, v)
     g.box(0x33373a, x, y + 0.55, z, 24.4, 1.05, 0.08, -court.angle)

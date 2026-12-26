@@ -165,6 +165,8 @@ def main():
         return found
     def paint(g, w, d):
         m = Image.new('L', (w, d)); ImageDraw.Draw(m).polygon(list(g.exterior.coords), fill=1); return m
+    # The whole of these is one concrete deck, whatever lies in shade.
+    plain = set(re.findall(r'\b(\d+): all', open('src/roofDecks.ts').read())) | {'592310'}
     gone = set(now['gone']); out = []; seen = {}; levels = {}; spots = {}
     decks = set(re.findall(r'\b(\d+): (?:all|\[)', open('src/roofDecks.ts').read()))
     built = [(b['id'], now['outlines'].get(b['id'], b['p'])) for b in world['buildings']]
@@ -174,7 +176,7 @@ def main():
         row = rows.get(id)
         if row and id not in gone:
             q = parts(p, row)
-            if set(q) - {mark(r)} and id not in HAND: levels[id] = q
+            if set(q) - {mark(r)} and id not in HAND and id not in plain: levels[id] = q
         if id not in gone and id not in HAND and id not in decks:
             for q in patches(p, row, r): spots.setdefault(id, []).append(q)
     text = ''.join(out)

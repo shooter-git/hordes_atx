@@ -1,0 +1,119 @@
+import type { Point } from './world'
+import type { Batch } from './mesh'
+import type { Top } from './roofDecks'
+import { siteFrame } from './siteFrame'
+import { patchesOf, paintOf } from './roofTones'
+import { within } from './uptownPlan'
+
+// What lies on a roof beside its own covering: pools, lawns, gardens, wooden
+// decks, solar panels and a second material, measured on the City's aerial
+// photograph of January 2025. Each roof has a middle and the direction of its
+// longest side; the rest is in metres from there. The levels are those of the
+// building, so nothing here changes where anybody can stand.
+type Kind = 'pool' | 'spa' | 'lawn' | 'beds' | 'wood' | 'brick' | 'paving' | 'white' | 'solar' | 'dark' | 'red' | 'blue' | 'yellow' | 'metal'
+const colours: Record<Kind, number> = {
+  pool: 0x43919f, spa: 0x43919f, lawn: 0x55643f, beds: 0x4f523d, wood: 0x80604b, brick: 0x8d6a58, paving: 0x9c968c, white: 0xd8d6d0,
+  solar: 0x2b3140, dark: 0x4c4d52, red: 0x86483e, blue: 0x3c5a86, yellow: 0xc9993f, metal: 0x7f848f,
+}
+type Box = [Kind, number, number, number, number]
+type Shape = [Kind, Point[]]
+const sites: Record<string, { at: [number, number, number]; parts: (Box | Shape)[]; dome?: number[] }> = {
+  554672: { at: [-587.27, -1139.13, 0.0919], parts: [['brick', -9.3, -13.9, 3.7, 28.4], ['lawn', -6.1, -4, 1.3, 8.7], ['white', -5.3, 23, 0.8, 28.2]] },
+  656537: { at: [-788.97, -1536.53, 1.6527], parts: [['red', 24.5, -30.6, 29, -19.6], ['pool', 19.4, -26.5, 24.3, -20.6]] },
+  554717: { at: [-399.64, -1238.63, 1.65], parts: [['pool', 22.1, -13.8, 26.7, -1.6], ['spa', 21.9, 0.4, 26.6, 4.9]] },
+  732897: { at: [-301.55, -1217.2, 1.6547], parts: [['paving', 5.2, -14.2, 22, -4.4], ['pool', 8.5, -11.4, 15.7, -8.3], ['lawn', -4.8, -17, 4.3, -7]] },
+  697152: { at: [-401.98, -1189.11, -3.06], parts: [['paving', -18, -14.2, -7.2, 0], ['pool', -16.1, -12.6, -10, -5.8]] },
+  735333: { at: [-413.22, -1060.99, -1.4935], parts: [['pool', -16.8, 2.4, -14.1, 17.7], ['wood', -11.4, 12.4, -2, 18.5]] },
+  550397: { at: [-339.84, -1277.23, 1.642], parts: [['paving', 18, -15.4, 30.5, -4.4], ['pool', 24.8, -14.3, 29, -9.8]] },
+  594352: { at: [-395.4, -1503.77, -1.494], parts: [['wood', -24.6, -11, -15.2, 12.8], ['pool', -24, -1.5, -15.4, 9], ['spa', -22.8, -6, -18.1, -3.9]] },
+  733914: { at: [312.32, 614.57, 0.3097], parts: [['dark', -22, 1.2, 18, 17.6], ['pool', -16, 4.3, 0, 13.4]] },
+  726333: { at: [-556.17, -1360.01, -3.0578], parts: [['blue', 17.4, 18, 45.4, 26.5], ['pool', 36, 17.4, 45.2, 21]] },
+  625082: { at: [-467.04, -926.28, -1.4862], parts: [['pool', -9.7, 3.5, -3.4, 7.1]] },
+  548590: { at: [-519.45, -1073.21, 1.6592], parts: [['pool', -1.4, -4, 3.2, 4]] },
+  504521: { at: [-596.34, -960.94, 0.3213], parts: [['pool', 0, 1, 9, 6]] },
+  464117: {
+    at: [-647.18, -835.8, 1.8858],
+    parts: [
+      ['lawn', -11, -16.7, 13.7, 23.1],
+      ['paving', [[-9, -9.6], [8, -9.6], [10, -4.5], [6.6, 0.6], [4.8, 3.6], [-0.6, 3.6], [-3.4, 0], [-9, -0.8]]],
+      ['pool', [[-5.6, -8.2], [7.5, -8.2], [8.4, -4.6], [5.1, -2], [4.2, 1.6], [0.4, 1.8], [-1.5, -2], [-5.6, -2.5]]],
+    ],
+  },
+  505044: {
+    at: [-678.88, 1873.48, -1.2485],
+    parts: [['white', [[-5.1, -11.4], [3.4, -11.4], [5, -9.5], [5, 4], [7.9, 6.5], [7.9, 11.2], [6.3, 12.7], [1, 12.7], [-2.4, 9.4], [-13.4, 9.4], [-20.3, -0.3], [-20.3, -5.4], [-10.6, -5.4]]]],
+  },
+  // The play court and turf on the roof of a school by the Capitol.
+  533878: {
+    at: [-223.54, -978.2, -3.0476],
+    parts: [
+      ['blue', -15.3, -22.4, -4.3, -7.1], ['yellow', -13.6, -20.7, -7.5, -11], ['red', -13.6, -17.7, -7.5, -13.8], ['lawn', 2, -5, 9.7, 4.1],
+      ['dark', -15, -1.6, 0.3, 20.8], ['red', -8.4, 0.1, -5.2, 4.3], ['red', -8.4, 15.3, -5.2, 20],
+    ],
+  },
+  // Planting between the curved walls of an office tower's roof.
+  717464: {
+    at: [-260.45, -265.92, 0.3136],
+    parts: [
+      ['beds', [[-21.5, 0.6], [-12.7, 4.5], [-4.4, 5.7], [0.9, 5.1], [7.5, 9.2], [1.5, 11.6], [-5.6, 13.1], [-13.8, 12.2], [-21.5, 9.2], [-25.1, 7.5]]],
+      ['beds', [[11.2, -5.3], [23.4, -9.6], [25.8, -6.7], [41.4, -5.3], [41.4, 5.1], [27.6, -0.2], [22.2, 0.1], [15.7, 2.7]]],
+    ],
+  },
+  699679: { at: [-251.88, -3.17, -2.8264], parts: [], dome: [-2.3, 1.5, 5.9, 3.1] },
+}
+export const hasExtras = (id: string) => Object.hasOwn(sites, id) || patchesOf(id).length > 0
+/** Where nothing else stands on a roof. */
+export const extraRings = (id: string): Point[][] => {
+  const site = sites[id]
+  if (!site) return []
+  const f = siteFrame([site.at[0], site.at[1]], site.at[2])
+  return site.parts.map((part) => shape(f, part))
+}
+const shape = (f: ReturnType<typeof siteFrame>, [, a, ...b]: Box | Shape): Point[] =>
+  typeof a === 'number' ? f.rect(a, ...(b as [number, number, number])) : a.map(([u, v]) => f.point(u, v))
+const middle = (p: Point[]): Point => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length]
+
+/** `tops` holds every flat level of the building; from afar the shapes lie a little higher, clear of the roof. */
+export function roofExtras(g: Batch, id: string, tops: Top[], near: boolean) {
+  const at = ([x, z]: Point) => tops.reduce((y, [p, Y]) => (Y > y && within(x, z, p) ? Y : y), -Infinity)
+  const lift = near ? 0.05 : 0.25
+  for (const [letter, , ...flat] of patchesOf(id)) {
+    const ring: Point[] = []
+    for (let i = 0; i < flat.length; i += 2) ring.push([flat[i], flat[i + 1]])
+    const y = at(middle(ring))
+    if (Number.isFinite(y)) g.cap(ring, y + lift, letter === 'a' ? colours.pool : paintOf(letter))
+  }
+  const site = sites[id]
+  if (!site) return
+  const f = siteFrame([site.at[0], site.at[1]], site.at[2])
+  site.parts.forEach((part, n) => {
+    const [kind] = part,
+      ring = shape(f, part)
+    const y = at(middle(ring))
+    if (!Number.isFinite(y)) return
+    const Y = y + lift + n * 0.04
+    if (kind === 'spa' || kind === 'pool') {
+      if (near) for (let i = 0; i < ring.length; i++) {
+        // A pale coping stands a hand above the deck.
+        const [x, z] = ring[i],
+          [X, Z] = ring[(i + 1) % ring.length]
+        g.box(0xd9d5ca, (x + X) / 2, y + 0.12, (z + Z) / 2, Math.hypot(X - x, Z - z) + 0.35, 0.3, 0.35, -Math.atan2(Z - z, X - x))
+      }
+    }
+    g.cap(ring, Y, colours[kind])
+  })
+  if (site.dome) dome(g, f.point(site.dome[0], site.dome[1]), at(f.point(site.dome[0], site.dome[1])), site.dome[2], site.dome[3])
+}
+/** A low metal dome with a lantern ring, standing on the roof's highest drum. */
+function dome(g: Batch, [x, z]: Point, y: number, r: number, h: number) {
+  if (!Number.isFinite(y)) return
+  const n = 16,
+    m = 5
+  const at = (i: number, j: number): [number, number, number] => {
+    const a = (i / n) * Math.PI * 2,
+      b = (j / m) * (Math.PI / 2) * 0.86
+    return [x + Math.cos(a) * r * Math.cos(b), y - 0.1 + h * Math.sin(b), z + Math.sin(a) * r * Math.cos(b)]
+  }
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) g.quad(at(i + 1, j), at(i, j), at(i, j + 1), at(i + 1, j + 1), 0x8d9095)
+  g.cyl(0x55585c, x, y + h * 0.98, z, r * 0.24, 0.3, 0, 0, 12)
+}
