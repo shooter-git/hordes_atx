@@ -139,18 +139,6 @@ const table = (): Record<string, Style> => {
 const pick = <T,>(list: T[], n: number) => list[Math.abs(n) % list.length]
 const metal = blank(0xb6bbb8, { parapet: 0.12, fins: 0.9, trim: 0xa4aaa7, roof: 0xc3c7c4 })
 export const nowNamed = (id: string) => (isShed(id) ? metal : (rows ??= table())[id])
-// Halls under clay tile, whose flat levels here stand for its slopes. Only the
-// levels between these two heights above the street are gravel (the City's
-// aerial photograph of early 2025).
-const clay: Record<string, [number, number]> = {
-  '526723': [14, 40], '526236': [10, 99], '625251': [99, 99], '655081': [99, 99], '656127': [99, 99], '549050': [99, 99], '575728': [18, 99],
-}
-export function tiled({ id }: Building, style?: Style): Style | undefined {
-  const gravel = clay[id]
-  if (!style || !gravel) return style
-  const red: Style = { ...style, look: { ...style.look, tile: false, roof: 0x8c5a46 } }
-  return { ...style, tier: (top) => (top - nowRows[id].y < gravel[0] || top - nowRows[id].y > gravel[1] ? red : style) }
-}
 /** A look by the kind that OpenStreetMap gives a building. */
 export function nowGuess(b: Building): Style | undefined {
   const row = nowRows[b.id]

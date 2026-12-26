@@ -55,6 +55,7 @@ import { isJacintoWaterfront, jacintoWaterfrontPlates } from './jacintoWaterfron
 import { isUptown, uptownPlates } from './uptownPlan'
 import { isStrip } from './eastAvenuePlan'
 import { current, isGone, isNow, standing } from './nowPlan'
+import { readRoofs } from './roofTones'
 import type { Building, World } from './world'
 
 // Share one classification between simulation, occlusion, facade and display
@@ -138,6 +139,7 @@ export function streetPlan(id: string) {
 // Retain the original order for probe rows, saves and comparisons to the
 // 2023 map. A removed building has zero height and an empty plate list.
 export function updateStreetHeights(world: World) {
+  readRoofs(world.buildings)
   const all = standing(world)
   let changed = all !== world.buildings
   const buildings = all.map((was) => {

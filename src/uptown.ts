@@ -13,6 +13,7 @@ import {
 import { models } from './uptownModels'
 import { isGone } from './nowPlan'
 import { facingRoad } from './eastAvenueLooks'
+import { isClay, roofTone } from './roofTones'
 
 const streets = frontage as unknown as Record<string, [number, number][]>
 export function stageFor(g: Batch, b: Building, ground: Ground, near: boolean, light: Batch): Stage {
@@ -135,6 +136,11 @@ function panel(s: Stage, f: Face, style: Style, base: number | null, top: number
   if (s.near && band > 0.5) ledge(f, look.trim, 0, L, top - 0.3, top, 0.14)
 }
 
+/** A look under the roof the aerial photograph shows at one level of a row. */
+const roofed = (id: string, look: Look, level: number): Look => {
+  const roof = roofTone(id, level)
+  return roof === undefined ? look : { ...look, roof, tile: isClay(id, level) && !!look.tile }
+}
 export function generic(s: Stage, style: Style, skip?: (i: number) => boolean) {
   const { b, near } = s,
     row = fits[b.id],
@@ -160,20 +166,21 @@ export function generic(s: Stage, style: Style, skip?: (i: number) => boolean) {
   if (row.r) {
     const top = wallTop(row)
     walls(ring, null, top, 0.35)
-    s.g.cap(ring, top - 0.05, tint(look.roof ?? 0x6d655c, 0.9))
+    const pitch = roofed(b.id, look, 0)
+    s.g.cap(ring, top - 0.05, roofTone(b.id, 1) ?? tint(look.roof ?? 0x6d655c, 0.9))
     for (const w of row.r) {
       const [, , , , , eave] = w
       if (w[6] < top + 0.3) continue
       if (eave > top + 0.5) for (let i = 0, p = facing(wingRing(w)); i < 4; i++) rise(s, edgeFace(s.g, p, i), style, top, eave, (s.seed + i * 53) % 4000, false, 0.35)
-      pitchedRoof(s, eave < top ? [...w.slice(0, 5), top, ...w.slice(6)] : w, look)
+      pitchedRoof(s, eave < top ? [...w.slice(0, 5), top, ...w.slice(6)] : w, pitch)
     }
     // Flat towers that stand in the wings rise from the lowest eave around them.
-    for (const [h, p] of row.u ?? []) {
+    for (const [i, [h, p]] of (row.u ?? []).entries()) {
       const q = facing(p),
         own = style.tier?.(h) ?? style,
         lip = own.look.parapet ?? 0.7
       walls(q, top, h + lip, lip + 0.25, own)
-      flatRoof(s, q, h, own.look)
+      flatRoof(s, q, h, roofed(b.id, own.look, i + 2))
     }
     if (style.kind === 'house' && near) chimney(s, row.r[0])
     if (style.kind === 'church') spire(s, row.r)
@@ -210,13 +217,13 @@ export function generic(s: Stage, style: Style, skip?: (i: number) => boolean) {
     }
     if (i && (top - base! < 2.6 || (size < 90 && (top - base! < 10 || style.kind === 'garage')))) {
       for (let j = 0; j < q.length; j++) if (!hidden(j)) skin(edgeFace(s.g, q, j), look.clad === 'plain' ? 'plain' : look.clad, tint(look.paint, 0.94), 0, edgeFace(s.g, q, j).length, base!, top + 0.12)
-      flatRoof(s, q, top, { ...look, parapet: 0.12 }, false, hidden)
+      flatRoof(s, q, top, { ...roofed(b.id, look, i), parapet: 0.12 }, false, hidden)
       return
     }
     const own = style.tier?.(top) ?? style,
       lip = own.look.parapet ?? 0.7
     walls(q, base, top + lip, own.kind === 'garage' ? 0 : lip + 0.25, own, hidden)
-    flatRoof(s, q, top, own.look, own.kind !== 'garage' && !hasStair(b.id), hidden)
+    flatRoof(s, q, top, roofed(b.id, own.look, i), own.kind !== 'garage' && !hasStair(b.id), hidden)
   })
   door(plates[0][2])
 }

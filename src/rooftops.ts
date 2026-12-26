@@ -2,6 +2,7 @@ import * as T from 'three'
 import type { Building, Point } from './world'
 import { within } from './city'
 import { hash, random, type Batch } from './mesh'
+import { tint } from './uptownKit'
 
 // What stands on an ordinary Austin roof: a parapet with a metal coping, a
 // pale patched membrane, packaged cooling units on curbs, a duct run, vents and
@@ -62,7 +63,7 @@ export function inset(p: Point[], by: number): Point[] {
   })
 }
 
-export function rooftop(g: Batch, b: Building, top: number, wall: number) {
+export function rooftop(g: Batch, b: Building, top: number, wall: number, tone?: number) {
   const rng = random(hash(b.id) ^ 0x5f3a1)
   const p = b.p,
     ring = inset(p, parapet.thick),
@@ -78,7 +79,7 @@ export function rooftop(g: Batch, b: Building, top: number, wall: number) {
     g.quad([x, top, z], [X, top, Z], [X, rim, Z], [x, rim, z], wall)
     g.quad([x, rim, z], [X, rim, Z], [U, rim, V], [u, rim, v], metal)
     // The inner face is flashed with the same membrane as the roof.
-    g.quad([U, top, V], [u, top, v], [u, rim, v], [U, rim, V], 0xa39e93, 1, 1, 0.7)
+    g.quad([U, top, V], [u, top, v], [u, rim, v], [U, rim, V], tone ?? 0xa39e93, 1, 1, 0.7)
   }
 
   // Line everything up with the longest wall.
@@ -129,7 +130,8 @@ export function rooftop(g: Batch, b: Building, top: number, wall: number) {
       at = spot(w, d)
     if (!at) continue
     taken.pop()
-    put(rng() < 0.5 ? 0xaaa598 : 0x6f6b64, at, 0, 0.012, 0, w, 0.02, d, flat)
+    const pale = rng() < 0.5
+    put(tone === undefined ? (pale ? 0xaaa598 : 0x6f6b64) : tint(tone, pale ? 1.1 : 0.84), at, 0, 0.012, 0, w, 0.02, d, flat)
   }
   const units = Math.min(6, Math.round(size / 210))
   for (let i = 0; i < units; i++) {
