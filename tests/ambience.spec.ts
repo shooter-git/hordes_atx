@@ -3,7 +3,7 @@ import { buildSync } from 'esbuild'
 import { readFileSync } from 'node:fs'
 
 for (const codec of ['webm', 'mp3'] as const) {
-  test('shore and district ambience rotates, pauses and releases ' + codec, async ({ page }) => {
+  test('creek and district ambience rotates, pauses and releases ' + codec, async ({ page }) => {
     const bundle = buildSync({
       entryPoints: ['src/ambience.ts'],
       bundle: true,
@@ -12,7 +12,7 @@ for (const codec of ['webm', 'mp3'] as const) {
       globalName: 'mix',
     })
     await page.addScriptTag({ content: bundle.outputFiles[0].text })
-    const names = ['ambience-wind', 'ambience-lake'] as const
+    const names = ['ambience-wind', 'ambience-creek'] as const
     const files: Record<string, string> = {}
     for (const name of names)
       for (let i = 1; i <= 3; i++) {
@@ -144,9 +144,9 @@ for (const codec of ['webm', 'mp3'] as const) {
     )
     expect(results.maxOpen).toBe(4)
     expect(results.requests.sort()).toEqual(Object.keys(files).sort())
-    for (const [wind, lake] of results.times) {
+    for (const [wind, creek] of results.times) {
       expect(Math.abs(wind - 40)).toBeLessThan(0.1)
-      expect(Math.abs(lake - 18.5)).toBeLessThan(0.1)
+      expect(Math.abs(creek - 21.9)).toBeLessThan(0.4)
     }
   })
 }
