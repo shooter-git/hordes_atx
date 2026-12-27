@@ -126,3 +126,5 @@ building_id,site,form,parking_ways,deck_nodes,underground_nodes,entry_nodes,evid
 osm-55932534,ATX Tower,mixed,,,,,register,docs/buildings.csv
 osm-328631279,415 Colorado,mixed,,,,,survey,docs/fourth-west.md
 osm-1120921408,The Republic,mixed,,13278494299,,13907660058,deck entry,
+1329364w,501 West Avenue lower garage,underground,,,,,City permit 2015-052776 BP and design sheet 17,https://services.austintexas.gov/edims/document.cfm?id=451589
+1329364,501 West Avenue upper garage,mixed,,,,,City permit 2015-052776 BP and design sheet 17,https://services.austintexas.gov/edims/document.cfm?id=451589
