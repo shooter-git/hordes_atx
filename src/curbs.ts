@@ -132,8 +132,7 @@ function walkWidth(r: Road, side: number, station: number) {
   if(section)return section.walk[side===-1?0:1]
   switch (r.name) {
     case 'CONGRESS AVE':
-      // Above Sixth the slabs with the bays begin close behind it.
-      return congressBlock(r) >= 600 ? 1.6 : 2.05
+      return 2.05
     case 'W CESAR CHAVEZ ST':
       return side<0?4.75:3.6
     case 'E CESAR CHAVEZ ST':
@@ -262,6 +261,8 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
     if (d < 0.1) continue
     const u = (X - x) / d,
       v = (Z - z) / d
+    // From Sixth to Eleventh the brick begins right behind the kerb.
+    const lip = fit && congressBlock(r) >= 600
     const n = fit ? fit.cuts.length - 1 : Math.ceil(d / 2.5)
     const join = cut(r, i)
     const meet = meeting(r, i)
@@ -298,7 +299,7 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
           ? Array.from({ length: n + 1 }, (_, k) => (d * k) / n)
           : []
       for (const [lo, hi] of open)
-        for (const a of fit ? [lo - 2.8, lo, hi, hi + 2.8] : [lo, hi]) cuts.push(Math.max(0, Math.min(d, a)))
+        for (const a of fit ? [lo - 1.2, lo, hi, hi + 1.2] : [lo, hi]) cuts.push(Math.max(0, Math.min(d, a)))
       for (const { start, end } of entries) cuts.push(start - 0.85, start, end, end + 0.85)
       for (const [lo, hi] of mouths) cuts.push(...[lo, lo + 1, hi - 1, hi].map((a) => meet ? Math.max(0, Math.min(d, a)) : a))
       if (soco) {
@@ -425,13 +426,13 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
             return
           }
           // The strip behind the kerb runs out where a bay slants away from it.
-          const near = fit ? open.reduce((n, [lo, hi]) => Math.min(n, Math.abs(along - lo), Math.abs(along - hi)), 2.8) / 2.8 : 1
-          const reach = fit ? Math.min(walkWidth(r, s, along), near < 1 ? 0.3 + 1.3 * near : Infinity) : 0
+          const near = lip ? open.reduce((n, [lo, hi]) => Math.min(n, Math.abs(along - lo), Math.abs(along - hi)), 1.2) / 1.2 : 1
+          const reach = lip ? 0.3 + 0.35 * near : fit ? walkWidth(r, s, along) : 0
           // At the split the median curb has no full-width walk.
           // Keep the intermediate joints inside the narrow outer lip.
-          add(section && westRoad(section) ? Math.min(0.94, 0.16 + 0.3 * reach) : 0.28 + 0.66 * near, 0.141, 0xb8b2a5)
+          add(section && westRoad(section) ? Math.min(0.94, 0.16 + 0.3 * reach) : lip ? 0.28 + 0.33 * near : 0.94, 0.141, 0xb8b2a5)
           if (fit) {
-            add(section && westRoad(section) ? Math.max(0.34, reach * 0.6) : near < 1 ? 0.29 + 0.67 * near : reach * 0.6, 0.111, 0xbfb5a8)
+            add(section && westRoad(section) ? Math.max(0.34, reach * 0.6) : lip ? 0.29 + 0.34 * near : reach * 0.6, 0.111, 0xbfb5a8)
             add(reach, 0.089, 0xc5bfb3)
             // Close the outside face where the fitted sidewalk crosses
             // the recessed 10 m terrain on steep cross streets.

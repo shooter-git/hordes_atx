@@ -142,7 +142,7 @@ export function clearOfBays(patch: Spot[]): Spot[][] {
 
 /**
  * The bays of one block: asphalt level with the street, a kerb round it, and
- * the lines between the cars, which stand at 45 degrees.
+ * the marks between the cars, which stand at 45 degrees.
  */
 export function avenueBays(
   south: number,
@@ -194,10 +194,9 @@ export function avenueBays(
       const v = mouth[0] + ((mouth[1] - mouth[0]) * i) / cars,
         way = west ? -1 : 1
       const on = (d: number, e: number) => [kerb + way * (d + e), v - way * (d - e)]
-      const from = 0.5
-      let to = from
-      while (to < deep - 0.6 && inBay(...(on(to + 0.5, 0) as [number, number]), -0.35)) to += 0.5
-      if (to - from < 2) continue
+      // Only their first metre is painted.
+      const from = 0.2,
+        to = 1
       paint.quad(
         ...([
           [from, 0.05],

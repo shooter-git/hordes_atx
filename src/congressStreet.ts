@@ -123,6 +123,10 @@ function slab(g: Batch, ground: Ground, corners: Corner[], tint: number) {
   }
 }
 
+// Brick from the kerb to the shops from Sixth to Eleventh, as in the City's
+// aerial of 2025 and photographs of December 2026.
+export const pavers = [0xa88b79, 0xa28370]
+
 // Approach the curved cross-street clearance at each strip edge. Skipping
 // whole end panels would expose grass between the brick and the crosswalk.
 function upperWalk(r: Road, block: number, g: Batch, ground: Ground, world: World) {
@@ -175,8 +179,8 @@ function upperWalk(r: Road, block: number, g: Batch, ground: Ground, world: Worl
           return { x, z, s, d }
         })
         if (corners.some(({ x, z }) => inLane(world, x, z))) continue
-        const tint = k === 2 ? (j % 2 ? 0x9c7963 : 0xa68168) : k === 4 ? 0xc8bcaa : 0xada295
-        const scale = k === 2 ? 4.2 : 1
+        const tint = pavers[(j + k) % 2]
+        const scale = 4.2
         slab(
           g,
           ground,
@@ -228,8 +232,17 @@ export function avenuePaving(r: Road, g: Batch, ground: Ground, world: World, lo
           [b, l],
         ]
         if (corners.some(([s, d]) => inLane(world, ...at(s, side * d), r))) continue
-        const c = k === 2 ? (j % 2 === 1 ? 0xa67a5e : 0xad846a) : k === 1 || k === 3 ? 0x92857b : 0xcabca5
-        const scale = k === 2 ? 4.2 : 1
+        const c =
+          block >= 600
+            ? pavers[(j + k) % 2]
+            : k === 2
+              ? j % 2 === 1
+                ? 0xa67a5e
+                : 0xad846a
+              : k === 1 || k === 3
+                ? 0x92857b
+                : 0xcabca5
+        const scale = k === 2 || block >= 600 ? 4.2 : 1
         slab(
           g,
           ground,
