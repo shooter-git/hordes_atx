@@ -5,6 +5,7 @@ import { avenue } from '../src/avenuePlan'
 import { City } from '../src/city'
 import { coverCells, coverRings, lotSheets } from '../src/eastAvenueGround'
 import { Batch } from '../src/mesh'
+import { grassFrom } from '../src/slabRow'
 import { within } from '../src/uptownPlan'
 import { westBlocks } from '../src/westBlocksPaving'
 import type { Point, World } from '../src/world'
@@ -30,6 +31,8 @@ test('the surveyed ground faces up, close to the ground, within its budget', () 
   for (const key of coverCells) {
     const [walk, parking, paint] = [new Batch(), new Batch(), new Batch()]
     lotSheets(...centre(key), walk, parking, paint, city.ground)
+    // Or it would wear the grain of a lawn.
+    for (let i = 1; i < walk.uv.length; i += 2) assert.ok(walk.uv[i] < grassFrom, key)
     for (const g of [walk, parking, paint]) {
       assert.ok(g.pos.every(Number.isFinite), key)
       triangles += g.idx.length / 3

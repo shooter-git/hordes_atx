@@ -1,6 +1,7 @@
 import { avenue, inAvenue } from './avenuePlan'
 import lanes from './data/serviceLanes.json'
 import type { Batch, V } from './mesh'
+import { slabRow } from './slabRow'
 
 // The two parallel alleys are in a different city cell from the lots.
 // Keep the geometry attached to the closest adjoining building.
@@ -24,7 +25,7 @@ export function serviceLanes(
       const edge = Math.min(Math.abs(v - 459) - 7.5, Math.abs(v - 348) - 7.9, Math.abs(v - 238) - 10.25)
       const blend = Math.min(1, Math.max(0, (edge + 0.75) / 2))
       const y = grade(x, z) + (rise === undefined ? 0.006 + blend * (walk ? 0.05 : 0.04) : rise * 0.001)
-      if (walk) g.vertex(x, y, z, 0xa79e8f, u * 0.72, (v - 490) * 0.53)
+      if (walk) g.vertex(x, y, z, 0xa79e8f, u * 0.72, slabRow((v - 490) * 0.53))
       else g.vertex(x, y, z, 0xbfbdba, x / 6, z / 6)
     }
     for (const i of data.i) g.idx.push(first + i)

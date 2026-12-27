@@ -17,6 +17,7 @@ import { onStones } from './railPlan'
 import { byCorner, siteCleared } from './worksPlan'
 import { onGrounds } from './groundsPlan'
 import { byCreekStreet } from './creekStreets'
+import { slabRow } from './slabRow'
 import { byLamar, straddles } from './lamarPlan'
 import { byTrack, cutAtTerrace } from './unionPlan'
 import { isGone } from './nowPlan'
@@ -140,7 +141,7 @@ function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, 
       const y = ground(a, b) + lift[kind],
         n = Math.abs(Math.round(a / 9) * 7 + Math.round(b / 9) * 13)
       if (kind === 0) g.vertex(a, y, b, 0xb0adaa, a / 6, b / 6)
-      else if (kind === 1) g.vertex(a, y, b, pale[n % 3], a * 0.72, b * 0.53)
+      else if (kind === 1) g.vertex(a, y, b, pale[n % 3], a * 0.72, slabRow(b * 0.53))
       else if (kind === 2) g.vertex(a, y, b, gravel[n % 2])
       else g.vertex(a, y, b, 0x3f8fa6)
       return seen.get(key)!
