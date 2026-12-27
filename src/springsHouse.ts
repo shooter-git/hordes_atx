@@ -1,6 +1,6 @@
 import { wall } from './frontage'
 import type { Batch, V } from './mesh'
-import { block, dice, face, legend, level, stow, tube, tubes } from './springsKit'
+import { block, dice, face, legend, level, polish, stow, tube, tubes } from './springsKit'
 import { awningPosts, courtPosts, drum, drumBack, drumRoof, floorLevel, glass, heads, house, houseTurn, lows, porchPosts, roofs, terraceLevel, tops, wallThick, type Low } from './springsPlan'
 import { landHere } from './springsGround'
 import { wallBlocks } from './springsWalls'
@@ -54,7 +54,8 @@ export function shell(g: Batch) {
   }
   for (const r of roofs) {
     const high = r.hi > 10.7 && r.hi !== tops.awning
-    block(g, world(r.p as [number, number][]), r.lo, r.hi, high || r.hi === tops.awning ? fascia : coping, 'plain', white)
+    // White roofs stay clean, where the paint on a street would wear through.
+    polish(g, () => block(g, world(r.p as [number, number][]), r.lo, r.hi, high || r.hi === tops.awning ? fascia : coping, 'plain', white))
     level(g, world(r.p as [number, number][]), r.lo - 0.01, high ? 0x8b867b : soffit, false)
   }
   // The porch: a ring round the drum, white above, boarded below.
@@ -62,7 +63,7 @@ export function shell(g: Batch) {
     const [p, q] = [-215 + i * 10, -205 + i * 10],
       [a, b, c, d] = [ring(p, drum.r - 0.05), ring(q, drum.r - 0.05), ring(q, drum.porch), ring(p, drum.porch)].map(([m, n]) => house(m, n))
     if (Math.hypot(c[0] - d[0], c[1] - d[1]) < 0.05) continue
-    level(g, [a, b, c, d], 11.3, white, false)
+    polish(g, () => level(g, [a, b, c, d], 11.3, white, false))
     level(g, [a, b, c, d], 10.94, soffit, false)
     face(g, d, c, 10.92, 11.32, fascia)
   }
@@ -85,7 +86,7 @@ export function shell(g: Batch) {
     face(g, a, b, 13.38, 13.6, 0x8d9694)
   }
   const lid = world(drumRoof.p as [number, number][])
-  block(g, lid, drumRoof.lo, drumRoof.hi, fascia, 'plain', white)
+  polish(g, () => block(g, lid, drumRoof.lo, drumRoof.hi, fascia, 'plain', white))
   level(g, lid, drumRoof.lo - 0.01, soffit, false)
   // Machines on the flat roofs.
   for (const [a, b, u, v, h] of [[31, 6.4, 2.2, 1.6, 1.1], [36.4, 9.4, 1.4, 1.2, 0.8], [52.6, 21.4, 2.4, 1.8, 1.1]]) box(g, 0xa9adab, a, b, (a > 46 ? tops.wing : tops.block) + h / 2, u, h, v)

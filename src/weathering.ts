@@ -93,7 +93,8 @@ masonry=smoothstep(.07,.2,paleness);
   aged=(ageWide.g-.5)*.9+(ageFine.g-.5)*.35;
   ageToll=1.+(ageFine.r-.5)*.24*masonry*(1.-smoothstep(.012,.06,ageStep))+aged*.26*(.35+.65*masonry);
   ageToll-=(1.-levelFace)*masonry*(.2*ageWide.b+.12*ageFine.b);
-  // Lane paint and pale roofs wear through to what lies under them.
+  // Lane paint wears through to what lies under it. Pale roofs do not:
+  // cleanTops (src/roofTones.ts) marks them as sheet metal.
   ageWorn=levelFace*smoothstep(.3,.5,paleness)*smoothstep(.53,.7,ageFine.g*.55+ageWide.g*.3+ageFine.r*.25)*step(.5,faceNow.y*faceNow.y);
 }
 #endif

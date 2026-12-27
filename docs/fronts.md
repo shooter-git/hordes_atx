@@ -19,7 +19,8 @@ Five doors stand at the top of steps that can be climbed: the Old Land Office, b
 ## Files
 
 - `src/cityFronts.ts`: the models. `src/handFronts.ts`: the parts they share, such as arches, gables and timbers.
-- `src/frontSteps.ts`: the steps and the walls beside them, as they are walked on.
+- `src/frontSteps.ts`: the steps and the walls beside them, as they are walked on, and the piece of path at the Dickinson porch.
+- `src/stationLetters.ts`: the letters of Fire Station 1.
 - `src/nowLooks.ts`: the fitted patterns. `src/data/buildingsNow.json`: corrected outlines of the Tavern and both museums.
 
 ## Where it comes from
@@ -54,14 +55,16 @@ Photographs on Mapillary are CC BY-SA 4.0. On Wikimedia Commons, those by ajay_s
 - **Older saves** load. Anyone who stood where a step or a corrected roof is today is set down on it, once.
 - **Cost:** the twelve models have about 32,000 triangles together close by and 6,600 from afar, where bars, courses and lettering are left out.
 - **No picture and no lamp** was added. Emblems on the State Library are plain discs, and all lettering is our own.
+- **Fire Station 1's letters** are drawn stroke by stroke after the photograph of December 2025, which was straightened to measure their breadth, height and place: heavy uprights, small spurs, a raised small "o" in "Nº" and a round 6.
 
-`tests/fronts.test.ts` checks this.
+`tests/fronts.test.ts` and `tests/clean-roofs.test.ts` check this.
 
 ## Not exact
 
 - **Last seen before 2020:** First Baptist, Saint Elias, the Tavern, the Price Daniel Building, the Association of Counties, the Old Land Office with its annex, and the State Library. No newer open photograph shows their walls clearly. They may have changed in ways that need no permit.
 - **O. Henry Museum:** last seen clearly in 2015. Its boards were repaired and painted in 2020 to 2022. The colour is an estimate, and so are the shutters.
-- **Fire Station 1:** the lettering on Trinity Street is from 2017. The windows on the two back sides are guessed.
+- **Fire Station 1:** the lettering on Trinity Street is from 2017, in a photograph too coarse to show its shapes, so it has those of Fifth Street. The sign there says "HOOK & LADDER", the game "HOOK AND LADDER". The windows on the two back sides are guessed.
+- **Dickinson Museum:** the City's outline of the path stops 0.75 m short of one side of the steps. The game brings it to their full width, as in the photograph. The porch has the three risers of the photograph, and their height is an estimate.
 - **Backs and sides** that no photograph shows continue the front: the south side of the Sam Houston Building, the yards behind both museums and the rear of the Tavern.
 - **Topfer Theatre:** the row of posters is plain coloured panels.
 - **First Baptist** has had a permit for a new roof since October 2026, so its colour may change.

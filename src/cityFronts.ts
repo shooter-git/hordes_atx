@@ -4,6 +4,7 @@ import { lettering } from './rioLetters'
 import { fits, uptownPlates, wallTop, within } from './uptownPlan'
 import { roofTone } from './roofTones'
 import { flights } from './frontSteps'
+import { stationLettering } from './stationLetters'
 import { edgeFace, facing, flatRoof, footing, ledge, pane, pitchedRoof, post, skin, slope, tint, type Look, type Stage } from './uptownKit'
 import { around, block, climb, disc, dome, frame, gable, lines, punched, rect, row, timbers, type Hole, type Side } from './handFronts'
 
@@ -334,12 +335,11 @@ function fireStation(s: Stage) {
   }
   if (!near) return
   // Lettering as in December 2025 on Fifth Street, and as last seen in 2017 on Trinity.
-  lettering(wing, 'AUSTIN   TRAVIS COUNTY', 5.8, y + 3.98, 0.03, 0.37, ink, undefined, 0.75)
-  wing.plate(ink, 5.8 - 3.5 * 0.37, y + 3.98, 0.03, 0.2, 0.05)
-  lettering(wing, 'EMERGENCY MEDICAL SERVICES', 5.8, y + 3.4, 0.03, 0.37, ink, undefined, 0.75)
-  for (const [w, t, a, b, size] of [[engines, 2.6, 'MEDIC', 'NO 6', 0.3], [engines, 7, 'ENGINE', 'NO 13', 0.3], [west, 12.4, 'ENGINE', 'NO 1', 0.3], [west, 16.9, 'HOOK AND LADDER', 'NO 1', 0.24]] as [Face, number, string, string, number][]) {
-    lettering(w, a, t, y + 5.12, 0.48, size, ink, undefined, 0.75)
-    lettering(w, b, t, y + 4.55, 0.48, 0.42, ink, undefined, 0.75)
+  stationLettering(wing, 'AUSTIN - TRAVIS COUNTY', 5.6, y + 4.05, 0.03, 0.34, ink)
+  stationLettering(wing, 'EMERGENCY MEDICAL SERVICES', 5.4, y + 3.5, 0.03, 0.34, ink)
+  for (const [w, t, name, up, number, low] of [[engines, 2.6, 'MEDIC', 5.22, 'Nº 6', 4.6], [engines, 7.1, 'ENGINE', 5.26, 'Nº 13', 4.47], [west, 12.4, 'ENGINE', 5.15, 'Nº 1', 4.42], [west, 16.9, 'HOOK AND LADDER', 5.15, 'Nº 1', 4.42]] as const) {
+    stationLettering(w, name, t, y + up, 0.48, name.length > 8 ? 0.24 : 0.26, ink)
+    stationLettering(w, number, t, y + low, 0.48, 0.38, ink)
   }
 }
 
