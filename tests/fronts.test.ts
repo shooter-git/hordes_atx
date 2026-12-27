@@ -11,7 +11,8 @@ import { createSim } from '../src/sim'
 import { uptownExterior } from '../src/uptown'
 import { facing } from '../src/uptownKit'
 import { fits, uptownPlates, within } from '../src/uptownPlan'
-import type { World } from '../src/world'
+import type { Point, World } from '../src/world'
+import { put, visit, walk } from './guardedWalk'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
 const city = new City(world)
@@ -109,6 +110,53 @@ test('the steps lead from the street to each door, and the walls beside them are
   }
   assert.equal(frontWalls.length, 4)
   assert.equal(frontWalk(0, 0, 5), 5)
+})
+
+/** Along and out from the middle of a flight, for the walks below. */
+const frameOf = (f: (typeof flights)[keyof typeof flights]) => ({
+  point: (t: number, d: number): Point => [f.x + d * Math.cos(f.a) + t * Math.sin(f.a), f.z + d * Math.sin(f.a) - t * Math.cos(f.a)],
+  local: (x: number, z: number): Point => [(x - f.x) * Math.sin(f.a) - (z - f.z) * Math.cos(f.a), (x - f.x) * Math.cos(f.a) + (z - f.z) * Math.sin(f.a)],
+})
+
+test('feet rest on the drawn steps', () => {
+  for (const [id, f] of Object.entries(flights))
+    for (const near of [true, false]) {
+      const tree = new MeshBVH(draw(fronts.find((b) => b.id === id)!, near)[0].geo())
+      for (const t of [-0.7, 0, 0.7].map((k) => k * f.half))
+        for (let j = 0; j < f.count; j++) {
+          const [x, z] = frameOf(f).point(t, f.land + (j + 0.5) * f.run),
+            y = city.ground(x, z),
+            top = tree.raycastFirst(new T.Ray(new T.Vector3(x, y + 0.5, z), new T.Vector3(0, -1, 0)), T.DoubleSide)?.point.y
+          // Where the street is higher than a step, that step lies under it.
+          assert.ok(top !== undefined && y - top < 0.17 && top - y < 0.03, [id, near, t, j, y, top].join())
+        }
+    }
+})
+
+test('a player walks up and down every flight, and the infected follow', async () => {
+  for (const [id, f] of Object.entries(flights)) {
+    const sim = await visit([]),
+      frame = frameOf(f),
+      long = f.land + f.count * f.run
+    put(sim, frame, [0, long + 2])
+    assert.equal(walk(sim, frame, [[0, long], [0, 0.6]]), undefined, id)
+    assert.ok(f.top - sim.state.players.visitor.y < f.rise + 0.03, id)
+    assert.equal(walk(sim, frame, [[f.half * 0.5, 0.6], [f.half * 0.5, long + 2]]), undefined, id)
+    // Someone at the door is not out of reach.
+    put(sim, frame, [0, 0.6])
+    const [x, z] = frame.point(0, long + 6),
+      full = await createSim(world, ['visitor']),
+      one = full.state.zombies.find((q) => !q.wall)!
+    sim.state.zombies = [Object.assign(one, { x, z, y: sim.ground(x, z), roof: '', inside: '' })]
+    sim.state.players.visitor.hp = 100
+    let near = Infinity
+    for (let i = 0; i < 60 * 25 && near > 1.6; i++) {
+      sim.step({})
+      const p = sim.state.players.visitor
+      for (const q of sim.state.zombies) if (Math.abs(q.y - p.y) < 0.4) near = Math.min(near, Math.hypot(q.x - p.x, q.z - p.z))
+    }
+    assert.ok(near < 1.7, [id, near].join())
+  }
 })
 
 test('a game saved before the steps and roofs were there puts everyone where they can stand', async () => {
