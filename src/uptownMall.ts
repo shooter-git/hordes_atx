@@ -2,22 +2,15 @@ import type { V } from './mesh'
 import type { Building, Point } from './world'
 import type { Face } from './frontage'
 import type { Model } from './uptownModels'
-import { roofTone } from './roofTones'
-import { curb, slopes } from './skirts'
 import { uptownPlates } from './uptownPlan'
-import { museumPlaza } from './uptownGround'
+import { museum } from './blantonArt'
 import { library, richardson } from './lbj'
-import {
-  arcades, bay, blanton, bush, bushParts, chapel, jordan, jordanParts, museumColumns, museumCore, museumRoof, museumWall, outline, petals,
-  portals,
-} from './uptownSites'
-import { area, edgeFace, entry, facing, flatRoof, footing, ledge, longest, openings, pane, post, reveal, skin, slope, tint, type Look, type Stage } from './uptownKit'
+import { bush, bushParts, chapel, jordan, jordanParts, outline, portals } from './uptownSites'
+import { area, edgeFace, entry, facing, flatRoof, footing, ledge, longest, openings, pane, post, skin, slope, tint, type Look, type Stage } from './uptownKit'
 
 const pink = 0xc4a48e,
   precast = 0xcfc4b6,
-  lime = 0xd2c6ae,
-  dusk = 0x232a2e,
-  timber = 0x55402f
+  dusk = 0x232a2e
 
 /** Two storeys of dark glass behind piers, the base of every tower here. */
 function base(s: Stage, f: Face, y: number, Y: number, paint: number, pitch = 7) {
@@ -179,244 +172,6 @@ const near = ([x, z]: Point, [a, b]: Point, [c, d]: Point) => {
   return Math.hypot(x - a - t * (c - a), z - b - t * (d - b)) < 0.05
 }
 
-// --- Blanton Museum of Art -------------------------------------------------
-function arcade(s: Stage, f: Face, depth: number, y: number) {
-  const { g, at } = f,
-    L = f.length,
-    n = Math.round(L / bay),
-    w = L / n,
-    r = w / 2 - 0.6,
-    { spring, head } = blanton
-  const steps = s.near ? 9 : 5
-  for (let k = 0; k < n; k++) {
-    const m = (k + 0.5) * w
-    const p = (i: number, d: number): V => at(m - r * Math.cos((i * Math.PI) / steps), spring + r * Math.sin((i * Math.PI) / steps), d)
-    for (const [a, b] of [
-      [m - w / 2, m - r],
-      [m + r, m + w / 2],
-    ])
-      skin(f, 'stone', lime, a, b, spring, head)
-    for (let i = 0; i < steps; i++) {
-      const [ax, , az] = p(i, 0),
-        [bx, , bz] = p(i + 1, 0)
-      const lo = g.pos.length / 3
-      for (const v of [p(i, 0), p(i + 1, 0), [bx, head, bz] as V, [ax, head, az] as V]) g.vertex(...v, lime)
-      g.idx.push(lo, lo + 1, lo + 2, lo, lo + 2, lo + 3)
-      if (s.near) {
-        // Two courses of voussoirs and the thickness of the arch.
-        g.quad(p(i, 0.04), p(i + 1, 0.04), grow(p(i + 1, 0.04), at(m, spring, 0.04), 1.17), grow(p(i, 0.04), at(m, spring, 0.04), 1.17), i % 2 ? 0xd5c5a6 : 0xddcfb3)
-        g.quad(p(i, 0), p(i + 1, 0), p(i + 1, -0.75), p(i, -0.75), 0xcdbd9f)
-      }
-    }
-  }
-  // Ceiling, back wall with dark doors, and lamps between the columns.
-  g.quad(at(0, head - 0.15, 0), at(L, head - 0.15, 0), at(L, head - 0.15, -depth), at(0, head - 0.15, -depth), 0xb9a98b)
-  for (let k = 0; k < n; k++) {
-    const m = (k + 0.5) * w
-    if (k % 3 === 1) {
-      pane(f, 0x20302e, m - 1.7, m + 1.7, y + 0.1, y + 3.4, -depth + 0.06, 3, 0, 4600 + k)
-      if (s.near) f.plate(0x2d5a49, m, y + 3.7, -depth + 0.07, 3.6, 0.5)
-    }
-    if (k % 2 === 0) s.light.quad(at(m - 0.16, head - 0.17, -depth * 0.5 - 0.16), at(m + 0.16, head - 0.17, -depth * 0.5 - 0.16), at(m + 0.16, head - 0.17, -depth * 0.5 + 0.16), at(m - 0.16, head - 0.17, -depth * 0.5 + 0.16), 0xffdba0)
-  }
-}
-const grow = (v: V, c: V, k: number): V => [c[0] + (v[0] - c[0]) * k, c[1] + (v[1] - c[1]) * k, c[2] + (v[2] - c[2]) * k]
-
-function museum(s: Stage) {
-  const { b, g } = s,
-    walls = museumWall(b),
-    core = museumCore(b),
-    open = arcades(b),
-    michener = b.id === blanton.michener,
-    { head, eave } = blanton
-  walls.forEach((_, i) => {
-    const f = edgeFace(g, walls, i),
-      L = f.length,
-      n = Math.round(L / bay),
-      w = L / n,
-      [lo] = slope(s, f)
-    if (open[i]) arcade(s, f, blanton.walk, footing(s, f, f.m))
-    else {
-      skin(f, 'stone', lime, 0, L, lo - 0.6, head)
-      for (let k = 0; k < n; k++) {
-        if (k % 2) continue
-        const m = (k + 0.5) * w
-        pane(f, dusk, m - 1.1, m + 1.1, head - 4.4, head - 0.9, 0.03, 2, 0, 4600 + k)
-        if (s.near) reveal(f, 0xc9b999, m - 1.1, m + 1.1, head - 4.4, head - 0.9, 0.03, 0.12)
-      }
-    }
-    skin(f, 'stone', lime, 0, L, head, eave - 0.2)
-    if (s.near) ledge(f, 0xd3c4a5, 0, L, head - 0.16, head + 0.2, 0.18)
-    for (let k = 0; k <= n; k++) {
-      const c = Math.min(L - 0.45, Math.max(0.45, k * w))
-      if (michener ? k % 2 === 0 : true) post(f, 'stone', 0xd9ceb7, c - 0.42, c + 0.42, head + 0.2, eave - 0.2, 0.2)
-    }
-    if (michener) {
-      // Square panels of cut stone, scored with a loose web of straight lines.
-      for (let k = 0; k + 1 < n; k += 2) {
-        const l = k * w + 0.95,
-          r = (k + 2) * w - 0.95,
-          y = head + 1.1,
-          Y = eave - 1.4
-        f.plate(0xcfbb98, (l + r) / 2, (y + Y) / 2, 0.05, r - l, Y - y)
-        if (!s.near) continue
-        for (const [t, u, v, x] of [[0, 0.32, 1, 0.71], [0, 0.88, 0.62, 0], [0.24, 1, 1, 0.12], [0.1, 0, 0.55, 1], [0.48, 0, 0.86, 1]]) scratch(f, l + (r - l) * t, y + (Y - y) * u, l + (r - l) * v, y + (Y - y) * x, 0.055, 0x7d6b52)
-        for (const [a, c, d, e] of [[l, y, r, y], [l, Y, r, Y], [l, y, l, Y], [r, y, r, Y]]) scratch(f, a, c, d, e, 0.06, 0x8b7657)
-      }
-    } else {
-      for (let k = 0; k < n; k++)
-        for (const [u, h] of [[head + 1, 1.2], [head + 3.2, 1.5], [head + 5.5, 1.25]]) {
-          const m = (k + 0.5) * w
-          pane(f, dusk, m - 0.85, m + 0.85, u, u + h, s.near ? -0.02 : 0.03, 2, 1, 4600 + k)
-          if (s.near) {
-            reveal(f, 0xc9b999, m - 0.85, m + 0.85, u, u + h, 0.02, 0.16)
-            ledge(f, 0xd3c4a5, m - 1, m + 1, u - 0.14, u, 0.24)
-          }
-        }
-    }
-    if (open[i] && L > 40) picture(f, L * (michener ? 0.3 : 0.62))
-    // The deep roof: dark boards on steel brackets.
-    const out = blanton.overhang
-    g.quad(f.at(-out, eave - 0.35, out), f.at(L + out, eave - 0.35, out), f.at(L + out, eave - 0.75, 0), f.at(-out, eave - 0.75, 0), timber)
-    f.g.quad(f.at(-out, eave - 0.35, out), f.at(L + out, eave - 0.35, out), f.at(L + out, eave + 0.02, out), f.at(-out, eave + 0.02, out), 0x2c2f30)
-    if (s.near)
-      for (let k = 0; k <= n * 2; k++) {
-        const c = (k * w) / 2
-        for (const p of [-0.09, 0.09]) g.quad(f.at(c + p, eave - 1.35, 0.02), f.at(c + p, eave - 0.52, out - 0.1), f.at(c + p, eave - 0.36, out - 0.1), f.at(c + p, eave - 0.7, 0.02), 0x2b2e30)
-        g.quad(f.at(c - 0.09, eave - 1.35, 0.02), f.at(c + 0.09, eave - 1.35, 0.02), f.at(c + 0.09, eave - 0.52, out - 0.1), f.at(c - 0.09, eave - 0.52, out - 0.1), 0x232628)
-      }
-  })
-  // The core stands behind the arcade.
-  core.forEach((_, i) => {
-    if (!open[i]) return
-    const f = edgeFace(g, core, i),
-      [lo] = slope(s, f)
-    skin(f, 'stone', 0xd2c4a8, 0, f.length, lo - 0.6, head)
-  })
-  for (const [x, z] of museumColumns(b)) {
-    const y = s.ground(x, z)
-    g.cyl(0xe0d3b9, x, (y + blanton.spring) / 2 - 0.2, z, 0.56, blanton.spring - y + 0.4, 0, 0, s.near ? 14 : 7)
-    if (s.near) g.box(0xd8caad, x, blanton.spring - 0.12, z, 1.3, 0.26, 1.3, 0.09)
-  }
-  museumTop(s)
-  if (michener) {
-    if (s.near) museumPlaza(g, s.ground)
-    for (const [i, [x, z, h, r]] of petals.entries()) petal(s, x, z, h, r, i)
-  }
-}
-function scratch(f: Face, t: number, h: number, T: number, H: number, d: number, c: number) {
-  const l = Math.hypot(T - t, H - h) || 1,
-    u = ((H - h) / l) * 0.035,
-    v = ((T - t) / l) * 0.035
-  f.g.quad(f.at(t + u, h - v, d + 0.012), f.at(T + u, H - v, d + 0.012), f.at(T - u, H + v, d + 0.012), f.at(t - u, h + v, d + 0.012), c)
-}
-/** The yellow framed window added in the 2023 works, rounded at its foot. */
-function picture(f: Face, m: number) {
-  const { g, at } = f,
-    half = 2.35,
-    y = blanton.head + 0.4,
-    Y = blanton.eave - 1.1,
-    r = 1.7,
-    d = 0.95,
-    yellow = 0xd9c217
-  const path: [number, number][] = [[m - half, Y]]
-  for (let i = 0; i <= 5; i++) path.push([m - half + r - r * Math.cos((i * Math.PI) / 10), y + r - r * Math.sin((i * Math.PI) / 10)])
-  for (let i = 0; i <= 5; i++) path.push([m + half - r + r * Math.sin((i * Math.PI) / 10), y + r - r * Math.cos((i * Math.PI) / 10)])
-  path.push([m + half, Y])
-  const c: [number, number] = [m, (y + Y) / 2]
-  for (let i = 0; i < path.length; i++) {
-    const a = path[i],
-      b = path[(i + 1) % path.length]
-    g.quad(at(...a, 0), at(...b, 0), at(...b, d), at(...a, d), yellow)
-    const q = ([t, h]: [number, number]): [number, number] => [c[0] + (t - c[0]) * 0.86, c[1] + (h - c[1]) * 0.92]
-    g.quad(at(...a, d), at(...b, d), at(...q(b), d), at(...q(a), d), yellow)
-    const k = g.pos.length / 3
-    for (const v of [at(...c, d - 0.12), at(...q(a), d - 0.12), at(...q(b), d - 0.12)]) g.vertex(...v, 0x4b5b50)
-    g.idx.push(k, k + 1, k + 2)
-  }
-}
-/** A tiled hip roof over any four-sided plan, its ridge along the long axis. */
-function museumTop({ b, g, near }: Stage) {
-  const { slope, band, flat, top } = museumRoof(b),
-    clay = roofTone(b.id) ?? 0x7d5a4d,
-    metal = 0x3f4147
-  slopes(g, slope, (k) => tint(clay, [1, 0.92, 0.96, 0.9][k % 4]), true)
-  curb(g, band ? slope.i : flat, band ? slope.Y : blanton.eave + 2, band ? band.y : top, tint(metal, 0.8))
-  if (!band) {
-    g.cap(slope.i, slope.Y, tint(clay, 0.96))
-    g.cap(flat, top, metal)
-    // A flat wedge between the two leaves of metal.
-    if (near) g.cap([[174.4, -727.8], [178.9, -727], [172.4, -705.4]], top + 0.06, 0x85868a)
-    return
-  }
-  slopes(g, band, (k) => tint(metal, [1, 0.94, 0.97, 0.92][k % 4]), false)
-  curb(g, flat, top, band.Y, 0x8d8e8f, true)
-  g.cap(flat, top, 0xa9a7a3)
-  // White machines stand along the four sides of the well and ducts cross it.
-  const north = flat.reduce((m, [x, z], i) => (x + z < flat[m][0] + flat[m][1] ? i : m), 0),
-    [a, c] = [flat[north], flat[(north + 2) % 4]],
-    [d, e] = [flat[(north + 1) % 4], flat[(north + 3) % 4]],
-    [w, o] = d[0] < e[0] ? [d, e] : [e, d]
-  const at = (u: number, v: number): Point => [0, 1].map((k) => (a[k] * (1 - u) + o[k] * u) * (1 - v) + (w[k] * (1 - u) + c[k] * u) * v) as Point
-  const white = 0xd8d6d0
-  const unit = (u: number, v: number, l: number, h: number, deep: number) => {
-    const [x, z] = at(u, v)
-    g.box(white, x, top + h / 2, z, l, h, deep, -0.09)
-  }
-  for (const v of [0.14, 0.36, 0.58, 0.8]) {
-    unit(0.09, v, 3.6, 3.8, 2.8)
-    unit(0.91, v, 3.6, 3.8, 2.8)
-  }
-  for (const u of [0.24, 0.41, 0.58, 0.75]) {
-    unit(u, 0.07, 3, 3.2, 2.8)
-    unit(u, 0.93, 3, 3.2, 2.8)
-  }
-  if (near)
-    for (const [i, v] of [0.24, 0.36, 0.48, 0.6, 0.72].entries()) {
-      const [p, q] = [at(0.2, v + (i % 2 ? 0.06 : -0.03)), at(0.8, v + (i % 2 ? -0.03 : 0.06))]
-      g.box(white, (p[0] + q[0]) / 2, top + 2.2, (p[1] + q[1]) / 2, Math.hypot(q[0] - p[0], q[1] - p[1]), 1.3, 1.5, -Math.atan2(q[1] - p[1], q[0] - p[0]))
-    }
-}
-/** A flared shell on a slim stem, pierced with small round openings. */
-function petal(s: Stage, x: number, z: number, h: number, r: number, i: number) {
-  const { g } = s,
-    y = s.ground(x, z),
-    n = s.near ? 28 : 12,
-    m = s.near ? 10 : 5,
-    cream = 0xd6ccb4
-  const R = (t: number) => 0.34 + (r - 0.34) * Math.pow(t, 3.1),
-    H = (t: number) => y + h * (0.42 + 0.58 * Math.sin((t * Math.PI) / 2)) - (t > 0.86 ? (t - 0.86) * 1.4 : 0),
-    lobe = (a: number) => 1 + 0.1 * Math.cos(3 * a + i * 1.7) + 0.05 * Math.sin(2 * a + i)
-  const p = (t: number, a: number): V => [x + R(t) * (1 + (lobe(a) - 1) * t) * Math.cos(a), H(t), z + R(t) * (1 + (lobe(a) - 1) * t) * Math.sin(a)]
-  g.cyl(cream, x, y + h * 0.21, z, 0.34, h * 0.42 + 0.4, 0, 0, s.near ? 14 : 7)
-  const base = g.pos.length / 3
-  for (let j = 0; j <= m; j++)
-    for (let k = 0; k <= n; k++) g.vertex(...p(j / m, (k * 2 * Math.PI) / n), tint(cream, 0.86 + 0.14 * (j / m)))
-  for (let j = 0; j < m; j++)
-    for (let k = 0; k < n; k++) {
-      const a = base + j * (n + 1) + k
-      g.idx.push(a, a + 1, a + n + 2, a, a + n + 2, a + n + 1)
-    }
-  if (!s.near) return
-  // Openings show the bright sky from below and shade from above.
-  const holes = 260
-  for (let k = 0; k < holes; k++) {
-    const t = 0.55 + 0.43 * Math.sqrt((k + 0.5) / holes),
-      a = k * 2.39996,
-      v = p(t, a),
-      e = p(Math.min(1, t + 0.02), a),
-      w = 0.045 + 0.035 * ((k * 7) % 5) / 4
-    const dx = e[0] - v[0],
-      dy = e[1] - v[1],
-      dz = e[2] - v[2],
-      l = Math.hypot(dx, dy, dz) || 1,
-      U: V = [(dx / l) * w, (dy / l) * w, (dz / l) * w],
-      W: V = [-Math.sin(a) * w, 0, Math.cos(a) * w]
-    const c = (u: number, q: number): V => [v[0] + U[0] * u + W[0] * q, v[1] - 0.03 + U[1] * u + W[1] * q, v[2] + U[2] * u + W[2] * q]
-    g.quad(c(-1, 0), c(0, 1), c(1, 0), c(0, -1), 0xf6fbff)
-  }
-}
-
 // --- "Austin", the stone chapel on the Blanton lawn ------------------------
 function austinChapel(s: Stage) {
   const { g } = s,
@@ -533,8 +288,8 @@ export const mall: Record<string, Model> = {
   '567901': { exterior: travis },
   [jordan.id]: { exterior: glassHouse(jordanParts, [jordan.low, jordan.high], 0x5b7f93, jordan.low) },
   [bush.id]: { exterior: glassHouse(bushParts, [bush.high, bush.low], 0x64828f, bush.low) },
-  [blanton.smith]: { exterior: museum },
-  [blanton.michener]: { exterior: museum },
+  '592266': { exterior: museum },
+  '568540': { exterior: museum },
   [chapel.id]: { exterior: austinChapel },
   '590259': { exterior: library },
   '551631': { exterior: richardson },

@@ -28,6 +28,7 @@ import {plazaGrade as countyPlazaGrade} from './plazaGrade'
 import {plazaFixtures,plazaRoof} from './justicePlan'
 import {cathedralWalk} from './cathedralSteps'
 import {byFront,frontWalk,frontWalls} from './frontSteps'
+import {museumFloor} from './blantonPlan'
 import {onPark,parkShut,waterlooDeck} from './waterlooPlan'
 import {streetSheet,updateStreetHeights} from './streetSheets'
 import {byCourts,byPolice,guardedGround,hasGuarded} from './guardedGround'
@@ -419,7 +420,7 @@ export class City {
   const y=this.creeks&&inBed(x,z)&&this.bridge(x,z,level)===undefined?h+bedCut(x,z):h
   // Beside the convention center's dig the ground came down with the old hall.
   if(this.creeks&&byCorner(x,z)&&this.bridge(x,z,level)===undefined)return corner(x,z,y)
-  return this.creeks?frontWalk(x,z,y):y
+  return this.creeks?frontWalk(x,z,museumFloor(x,z,y)):y
  }
  private landHeight(x:number,z:number,level?:number){
   // I-35's own surveyed sheet, its bridges and the streets beneath them.

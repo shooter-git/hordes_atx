@@ -15,7 +15,7 @@ The class widths had cost the map 35 km of its 158 km of mapped sidewalks and 1,
 
 ## Kept
 
-- The ends of every street, so junctions, signals and crossings are found where they were. One start is moved: the map had East Second cross Waller Creek beside Red River, where there is a hotel's paved drive 15 m further south.
+- The ends of every street, so junctions, signals and crossings are found where they were. One start is moved: the map had East Second cross Waller Creek beside Red River, where there is a hotel's paved drive 15 m further south. The two halves of Martin Luther King Jr. Boulevard by the [Blanton Museum](blanton.md) join in the middle of the street, 5 m south of the map's point, where no other street or signal hangs.
 - Streets fitted by hand, bridges and Interstate 35.
 - Seven streets where the measured width would run into a building the game has.
 - Three divided streets with a single record in the map: Cesar Chavez west of the First Street Bridge, East 16th and a piece of Sandra Muraida Way.

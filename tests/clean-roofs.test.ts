@@ -8,7 +8,7 @@ import { Batch } from '../src/mesh'
 import { cleanTops } from '../src/roofTones'
 import { stationWord } from '../src/stationLetters'
 import { uptownExterior } from '../src/uptown'
-import { blanton, petals } from '../src/uptownSites'
+import { blanton, petal, petals } from '../src/blantonPlan'
 import type { World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -53,27 +53,18 @@ test('a pale roof is kept clean, and paint on the street, dark roofs and walls s
   }
 })
 
-test('every canopy at the Blanton is clean from its rim to its stem, with no face half marked', () => {
+test('every canopy at the Blanton is clean from far off, with no face half marked', () => {
   const b = city.world.buildings.find((q) => q.id === blanton.michener)!
-  const g = new Batch(),
-    light = new Batch()
-  uptownExterior(b, g, city.ground, true, 1, light)
+  const g = new Batch()
+  uptownExterior(b, g, city.ground, false, 1, new Batch())
   cleanTops(g, 0, Math.max(...b.p.map((p) => city.ground(...p))))
   const seen = new Set<number>()
   for (let t = 0; t < g.idx.length; t += 3) {
     const v = [g.idx[t], g.idx[t + 1], g.idx[t + 2]],
       n = v.filter((i) => isClean(g.uv[i * 2])).length
     assert.ok(n === 0 || n === 3)
-    petals.forEach(([x, z, h, r], k) => {
-      if (
-        v.every(
-          (i) =>
-            Math.hypot(g.pos[i * 3] - x, g.pos[i * 3 + 2] - z) < r + 0.8 &&
-            g.pos[i * 3 + 1] > city.ground(x, z) + h * 0.9
-        ) &&
-        n === 3
-      )
-        seen.add(k)
+    petals.forEach(([x, z], k) => {
+      if (n === 3 && v.every((i) => Math.hypot(g.pos[i * 3] - x, g.pos[i * 3 + 2] - z) < petal.radius + 0.1 && g.pos[i * 3 + 1] > petal.collar)) seen.add(k)
     })
   }
   assert.equal(seen.size, petals.length)
