@@ -1,3 +1,4 @@
+import { crossingAt, crossings, eastBank, westBank } from './lamarPlan'
 import type { V } from './stadiumKit'
 import type { Point } from './world'
 
@@ -180,12 +181,24 @@ export function strips(): { hold: Hold; p: Point[] }[] {
 // The middle of the track with the level of its bed, from the laser scan: the
 // line on the map lies up to a metre and a half off it.
 type Place = [number, number, number]
+/** The bed on the deck over North Lamar. */
+export const overDeck = crossings[0].y + 0.04
+/** The piece there, from the west to the east, with the level of the banks from the street's own plan. */
+export const overLamar: Place[] = [-43, -36, -29, -22.5, -16.5, 0, 8, 16.5, 23, 29.5, 36, 43].map((d) => {
+  const [rail] = crossings,
+    s = 149.6 - 0.085 * d
+  return [...crossingAt(rail, 149.6, d), Math.abs(d) < 16.4 ? overDeck : d < 0 ? westBank(s, d) : eastBank(s, d)]
+})
+// One fair curve through the places of the scan, 0.6 m off them at most and
+// 0.3 m by the lake: it leaves the bridge at North Lamar and comes to the great
+// girders in their own direction, and turns with a radius of some 140 m between them. As in
+// the aerial photograph it still turns on the short span over the street.
 const lamar: Place[] = [
-  // Where the piece over North Lamar ends (src/lamarUnderpass.ts).
-  [-1417, 649.75, 12.72], [-1409.5, 654, 12.72], [-1392.4, 663.2, 12.76], [-1374.7, 672.6, 12.77],
-  [-1357.3, 682.5, 12.79], [-1340.5, 693.4, 12.8], [-1325.1, 706.2, 12.8], [-1311.6, 721.1, 12.83], [-1300.3, 737.6, 12.85],
-  [-1291.2, 755.5, 12.9], [-1284.7, 774.6, 13.01], [-1280.7, 794.3, 13.18], [-1279.5, 814.4, 13.4], [-1281.1, 834.5, 13.67],
-  [-1285.3, 854.1, 13.9],
+  overLamar[overLamar.length - 1],
+  [-1398.68, 659.23, 12.74], [-1380.67, 669.31, 12.77], [-1362.66, 679.39, 12.78], [-1345.1, 690.21, 12.8],
+  [-1328.79, 702.83, 12.8], [-1314.42, 717.61, 12.82], [-1302.28, 734.29, 12.85], [-1292.56, 752.47, 12.89], [-1285.45, 771.83, 13],
+  [-1281.04, 791.97, 13.16], [-1279.5, 812.53, 13.38], [-1280.87, 833.11, 13.65], [-1285.02, 853.31, 13.89],
+  [...lake.at(lakeEnds[0], -0.9), lakeDeck - 0.07],
 ]
 const gardens: Place[] = [
   [-1486.8, 1254.3, 13.96], [-1495.8, 1272.1, 13.9], [-1504.8, 1290, 13.8], [-1514, 1307.8, 13.69], [-1523.1, 1325.5, 13.58],
@@ -197,13 +210,14 @@ const beyond: Place[] = [
   [-1664.2, 1601.8, 13.41], [-1673.3, 1619.6, 13.51], [-1682.4, 1637.4, 13.6], [-1691.5, 1655.2, 13.68], [-1700.6, 1673, 13.76],
   [-1709.7, 1690.8, 13.82],
 ]
-const place = (f: Frame, s: number, y: number): Place => [...f.at(s, centre), y]
-/** A bend laid through the measured places, every four metres or so. */
-function bend(p: Place[]): Place[] {
+/** On the middle of a bridge, or in line with it. The rails lie lower on its timber than on a tie in the stones. */
+const place = (f: Frame, s: number, y: number): Place => [...f.at(s, centre), y - 0.07]
+/** A bend laid through places, every four metres or so. It comes from one before them and makes for one behind. */
+function bend(p: Place[], before = p[0], after = p[p.length - 1], by = 4): Place[] {
   const out: Place[] = []
   for (let i = 0; i + 1 < p.length; i++) {
-    const [a, b, c, d] = [p[Math.max(0, i - 1)], p[i], p[i + 1], p[Math.min(p.length - 1, i + 2)]],
-      n = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / 4))
+    const [a, b, c, d] = [p[i - 1] ?? before, p[i], p[i + 1], p[i + 2] ?? after],
+      n = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / by))
     for (let k = 0; k < n; k++) {
       const t = k / n
       out.push([0, 1, 2].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3)) as Place)
@@ -211,17 +225,31 @@ function bend(p: Place[]): Place[] {
   }
   return [...out, p[p.length - 1]]
 }
+const abut = lamar[lamar.length - 1],
+  girder = place(lake, piers[0], lakeDeck)
 /** The three stretches that lie on the ground, each from north to south. */
 export const lines: Place[][] = [
-  bend([...lamar, place(lake, lakeEnds[0], 14.02)]),
-  bend([place(lake, lakeEnds[1], 14.02), ...gardens, place(road, roadEnds[0], 13.06)]),
-  bend([place(road, roadEnds[1], 13.33), ...beyond]),
+  bend(lamar, [...crossingAt(crossings[0], 149.6, 22.4), lamar[0][2]], girder),
+  bend([place(lake, lakeEnds[1], lakeDeck), ...gardens, place(road, roadEnds[0], roadDeck(roadEnds[0]))], place(lake, lakeEnds[1] - 20, lakeDeck), place(road, roadEnds[0] + 20, roadDeck(0))),
+  bend([place(road, roadEnds[1], roadDeck(roadEnds[1])), ...beyond], place(road, roadEnds[1] - 20, roadDeck(roadEnds[1]))),
 ]
+/** The rails on the span that leads on to the great girders: the last of the bend. */
+export const lead: Place[] = bend([abut, girder], lamar[lamar.length - 2], place(lake, piers[0] + 20, lakeDeck), 2.2)
 /** The line goes on past the edge of the map, on the ground as it lies there. */
 export const distant: Point[][] = [
-  [[-1495.8, 615.1], [-1502, 611.9], [-1543, 592.6], [-1627, 553.9], [-1667, 535.4], [-1720, 509.4], [-1774, 480.4], [-1811, 458.4], [-1864, 424.4], [-1918, 390.4], [-1955, 368.4], [-1983, 354.4], [-2022, 335.4], [-2050, 322.4], [-2117, 291.4], [-2187, 259.4]],
-  [[-1709.7, 1690.8], [-1714, 1698.6], [-1819.5, 1905.5], [-1925, 2112.5], [-1938, 2138.5], [-2002, 2264.5], [-2035, 2328.5]],
-]
+  // West of North Lamar the map has the siding, up to four metres beside the
+  // main track of the photograph: eased on to it over a hundred metres.
+  bend(
+    [
+      overLamar[0], [-1529.8, 594.8, 0], [-1565.7, 579.3, 0], [-1601.9, 564.5, 0], [-1637.8, 549, 0], [-1673.2, 532.5, 0], [-1708.4, 515.3, 0], [-1743.2, 497.4, 0], [-1777.3, 478.3, 0],
+      [-1811, 458.4, 0], [-1864, 424.4, 0], [-1918, 390.4, 0], [-1955, 368.4, 0], [-1983, 354.4, 0], [-2022, 335.4, 0], [-2050, 322.4, 0], [-2117, 291.4, 0], [-2187, 259.4, 0],
+    ],
+    [...crossingAt(crossings[0], 149.6, -5), 0],
+    undefined,
+    8
+  ),
+  bend([beyond[beyond.length - 1], [-1819.5, 1905.5, 0], [-1931.5, 2125.5, 0], [-2035, 2328.5, 0]], undefined, undefined, 8),
+].map((p) => p.map(([x, z]): Point => [x, z]))
 /** The old siding by the station, in the asphalt before its platform. */
 export const siding: Point[] = [[-1546, 595.6], [-1604, 568.6], [-1629, 557.2], [-1668, 539.4], [-1700, 523.6]]
 /** How far a place is from the middle of the track on the ground, and the level of the bed there. */

@@ -21,9 +21,11 @@ Before, the track stopped at both ends of a bridge that nobody could walk on, th
 
 | Part | Value |
 |---|---|
-| Track | 12.7 to 13.9 m over the lake, from the scan |
+| Track | 12.7 to 13.9 m over the lake, from the scan; its line is one fair curve through the scan's places, 0.6 m off them at most and 0.3 m near the lake |
 | Lake bridge | 407 m between its abutments; twelve spans of 31 m on thirteen piers, hung between two girders 3 m deep; the ties at 14.1 m |
 | Barton Springs Road bridge | 40.7 m on two bents, the ties at 13.1 to 13.35 m, signed 13 feet 7 inches |
+| Joints | The track meets each bridge in the bridge's own direction. It still turns on the first span of the lake bridge, over Walter Seaholm Drive, as in the aerial. No bend is tighter than about 100 m |
+| Lane by the track | 5.5 m wide from North Lamar to Baylor Street, read from the aerial of January 2025; the map drew it 11 m wide, over the edge of the ballast |
 | Folded wall | Sixteen corners 6.6 m apart, the flats 2.35 m back, 5 m high in the middle |
 | Plaza | 11.35 m, on a wall 34 m long over a street at 7.1 to 7.6 m; the stair at its southern end is 11.8 m long and 4.3 m wide, with a landing at 9.95 m |
 | Bank and street | 517 squares of 2.5 m, raised by up to 5.1 m or cut by up to 3.7 m |
@@ -33,6 +35,7 @@ Before, the track stopped at both ends of a bridge that nobody could walk on, th
 
 - **Walter Seaholm Drive** lies up to 0.75 m higher at the wall's foot than measured. Before, it was up to 2 m too high.
 - **The paint on the folded wall** was last photographed from the street in 2019. The aerial of 2025 shows the wall unchanged, but not its face. In life it is somebody's artwork, black lines on white. Ours is a pattern of our own in that manner, not a copy.
+- **West of North Lamar** the photograph has a main track and a siding, and they join near the street. The map has the siding's line only. Ours leaves the bridge as the main track and comes over to that line within a hundred metres, so it lies about 2.5 m south of the main track there. The second track is not drawn.
 - **Words sprayed on the bridge** are ours, but for "PLEASE BREATHE", which stands over the street in the photographs and is lettered by us.
 - **The station's brick, doors and windows** follow the older photographs. Roofs and plan are right for 2025.
 - **The disused trestle** at Third Street, which the map still has, is left out. No recent source says that it stands.
@@ -48,6 +51,19 @@ Before, the track stopped at both ends of a bridge that nobody could walk on, th
 - **Finds:** a crowbar by the spare rail in the bend; a crossbow and an ammo crate halfway over the lake.
 - **Steps** crunch on the ballast and knock on the bridges' timber.
 - **Saves.** `railRevision: 1` marks a save that knows the line. An older one gains the finds, and whoever stood where the bank or a wall is now is set on it or beside it.
+
+## The painted wall from afar
+
+The lines are 3 to 15 cm wide, so from sixty metres each is thinner than a pixel. Drawn as they are, they broke up into specks that jumped with every step. Now a line fades once it is about two pixels wide and is gone at less than one, and the wall round it darkens at the same rate, to the grey that all the lines of that panel make together. Line and wall take that grey from one plane across the panel, so they end up alike everywhere. It works by the size of a pixel, so it holds on Low as well as on High. Beyond 75 m there is only the grey, since the depth buffer can't tell paint from wall there.
+
+Share of the wall's pixels that jump by more than 40 of 256 levels while the camera creeps 4 to 6 cm a frame, before and after, at 1280 × 720:
+
+| Place | High | Low |
+|---|---|---|
+| From the air, some 85 m off | 5.2 % to 0.6 % | 6.3 % to 0.6 % |
+| The far end from the street, from 60 m on | 11.3 % to 4.7 % | 9.4 % to 0.7 % |
+
+It adds no texture, no material and no draw call. `src/unionWall.ts` lays the plane and `src/windowGrid.ts` draws it.
 
 ## What it costs
 

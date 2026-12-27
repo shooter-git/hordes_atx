@@ -29,8 +29,9 @@ test('measured streets keep their order, their names and the points where they m
     // East Second stops short of Waller Creek: a hotel's drive leaves Red River further south.
     if (a !== profiled.roads[1285]) assert.deepEqual(b.p[0], a.p[0])
     else assert.ok(Math.hypot(b.p[0][0] - a.p[0][0], b.p[0][1] - a.p[0][1]) < 21)
-    // West Fifteenth's two carriageways reach the viaduct side by side.
-    if (a !== profiled.roads[182] && a !== profiled.roads[428]) assert.deepEqual(b.p.at(-1), a.p.at(-1))
+    // West Fifteenth's two carriageways reach the viaduct side by side, and the
+    // lane by the railway ends short of the track.
+    if (![182, 428, 1065].includes(profiled.roads.indexOf(a))) assert.deepEqual(b.p.at(-1), a.p.at(-1))
     else assert.ok(Math.hypot(b.p.at(-1)![0] - a.p.at(-1)![0], b.p.at(-1)![1] - a.p.at(-1)![1]) < 4.2)
     assert.ok(b.w >= 4.5 && b.w <= 30, `${b.name} ${b.w} m`)
     assert.ok(length(b) < length(a) * 1.25 + 4, `${b.name} wanders: ${length(a)} to ${length(b)} m`)

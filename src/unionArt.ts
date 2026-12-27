@@ -3,7 +3,7 @@ import { wall } from './frontage'
 import type { Batch, V } from './mesh'
 import { chainLink } from './sports'
 import { block, dice, legend, stow, tube } from './springsKit'
-import { approach, canopy, centre, distant, type Frame, girders, holds, lake, lakeDeck, lakeEnds, lines, pier, piers, road, roadDeck, roadEnds, roadGirder, roadPiers, siding, stair, toTrack } from './unionPlan'
+import { approach, canopy, centre, distant, type Frame, girders, holds, lake, lakeDeck, lakeEnds, lead, lines, overDeck, overLamar, pier, piers, road, roadDeck, roadEnds, roadGirder, roadPiers, siding, stair, toTrack } from './unionPlan'
 import { byUnion, earth, pierRing } from './unionYard'
 import { terraceBrush, terraceWork } from './terraceArt'
 import { foldedWall } from './unionWall'
@@ -70,20 +70,40 @@ function bar(g: Batch, f: Frame, s: number, S: number, d: number, D: number, lo:
 // ---- The track ------------------------------------------------------------------------------------
 type Rest = { x: number; z: number; y: number; u: number; w: number }
 const beside = ({ x, z, u, w }: Rest, d: number, y: number): V => [x - w * d, y, z + u * d]
-/** The places along a line with the way it runs at each. */
-function rests(p: readonly (readonly [number, number, number])[]): Rest[] {
+type Spot = readonly number[]
+/** The places along a line with the way it runs at each: at its ends too, where another goes on before or after it. */
+function rests(p: readonly Spot[], before = p[0], after = p[p.length - 1]): Rest[] {
   return p.map(([x, z, y], i) => {
-    const [a, b] = [p[Math.max(0, i - 1)], p[Math.min(p.length - 1, i + 1)]],
+    const [a, b] = [p[i - 1] ?? before, p[i + 1] ?? after],
       l = Math.hypot(b[0] - a[0], b[1] - a[1])
     return { x, z, y, u: (b[0] - a[0]) / l, w: (b[1] - a[1]) / l }
   })
 }
+/** The whole track from the edge of the map in the west, piece by piece: each goes on as the last one ends. */
+export const track = (() => {
+  const on = (f: Frame, s: number): Spot => f.at(s, centre),
+    flat = (p: Point[]) => p.map(([x, z]): Spot => [x, z, 0]),
+    [west, south] = distant.map(flat),
+    [north, middle, last] = lines,
+    end = (p: readonly Spot[], k = 2) => p[p.length - k]
+  return {
+    west: rests(west, overLamar[1]),
+    lamar: rests(overLamar, west[1], north[1]),
+    north: rests(north, end(overLamar), lead[1]),
+    lead: rests(lead, end(north), on(lake, piers[0] + 2)),
+    middle: rests(middle, on(lake, lakeEnds[1] - 4), on(road, roadEnds[0] + 4)),
+    last: rests(last, on(road, roadEnds[1] - 4), south[1]),
+    south: rests(south, end(last)),
+  }
+})()
 function strip(g: Batch, a: Rest, b: Rest, from: number, to: number, lift: number, c: number, k = 1) {
   stow(g)
   g.quad(beside(a, from, a.y + lift), beside(a, to, a.y + lift), beside(b, to, b.y + lift), beside(b, from, b.y + lift), c, 1, 1, k)
 }
 /** The bed across: how far out, how high over its level, how light. Its edges lie on the ground as it is. */
 const profile: [number, number, number][] = [[-5, NaN, 0.6], [-2.7, 0.04, 0.72], [-1.6, 0.09, 0.95], [0, 0.1, 0.74], [1.6, 0.09, 1], [2.7, 0.04, 0.76], [5, NaN, 0.62]]
+/** How far the bed reaches towards the north: a lane runs close beside it from North Lamar to Baylor Street. */
+const northward = (x: number) => 3 + 2 * Math.min(1, Math.max(0, (-1592 - x) / 8, (x + 1412) / 8))
 function stones(g: Batch, a: Rest, b: Rest, bare: Ground, near: boolean) {
   stow(g)
   const m = g.pos.length / 3,
@@ -91,8 +111,11 @@ function stones(g: Batch, a: Rest, b: Rest, bare: Ground, near: boolean) {
     across = near ? profile : profile.filter(([d]) => d),
     n = across.length
   for (const q of [a, b])
-    for (const [d, h, k] of across) {
-      const [x, , z] = beside(q, d, 0),
+    for (const [e, h, k] of across) {
+      const n = northward(q.x),
+        // The line runs to the east or to the west here.
+        d = q.u > 0 ? Math.max(e, -n) : Math.min(e, n),
+        [x, , z] = beside(q, d, 0),
         y = q.y + (Number.isNaN(h) ? Math.max(-1.2, Math.min(0.02, bare(x, z) + 0.05 - q.y)) : h)
       g.vertex(x, y, z, stone, 22000 + x + 3130, z - 1150, k * (0.9 + 0.2 * mottle(x, z, 7)))
     }
@@ -142,8 +165,8 @@ function pieces(file: File, list: Rest[], draw: (g: Batch, a: Rest, b: Rest, nea
     })
   }
 }
-const onStones = (c: number) => (g: Batch, a: Rest, b: Rest, near: boolean, bare: Ground) => {
-  stones(g, a, b, bare, near)
+const onStones = (c: number, decked = (_a: Rest, _b: Rest) => false) => (g: Batch, a: Rest, b: Rest, near: boolean, bare: Ground) => {
+  if (!decked(a, b)) stones(g, a, b, bare, near)
   rails(g, a, b, 0.2)
   if (!near) return
   ties(g, a, b, 0.62, 0.125, -1.3, 1.3, c, 0.06)
@@ -239,7 +262,8 @@ const words = ['MOTH', 'OK 512', 'RILO', 'SOL', 'NADA', 'HI MOM', 'VEX', 'DUST',
 function closer(file: File) {
   spans.forEach(([s, S], i) => {
     for (const [a, b] of [[s, (s + S) / 2], [(s + S) / 2, S]]) {
-      const ends = rests([a, b].map((t) => [...lake.at(t, centre), lakeDeck] as const))
+      // The rails run on over the piers, where the girders leave a gap.
+      const ends = rests([a === s ? piers[i] : a, b === S ? piers[i + 1] : b].map((t) => [...lake.at(t, centre), lakeDeck]))
       file(...lake.at((a + b) / 2, centre), (g, _, near) => {
         if (!near) return
         ties(g, ends[0], ends[1], 0.52, 0, -2.2, 2.2, timber, 0.2)
@@ -269,11 +293,12 @@ function closer(file: File) {
   })
   // The approaches: posts with two cables on the ends of long ties, and frames of braced steel where the great girders begin.
   for (const [s, S, first] of [[lakeEnds[0], piers[0], 1], [piers[piers.length - 1], lakeEnds[1], 0]]) {
-    const ends = rests([s, S].map((t) => [...lake.at(t, centre), lakeDeck] as const))
+    const ends = rests([s, S].map((t) => [...lake.at(t, centre), lakeDeck])),
+      run = first ? track.lead.map((q) => ({ ...q, y: lakeDeck })) : ends
     file(...lake.at((s + S) / 2, centre), (g, _, near) => {
       if (!near) return
       ties(g, ends[0], ends[1], 0.5, 0, -2.45, 2.45, timber, 0.26)
-      rails(g, ends[0], ends[1], 0.13)
+      for (let k = 1; k < run.length; k++) rails(g, run[k - 1], run[k], 0.13)
       const n = Math.round((S - s) / 2.5)
       for (const d of [east, west]) {
         for (let k = 0; k <= n; k++) {
@@ -393,7 +418,7 @@ function overpass(file: File) {
         // The guard timber along the edge.
         bar(g, road, s, S, centre + way * (wide - 0.12) - 0.1, centre + way * (wide - 0.12) + 0.1, y, Y + 0.24, 0x5d5249)
       }
-      const list = rests([s, S].map((t) => [...road.at(t, centre), roadDeck(t)] as const))
+      const list = rests([s, S].map((t) => [...road.at(t, centre), roadDeck(t)]))
       rails(g, list[0], list[1], 0.13)
       if (near) ties(g, list[0], list[1], 0.5, 0, -1.6, 1.6, timber, 0.12)
     }
@@ -463,9 +488,12 @@ export function unionBrush(x: number, z: number, planting: Planting, bare: Groun
 }
 
 export function unionWorks(file: File) {
-  lines.forEach((line, i) => pieces(file, rests(line), onStones(i ? tie : cement)))
+  pieces(file, track.north, onStones(cement))
+  for (const p of [track.middle, track.last]) pieces(file, p, onStones(tie))
+  // Over North Lamar it lies on the deck that src/lamarUnderpass.ts draws.
+  pieces(file, track.lamar, onStones(tie, (a, b) => a.y === overDeck || b.y === overDeck))
   const lie = (bare: Ground, q: Rest) => ({ ...q, y: bare(q.x, q.z) + 0.16 })
-  for (const p of distant) pieces(file, rests(divided(p, 8)), onStones(tie), lie)
+  for (const p of [track.west, track.south]) pieces(file, p, onStones(tie), lie)
   // In asphalt up to the heads of its rails.
   pieces(file, rests(divided(siding, 8)), (g, a, b) => {
     strip(g, a, b, -1.5, 1.5, -0.03, 0x5b5650)
