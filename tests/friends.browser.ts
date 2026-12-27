@@ -216,6 +216,23 @@ test('ride along: a friend takes the front seat, shoots from it, and takes the w
   for (const { page } of [host, guest])
     await page.waitForFunction((id) => atx.sim.state.vehicles.find((o) => o.id === id)!.driver === 'p2', car)
   await guest.page.keyboard.up('w')
+
+  // The friend holds the horn, and the infected in the host's city come for the car.
+  const lone = await host.page.evaluate((id) => {
+    const { sim } = atx,
+      v = sim.state.vehicles.find((o) => o.id === id)!
+    return sim.spawn({ ...sim.free(v.x + 90, v.z), y: v.y }, '', 'shambler').id
+  }, car)
+  const called = () => host.page.evaluate(([id, lone]) => {
+    const s = atx.sim.state,
+      v = s.vehicles.find((o) => o.id === id)!,
+      m = s.zombies.find((o) => o.id === lone) as unknown as { alert: number; tx: number; tz: number }
+    return m.alert > 0 && Math.hypot(m.tx - v.x, m.tz - v.z) < 6
+  }, [car, lone])
+  expect(await called()).toBe(false)
+  await guest.page.keyboard.down('h')
+  await expect.poll(called).toBe(true)
+  await guest.page.keyboard.up('h')
   expect([...host.errors, ...guest.errors]).toEqual([])
   await Promise.all([host.context.close(), guest.context.close()])
 })

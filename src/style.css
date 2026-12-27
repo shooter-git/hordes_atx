@@ -1320,6 +1320,11 @@ article a {
 #touch[data-driving=true] :is(.aim,.fire,.cycle,.reload,.shove) {display:none}
 #touch:is([data-grip=controls],[data-grip=kit]) :is(.aim,.cycle,.reload,.shove) {display:none}
 #touch[data-driving=true] .jump {right:5% !important;bottom:26% !important;width:62px;height:62px}
+/* A driver's horn, where the guns' buttons were. */
+#touch .horn {display:none}
+#touch[data-driving=true][data-horn=true] .horn {display:grid;right:calc(5% + 78px) !important;bottom:26% !important;width:62px;height:62px}
+/* And Fire over it, for as long as a kit it works is selected. */
+#touch[data-driving=true][data-kit]:not([data-kit='']) .fire {display:grid;right:calc(5% + 82px) !important;bottom:calc(26% + 74px) !important;width:76px;height:76px;font-size:14px}
 #touch :is(.pause,.map) {top:12px;bottom:auto !important}
 #touch .map {right:calc(3% + 58px) !important}
 #top, #notice, #health {left: max(3vw, var(--safe-l))}
@@ -1375,6 +1380,8 @@ article a {
 }
 @media (max-width:360px) and (orientation:portrait) {
   #top .muted {display:none}
+  /* A vehicle's line takes two rows here: the district box makes way. */
+  #hud:has(#touch[data-driving=true]:not([hidden])) #heading {margin-bottom:9px}
   #touch .map {right:calc(3% + 49px) !important}
   #hud:has(#touch:not([hidden])) #heading {font-size:12px}
 }
