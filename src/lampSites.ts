@@ -7,7 +7,8 @@ import gateway from './data/firstStreet.json'
 import congressLamps from './data/congressLamps.json'
 import { surveyNode } from './northStreets'
 import layout from './data/secondStreet.json'
-import { avenue } from './avenuePlan'
+import { avenue, inAvenue } from './avenuePlan'
+import { onBrick } from './avenueBays'
 import { paving as fittedRoad } from './pavedEdges'
 import { westSeventh } from './seventhStreet'
 import { riverFor, riverAt } from './riverPlan'
@@ -71,6 +72,14 @@ export function lampSites(
   // No post stands in a creek beside a narrow bridge.
   const stand = place
   place = (a, b, side, reach) => overCreek(x + u * a + v * b, z + v * a - u * b, 2) || stand(a, b, side, reach)
+  // Nor in a parking bay of upper Congress.
+  const plain = place
+  place = (a, b, side, reach) => {
+    const [p, q] = inAvenue(x + u * a + v * b, z + v * a - u * b)
+    if (p < -52 || p > -15 || q < 250 || q > 775) return plain(a, b, side, reach)
+    const [X, Z] = avenue(...onBrick(p, q, world))
+    plain((X - x) * u + (Z - z) * v, (X - x) * v - (Z - z) * u, side, reach)
+  }
   const plan = riverFor(road)
   if (plan) {
     if (index !== 1 || road.name === 'S CONGRESS AVE') return

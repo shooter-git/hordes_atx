@@ -18,6 +18,8 @@ import { isDrive } from '../src/southCongress.ts'
 import { placeFurniture } from '../src/furniture.ts'
 import { moonPosts } from '../src/moonTowers.ts'
 import { standing } from '../src/woods.ts'
+import { inBay } from '../src/avenueBays.ts'
+import { inAvenue } from '../src/avenuePlan.ts'
 
 const raw = JSON.parse(readFileSync('public/data/world.json'))
 const city = new City(raw)
@@ -104,6 +106,7 @@ const clear = (x, z, angle) => {
         Z = z + a * s + b * c
       if (
         inLane(world, X, Z) ||
+        inBay(...inAvenue(X, Z), 0.2) ||
         city.wet(X, Z) ||
         isDrive(X, Z, 0.4) ||
         Math.abs(city.ground(X, Z) - h) > 0.14

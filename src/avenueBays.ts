@@ -1,6 +1,8 @@
-import { avenue } from './avenuePlan'
+import { avenue, inAvenue } from './avenuePlan'
+import { inLane } from './clearance'
 import upper from './data/upperCongress.json'
 import type { Batch } from './mesh'
+import type { Point, World } from './world'
 
 // Parking on Congress between Sixth and Eleventh. The cars stand nose in, in
 // bays behind the line of the kerb, between corners of the walk with trees.
@@ -65,6 +67,39 @@ export const inBay = (u: number, v: number, margin = 0) =>
         return turn(a, b, [u, v]) >= -margin * Math.hypot(b[0] - a[0], b[1] - a[1])
       })
   )
+
+const kerbLines = Object.values(upper.kerbs)
+/**
+ * Where a post really stands that a list puts in a bay or on the kerb. The
+ * lists are a metre or two out: take the nearest brick, clear of trees and streets.
+ */
+export function onBrick(u: number, v: number, world: World): Point {
+  const line = kerbLines.find((r) => v >= r[0][0] && v <= r[r.length - 1][0])
+  if (!line) return [u, v]
+  const side = u < -35 ? -1 : 1
+  const kerb = (v: number) => {
+    const i = Math.max(
+      1,
+      line.findIndex((r) => r[0] >= v)
+    )
+    const [a, b] = [line[i - 1], line[i]],
+      k = side < 0 ? 1 : 2
+    return a[k] + ((b[k] - a[k]) * (v - a[0])) / (b[0] - a[0])
+  }
+  const free = (u: number, v: number) => (u - kerb(v)) * side > 0.44 && !inBay(u, v, 0.35)
+  if (free(u, v)) return [u, v]
+  const near = (world.trees ?? [])
+    .map((p) => inAvenue(...p))
+    .filter((p) => Math.hypot(p[0] - u, p[1] - v) < 9)
+  for (let d = 0.25; d < 7; d += 0.25)
+    for (let i = 0; i < 16; i++) {
+      const a = u + d * Math.cos((i * Math.PI) / 8),
+        b = v + d * Math.sin((i * Math.PI) / 8)
+      if (!free(a, b) || near.some((p) => Math.hypot(p[0] - a, p[1] - b) < 1.35)) continue
+      if (!inLane(world, ...avenue(a, b))) return [a, b]
+    }
+  return [u, v]
+}
 
 /** What a convex patch of paving leaves outside the bays. Its rows start with u and v. */
 export function clearOfBays(patch: Spot[]): Spot[][] {
