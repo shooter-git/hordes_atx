@@ -228,7 +228,13 @@ test.describe('touch', () => {
     })
     const horn = page.locator('#touch .horn')
     await expect(horn).toBeVisible()
-    await expect(page.locator('#notice')).toContainText('Hold Horn')
+    // The hint waits for the opening notice to have its four seconds, and a
+    // frame is a tenth of one at most: without a graphics card that is long.
+    const full = page.viewportSize()!
+    await page.setViewportSize({width: 320, height: 240})
+    await expect(page.locator('#notice')).toContainText('Hold Horn', {timeout: 90_000})
+    await page.setViewportSize(full)
+    await frames(page, 2)
     await capture(page, info, 'driving.png')
     const button = (await horn.boundingBox())!
     await touch('touchStart', button.x + button.width / 2, button.y + button.height / 2)
