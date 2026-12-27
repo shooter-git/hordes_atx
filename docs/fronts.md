@@ -60,7 +60,7 @@ Photographs on Mapillary are CC BY-SA 4.0. On Wikimedia Commons, those by ajay_s
 ## Not exact
 
 - **Last seen before 2020:** First Baptist, Saint Elias, the Tavern, the Price Daniel Building, the Association of Counties, the Old Land Office with its annex, and the State Library. No newer open photograph shows their walls clearly. They may have changed in ways that need no permit.
-- **O. Henry Museum:** its boards were repaired and painted in 2020 to 2022. The colour is an estimate, and so are the shutters.
+- **O. Henry Museum:** last seen clearly in 2015. Its boards were repaired and painted in 2020 to 2022. The colour is an estimate, and so are the shutters.
 - **Fire Station 1:** the lettering on Trinity Street is from 2017. The windows on the two back sides are guessed.
 - **Backs and sides** that no photograph shows continue the front: the south side of the Sam Houston Building, the yards behind both museums and the rear of the Tavern.
 - **Topfer Theatre:** the row of posters is plain coloured panels.
