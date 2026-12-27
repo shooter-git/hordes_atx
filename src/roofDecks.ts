@@ -102,7 +102,7 @@ function pickleball(g: Batch, tops: Top[]) {
     }
     for (let j = 0; j + 1 < vs.length; j++) {
       const v = (vs[j] + vs[j + 1]) / 2
-      const colour = (i: number) => paints.findLast(([, a, b, c, d]) => us[i] < c - 0.001 && us[i + 1] > a + 0.001 && v > b && v < d)?.[0]
+      const colour = (i: number) => paints.reduce<number | undefined>((c, [own, u, a, U, b]) => (us[i] < U - 0.001 && us[i + 1] > u + 0.001 && v > a && v < b ? own : c), undefined)
       for (let i = 0, k = 0; i + 1 < us.length; i = k) {
         const c = colour(i)
         for (k = i + 1; k + 1 < us.length && colour(k) === c; k++);
