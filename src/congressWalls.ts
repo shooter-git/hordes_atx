@@ -1,3 +1,4 @@
+import { blanton, museumCore, museumOutlines, museumWall } from './blantonPlan'
 import { northPlan } from './northPlan'
 import type { Batch } from './mesh'
 import { ninthPlates, ninthWest } from './ninthPlan'
@@ -11,12 +12,12 @@ import type { Building, Point } from './world'
 // Only closed ground volumes belong here. Canopies, the open gallery,
 // roof plant, and individual ornamental trim cannot hide a city block.
 export function congressWalls(b: Building, g: Batch) {
-  const shell = (p: Point[], top: number) => {
+  const shell = (p: Point[], top: number, foot = -3) => {
     for (let j = 0; j < p.length; j++) {
       const [x, z] = p[j],
         [X, Z] = p[(j + 1) % p.length]
       // From under the lake up: the lower streets lie far below Congress.
-      g.quad([x, -3, z], [X, -3, Z], [X, top, Z], [x, top, z], 0xffffff)
+      g.quad([x, foot, z], [X, foot, Z], [X, top, Z], [x, top, z], 0xffffff)
     }
   }
   // One looks through under the seats of a stand, and between the police garage's decks.
@@ -24,6 +25,12 @@ export function congressWalls(b: Building, g: Batch) {
   // Nor do the stadium's decks hide the field. Its towers and closed blocks do.
   if (b.id === southEnd) return
   if (b.id === bowl) return solids.forEach((s) => shell(s.p, s.hi - 0.04))
+  // Through the museum's arches one sees its inner wall and the ceiling, so the
+  // inner wall hides the city up to the eaves. The outer one is there to be hit.
+  if (Object.hasOwn(museumOutlines, b.id)) {
+    shell(museumCore(b), blanton.eave - 0.04)
+    shell(museumWall(b), blanton.eave - 0.04, blanton.head)
+  }
   const plates = northPlan(b.id)
   if (plates) {
     for (const [p, base, top] of plates(b)) if (base === null) shell(p, top - 0.04)

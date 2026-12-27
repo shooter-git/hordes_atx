@@ -181,7 +181,9 @@ import { ConventionSite } from './siteArt'
 import { setbacks, steppedBuilding } from './setbacks'
 import { campusTrees, refineCampus, isHall } from './hallsPlan'
 import { uptownTrees } from './uptownTrees'
-import { inPlaza } from './uptownSites'
+import { blanton, inPlaza, museumGround, myrtles } from './blantonPlan'
+import { blantonShrubs, canopies } from './blantonArt'
+import { pierced } from './blantonShell'
 import { FarTrees, type Row as FarTree } from './farTrees'
 import { countryside, felled, rooting } from './woods'
 import { beyond } from './eastAvenuePlan'
@@ -950,12 +952,12 @@ export class Downtown extends T.Group {
       }
     yield
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !replacesTrail(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !isLamarSpan(r) && !replacedSpan(r)) for (const part of freeway ? outsideFreeway(r) : [r]) cell(part.p[Math.floor(part.p.length / 2)]).roads.push(part)
-    const side = sideWalks((w.sidewalks ?? []).filter((r) => !isLamarWalk(r)).flatMap((r) => spans ? walksBeside(r) : [r]).flatMap((r) => this.avenue ? offPlay(r).flatMap((q) => offPlay(q, onGrounds)).flatMap((q) => offPlay(q, siteCleared)).flatMap((q) => offPlay(q, byPath)) : [r]))
+    const side = sideWalks((w.sidewalks ?? []).filter((r) => !isLamarWalk(r)).flatMap((r) => spans ? walksBeside(r) : [r]).flatMap((r) => this.avenue ? offPlay(r).flatMap((q) => offPlay(q, onGrounds)).flatMap((q) => offPlay(q, museumGround)).flatMap((q) => offPlay(q, siteCleared)).flatMap((q) => offPlay(q, byPath)) : [r]))
     yield
     const upper = upperWalks(side)
     yield
     for (const r of middleWalks(upper)) if (r.p.length) for (const part of freeway ? outsideFreeway(r, true) : [r]) cell(part.p[0]).walks.push(part)
-    if (w.buildings.some((b) => b.id === '655373')) for (const r of uptownWalks.flatMap((r) => offPlay(r, onGrounds))) if (!onTerrace((r.p[0][0] + r.p[1][0]) / 2, (r.p[0][1] + r.p[1][1]) / 2)) cell(r.p[0]).walks.push(r)
+    if (w.buildings.some((b) => b.id === '655373')) for (const r of uptownWalks.flatMap((r) => offPlay(r, onGrounds)).flatMap((r) => offPlay(r, museumGround))) if (!onTerrace((r.p[0][0] + r.p[1][0]) / 2, (r.p[0][1] + r.p[1][1]) / 2)) cell(r.p[0]).walks.push(r)
     yield
     if(w.buildings.some(b=>b.id===civicBlock))
       for(const tree of oaks)cell([tree[0],tree[1]]).trees.push(tree)
@@ -1038,6 +1040,7 @@ export class Downtown extends T.Group {
         if (!onPlay(t[0], t[1]) && !underTrack(t[0], t[1]) && !siteCleared(t[0], t[1]) && !onConfluence(t[0], t[1], 0.7) && !onTerrace(t[0], t[1], 0.7) && !waterlooCleared(t) && !underSail(t[0], t[1]) && !(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]) || stream(t[0], t[1], 0.35) !== undefined)))
           cell([t[0], t[1]]).trees.push(t)
     }
+    if (w.buildings.some((b) => b.id === '655373')) for (const t of myrtles) cell([t[0], t[1]]).trees.push(t)
     yield
     // Past the reach of street detail the crowns stay, as light trees.
     const stands = [...this.cells.values()].map((c) => ({ x: c.x, z: c.z, rows: c.trees.filter((t): t is FarTree => t.length === 5), near: () => !!c.details }))
@@ -1417,6 +1420,12 @@ export class Downtown extends T.Group {
         const cover = film.mesh(tentFilm)
         cover.castShadow = false
         g.add(cover)
+      }
+      if(near && b.id===blanton.michener) {
+        const shells = new CityBatch()
+        canopies(shells,this.ground)
+        g.add(shells.mesh(pierced()))
+        blantonShrubs(planting,this.ground)
       }
       if(near && b.id==='462804') stoneGarden(mat,this.ground)
       if(near && b.id===courtsPlaza) courtsShrubs(planting)

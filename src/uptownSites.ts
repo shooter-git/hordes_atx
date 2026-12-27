@@ -2,136 +2,14 @@ import { dome, roof } from './lbjPlan'
 import type { Building, Point } from './world'
 import type { Plates } from './lavacaDetails'
 import { stripSites } from './eastAvenuePlan'
-import { steps, type Slope } from './skirts'
+import { blanton, museum } from './blantonPlan'
+import { clip, inset, outline, round } from './rings'
 import { bowl, farBowl, farSouth, southEnd } from './stadiumPlan'
+
+export { clip, inset, outline, round }
 
 // Collision and sight volumes of the buildings that have their own model, and
 // the plan geometry the models share. Nothing here may import the renderer.
-const signed = (p: Point[]) => p.reduce((s, [x, z], i) => s + x * p[(i + 1) % p.length][1] - z * p[(i + 1) % p.length][0], 0)
-/** The outline in the winding the facade frame expects. */
-export const outline = (b: Building): Point[] => (signed(b.p) > 0 ? [...b.p].reverse() : b.p)
-/** Move each edge of a convex ring inwards by its own distance. */
-export function inset(p: Point[], by: number | number[]): Point[] {
-  const n = p.length,
-    s = signed(p) > 0 ? 1 : -1
-  const lines = p.map(([x, z], i) => {
-    const [X, Z] = p[(i + 1) % n],
-      l = Math.hypot(X - x, Z - z),
-      d = typeof by === 'number' ? by : by[i],
-      ux = (X - x) / l,
-      uz = (Z - z) / l
-    return [x - uz * d * s, z + ux * d * s, ux, uz]
-  })
-  return lines.map(([x, z, ux, uz], i) => {
-    const [X, Z, vx, vz] = lines[(i + n - 1) % n],
-      k = vx * uz - vz * ux,
-      t = Math.abs(k) < 1e-6 ? 0 : ((x - X) * uz - (z - Z) * ux) / k
-    return [X + vx * t, Z + vz * t]
-  })
-}
-/** The part of a ring on the left of the line from a to b. */
-export function clip(p: Point[], [ax, az]: Point, [bx, bz]: Point): Point[] {
-  const side = ([x, z]: Point) => (bx - ax) * (z - az) - (bz - az) * (x - ax),
-    out: Point[] = []
-  p.forEach((q, i) => {
-    const r = p[(i + 1) % p.length],
-      a = side(q),
-      b = side(r)
-    if (a <= 0) out.push(q)
-    if (a < 0 !== b < 0 && a !== b) {
-      const t = a / (a - b)
-      out.push([q[0] + (r[0] - q[0]) * t, q[1] + (r[1] - q[1]) * t])
-    }
-  })
-  return out
-}
-export const round = (x: number, z: number, r: number, n = 10): Point[] =>
-  Array.from({ length: n }, (_, i) => [x + r * Math.cos((i * 2 * Math.PI) / n), z - r * Math.sin((i * 2 * Math.PI) / n)])
-
-// Blanton Museum of Art. The City traces the roof edge; the walls stand 2.8 m
-// behind it and the arcades a further 3.4 m, both read from photographs.
-export const blanton = {
-  smith: '592266',
-  michener: '568540',
-  eave: 44.4,
-  head: 36.6,
-  spring: 33.9,
-  overhang: 2.8,
-  walk: 3.4,
-}
-/** Edges with an open arcade: those facing the plaza and the boulevard. */
-export function arcades(b: Building) {
-  const p = outline(b),
-    c = b.p.reduce((s, q) => s + q[0], 0) / b.p.length
-  return p.map(([x, z], i) => {
-    const [X, Z] = p[(i + 1) % p.length],
-      mx = (x + X) / 2,
-      mz = (z + Z) / 2
-    if (Math.abs(X - x) > Math.abs(Z - z)) return mz > -700
-    return b.id === blanton.smith ? mx > c : mx < c
-  })
-}
-export const museumWall = (b: Building) => inset(outline(b), blanton.overhang)
-export const museumCore = (b: Building) => inset(outline(b), arcades(b).map((open) => blanton.overhang + (open ? blanton.walk : 0)))
-/** The roofs as the lidar and the aerial of 2025 have them: tile on the slopes, a band of dark metal
- * above it, and in the larger building an open well for its machines. */
-export function museumRoof(b: Building) {
-  const ring = outline(b),
-    large = b.id === blanton.michener,
-    tile = inset(ring, 12.3),
-    well = inset(ring, 19)
-  const slope: Slope = { o: ring, i: tile, y: blanton.eave, Y: 50.3 },
-    band: Slope | undefined = large ? { o: tile, i: well, y: 51.9, Y: 52.4 } : undefined
-  // The smaller hall's raised metal roof lies off the middle of the tile, as the laser measured it.
-  const metal: Point[] = [[184.9, -725.5], [168.8, -727.8], [167, -703.5], [178.7, -701]]
-  return { slope, band, flat: large ? well : metal, top: large ? 46.6 : 52.3 }
-}
-export const bay = 4.7
-export function museumColumns(b: Building): Point[] {
-  const p = museumWall(b),
-    open = arcades(b),
-    out: Point[] = []
-  p.forEach(([x, z], i) => {
-    if (!open[i]) return
-    const [X, Z] = p[(i + 1) % p.length],
-      l = Math.hypot(X - x, Z - z),
-      n = Math.round(l / bay)
-    for (let k = 0; k <= n; k++) {
-      const t = (Math.min(l - 0.62, Math.max(0.62, (k * l) / n))) / l,
-        nx = -(Z - z) / l,
-        nz = (X - x) / l
-      out.push([x + (X - x) * t - nx * 0.62, z + (Z - z) * t - nz * 0.62])
-    }
-  })
-  return out.filter(([x, z], i) => out.findIndex(([a, c]) => Math.hypot(a - x, c - z) < 0.9) === i)
-}
-// Twelve petal canopies: [x, z, height, radius]. Their count and form follow
-// photographs; the places are fitted to the plaza and inferred.
-export const petals: [number, number, number, number][] = [
-  [188.8, -678, 10.2, 4.7],
-  [198.6, -674.4, 11.4, 4.9],
-  [194.8, -687.4, 11.8, 5],
-  [204, -682.8, 9.8, 4.1],
-  [192.9, -697.2, 9.8, 4.2],
-  [202.8, -692.4, 11.2, 4.7],
-  [200.2, -703.2, 10.4, 4.6],
-  [196.6, -712.4, 9.4, 4],
-  [205.8, -711.6, 10.6, 4.3],
-  [201.2, -721.4, 10, 4.2],
-  [208.4, -728.6, 9.4, 3.6],
-  [203.6, -736.6, 9.8, 3.9],
-]
-/** Planting removed for the plaza under them. */
-const plazaRing: Point[] = [[180, -681], [184, -676], [207, -668], [214, -743], [199, -743]]
-export const inPlaza = (x: number, z: number) => {
-  let hit = false
-  for (let i = 0, j = plazaRing.length - 1; i < plazaRing.length; j = i++) {
-    const [a, b] = plazaRing[i],
-      [c, d] = plazaRing[j]
-    if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a) hit = !hit
-  }
-  return hit
-}
 // "Austin": two barrel vaults crossing at the centre, with a round north end.
 export const chapel = { id: '570651', x: 210.6, z: -778.2, turn: 0.0862, half: 3.68, south: 14.3, east: 9.7, west: 9.7, north: 5.8, top: 8.55 }
 
@@ -176,18 +54,5 @@ export const sites: Record<string, (b: Building, y: number) => Plates> = {
       [p, arena.wall, arena.low],
     ]
   },
-}
-function museum(b: Building): Plates {
-  const core = museumCore(b),
-    plates: Plates = [
-      [core, null, blanton.head],
-      [museumWall(b), blanton.head - 0.2, blanton.eave],
-      [outline(b), blanton.eave - 0.3, blanton.eave],
-    ]
-  const { slope, band, flat, top } = museumRoof(b)
-  plates.push(...steps(slope, blanton.eave - 0.3), ...(band ? steps(band, blanton.eave - 0.3) : []), ...(band ? [] : [[slope.i, blanton.eave - 0.3, slope.Y] as Plates[number]]), [flat, blanton.eave - 0.3, top])
-  for (const [x, z] of museumColumns(b)) plates.push([round(x, z, 0.6, 8), null, blanton.head])
-  if (b.id === blanton.michener) for (const [x, z, h] of petals) plates.push([round(x, z, 0.5, 8), null, 30 + h * 0.7])
-  return plates
 }
 export const special = (b: Building, y: number) => (sites[b.id] ?? stripSites[b.id])?.(b, y)

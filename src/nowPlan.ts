@@ -4,6 +4,7 @@ import { shedRows } from './substationPlan'
 import { slopedRows } from './slopedRows'
 import data from './data/buildingsNow'
 import courts from './data/courts'
+import { museumOutlines } from './blantonPlan'
 
 // What has changed since the City drew the outlines in world.json: buildings
 // demolished by December 2026, those put up since, and roofs for the blocks
@@ -20,7 +21,7 @@ const drawn = data as unknown as { gone: string[]; outlines: Record<string, Poin
 // The substation's sheds keep their size and only lose their windows.
 const now = {
   ...drawn,
-  outlines: { ...drawn.outlines, ...sports.outlines },
+  outlines: { ...drawn.outlines, ...sports.outlines, ...museumOutlines },
   new: [...drawn.new, ...sports.stands],
   rows: { ...drawn.rows, ...sports.rows, ...shedRows, ...slopedRows },
 }
@@ -42,12 +43,19 @@ export const registered = (id: string) => before.get(id)
 // kept its place: with a court, a slope or an open deck.
 const remade = new Set([...Object.keys(courts), '274061', '253195', '568540', '592266']),
   kept = new Map<string, Building>()
+/** A building that keeps its rows, on an outline measured again. */
+function moved(b: Building) {
+  let own = plans.get(b.id)
+  if (!own) plans.set(b.id, (own = { ...b, p: museumOutlines[b.id] }))
+  return own
+}
 /** One building as it stands today. */
 export function current(b: Building): Building {
   // Beyond the edge of play only a height that was far off is put right.
   const h = now.far[b.id]
   if (h) return b.h === h ? b : { ...b, h }
   if (remade.has(b.id)) kept.set(b.id, b)
+  if (Object.hasOwn(museumOutlines, b.id)) return moved(b)
   if (!isNow(b.id) || isAdded(b.id)) return b
   let own = plans.get(b.id)
   if (!own) before.set(b.id, b)

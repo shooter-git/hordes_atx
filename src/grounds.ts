@@ -69,16 +69,18 @@ export function* laying(ground: (x: number, z: number) => number): Generator<voi
       }
     }
     yield
-    const start = capitol ? 51 : ut ? 47 : -142
-    field(grass, start, depth, width, 0, 0.012, 0x748347)
+    const start = capitol ? 51 : ut ? 47 : -142,
+      // The Texas Mall ends at the boulevard. Its bays are counted from the old end, across it.
+      open = capitol || ut ? start : -106
+    field(grass, open, depth, width, 0, 0.012, 0x748347)
     const walk = ut ? 11 : capitol ? 3.44 : 6
     if (capitol) greatWalk(path, ground)
-    else field(path, start, depth, walk, 0, 0.064, ut ? 0xd1ae88 : 0xe0d3b8)
+    else field(path, open, depth, walk, 0, 0.064, ut ? 0xd1ae88 : 0xe0d3b8)
     // Flush transverse paving bands and narrow borders follow the terrain.
     const paving = ut ? 0xa36845 : 0x8c8e8f
 
     if (!capitol)
-      for (let z = start; z < depth; z += 3) {
+      for (let z = open; z < depth; z += 3) {
         const end = Math.min(depth, z + 3)
         for (const side of [-1, 1]) {
           const x = side * (walk - 0.49)
@@ -141,6 +143,7 @@ export function* laying(ground: (x: number, z: number) => number): Generator<voi
 
       for (let i = start + 8; i < depth; i += 12) {
         const x = capitol ? 0 : side * ((ut ? 16 : 11) + rng() * 4)
+        if (i < open) continue
         if (ut && [79, 91, 103, 139, 163].includes(i)) trees.push(p(x + side * 5, i - 6))
         else if (!capitol) trees.push(p(x, i))
         if (ut && i < depth - 8 && ![67, 79, 91, 103, 139, 163].includes(i)) {
