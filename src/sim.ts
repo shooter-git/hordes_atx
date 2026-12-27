@@ -16,6 +16,7 @@ import { roost,way as stairWay } from './roost'
 import {isUptown} from './uptownPlan'
 import {isStrip} from './eastAvenuePlan'
 import {isGone,isNow} from './nowPlan'
+import {byFront} from './frontSteps'
 import {lobby} from './sportsPlan'
 import {avenueLevel} from './eastAvenueLevel'
 import {atTrailBridge, recoverTrail, spanHeight, trailBarrier} from './butlerPlan'
@@ -846,6 +847,8 @@ export class Simulation extends City{
     if(!top.id&&!inCourt(a.x,a.z))a.roof=''
    }else{
     if(!a.roof&&this.rebuilt(a.x,a.z,.35)&&(this.blocked(a.x,a.z,.35)||this.inStands(a.x,a.z,a.y,.35)))Object.assign(a,this.recoverWalker(a.x,a.z))
+    // Steps stand now where the ground ran up to a door.
+    else if(!a.roof&&byFront(a.x,a.z))a.y=this.ground(a.x,a.z)
     continue
    }
    if('vy' in a)a.vy=0
@@ -962,7 +965,7 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:2,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:7,poolRevision:1,siteRevision:1,railRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:2,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:8,poolRevision:1,siteRevision:1,railRevision:1,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision,poolRevision,siteRevision,railRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -1204,7 +1207,7 @@ export class Simulation extends City{
   }
   // The beds of the creeks lay metres higher.
   if(this.creeks&&((bedRevision??0)<7||!poolRevision||!siteRevision||!railRevision))this.lowerToBeds()
-  if((roofRevision??0)<7)this.standOnRoofs(roofRevision??0)
+  if((roofRevision??0)<8)this.standOnRoofs(roofRevision??0)
   if((bedRevision??0)<5)this.openPlace(bowl,gameDay)
   if((bedRevision??0)<6)this.openPlace(inletId,lastShow)
   if(!poolRevision)this.openPlace(lastSwim.beside,lastSwim)
