@@ -82,7 +82,9 @@ export function museumRoof(b: Building) {
     well = inset(ring, 19)
   const slope: Slope = { o: ring, i: tile, y: blanton.eave, Y: 50.3 },
     band: Slope | undefined = large ? { o: tile, i: well, y: 51.9, Y: 52.4 } : undefined
-  return { slope, band, flat: large ? well : tile, top: large ? 46.6 : 52.3 }
+  // The smaller hall's raised metal roof lies off the middle of the tile, as the laser measured it.
+  const metal: Point[] = [[184.9, -725.5], [168.8, -727.8], [167, -703.5], [178.7, -701]]
+  return { slope, band, flat: large ? well : metal, top: large ? 46.6 : 52.3 }
 }
 export const bay = 4.7
 export function museumColumns(b: Building): Point[] {
@@ -183,7 +185,7 @@ function museum(b: Building): Plates {
       [outline(b), blanton.eave - 0.3, blanton.eave],
     ]
   const { slope, band, flat, top } = museumRoof(b)
-  plates.push(...steps(slope, blanton.eave - 0.3), ...(band ? steps(band, blanton.eave - 0.3) : []), [flat, blanton.eave - 0.3, top])
+  plates.push(...steps(slope, blanton.eave - 0.3), ...(band ? steps(band, blanton.eave - 0.3) : []), ...(band ? [] : [[slope.i, blanton.eave - 0.3, slope.Y] as Plates[number]]), [flat, blanton.eave - 0.3, top])
   for (const [x, z] of museumColumns(b)) plates.push([round(x, z, 0.6, 8), null, blanton.head])
   if (b.id === blanton.michener) for (const [x, z, h] of petals) plates.push([round(x, z, 0.5, 8), null, 30 + h * 0.7])
   return plates

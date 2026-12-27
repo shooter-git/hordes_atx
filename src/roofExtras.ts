@@ -100,6 +100,14 @@ const sites: Record<string, { at: [number, number, number]; parts: (Box | Shape)
       ['lawn', [[-1398, 817], [-1391.7, 818.4], [-1393.7, 826.4], [-1399.6, 825]]],
     ],
   },
+  // An oval pool among paving and beds, along the slanted face of a tower on West Fifth.
+  1329364: {
+    at: [0, 0, 0],
+    parts: [
+      ['paving', [[-1018.4, 592.6], [-993.6, 579.2], [-999, 599.6]]],
+      ['pool', [[-1012.6, 590.2], [-1008.5, 587.6], [-1001.8, 583.6], [-999.6, 584], [-999.4, 586.2], [-1001.6, 589.2], [-1006.2, 592.6], [-1010, 593.6], [-1012.4, 592.6]]],
+    ],
+  },
   // The play court and turf on the roof of a school by the Capitol.
   533878: {
     at: [-223.54, -978.2, -3.0476],
@@ -134,13 +142,15 @@ const middle = (p: Point[]): Point => [p.reduce((s, q) => s + q[0], 0) / p.lengt
 export function roofExtras(g: Batch, id: string, tops: Top[], near: boolean) {
   const at = ([x, z]: Point) => tops.reduce((y, [p, Y]) => (Y > y && within(x, z, p) ? Y : y), -Infinity)
   const lift = near ? 0.05 : 0.25
+  const site = sites[id]
   for (const [letter, , ...flat] of patchesOf(id)) {
+    // Water drawn by hand takes the place of the measured rectangle.
+    if (letter === 'a' && site?.parts.some(([kind]) => kind === 'pool')) continue
     const ring: Point[] = []
     for (let i = 0; i < flat.length; i += 2) ring.push([flat[i], flat[i + 1]])
     const y = at(middle(ring))
     if (Number.isFinite(y)) g.cap(ring, y + lift, letter === 'a' ? colours.pool : paintOf(letter))
   }
-  const site = sites[id]
   if (!site) return
   const f = siteFrame([site.at[0], site.at[1]], site.at[2])
   site.parts.forEach((part, n) => {

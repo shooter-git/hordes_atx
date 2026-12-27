@@ -341,8 +341,9 @@ function museumTop({ b, g, near }: Stage) {
     clay = roofTone(b.id) ?? 0x7d5a4d,
     metal = 0x3f4147
   slopes(g, slope, (k) => tint(clay, [1, 0.92, 0.96, 0.9][k % 4]), true)
-  curb(g, slope.i, slope.Y, band ? band.y : top, tint(metal, 0.8))
+  curb(g, band ? slope.i : flat, band ? slope.Y : blanton.eave + 2, band ? band.y : top, tint(metal, 0.8))
   if (!band) {
+    g.cap(slope.i, slope.Y, tint(clay, 0.96))
     g.cap(flat, top, metal)
     // A flat wedge between the two leaves of metal.
     if (near) g.cap([[174.4, -727.8], [178.9, -727], [172.4, -705.4]], top + 0.06, 0x85868a)
