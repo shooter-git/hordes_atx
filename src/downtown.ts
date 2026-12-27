@@ -255,7 +255,7 @@ import { rooftop } from './rooftops'
 import { fits, uptownPlates } from './uptownPlan'
 import { isOpenDeck, parkingTops, type Top } from './roofDecks'
 import { hasExtras, roofExtras } from './roofExtras'
-import { roofing, roofTone } from './roofTones'
+import { needsPaint, repaint, roofing, roofTone } from './roofTones'
 import { loadWeather, turf } from './weathering'
 import { facadeSkin } from './facadeSkin'
 import * as T from 'three'
@@ -1384,13 +1384,20 @@ export class Downtown extends T.Group {
       lighting = new CityBatch(),
       skyline = new CityBatch(),
       road = new CityBatch(),planting=new Planting()
+    let settle: (() => void) | undefined
     for (const b of c.buildings) {
+      settle?.()
+      settle = undefined
       yield
       // The survey rows know each level's roof; the rest take one colour each.
       const street = this.ground(...b.p[0]),
         tops: Top[] = []
       const measured = Object.hasOwn(fits, b.id)
       mat.topping = measured ? undefined : roofing(b, street, tops)
+      if (needsPaint(b.id)) {
+        const marks = [mat, shells, walls].map((g): [Batch, number] => [g, g.pos.length / 3])
+        settle = () => marks.forEach(([g, from]) => repaint(g, from, b.id, street))
+      }
       const dressRoof = () => {
         const deck = near && isOpenDeck(b.id)
         if (!deck && !hasExtras(b.id)) return
@@ -1752,6 +1759,7 @@ export class Downtown extends T.Group {
         rooftop(mat, b, y + h, color, roofTone(b.id))
       }
     }
+    settle?.()
     mat.topping = undefined
     yield
     const sites=near?parkingFor(c.buildings):[]

@@ -4,7 +4,8 @@ import type { Face } from './frontage'
 import type { Ground } from './lavacaDetails'
 import { probeWindows } from './windowGrid'
 import frontage from './data/frontage.json'
-import { cutOf, deckTop, fits, hasStair, hasTerrace, terrace, uptownPlates, wallTop, within } from './uptownPlan'
+import { cutOf, deckTop, fits, hasStair, hasTerrace, slopesOf, terrace, uptownPlates, wallTop, within } from './uptownPlan'
+import { curb, slopes } from './skirts'
 import { styleOf, type Style } from './uptownLooks'
 import {
   area, deck, edgeFace, entry, facing, flatRoof, footing, ledge, longest, openings, pane, pitchedRoof, shops, skin,
@@ -215,17 +216,20 @@ export function generic(s: Stage, style: Style, skip?: (i: number) => boolean) {
     door(top)
     return
   }
-  const plates = uptownPlates(b)
+  const plates = uptownPlates(b),
+    leaning = slopesOf(b, row)
   plates.forEach(([p, , top], i) => {
     const cut = cutOf(p),
       level = cut ? cut.level ?? 0 : i,
       holes = cut?.holes
+    if (cut?.slope) return
     if (cut?.floor) return courtFloor(p, top)
     const q = i && cut?.outer !== b.p ? facing(cut?.outer ?? p) : ring
     let base: number | null = null
     if (i) {
       base = plates[0][2]
-      for (let j = 1; j < i; j++) if (inside(q[0], plates[j][0]) || inside(q[Math.floor(q.length / 2)], plates[j][0])) base = Math.max(base, plates[j][2])
+      for (let j = 1; j < i; j++) if (leaning.length && plates[j][2] > top) continue
+      else if (inside(q[0], plates[j][0]) || inside(q[Math.floor(q.length / 2)], plates[j][0])) base = Math.max(base, plates[j][2])
     }
     // Small raised blocks are plant screens and stair heads. Taller slim
     // wings are part of the building, except the stair towers of garages.
@@ -237,6 +241,19 @@ export function generic(s: Stage, style: Style, skip?: (i: number) => boolean) {
         const [x, , z] = f.at(t * f.length, 0, 0.25)
         return plates.some(([o, , h], k) => k && k !== i && h > top - 0.15 && inside([x, z], o))
       })
+    }
+    const over = leaning.filter((e) => e.l === i)
+    if (over.length) {
+      walls(q, base, top, 0.35, style.tier?.(top) ?? style, hidden)
+      const tone = over[0].paint ?? roofTone(b.id) ?? look.roof ?? 0x5d5651
+      s.g.cap(q, top - 0.06, tint(tone, 0.8))
+      for (const e of over) {
+        slopes(s.g, e, (k) => tint(tone, [1, 0.9, 0.96, 0.92][k % 4]), e.paint === undefined && isClay(b.id))
+        if (e.c === undefined) continue
+        if (e.Y - e.c > 0.1) curb(s.g, e.i, e.c, e.Y, 0x77726c, true)
+        flatRoof(s, facing(e.i), e.c, { ...look, roof: e.roof, tile: false, parapet: 0.12 }, true, () => true)
+      }
+      return
     }
     if (i && (top - base! < 2.6 || (size < 90 && (top - base! < 10 || style.kind === 'garage')))) {
       for (let j = 0; j < q.length; j++) if (!hidden(j)) skin(edgeFace(s.g, q, j), look.clad === 'plain' ? 'plain' : look.clad, tint(look.paint, 0.94), 0, edgeFace(s.g, q, j).length, base!, top + 0.12)

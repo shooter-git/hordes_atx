@@ -144,12 +144,23 @@ def ring(p):
     return [[round(x, 1), round(z, 1)] for x, z in list(p.coords)[:-1]]
 
 
+def decks():
+    """The garages of src/data/parkingSites.json: the ground each takes and what lies clear of its top deck."""
+    out = {}
+    for q in json.loads(Path("src/data/parkingSites.json").read_text()):
+        x, z, a, b, w, l = (q[k] for k in ("x", "z", "dx", "dz", "width", "length"))
+        p = [(x + a * t - b * u, z + b * t + a * u) for t, u in ((0, -w / 2), (l, -w / 2), (l, w / 2), (0, w / 2))]
+        out.setdefault(q.get("building", q["id"]), []).append((Polygon(p), round(q["base"] + q["rise"] * q["levels"] + 0.4, 2)))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--grid", required=True)
     ap.add_argument("--sheets")
     ap.add_argument("--out", default="src/data/courts.json")
     o = ap.parse_args()
+    garages = decks()
     raw = np.load(o.grid)
     ground, roofs = (np.where(raw[k] > empty, raw[k] * 0.01 + base - lake, np.nan).astype(np.float32) for k in ("c2", "c6"))
     now = load("buildingsNow.json")
@@ -234,6 +245,9 @@ def main():
                 lines = measure.find_contours(np.pad(c, 1).astype(float), 0.5)
                 g = max((Polygon([((x - 0.5 + i) * cell + LEFT, (z - 0.5 + j) * cell + NORTH) for z, x in q]) for q in lines if len(q) > 3), key=lambda q: q.area)
                 low.append((floor, square(g.buffer(0), turn(p))))
+        # A garage that can be walked keeps its top deck under a roof or the floor of the court.
+        for site in garages.get(id, []):
+            low = [(max(f, site[1]) if site[0].intersection(g).area > 1 else f, g) for f, g in low]
         if not low:
             continue
         cuts, floors, new = 0, [], []

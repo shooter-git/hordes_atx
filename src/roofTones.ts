@@ -1,6 +1,7 @@
 import data from './data/roofColours.json'
 import type { Building, Point } from './world'
 import { isAdded } from './nowPlan'
+import { shade, type Batch } from './mesh'
 
 // The colour of every roof, read from the City's aerial photograph of January
 // 2025 by pipeline/roof_colours.py: one letter for each building in the order
@@ -53,5 +54,45 @@ export function roofing(b: Building, street: number, tops: [Point[], number][]) 
     const size = area(p)
     if (size > 250) tops.push([p, y])
     return tone !== undefined && size > broad && y > street + 2.6 && plain(color) ? tone : color
+  }
+}
+
+// Blocks built by hand before the photograph was read, whose tile or metal had
+// a colour of its own that the photograph does not show.
+const repainted = new Set(['714471', '732528', '732323', '570947', '611797', '622435', '622265', '633459', '505782', '505907', '677162'])
+export const needsPaint = (id: string) => repainted.has(id)
+/** Gives everything that faces the sky since vertex `from` the measured colour,
+ * lighter and darker as it was. Lawns and leaves stay green, and what lies
+ * near the ground, or is small, keeps its own. */
+export function repaint(g: Batch, from: number, id: string, street: number) {
+  const tone = roofTone(id)
+  if (tone === undefined) return
+  const { pos, rgb, idx } = g,
+    to = shade(tone),
+    light = (i: number) => 0.21 * rgb[i * 3] + 0.72 * rgb[i * 3 + 1] + 0.07 * rgb[i * 3 + 2]
+  const found = new Map<number, number>()
+  let sum = 0,
+    all = 0
+  let t = idx.length
+  while (t > 0 && idx[t - 1] >= from && idx[t - 2] >= from && idx[t - 3] >= from) {
+    t -= 3
+    const [i, j, k] = [idx[t] * 3, idx[t + 1] * 3, idx[t + 2] * 3]
+    const ax = pos[j] - pos[i], ay = pos[j + 1] - pos[i + 1], az = pos[j + 2] - pos[i + 2],
+      bx = pos[k] - pos[i], by = pos[k + 1] - pos[i + 1], bz = pos[k + 2] - pos[i + 2]
+    const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx,
+      size = Math.hypot(nx, ny, nz)
+    if (size < 3 || ny < size * 0.35 || Math.min(pos[i + 1], pos[j + 1], pos[k + 1]) < street + 2.6) continue
+    if (rgb[i + 1] > rgb[i] * 1.04) continue
+    for (const v of [i, j, k]) {
+      const l = light(v / 3)
+      found.set(v, l)
+      sum += l * size
+      all += size
+    }
+  }
+  const mean = sum / all
+  for (const [v, l] of found) {
+    const k = Math.min(1.3, Math.max(0.7, l / mean))
+    for (let c = 0; c < 3; c++) rgb[v + c] = to[c] * k
   }
 }

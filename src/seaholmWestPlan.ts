@@ -1,4 +1,4 @@
-import type { Building } from './world'
+import type { Building, Point } from './world'
 import type { Plates } from './lavacaDetails'
 import { poly, rect, stack } from './westKit'
 
@@ -117,14 +117,24 @@ export const flats = {
   eastTop: 27.4,
 }
 
+// Five floors of flats round a planted court, with an open parking deck behind
+// them and a pool terrace in the corner by the lake: 2017 returns, and the
+// aerial of January 2025. In life the court goes down to the ground; here it
+// stops at the podium, because the garage below can be walked.
 export const plaza = {
   low: 24.6,
-  west: poly([-1181.4, 1176.6], [-1149.4, 1186.4], [-1137, 1174], [-1159.4, 1160], [-1161, 1126], [-1165, 1078], [-1179.1, 1077]),
-  westTop: 32.5,
-  // The long bar that follows the railway curve.
-  east: poly([-1136.6, 1183.6], [-1108.6, 1152], [-1078, 1117.6], [-1072.6, 1109.4], [-1083, 1099.6], [-1106, 1125], [-1130, 1157]),
-  eastTop: 32.5,
+  bars: [
+    [-1433.5, 673.6], [-1448.7, 671.1], [-1458.4, 698.5], [-1468.9, 728.4], [-1482.6, 767.6], [-1453.2, 785.9], [-1447.2, 790.5], [-1443.6, 790.2],
+    [-1407, 767.7], [-1350.3, 733.1], [-1362.4, 717.1], [-1372.4, 725.2], [-1377.5, 735], [-1388, 741], [-1397, 742.5], [-1406, 735], [-1412, 730], [-1417, 725],
+    [-1427, 720], [-1432, 715], [-1443, 709.5],
+  ] as Point[],
+  barsTop: 32.5,
+  court: [[-1448, 727.5], [-1448, 738], [-1452, 744], [-1452, 751], [-1442, 761], [-1438, 762], [-1421, 752], [-1412.5, 747], [-1413, 743.5], [-1427, 735], [-1438, 727.5]] as Point[],
+  terrace: [[-1464, 760], [-1471, 770], [-1455, 780.5], [-1449, 773.5], [-1446.5, 767], [-1450.5, 760]] as Point[],
+  terraceTop: 28.8,
 }
+/** One ring for the even-odd test: the way to a hole and back cancels itself out. */
+const pierced = (p: Point[], ...holes: Point[][]): Point[] => [...p, ...holes.flatMap((h) => [p[0], ...h, h[0]])]
 
 export const deckLevels = { low: 26.8, core: rect(-895, 919.4, -887.6, 928.8), coreTop: 30.6 }
 
@@ -153,7 +163,7 @@ const plans: Record<string, (b: Building) => Plates> = {
       [bow.core, bow.towerTop, bow.coreTop]
     ),
   [westAvenue]: (b) => stack(b, flats.low, [flats.west, flats.low, flats.westTop], [flats.east, flats.low, flats.eastTop]),
-  [parkPlaza]: (b) => stack(b, plaza.low, [plaza.west, plaza.low, plaza.westTop], [plaza.east, plaza.low, plaza.eastTop]),
+  [parkPlaza]: (b) => stack(b, plaza.low, [pierced(plaza.bars, plaza.court, plaza.terrace), plaza.low, plaza.barsTop], [plaza.terrace, plaza.low, plaza.terraceTop]),
   [bowieGarage]: (b) => stack(b, deckLevels.low, [deckLevels.core, deckLevels.low, deckLevels.coreTop]),
 }
 export const isSeaholmWest = (id: string) => id in plans

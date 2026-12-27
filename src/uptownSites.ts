@@ -2,6 +2,7 @@ import { dome, roof } from './lbjPlan'
 import type { Building, Point } from './world'
 import type { Plates } from './lavacaDetails'
 import { stripSites } from './eastAvenuePlan'
+import { steps, type Slope } from './skirts'
 import { bowl, farBowl, farSouth, southEnd } from './stadiumPlan'
 
 // Collision and sight volumes of the buildings that have their own model, and
@@ -72,6 +73,17 @@ export function arcades(b: Building) {
 }
 export const museumWall = (b: Building) => inset(outline(b), blanton.overhang)
 export const museumCore = (b: Building) => inset(outline(b), arcades(b).map((open) => blanton.overhang + (open ? blanton.walk : 0)))
+/** The roofs as the lidar and the aerial of 2025 have them: tile on the slopes, a band of dark metal
+ * above it, and in the larger building an open well for its machines. */
+export function museumRoof(b: Building) {
+  const ring = outline(b),
+    large = b.id === blanton.michener,
+    tile = inset(ring, 12.3),
+    well = inset(ring, 19)
+  const slope: Slope = { o: ring, i: tile, y: blanton.eave, Y: 50.3 },
+    band: Slope | undefined = large ? { o: tile, i: well, y: 51.9, Y: 52.4 } : undefined
+  return { slope, band, flat: large ? well : tile, top: large ? 46.6 : 52.3 }
+}
 export const bay = 4.7
 export function museumColumns(b: Building): Point[] {
   const p = museumWall(b),
@@ -168,8 +180,10 @@ function museum(b: Building): Plates {
     plates: Plates = [
       [core, null, blanton.head],
       [museumWall(b), blanton.head - 0.2, blanton.eave],
-      [outline(b), blanton.eave - 0.3, blanton.eave + 2.5],
+      [outline(b), blanton.eave - 0.3, blanton.eave],
     ]
+  const { slope, band, flat, top } = museumRoof(b)
+  plates.push(...steps(slope, blanton.eave - 0.3), ...(band ? steps(band, blanton.eave - 0.3) : []), [flat, blanton.eave - 0.3, top])
   for (const [x, z] of museumColumns(b)) plates.push([round(x, z, 0.6, 8), null, blanton.head])
   if (b.id === blanton.michener) for (const [x, z, h] of petals) plates.push([round(x, z, 0.5, 8), null, 30 + h * 0.7])
   return plates

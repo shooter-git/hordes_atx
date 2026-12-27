@@ -2,7 +2,8 @@ import type { Building, Point } from './world'
 import type { Plates } from './lavacaDetails'
 import data from './data/uptown.json'
 import courtData from './data/courts.json'
-import { special } from './uptownSites'
+import { inset, special } from './uptownSites'
+import { steps, type Slope } from './skirts'
 import { strip } from './eastAvenuePlan'
 import { nowRows, type NowRow } from './nowPlan'
 
@@ -45,7 +46,7 @@ const terraces = new Set(['120121', '122294', '463093', '463180', '463418', '463
 export const deckTop = (row: Row) => Math.max(...row.r!.map((w) => w[6])) + 0.35
 
 /** An outline with holes, the level of the row it belongs to, and whether it is the floor of a court. */
-export type Cut = { outer: Point[]; holes: Point[][]; level?: number; floor?: boolean }
+export type Cut = { outer: Point[]; holes: Point[][]; level?: number; floor?: boolean; slope?: boolean }
 const cuts = new WeakMap<Point[], Cut>()
 export const cutOf = (p: Point[]) => cuts.get(p)
 /** One ring for the even-odd test every volume uses: the way to a hole and back cancels itself out. */
@@ -67,6 +68,13 @@ function levels(b: Building, row: Row): Plates {
       })
   return [...plates, ...(own.f ?? []).map(([h, p]): Plates[number] => [ringed(p, [], { floor: true }), null, h])]
 }
+/** The slopes on the flat levels of a row, each with its flat middle. */
+export const slopesOf = (b: Building, row: Row): (Slope & { l: number; c?: number; roof?: number; paint?: number })[] =>
+  (row.s ?? []).map((q) => {
+    const [y, p] = row.t![q.l],
+      o = q.o ?? p ?? b.p
+    return { ...q, o, i: q.by === undefined ? q.i : inset(o, q.by), y }
+  })
 const cache = new Map<string, Plates>()
 export function uptownPlates(b: Building): Plates {
   let plates = cache.get(b.id)
@@ -81,7 +89,15 @@ export function uptownPlates(b: Building): Plates {
     for (const [h, p] of courts[b.id]?.f ?? []) plates.push([ringed(p, [], { floor: true }), null, h])
     for (const w of row.r) if (w[6] - top > 0.6) plates.push([ring(w), top, Math.max(w[5], top) + (w[6] - Math.max(w[5], top)) * 0.45])
     for (const [h, p] of row.u ?? []) plates.push([p, null, h])
-  } else plates = levels(b, row)
+  } else {
+    plates = levels(b, row)
+    for (const q of slopesOf(b, row)) {
+      const more = steps(q, null)
+      if (q.c !== undefined && q.c > q.y + 0.1) more.push([[...q.i], null, q.c])
+      for (const [p] of more) cuts.set(p, { outer: p, holes: [], slope: true })
+      plates.push(...more)
+    }
+  }
   if (terraces.has(b.id) && row.r && !own) plates.push([terrace(row), null, deckTop(row)])
   cache.set(b.id, plates)
   return plates

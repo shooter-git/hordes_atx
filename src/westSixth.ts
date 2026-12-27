@@ -250,8 +250,7 @@ function residences(o: Pass) {
   each(o, b.p, (f, j) =>
     punched(o, f, 16.8, residence.low, 3, j % 2 ? 0x7d7770 : 0xa59b8c, { bay: 4.6, wide: 3.4, high: 1.7, sill: 1, open: true, deep: 0.3 }, 900 + j)
   )
-  deck(o, b.p, residence.low, 0x768a59, 0xd8d6cc)
-  g.box(0x3f9fb6, ...at3(-790, 868, residence.low + 0.12), 12, 0.2, 4.6, -0.306)
+  deck(o, b.p, residence.low, 0xb0aea6, 0xd8d6cc)
   each(o, residence.tower, (f, j) => {
     const w = f.length
     curtain(o, f, residence.low, residence.towerTop, 36, { glass: 0x4d7892, slab: 0xdfe0da, rib: 0x8fa2ab, bay: 3.1, panes: 2, slabHigh: 0.34, ribWide: 0.12, deep: 0.24 }, 920 + j * 11)

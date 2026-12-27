@@ -1,6 +1,7 @@
 import type { Building, Point, World } from './world'
 import { sports } from './sportsPlan'
 import { shedRows } from './substationPlan'
+import { slopedRows } from './slopedRows'
 import data from './data/buildingsNow.json'
 
 // What has changed since the City drew the outlines in world.json: buildings
@@ -8,8 +9,11 @@ import data from './data/buildingsNow.json'
 // that had one height each (pipeline/buildings_now.py, docs/buildings-now.md).
 // The register keeps its order and its ids, which reflections and saves use.
 // Nothing here may import the renderer.
-/** As the rows of uptownPlan, with flat towers (u) that stand in pitched wings, a kind and a number of floors. */
-export type NowRow = { y: number; t?: [number, Point[] | null][]; r?: number[][]; u?: [number, Point[]][]; k?: number; f?: number }
+/** A slope over the flat level l, from its eave to the ring i at Y, or to one so many metres in from each edge. It covers the
+ * level or its own ring o, and leaves a flat middle at c. */
+export type Skirt = { l: number; o?: Point[]; i: Point[]; by?: number | number[]; Y: number; c?: number; roof?: number; paint?: number }
+/** As the rows of uptownPlan, with flat towers (u) that stand in pitched wings, slopes on flat levels (s), a kind and a number of floors. */
+export type NowRow = { y: number; t?: [number, Point[] | null][]; r?: number[][]; u?: [number, Point[]][]; s?: Skirt[]; k?: number; f?: number }
 const drawn = data as unknown as { gone: string[]; outlines: Record<string, Point[]>; new: Building[]; rows: Record<string, NowRow>; far: Record<string, number> }
 // The stands of the sports grounds are solid like any building: src/sportsPlan.ts.
 // The substation's sheds keep their size and only lose their windows.
@@ -17,7 +21,7 @@ const now = {
   ...drawn,
   outlines: { ...drawn.outlines, ...sports.outlines },
   new: [...drawn.new, ...sports.stands],
-  rows: { ...drawn.rows, ...sports.rows, ...shedRows },
+  rows: { ...drawn.rows, ...sports.rows, ...shedRows, ...slopedRows },
 }
 export const nowRows = now.rows
 const gone = new Set(now.gone),
@@ -28,7 +32,7 @@ export const isAdded = (id: string) => added.has(id)
 export const isNow = (id: string) => gone.has(id) || Object.hasOwn(nowRows, id)
 
 /** Height above the street of the highest roof in a row. */
-export const nowHeight = ({ y, t = [], r = [], u = [] }: NowRow) => Math.max(...[...t, ...u].map((a) => a[0]), ...r.map((w) => w[6])) - y
+export const nowHeight = ({ y, t = [], r = [], u = [], s = [] }: NowRow) => Math.max(...[...t, ...u].map((a) => a[0]), ...r.map((w) => w[6]), ...s.map((q) => q.Y)) - y
 const plans = new Map<string, Building>()
 const before = new Map<string, Building>()
 /** A changed building as the register has it. */

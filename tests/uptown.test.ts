@@ -10,7 +10,7 @@ import type { World } from '../src/world'
 import { streetSheet } from '../src/streetSheets'
 import { uptownDisplays, uptownExterior } from '../src/uptown'
 import { styleOf } from '../src/uptownLooks'
-import { survey, uptownPlates, wallTop, within } from '../src/uptownPlan'
+import { cutOf, survey, uptownPlates, wallTop, within } from '../src/uptownPlan'
 import { isNow } from '../src/nowPlan'
 import { arcades, blanton, inPlaza, museumColumns, petals } from '../src/uptownSites'
 import { uptownTrees } from '../src/uptownTrees'
@@ -33,7 +33,11 @@ test('the roof survey covers known buildings north of 15th Street and nothing el
     assert.ok(Math.min(...b.p.map((q) => q[1])) < -280, b.id)
     const row = survey[b.id]
     if (row.r) assert.ok(wallTop(row) > row.y + 2 && row.r.every((w) => w[6] >= w[5] - 0.05), b.id)
-    for (const [p, base, top] of uptownPlates(b)) assert.ok(p.length > 2 && top > (base ?? row.y) && top < row.y + 110, b.id)
+    for (const [p, base, top] of uptownPlates(b)) {
+      // The floor of a court lies on the ground of its own spot.
+      const low = cutOf(p)?.floor ? Math.min(...p.map((q) => city.ground(...q))) - 1 : row.y
+      assert.ok(p.length > 2 && top > (base ?? low) && top < row.y + 110, b.id)
+    }
   }
 })
 

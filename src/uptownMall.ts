@@ -2,11 +2,14 @@ import type { V } from './mesh'
 import type { Building, Point } from './world'
 import type { Face } from './frontage'
 import type { Model } from './uptownModels'
+import { roofTone } from './roofTones'
+import { curb, slopes } from './skirts'
 import { uptownPlates } from './uptownPlan'
 import { museumPlaza } from './uptownGround'
 import { library, richardson } from './lbj'
 import {
-  arcades, bay, blanton, bush, bushParts, chapel, jordan, jordanParts, museumColumns, museumCore, museumWall, outline, petals, portals,
+  arcades, bay, blanton, bush, bushParts, chapel, jordan, jordanParts, museumColumns, museumCore, museumRoof, museumWall, outline, petals,
+  portals,
 } from './uptownSites'
 import { area, edgeFace, entry, facing, flatRoof, footing, ledge, longest, openings, pane, post, reveal, skin, slope, tint, type Look, type Stage } from './uptownKit'
 
@@ -221,7 +224,6 @@ const grow = (v: V, c: V, k: number): V => [c[0] + (v[0] - c[0]) * k, c[1] + (v[
 
 function museum(s: Stage) {
   const { b, g } = s,
-    ring = outline(b),
     walls = museumWall(b),
     core = museumCore(b),
     open = arcades(b),
@@ -296,7 +298,7 @@ function museum(s: Stage) {
     g.cyl(0xe0d3b9, x, (y + blanton.spring) / 2 - 0.2, z, 0.56, blanton.spring - y + 0.4, 0, 0, s.near ? 14 : 7)
     if (s.near) g.box(0xd8caad, x, blanton.spring - 0.12, z, 1.3, 0.26, 1.3, 0.09)
   }
-  hip(s, ring, eave, michener ? 51.2 : 52.2)
+  museumTop(s)
   if (michener) {
     if (s.near) museumPlaza(g, s.ground)
     for (const [i, [x, z, h, r]] of petals.entries()) petal(s, x, z, h, r, i)
@@ -334,33 +336,45 @@ function picture(f: Face, m: number) {
   }
 }
 /** A tiled hip roof over any four-sided plan, its ridge along the long axis. */
-function hip(s: Stage, p: Point[], eave: number, ridge: number) {
-  const { g } = s,
-    half = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
-    len = (i: number) => Math.hypot(p[(i + 1) % 4][0] - p[i][0], p[(i + 1) % 4][1] - p[i][1])
-  const q = len(0) + len(2) > len(1) + len(3) ? p : [p[1], p[2], p[3], p[0]]
-  // q[0]-q[1] and q[2]-q[3] are the long eaves.
-  const A = half(q[3], q[0]),
-    B = half(q[1], q[2]),
-    w = Math.min(Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]), Math.hypot(q[1][0] - q[2][0], q[1][1] - q[2][1])) / 2,
-    l = Math.hypot(B[0] - A[0], B[1] - A[1]),
-    k = Math.min(0.46, w / l)
-  const at = (t: number): V => [A[0] + (B[0] - A[0]) * t, ridge, A[1] + (B[1] - A[1]) * t],
-    e = ([x, z]: Point): V => [x, eave, z]
-  const face = (vs: V[], c: number) => {
-    const [o, m] = vs,
-      L = Math.hypot(m[0] - o[0], m[2] - o[2]),
-      ux = (m[0] - o[0]) / L,
-      uz = (m[2] - o[2]) / L,
-      i = g.pos.length / 3
-    for (const v of vs) g.vertex(...v, c, 6600 + ((v[0] - o[0]) * ux + (v[2] - o[2]) * uz) / 0.25, (v[1] - eave) / 0.17 * 1.8)
-    for (let j = 2; j < vs.length; j++) g.idx.push(i, i + j - 1, i + j)
+function museumTop({ b, g, near }: Stage) {
+  const { slope, band, flat, top } = museumRoof(b),
+    clay = roofTone(b.id) ?? 0x7d5a4d,
+    metal = 0x3f4147
+  slopes(g, slope, (k) => tint(clay, [1, 0.92, 0.96, 0.9][k % 4]), true)
+  curb(g, slope.i, slope.Y, band ? band.y : top, tint(metal, 0.8))
+  if (!band) {
+    g.cap(flat, top, metal)
+    // A flat wedge between the two leaves of metal.
+    if (near) g.cap([[168, -727.4], [172.4, -726.6], [166.4, -705.2]], top + 0.06, 0x85868a)
+    return
   }
-  const clay = 0x8c5a46
-  face([e(q[0]), e(q[1]), at(1 - k), at(k)], clay)
-  face([e(q[2]), e(q[3]), at(k), at(1 - k)], tint(clay, 0.92))
-  face([e(q[1]), e(q[2]), at(1 - k)], tint(clay, 0.96))
-  face([e(q[3]), e(q[0]), at(k)], tint(clay, 0.9))
+  slopes(g, band, (k) => tint(metal, [1, 0.94, 0.97, 0.92][k % 4]), false)
+  curb(g, flat, top, band.Y, 0x8d8e8f, true)
+  g.cap(flat, top, 0xa9a7a3)
+  // White machines stand along the four sides of the well and ducts cross it.
+  const north = flat.reduce((m, [x, z], i) => (x + z < flat[m][0] + flat[m][1] ? i : m), 0),
+    [a, c] = [flat[north], flat[(north + 2) % 4]],
+    [d, e] = [flat[(north + 1) % 4], flat[(north + 3) % 4]],
+    [w, o] = d[0] < e[0] ? [d, e] : [e, d]
+  const at = (u: number, v: number): Point => [0, 1].map((k) => (a[k] * (1 - u) + o[k] * u) * (1 - v) + (w[k] * (1 - u) + c[k] * u) * v) as Point
+  const white = 0xd8d6d0
+  const unit = (u: number, v: number, l: number, h: number, deep: number) => {
+    const [x, z] = at(u, v)
+    g.box(white, x, top + h / 2, z, l, h, deep, -0.09)
+  }
+  for (const v of [0.14, 0.36, 0.58, 0.8]) {
+    unit(0.09, v, 3.6, 3.8, 2.8)
+    unit(0.91, v, 3.6, 3.8, 2.8)
+  }
+  for (const u of [0.24, 0.41, 0.58, 0.75]) {
+    unit(u, 0.07, 3, 3.2, 2.8)
+    unit(u, 0.93, 3, 3.2, 2.8)
+  }
+  if (near)
+    for (const [i, v] of [0.24, 0.36, 0.48, 0.6, 0.72].entries()) {
+      const [p, q] = [at(0.2, v + (i % 2 ? 0.06 : -0.03)), at(0.8, v + (i % 2 ? -0.03 : 0.06))]
+      g.box(white, (p[0] + q[0]) / 2, top + 2.2, (p[1] + q[1]) / 2, Math.hypot(q[0] - p[0], q[1] - p[1]), 1.3, 1.5, -Math.atan2(q[1] - p[1], q[0] - p[0]))
+    }
 }
 /** A flared shell on a slim stem, pierced with small round openings. */
 function petal(s: Stage, x: number, z: number, h: number, r: number, i: number) {

@@ -162,17 +162,18 @@ export const storeys = (y: number, Y: number, n: number, from = 0) =>
   Array.from({ length: n - from }, (_, i) => y + ((i + from) * (Y - y)) / n)
 
 /** Roof slab, upstand and coping. */
-export function deck(o: Pass, p: Point[], y: number, c = 0x9a9b95, lip = 0xc4c5c0, high = 1) {
-  o.g.cap(p, y, c)
-  for (let j = 0; j < p.length; j++) {
-    const f = wall(o.g, p[j], p[(j + 1) % p.length], 0)
-    if (f.length < 0.02) continue
-    f.plate(lip, f.m, y + high / 2, 0, f.length, high)
-    if (o.near && f.length > 0.5) {
-      f.g.quad(f.at(0, y + high, 0.05), f.at(f.length, y + high, 0.05), f.at(f.length, y + high, -0.35), f.at(0, y + high, -0.35), lip)
-      f.plate(c, f.m, y + high / 2, -0.35, f.length, high)
+export function deck(o: Pass, p: Point[], y: number, c = 0x9a9b95, lip = 0xc4c5c0, high = 1, holes: Point[][] = []) {
+  o.g.cap(p, y, c, holes)
+  for (const q of [p, ...holes.map((h) => [...h].reverse())])
+    for (let j = 0; j < q.length; j++) {
+      const f = wall(o.g, q[j], q[(j + 1) % q.length], 0)
+      if (f.length < 0.02) continue
+      f.plate(lip, f.m, y + high / 2, 0, f.length, high)
+      if (o.near && f.length > 0.5) {
+        f.g.quad(f.at(0, y + high, 0.05), f.at(f.length, y + high, 0.05), f.at(f.length, y + high, -0.35), f.at(0, y + high, -0.35), lip)
+        f.plate(c, f.m, y + high / 2, -0.35, f.length, high)
+      }
     }
-  }
 }
 
 /** Condensers, ducts, vents and a stair head on a surveyed roof level. */
