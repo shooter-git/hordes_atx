@@ -345,7 +345,7 @@ function museumTop({ b, g, near }: Stage) {
   if (!band) {
     g.cap(flat, top, metal)
     // A flat wedge between the two leaves of metal.
-    if (near) g.cap([[168, -727.4], [172.4, -726.6], [166.4, -705.2]], top + 0.06, 0x85868a)
+    if (near) g.cap([[174.4, -727.8], [178.9, -727], [172.4, -705.4]], top + 0.06, 0x85868a)
     return
   }
   slopes(g, band, (k) => tint(metal, [1, 0.94, 0.97, 0.92][k % 4]), false)

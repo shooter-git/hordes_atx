@@ -22,6 +22,7 @@ import {
   market,
   marketShops,
   musicHall,
+  park,
   post,
   postOffice,
   reading,
@@ -421,8 +422,11 @@ const drawings: Record<string, (o: Pass) => void> = {
     ground(o, 17.4, [0, 1, 5, 8, 10, 13, 15, 17, 23, 32, 37, 39], 0xa9785a, { doors: { 32: [30] }, frame: 0x434846, lift: 4.4 })
     if (o.displayOnly) return
     const tones = [0xc8b78f, 0xa4664b, 0x90988f]
-    terraceHouse(o, o.b.p, 17.4, 29.4, 4, tones, 1900)
-    deck(o, o.b.p, 29.4, 0xb2b0a4, 0xc8b78f)
+    terraceHouse(o, o.b.p, 17.4, park.top, 4, tones, 1900)
+    deck(o, o.b.p, park.top, 0xb2b0a4, 0xc8b78f, 1, [park.deck])
+    // Cars stand in the open between the houses.
+    o.g.cap(park.deck, park.deckTop, 0xa3988a)
+    each(o, [...park.deck].reverse(), (f) => f.plate(0xc8b78f, f.m, (park.deckTop + park.top) / 2, 0, f.length, park.top - park.deckTop))
     plantRoom(o, -1330, 972, -1240, 1006, 29.4, 98)
   },
   // A federal post office of the seventies: brown brick piers, deep eaves.

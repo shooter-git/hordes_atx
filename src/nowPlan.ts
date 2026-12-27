@@ -3,6 +3,7 @@ import { sports } from './sportsPlan'
 import { shedRows } from './substationPlan'
 import { slopedRows } from './slopedRows'
 import data from './data/buildingsNow.json'
+import courts from './data/courts.json'
 
 // What has changed since the City drew the outlines in world.json: buildings
 // demolished by December 2026, those put up since, and roofs for the blocks
@@ -37,11 +38,16 @@ const plans = new Map<string, Building>()
 const before = new Map<string, Building>()
 /** A changed building as the register has it. */
 export const registered = (id: string) => before.get(id)
+// Roofs of December 2026 that lie elsewhere than before though the outline
+// kept its place: with a court, a slope or an open deck.
+const remade = new Set([...Object.keys(courts), '274061', '253195', '568540', '592266']),
+  kept = new Map<string, Building>()
 /** One building as it stands today. */
 export function current(b: Building): Building {
   // Beyond the edge of play only a height that was far off is put right.
   const h = now.far[b.id]
   if (h) return b.h === h ? b : { ...b, h }
+  if (remade.has(b.id)) kept.set(b.id, b)
   if (!isNow(b.id) || isAdded(b.id)) return b
   let own = plans.get(b.id)
   if (!own) before.set(b.id, b)
@@ -60,7 +66,7 @@ let rings: Ring[] | undefined
 /** Every outline that has changed, old and new, with its bounds: what a game saved before may stand on or in. */
 export const changedRings = () =>
   (rings ??= [
-    ...[...before.values()].map((b) => [b.p, false] as const).filter(([p]) => p.length > 2),
+    ...[...before.values(), ...kept.values()].map((b) => [b.p, false] as const).filter(([p]) => p.length > 2),
     ...[...Object.values(now.outlines), ...now.new.map((b) => b.p)].map((p) => [p, true] as const),
   ].map(([p, built]) => {
     const xs = p.map((a) => a[0]),

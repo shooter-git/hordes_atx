@@ -293,6 +293,9 @@ export const stack = (b: Building, low: number, ...upper: [Point[], number, numb
   ...upper,
 ]
 
+/** One ring for a level with openings: the way to each opening and back cancels itself out. */
+export const pierced = (p: Point[], ...holes: Point[][]): Point[] => [...p, ...holes.flatMap((h) => [p[0], ...h, h[0]])]
+
 /** Apartment houses of brick, plaster and board over a row of shops. */
 export function terraceHouse(
   o: Pass,

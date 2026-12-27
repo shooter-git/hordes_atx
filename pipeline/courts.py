@@ -37,7 +37,7 @@ from skimage import measure
 from city_scan import base, cell, empty, lake
 
 LEFT, NORTH = -3150, -2150
-SKIP = {"487482", "504340", "486246", "568564", "696525", "507893"}
+SKIP = {"551631", "487482", "504340", "486246", "568564", "696525", "507893"}
 # Read off the photograph of January 2025 in metres from a middle, along the
 # building: levels above the street, each [height, outline or 0, holes...],
 # and the height of the floor in those holes.
@@ -57,6 +57,7 @@ HAND = {
     "548590": ([-519.45, -1073.21, 1.6592], [[25.1, 0, [[-4.6, -8], [6.4, -8], [6.4, 5.9], [-4.6, 5.9]]]], 4.3),
     "681615": ([-916.19, -139.51, -1.2732], [[28.24, 0, [[-7.2, -5], [7.4, -5], [7.4, 4.7], [-7.2, 4.7], [-9.2, 3], [-9.2, -3.2]]]], 4.0),
     "613461": ([-345.81, -1205.65, -1.4844], [[29.25, 0, [[9.5, -9.3], [16, -9.3], [16, -5.4], [19, -5.4], [19, -1.2], [7, -1.2], [7, -5.4], [9.5, -5.4]]]], 4.2),
+    "465277": ([0, 0, 0], [[23.3, 0, [[692.8, 1206.3], [716.4, 1215.8], [706.9, 1240.5], [683.5, 1230.3]], [[734.1, 1223.8], [741.8, 1227], [730.3, 1257.8], [721.9, 1254.6]]]], 4.5),
     "550397": ([-339.84, -1277.23, 1.642], [[68.03, 0, [[-18.6, -0.3], [-8.1, -0.3], [-8.1, 5.3], [-18.6, 5.3]], [[2.6, 0.5], [13.8, 0.5], [13.8, 6], [2.6, 6]]]], 14.0),
     # Courts of older blocks that trees hide from the laser.
     "464117": ([-647.18, -835.8, 1.8858], [[5.6, 0, [[-11.3, -17], [14, -17], [14, 23.4], [-11.3, 23.4]]]], 0.2),
@@ -144,6 +145,20 @@ def ring(p):
     return [[round(x, 1), round(z, 1)] for x, z in list(p.coords)[:-1]]
 
 
+def street(world):
+    """The ground of the game at a place, from its grid of ten metres."""
+    t = world["terrain"]
+    h = np.asarray(t["heights"], float).reshape(t["rows"], t["cols"])
+
+    def at(x, z):
+        u, v = (x - t["x"]) / t["step"], (z - t["z"]) / t["step"]
+        i, j = int(u), int(v)
+        u, v = u - i, v - j
+        return float((h[j, i] * (1 - u) + h[j, i + 1] * u) * (1 - v) + (h[j + 1, i] * (1 - u) + h[j + 1, i + 1] * u) * v)
+
+    return at
+
+
 def decks():
     """The garages of src/data/parkingSites.json: the ground each takes and what lies clear of its top deck."""
     out = {}
@@ -166,6 +181,7 @@ def main():
     now = load("buildingsNow.json")
     rows = {**load("uptown.json"), **load("eastAvenue.json")["rows"], **now["rows"]}
     world = json.loads(Path("public/data/world.json").read_bytes())
+    land = street(world)
     out, seen = {}, []
     for b in world["buildings"]:
         id = b["id"]
@@ -296,6 +312,10 @@ def main():
         floor_levels = []
         for f, g, open_ in floors:
             under = max((h for h, s in zip((h for h, _ in levels), shapes) if s and s.intersection(g).area > 0.5 * g.area), default=-99)
+            if under < -90:
+                # On a slope the middle of the floor stays clear of the ground.
+                q = g.representative_point()
+                f = max(f, land(q.x, q.y) + 0.1)
             if f > under + 0.4 or under < -90:
                 floor_levels.append([round(f, 2), ring(g.simplify(0.12).exterior)])
         out[id] = {"t": new, **({"f": floor_levels} if floor_levels else {})}

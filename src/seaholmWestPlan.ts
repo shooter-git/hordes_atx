@@ -1,6 +1,6 @@
 import type { Building, Point } from './world'
 import type { Plates } from './lavacaDetails'
-import { poly, rect, stack } from './westKit'
+import { pierced, poly, rect, stack } from './westKit'
 
 // The old power plant, the Central Library and the blocks round them, from
 // West Avenue to Lamar. Roof levels are 2017 USGS returns in metres above the
@@ -133,8 +133,6 @@ export const plaza = {
   terrace: [[-1464, 760], [-1471, 770], [-1455, 780.5], [-1449, 773.5], [-1446.5, 767], [-1450.5, 760]] as Point[],
   terraceTop: 28.8,
 }
-/** One ring for the even-odd test: the way to a hole and back cancels itself out. */
-const pierced = (p: Point[], ...holes: Point[][]): Point[] => [...p, ...holes.flatMap((h) => [p[0], ...h, h[0]])]
 
 export const deckLevels = { low: 26.8, core: rect(-895, 919.4, -887.6, 928.8), coreTop: 30.6 }
 

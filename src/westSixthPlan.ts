@@ -1,6 +1,6 @@
-import type { Building } from './world'
+import type { Building, Point } from './world'
 import type { Plates } from './lavacaDetails'
-import { poly, rect, stack } from './westKit'
+import { pierced, poly, rect, stack } from './westKit'
 
 // West Fifth and Sixth from Guadalupe to Lamar, and the market blocks round
 // Sixth and Lamar. Roof levels are 2017 USGS returns in metres above the lake
@@ -95,6 +95,13 @@ export const shops = {
   east: rect(-1266.4, 902.4, -1219, 931),
   eastTop: 34.4,
 }
+// The open top level of the garage between the houses. Two light courts stay
+// closed: the drivable levels of the garage run on below them.
+export const park = {
+  top: 29.4,
+  deckTop: 28.8,
+  deck: [[-1525, 522.2], [-1493, 535.9], [-1493.9, 541.9], [-1498.7, 550.7], [-1509.6, 576.3], [-1513.9, 577.9], [-1542, 561.9], [-1530, 532.3]] as Point[],
+}
 export const post = { low: 21.6, block: rect(-482.6, 798.6, -447.6, 826.6), blockTop: 26.7 }
 
 const plans: Record<string, (b: Building) => Plates> = {
@@ -121,7 +128,7 @@ const plans: Record<string, (b: Building) => Plates> = {
   [gable]: (b) => stack(b, 17.1),
   [rioFlats]: (b) => stack(b, rio.top),
   [marketShops]: (b) => stack(b, shops.low, [shops.west, shops.low, shops.westTop], [shops.east, shops.low, shops.eastTop]),
-  [commons]: (b) => stack(b, 29.4),
+  [commons]: (b) => stack(b, park.deckTop, [pierced(b.p, park.deck), park.deckTop, park.top]),
   [postOffice]: (b) => stack(b, post.low, [post.block, post.low, post.blockTop]),
 }
 export const isWestSixth = (id: string) => id in plans
