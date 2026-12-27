@@ -7,10 +7,12 @@ import { City } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
 import { curbLine } from '../src/curbs'
 import { avenueCrossing, avenuePaving, congressBlock } from '../src/congressStreet'
+import bayCars from '../src/data/bayCars.json'
 import upper from '../src/data/upperCongress.json'
 import { placeFurniture, type Fixture } from '../src/furniture'
 import { Batch } from '../src/mesh'
 import { paving } from '../src/pavedEdges'
+import { createSim, hullGap, hulls } from '../src/sim'
 import { markStreets, paintStreet, streetPaint } from '../src/streetPaint'
 import { profileStreets } from '../src/streetProfiles'
 import { measuredStreets, measureStreets } from '../src/streetWidths'
@@ -183,5 +185,46 @@ test('A walk is cut to the edge of a bay and no further', () => {
       for (const [a, y, b] of p) assert.ok(Math.abs(y - city.ground(a, b) - 0.076) < 1e-3)
     }
     assert.ok(floor > 20)
+  }
+})
+
+test('the cars in the bays stand nose in, clear of the traffic lanes and of each other', async () => {
+  const sim = await createSim(JSON.parse(readFileSync('public/data/world.json', 'utf8')), ['one'])
+  const corners = (name: string, x: number, z: number, yaw: number) => {
+    const [w, front, rear] = hulls[name]
+    return [
+      [-w, front],
+      [w, front],
+      [w, -rear],
+      [-w, -rear],
+    ].map(([s, a]) => [
+      x + Math.cos(yaw) * s + Math.sin(yaw) * a,
+      z + Math.sin(yaw) * s - Math.cos(yaw) * a,
+    ])
+  }
+  assert.ok(bayCars.length >= 12)
+  for (const [id, name, x, z, yaw] of bayCars as [string, string, number, number, number][]) {
+    const v = sim.state.vehicles.find((a) => a.id === id)!
+    assert.ok(v, id + ' was left out')
+    const at = corners(name, x, z, yaw).map(([p, q]) => inAvenue(p, q))
+    // Both front corners are past the kerb, in the bay.
+    for (const [u, w] of at.slice(0, 2)) assert.ok(inBay(u, w, 0), id + ' nose')
+    // The tail is out of the lanes: the bike lane and its buffer are 2.4 m wide.
+    const bay = bays.find(
+      (b) =>
+        inBay(at[0][0], at[0][1], 0) &&
+        at[0][0] >= b.box[0] - 1 &&
+        at[0][0] <= b.box[2] + 1 &&
+        at[0][1] >= b.box[1] - 1 &&
+        at[0][1] <= b.box[3] + 1
+    )!
+    const kerb = bay.west ? bay.box[2] : bay.box[0]
+    for (const [u] of at) assert.ok((bay.west ? u - kerb : kerb - u) < 0.4, id + ' tail')
+    for (const o of sim.state.vehicles)
+      if (o !== v)
+        assert.ok(
+          corners(name, x, z, yaw).every(([p, q]) => hullGap(o, p, q) > 0.6),
+          id + ' beside ' + o.id
+        )
   }
 })
