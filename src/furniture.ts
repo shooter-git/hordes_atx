@@ -9,6 +9,7 @@ import { thirdSites } from './thirdWalk'
 import { fourthSites } from './fourthWalk'
 import { fifthSites, coloradoTree } from './fifthWalk'
 import lavacaTrees from './data/lavacaTrees.json'
+import bikeRacks from './data/bikeRacks.json'
 import furniture from './data/furniture.json'
 import { avenue } from './avenuePlan'
 import type { Batch, V } from './mesh'
@@ -26,6 +27,8 @@ export function placeFurniture<
   if (!w.buildings.some((b) => b.id === '505265')) return
   for (const kind of ['bench', 'bin', 'lamp', 'rack'] as const)
     for (const row of furniture[kind]) cell([row[0], row[1]]).fixtures.push({ kind, row })
+  // The City's own racks, on the walks where it lists them.
+  for (const row of bikeRacks) cell([row[0], row[1]]).fixtures.push({ kind: 'rack', row })
   // Capital Metro, 2026-08-15. Approximate shelter centers behind the
   // curb. The Eighth stop pin is on the edge of the historic street polygon.
   const add = (kind: Fixture['kind'], u: number, v: number, angle: number, ...detail: number[]) => {

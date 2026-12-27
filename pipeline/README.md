@@ -161,6 +161,7 @@ python3 pipeline/transit.py --check
 python3 pipeline/avenue_grade.py
 python3 pipeline/service_lanes.py
 node --import tsx pipeline/furniture.mjs
+node --import tsx pipeline/bike_racks.mjs
 python3 pipeline/inventory.py
 python3 pipeline/city_scan.py
 python3 pipeline/block_scan.py
