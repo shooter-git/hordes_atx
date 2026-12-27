@@ -12,7 +12,7 @@ import { outline } from './rings'
 import { edgeFace, facing, ledge, longest, pane, post, reveal, skin, slope, tint, type Stage } from './uptownKit'
 import { panels, reach } from './blantonShell'
 import {
-  along, blanton, box, combs, combThick, court, doorway, gravel, inBed, isLarge, kerbs, mulch, museumPiers, museumRoof, museumWall,
+  along, blanton, box, combs, combThick, court, doorway, drive, driveBeds, driveWalks, gravel, inBed, isLarge, kerbs, mulch, museumPiers, museumRoof, museumWall,
   openArches, petal, petals, platforms, sideOf, slabs, walks, type Side,
 } from './blantonPlan'
 
@@ -24,7 +24,7 @@ const lime = 0xd2c6ae,
   band = 0x85776f,
   dusk = 0x232a2e,
   steel = 0x2b2e30,
-  boards = 0x91553a,
+  boards = 0xa56c52,
   yellow = 0xd9c217,
   green = 0x1f4a36
 const { spring, head, eave, stone, thick, arch } = blanton
@@ -172,15 +172,19 @@ function standing(s: Stage, f: Face, m: number, lo: number, doors: (m: number, w
   for (let i = 1; i <= (path.length - 1) / 2; i++) {
     const [a, b, q, p] = [path[i - 1], path[path.length - i], path[path.length - 1 - i], path[i]]
     if (Math.abs(a[1] - p[1]) < 1e-4) continue
-    g.quad(at(...a, d), at(...b, d), at(...q, d), at(...p, d), 0x2a3438)
-    g.uv.splice(-8, 8, ...[a, b, q, p].flatMap(([t, h]) => [-10000 + 4650.1 + (0.8 * (t - m + r)) / (2 * r), 0.1 + (0.8 * (h - lo)) / 6.2]))
+    // A pane to each side of the middle bar.
+    for (const k of [0, 1]) {
+      const pane: [number, number][] = k ? [[m, a[1]], b, q, [m, p[1]]] : [a, [m, a[1]], [m, p[1]], p]
+      g.quad(...(pane.map((v) => at(...v, d)) as [V, V, V, V]), 0x2a3438)
+      g.uv.splice(-8, 8, ...pane.flatMap(([t, h]) => [-10000 + 4650.9 + k * 0.2 + (0.8 * (t - m)) / r, 0.1 + (0.8 * (h - lo - 3.06)) / 3.1]))
+    }
   }
   bar(f, 0x35383a, m - 0.04, m + 0.04, lo + 3.06, top - 0.1, d + 0.02)
   // The bay rests on the crown of the arch and runs up to the steel.
   const [l, u, y, e] = [m - half + 0.04, m + half - 0.04, top - 0.02, 1.2]
   skin(f, 'stone', lime, l, u, y, cornice, e)
   for (const t of [l, u]) g.quad(at(t, y, 0), at(t, y, e), at(t, stone, e), at(t, stone, 0), tint(lime, 0.86))
-  g.quad(at(l, y, 0), at(u, y, 0), at(u, y, e), at(l, y, e), tint(lime, 0.6))
+  g.quad(at(l, y, 0), at(u, y, 0), at(u, y, e), at(l, y, e), tint(lime, 0.95))
   for (const [h, H, k] of [[cornice, 42.5, 0.12], [42.5, 42.95, 0.26], [42.95, stone, 0.42]]) ledge(f, pale, l - (k > 0.2 ? k - 0.12 : 0), u + (k > 0.2 ? k - 0.12 : 0), h, H, e + k)
 }
 
@@ -426,14 +430,17 @@ function sheet(g: Batch, ground: Ground, ring: Point[], lift: number, paint: (x:
       for (let i = 2; i < q.length; i++) g.idx.push(k, ...(turn < 0 ? [k + i - 1, k + i] : [k + i, k + i - 1]))
     }
 }
+const beds = [...mulch, ...driveBeds]
 const [cos, sin] = [Math.cos(0.29), Math.sin(0.29)]
 /** The paving, beds and low walls between the two halls. */
 function patio(g: Batch, ground: Ground, near: boolean) {
   const grain = (c: number, from: number) => (x: number, z: number): [number, number, number] => [c, from + (x - 140), z + 780]
-  for (const p of walks) sheet(g, ground, p, 0.06, grain(0xb7b0a0, 11000))
+  for (const p of [...walks, ...driveWalks]) sheet(g, ground, p, 0.06, grain(0xb7b0a0, 11000))
+  sheet(g, ground, drive, 0.058, grain(0xa39d90, 11000))
   sheet(g, ground, court, 0.06, grain(0x85868a, 11000))
   sheet(g, ground, gravel, 0.062, grain(0xb9a88b, 22100))
   for (const { p } of mulch) sheet(g, ground, p, 0.055, grain(0x4d3b2d, 22100))
+  for (const { p } of driveBeds) sheet(g, ground, p, 0.075, grain(0x4d3b2d, 22100))
   for (const p of slabs) sheet(g, ground, p, 0.064, grain(0xb3a892, 11000))
   if (!near) return
   flags(g, ground)
@@ -464,7 +471,11 @@ function patio(g: Batch, ground: Ground, near: boolean) {
   // The museum's name stands on the wall at the corner of the patio.
   const name = wall(g, [192.35, -671.85], [195.75, -669.5], 0)
   lettering(name, 'BLANTON', name.m, 31.44, 0.2, 0.52, 0xeeebe2, undefined, 0.62)
-  lettering(name, 'MUSEUM OF ART', name.m, 30.88, 0.21, 0.29, 0xf7f5ee, undefined, 0.62)
+  // The line below is fixed to its face, which turns between the words.
+  for (const [word, p, q, end] of [['MUSEUM', [192.7, -671.7], [194.2, -670.4], true], ['OF ART', [194.2, -670.4], [197.6, -668.5], false]] as [string, Point, Point, boolean][]) {
+    const f = wall(g, p, q, 0)
+    lettering(f, word, end ? f.length - 1.02 : 1.02, 30.88, combThick / 2 + 0.05, 0.29, 0xf7f5ee, undefined, 0.62)
+  }
   decks(g, ground)
   chairs(g, ground)
   palmettos(g, ground)
@@ -552,7 +563,7 @@ let grown: Plant[] | undefined
 export function plants() {
   if (grown) return grown
   const rng = random(568540)
-  grown = mulch.flatMap(({ p, many }) => {
+  grown = beds.flatMap(({ p, many }) => {
     const [X, Z] = [p.map((q) => q[0]), p.map((q) => q[1])],
       [x0, x1, z0, z1] = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)],
       out: Plant[] = []

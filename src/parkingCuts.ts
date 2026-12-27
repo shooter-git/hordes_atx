@@ -118,7 +118,7 @@ export function openParking(
         )
       else cut(p, l, r, p.length - 0.25, p.length + returnCut(false), e.sill - 0.32, e.sill + h, 0)
     }
-    cut(p, p.gate - p.span * 0.5, p.gate + p.span * 0.5, -streetCut, 1.2, sill - 0.33, sill + h, 0)
+    cut(p, p.gate - p.span * 0.5, p.gate + p.span * 0.5, -streetCut, 1.2, sill - 0.33, sill + h, 0, !facade)
     // Remove interior faces and paving up to the underside of the top
     // slab. The sloped portion must leave the court above a cellar intact.
     const low = bottomSill(p, sill),
@@ -146,7 +146,8 @@ export function openParking(
     b: number,
     y: number,
     Y: number,
-    slope: number
+    slope: number,
+    edged = false
   ) {
     const { uv, rgb } = g
     let pos = raw(g.pos)
@@ -291,7 +292,30 @@ export function openParking(
           }
           poly = inside
         }
+        if (edged && poly.length >= 3) kerb(poly)
       }
+    }
+    // Paving beside the drive can lie a hand higher than the drive does. Where
+    // a level piece was sawn off, what is left of it gets a face to the ground.
+    function kerb(poly: number[]) {
+      const [a, b, c] = poly.map((i) => i * 3),
+        area =
+          (pos[b + 2] - pos[a + 2]) * (pos[c] - pos[a]) - (pos[b] - pos[a]) * (pos[c + 2] - pos[a + 2]),
+        rise = Math.max(...poly.map((i) => pos[i * 3 + 1])) - Math.min(...poly.map((i) => pos[i * 3 + 1]))
+      if (area < 1e-6 || rise > 0.6) return
+      poly.forEach((i, k) => {
+        const j = poly[(k + 1) % poly.length]
+        if (![0, 1, 2].some((side) => Math.abs(distance(i, side)) < 1e-4 && Math.abs(distance(j, side)) < 1e-4)) return
+        const n = g.pos.length / 3
+        for (const [q, drop] of [[i, 0], [j, 0], [j, 0.3], [i, 0.3]]) {
+          g.pos.push(pos[q * 3], pos[q * 3 + 1] - drop, pos[q * 3 + 2])
+          uv.push(uv[q * 2], uv[q * 2 + 1])
+          rgb.push(rgb[q * 3] * 0.82, rgb[q * 3 + 1] * 0.82, rgb[q * 3 + 2] * 0.82)
+        }
+        pos = raw(g.pos)
+        // Turned to the drive, as the piece that was taken away looks up.
+        trim.push(n, n + 1, n + 2, n, n + 2, n + 3)
+      })
     }
   }
 }
@@ -351,13 +375,14 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
   }
   // Crossfall leaves millimetres of daylight between independently
   // triangulated surfaces. Give the three street edges a concrete face
-  // down to the bedding. Either side can be higher on the slope.
+  // down to the bedding. Either side can be higher on the slope: the paving
+  // has a face of its own where it was cut.
   function joint(a: V, b: V, c: number) {
     const top = ([x, y, z]: V): V => [x, Math.max(y, ground(x, z) + 0.057), z]
     const A = top(a),
       B = top(b),
-      C: V = [b[0], b[1] - 0.14, b[2]],
-      D: V = [a[0], a[1] - 0.14, a[2]]
+      C: V = [b[0], b[1] - 0.34, b[2]],
+      D: V = [a[0], a[1] - 0.34, a[2]]
     g.quad(A, B, C, D, c)
     g.quad(B, A, D, C, c)
   }
@@ -399,11 +424,9 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
         B = at(l, b),
         C = at(r, b),
         D = at(r, a)
-      if (surveyedDrive) {
-        if (i === 0) joint(A, B, 0x99958b)
-        if (i === 7) joint(C, D, 0x99958b)
-        if (k === 0) joint(D, A, 0x99958b)
-      }
+      if (i === 0) joint(A, B, 0x99958b)
+      if (i === 7) joint(C, D, 0x99958b)
+      if (k === 0) joint(D, A, 0x99958b)
       g.quad(A, B, C, D, 0x99958b)
     }
   }

@@ -173,7 +173,7 @@ function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, 
     }
   }
   const line = (a: Point, b: Point, half: number, c: number, h = 0.066) => {
-    if (siteCleared(...a) || byCorner(...a)) return
+    if (siteCleared(...a) || byCorner(...a) || museumGround(...a)) return
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
       n = Math.max(1, Math.ceil(l / 2.8)),
       nx = (-(b[1] - a[1]) / l) * half,
