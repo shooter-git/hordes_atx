@@ -35,6 +35,7 @@ Before, the track stopped at both ends of a bridge that nobody could walk on, th
 
 - **Walter Seaholm Drive** lies up to 0.75 m higher at the wall's foot than measured. Before, it was up to 2 m too high.
 - **The paint on the folded wall** was last photographed from the street in 2019. The aerial of 2025 shows the wall unchanged, but not its face. In life it is somebody's artwork, black lines on white. Ours is a pattern of our own in that manner, not a copy.
+- **Trees at the lake bridge.** The survey of crowns had taken the bridge for treetops and put seven trees below it, which grew up through its deck. They are gone, with two more from other lists. Those beside the bridge stay.
 - **West of North Lamar** the photograph has a main track and a siding, and they join near the street. The map has the siding's line only. Ours leaves the bridge as the main track and comes over to that line within a hundred metres, so it lies about 2.5 m south of the main track there. The second track is not drawn.
 - **Words sprayed on the bridge** are ours, but for "PLEASE BREATHE", which stands over the street in the photographs and is lettered by us.
 - **The station's brick, doors and windows** follow the older photographs. Roofs and plan are right for 2025.

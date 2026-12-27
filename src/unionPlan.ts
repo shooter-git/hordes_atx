@@ -298,3 +298,9 @@ export function onTies(x: number, z: number, y: number) {
   }
   return at(lake, lakeEnds, () => lakeDeck) || at(road, roadEnds, roadDeck)
 }
+/** Whether a trunk here would grow up through one of the bridges. The survey of crowns took the lake bridge for some. */
+export const underTrack = (x: number, z: number) =>
+  ([[lake, lakeEnds], [road, roadEnds]] as const).some(([f, [from, to]]) => {
+    const [s, d] = f.of(x, z)
+    return s > from && s < to && Math.abs(d - centre) < 4.6
+  })

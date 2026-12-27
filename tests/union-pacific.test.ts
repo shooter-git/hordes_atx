@@ -11,7 +11,7 @@ import { createSim } from '../src/sim'
 import { footing, reaches } from '../src/stepNet'
 import { crossing, track, unionBrush, unionWorks } from '../src/unionArt'
 import { ammo, beside, crowd, finds } from '../src/unionCrowd'
-import { byTrack, canopy, centre, cutAtTerrace, girders, holds, lake, lakeDeck, lakeEnds, lines, pier, piers, road, roadDeck, roadEnds, roadGirder, screen, stair, terrace, toTrack } from '../src/unionPlan'
+import { byTrack, canopy, centre, cutAtTerrace, girders, holds, lake, lakeDeck, lakeEnds, lines, pier, piers, road, roadDeck, roadEnds, roadGirder, screen, stair, terrace, toTrack, underTrack } from '../src/unionPlan'
 import { unionWay } from '../src/unionWay'
 import { byUnion, earth, unionDeck, unionVolumes, yard } from '../src/unionYard'
 import type { World } from '../src/world'
@@ -378,6 +378,11 @@ test('the piers stand in the bed of the lake and the walls in the ground', () =>
     for (let i = 0; i < wall.count; i++) if (Math.hypot(wall.getX(i) - x, wall.getZ(i) - z) < 0.01 && wall.getY(i) < street - 0.1) low++
   }
   assert.ok(low >= screen.length)
+})
+test('no tree grows up through a bridge, and those beside it stay', () => {
+  const at = (f: typeof lake, s: number, d: number) => underTrack(...f.at(s, centre + d))
+  assert.ok(at(lake, 26.5, 2.1) && at(lake, 373.5, 0.1) && at(lake, 126.7, 2.6) && at(road, 20, -4))
+  assert.ok(!at(lake, 304.6, -7.5) && !at(lake, 341, -4.9) && !at(lake, 420, 0) && !at(road, 20, 6))
 })
 test('the gravel that lay flat along the line makes way for the track', () => {
   assert.ok(byTrack(-1281, 815) && byTrack(-1550, 1379) && !byTrack(-1256, 815) && !byTrack(-1200, 900))
