@@ -226,6 +226,11 @@ export class Together {
     return !!this.sim && !!this.run && !this.run.ended && Object.keys(this.sim.state.players).length > 1
   }
 
+  /** Nobody else is in the room, or the session. */
+  get alone() {
+    return this.portal.session.players.length < 2
+  }
+
   /** Waiting for the owner to bring you back after a death. */
   get rejoining() {
     return this.waiting > performance.now()
@@ -538,9 +543,12 @@ export class Together {
       .map((m) => [dist(m, center), m] as const)
       .sort((a, b) => a[0] - b[0])
     const own = new Set([id, p.vehicle || id])
+    // Word of a crowd setting off goes to everyone, and of a breach: one of those coming in will do.
+    let told = false
+    const word = (e: Sfx) => e.id === 'herd' || (e.type === 'spawn' && !told && (told = true))
     const events = this.events
       .slice(Math.max(0, since - this.dropped))
-      .filter((e) => !own.has(e.id) && Math.abs(e.x - center.x) < 220 && Math.abs(e.z - center.z) < 220)
+      .filter((e) => word(e) || (!own.has(e.id) && Math.abs(e.x - center.x) < 220 && Math.abs(e.z - center.z) < 220))
       .slice(-60)
       .map((e) => [e.type, e.id, e.name, round(e.x), round(e.y), round(e.z), ...(e.by ? [e.by, e.kill ? 1 : 0, ...(e.spot ?? []).map(round)] : [])] as Snapshot['e'][number])
     const common = {
@@ -719,6 +727,17 @@ export class Together {
   }
 
   // ---- Everyone else -----------------------------------------------------------
+
+  /** All of the infected, for the map: those near this player as they are here, and those beyond from the last whole copy. */
+  everyone(sim: Simulation): Zombie[] {
+    const near = this.covered
+    if (this.owns() || !near) return sim.state.zombies
+    const list = sim.state.zombies.filter((m) => this.targets.has(m.id))
+    if (!this.stored) return list
+    const { zombies, zx } = JSON.parse(this.stored.replaceAll('~', '"')) as { zombies: string; zx: Snapshot['zx'] }
+    for (const r of unpackZombies(zombies)) if (!this.targets.has(r.id) && dist(r, near) > near.radius) list.push(body(r, zx[r.id]))
+    return list
+  }
 
   private collect([copy, at, of, text]: Part) {
     if (this.arriving.copy !== copy || this.arriving.parts.length !== of) this.arriving = { copy, parts: Array<string>(of).fill(''), count: 0 }

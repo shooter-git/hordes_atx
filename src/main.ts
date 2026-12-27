@@ -1,7 +1,7 @@
 import './style.css'
 import { homeScreen } from './install'
 import { SessionProfile } from './performance'
-import { $, cfg, qualityNames, Input, mobile, persist, defaults } from './input'
+import { $, cfg, choose, key, keyIf, lend, qualityNames, Input, mobile, persist, defaults } from './input'
 import { builtIn } from './graphics'
 import { createSim, wrap, type Simulation, type Role, type Sfx } from './sim'
 import { Sound } from './audio'
@@ -9,13 +9,13 @@ import * as ui from './ui'
 import { mates, plain } from './mates'
 import { apostrophe, dots } from './glyphs'
 import { gunning } from './openCraft'
-import { svg } from './symbols'
 import type { GameView } from './render'
 import { handheld, lean } from './device'
 import { store } from './store'
 import { under } from './under'
 import { mendGround } from './shoalSpans'
 import { slices } from './slices'
+import { Loading } from './loading'
 import { device, explain, lastRun, lostGraphics, meter, plainError, startLean, Trace } from './trace'
 // Inside All the Spaces the game joins its host before it draws anything.
 // The standalone build defines ATX_STANDALONE, which drops this branch.
@@ -31,14 +31,14 @@ const ids = spaces
 // Medium is too much for graphics built into the processor.
 if (!spaces && !mobile && !store.getItem('atx-prefs') && builtIn()) cfg.quality = 0
 const quality = qualityNames.indexOf(query.get('quality') ?? '')
-if (quality !== -1) cfg.quality = quality
+if (quality !== -1) lend('quality', quality)
 const build = String(spaces?.portal.creation.version ?? import.meta.env.VITE_BUILD ?? '')
 const shelf = spaces?.notes ?? device
 const last = handheld ? lastRun(shelf) : undefined
 if (last && startLean(last, build)) {
   // The browser closed the last run, most likely for its memory.
   lean.on = true
-  cfg.quality = 0
+  lend('quality', 0)
   $('last-run').textContent = explain(last)
   $('last-run').hidden = false
 }
@@ -60,12 +60,13 @@ if (trace) {
 let local = ids[0],
   sim: Simulation,
   view: GameView,
-  role: Role = 'runner',
+  role: Role = ui.roleOf(cfg.role),
   screen = 'home',
   paused = false
 const p = () => sim.state.players[local],
   sound = new Sound()
 const input = new Input(menu, navigate)
+input.moved = ui.moved
 let graphics: ReturnType<typeof meter> | undefined
 let time = 0,
   debt = 0,
@@ -93,7 +94,24 @@ const friends =
 const party = () => spaces?.together ?? friends?.together
 mates.name = (id) => party()?.name(id) ?? ''
 installation.keepUp(() => screen === 'home' && !paused && !loading && !party(), ui.toast)
-function navigate(code: string) {
+// Where keys and a pad can go on the page that is up, in order.
+const places = () =>
+  screen === 'home'
+    ? [
+        ...document.querySelectorAll<HTMLElement>('#menu button:not([disabled])'),
+        ...document.querySelectorAll<HTMLElement>('.tools button:not([hidden])'),
+      ]
+    : Array.from(document.querySelectorAll<HTMLElement>('#panel :is(button, input, select, summary, details[open] p)'))
+/** Shows whoever goes by keys or a pad where they are: at the way to the page they came `from`, on what is chosen, or on the first of a page of choices. */
+function settle(from?: string) {
+  if (!document.body.classList.contains('steered')) return
+  const list = places()
+  // The page itself has made its sound.
+  pressed = performance.now()
+  ;(list.find((a) => a.id === from) ?? list.find((a) => a.matches('.active')) ?? (choosing.includes(screen) ? list[0] : undefined))?.focus()
+}
+/** Moves the focus, or presses what has it. False for a key the browser is to act on itself. */
+function navigate(code: string, keys = false) {
   if (($('reconnect') as HTMLDialogElement).open) {
     if (code === 'Enter' || code === 'Space') $('try-again').click()
     return
@@ -102,35 +120,55 @@ function navigate(code: string) {
     if (code === 'Enter' || code === 'Space') installation.guide.close()
     return
   }
-  const list =
-    screen === 'home'
-      ? [
-          ...document.querySelectorAll<HTMLElement>('#menu button'),
-          ...document.querySelectorAll<HTMLElement>('.tools button:not([hidden])'),
-        ]
-      : Array.from(document.querySelectorAll<HTMLElement>('#panel button, #panel input, #panel select'))
-  const i = list.indexOf(document.activeElement as HTMLElement)
+  const list = places()
+  const at = document.activeElement as HTMLElement,
+    i = list.indexOf(at)
   if (!list.length) return
-  const el = list[Math.max(i, 0)]
-  if (code === 'Enter' || code === 'Space') el.click()
-  else if (code === 'ArrowLeft' || code === 'ArrowRight') {
-    const sign = code === 'ArrowRight' ? 1 : -1
-    if (el instanceof HTMLSelectElement) {
-      el.selectedIndex = Math.max(0, Math.min(el.length - 1, el.selectedIndex + sign))
-      el.dispatchEvent(new Event('change'))
-    }
+  const el = list[Math.max(i, 0)],
+    press = code === 'Enter' || code === 'Space',
+    side = code === 'ArrowLeft' || code === 'ArrowRight',
+    sign = code === 'ArrowDown' || code === 'ArrowRight' ? 1 : -1,
+    go = (n: number) => list[(n + list.length) % list.length].focus()
+  // A link, which has no place in the list.
+  if (press && i < 0 && at?.closest('#panel')) return false
+  // The browser shows where a pad has gone only until the first click.
+  document.body.classList.add('steered')
+  // Nothing is chosen, and no key changed, that they can't see they are on.
+  if (i < 0 && choosing.includes(screen)) return settle()
+  if (press) {
+    // A list goes on to its next, as a switch does.
+    if (el instanceof HTMLSelectElement) turnTo(el, (el.selectedIndex + 1) % el.length)
+    else el.click()
+    return
+  }
+  // Rows may stand side by side: sideways to the next, up and down to the one
+  // over or under it, and past the last of them to what follows.
+  const block = i < 0 ? undefined : el.closest('nav, .cards, .paused')
+  if (block) {
+    const rows = list.filter((a) => block.contains(a)),
+      next = side
+        ? rows[rows.indexOf(el) + sign]
+        : rows
+            .filter((a) => (a.offsetTop - el.offsetTop) * sign > 0)
+            .sort((a, b) => (a.offsetTop - b.offsetTop) * sign || Math.abs(a.offsetLeft - el.offsetLeft) - Math.abs(b.offsetLeft - el.offsetLeft))[0]
+    if (side) {
+      if (next?.offsetTop === el.offsetTop) next.focus()
+    } else if (next) next.focus()
+    else go(list.indexOf(sign > 0 ? rows[rows.length - 1] : rows[0]) + sign)
+  } else if (side) {
+    // The browser does as much for a keyboard.
+    if (keys) return false
+    if (el instanceof HTMLSelectElement) turnTo(el, Math.max(0, Math.min(el.length - 1, el.selectedIndex + sign)))
     if (el instanceof HTMLInputElement) {
       el.stepUp(sign)
-      el.dispatchEvent(new Event('input'))
+      el.dispatchEvent(new Event('input', { bubbles: true }))
     }
-  } else
-    list[
-      (i < 0
-        ? code === 'ArrowDown'
-          ? 0
-          : list.length - 1
-        : i + (code === 'ArrowDown' ? 1 : -1) + list.length) % list.length
-    ].focus()
+  } else go(i < 0 && sign < 0 ? -1 : i + sign)
+}
+function turnTo(list: HTMLSelectElement, n: number) {
+  if (n === list.selectedIndex) return
+  list.selectedIndex = n
+  list.dispatchEvent(new Event('change', { bubbles: true }))
 }
 function stop() {
   input.active = false
@@ -173,20 +211,24 @@ function kept() {
     : `You can${apostrophe}t save while you${apostrophe}re down.`
 }
 function pausePanel() {
-  ui.pause(friends?.label, kept(), p().hp > 0)
+  ui.pause(friends?.label, kept(), p().hp > 0, ui.standing(sim, p()))
   if (blind) ui.reload($('panel'))
   profile?.button($('panel'))
 }
+// The rows that go on working while a run waits for the city.
+const choosing = ['roles', 'starts', 'outbreak', 'settings', 'controls']
 function menu(s: string) {
   if (installation.guide.open) {
     if (s === 'back' || s === 'pause') installation.guide.close()
     return
   }
-  if (loading) return
+  if (loading && s !== screen && !(choosing.includes(s) && screen === 'home') && !(choosing.includes(screen) && (s === 'back' || s === 'pause'))) return
   const from = screen
-  if (s === 'back') input.remap = ''
+  if (s !== 'controls') input.remap = ''
   if (s === 'pause' || s === 'back') {
     if (from === 'home') return
+    // Whatever they were pressing as they fell is not for this page.
+    if (from === 'result' && $('quit').matches(':disabled')) return
     if (from === 'result') s = 'quit'
     else if (from === 'pause' || from === 'map') {
       play()
@@ -209,14 +251,20 @@ function menu(s: string) {
       pausePanel()
       break
     case 'map':
-      ui.map(sim, p())
+      ui.map(sim, p(), party()?.everyone(sim))
       break
     case 'settings':
       ui.settings()
       break
-    case 'controls':
-      ui.controls()
+    case 'controls': {
+      // A key changed: they are still where they were in the list.
+      const at = from === 'controls' ? $('panel').scrollTop : 0,
+        waited = document.querySelector<HTMLElement>('.waiting')?.dataset.bind
+      ui.controls(input)
+      $('panel').scrollTop = at
+      if (waited) document.querySelector<HTMLElement>(`[data-bind=${waited}]`)?.focus({ preventScroll: true })
       break
+    }
     case 'roles':
       ui.roles(role)
       break
@@ -240,6 +288,7 @@ function menu(s: string) {
       }
       sound.scene('result', sim.state.won)
       profile?.button($('panel'))
+      ui.breath(!input.touch)
       break
     default:
       $('panel').innerHTML = ''
@@ -248,15 +297,25 @@ function menu(s: string) {
       sound.scene('home')
       spaces?.together?.leave()
       friends?.leaveRun()
+      choose('hour')
       ui.home(role, input, friends?.label)
+      if (loading) hold()
   }
+  // The page of controls is there to be read from its top.
+  if (from !== s && s !== 'controls') settle(from)
 }
 let charted = 0
+// Whether the foot of the menu speaks of a pad.
+let padded = false
 // Whether the result on the screen is a victory.
 let victory = false
 function frame(now: number) {
   requestAnimationFrame(frame)
   input.axes = input.poll()
+  if (screen === 'home' && input.pad !== padded) {
+    padded = input.pad
+    ui.hints(input)
+  }
   if (!sim || !view) return
   // A run shared with others goes on behind the menus.
   if (!input.active) {
@@ -360,7 +419,14 @@ const hover = (e: Event) => {
 }
 // A mouse press focuses its button too; only keyboard and gamepad focus ticks.
 let pressed = 0
-document.addEventListener('pointerdown', () => (pressed = performance.now()), true)
+document.addEventListener(
+  'pointerdown',
+  () => {
+    pressed = performance.now()
+    document.body.classList.remove('steered')
+  },
+  true
+)
 document.addEventListener('focusin', (e) => {
   if (performance.now() - pressed > 300) hover(e)
 })
@@ -387,10 +453,21 @@ const land = async () => {
   return joinZilker(mendGround(world), await unpackZilker(park))
 }
 const city = () => Promise.all([land(), import('./render')])
-// How far it has come, on the button of a run waiting for it.
-const waiting = (what: string, share: number) => {
-  const button = document.querySelector('#play:disabled, #load:disabled')
-  if (button) button.textContent = what + dots + ' ' + Math.floor(share * 100) + '%'
+// How far it has come, on the button of a run waiting for it (`awaited`) and
+// across the foot of the menu.
+const wait = new Loading(mobile)
+let awaited = 'play'
+function hold() {
+  for (const id of ['play', 'load', 'friends']) document.getElementById(id)?.setAttribute('disabled', '')
+  const button = document.getElementById(awaited)
+  button?.classList.add('awaited')
+  // The menu was drawn again: the words are back at once.
+  if (button) button.textContent = spaces?.said || 'Loading downtown' + dots
+  wait.show(input.touch ? 'touch' : input.pad ? 'pad' : 'keys', keyIf, (percent) => {
+    const button = document.querySelector('.awaited')
+    // The app writes its own there.
+    if (button && !spaces) button.textContent = 'Loading downtown' + dots + ' ' + percent + '%'
+  })
 }
 // A host is shown the menu first; the city then downloads behind it.
 const ready = (spaces ? spaces.shown().then(city) : city())
@@ -407,18 +484,20 @@ const ready = (spaces ? spaces.shown().then(city) : city())
     if (trace) graphics = meter(view.renderer.getContext() as WebGL2RenderingContext)
     // Elsewhere the city keeps its own copies and comes back by itself.
     if (phone || spaces) view.renderer.domElement.addEventListener('webglcontextlost', graphicsLost)
+    wait.at('city')
     if (spaces) await spaces.city(view, p())
     else if (phone) await phone.slicedCity(view, p().x, p().z, cfg.quality)
     else
       await slices(view.city.streaming(p().x, p().z, cfg.quality, true), undefined, () =>
-        waiting('Loading downtown', view.city.streamed)
+        wait.at('city', view.city.streamed)
       )
     // The sculpted infected arrive behind the menu; plainer ones stand in.
     // A session after a crash does without them: their skins are 36 MB.
     if (spaces?.cpu) void view.horde.dress(view.renderer, mobile || cfg.quality < 2)
     else {
       trace?.write({ stage: 'making the shaders' })
-      await view.prepare(sim, p(), (share) => waiting('Preparing graphics', share), lean.on)
+      wait.at('graphics')
+      await view.prepare(sim, p(), (share) => wait.at('graphics', share), lean.on)
     }
     prepared = true
     trace?.write({ stage: 'on the menu' })
@@ -534,13 +613,14 @@ async function start(load: boolean, entering = false) {
   if (load && friends?.together?.open()) return ui.toast('Leave the room first to play your own save')
   loading = true
   if (!prepared) {
-    const button = document.getElementById(load ? 'load' : 'play')
-    if (button) {
-      button.textContent = 'Loading downtown' + dots
-      button.setAttribute('disabled', '')
-    }
+    awaited = load ? 'load' : 'play'
+    hold()
   }
   const world = await ready
+  // Someone still choosing begins once they are back on the menu.
+  if (world && !entering && choosing.includes(screen)) wait.ready('Downtown is ready. Go back to begin.')
+  while (world && !entering && choosing.includes(screen)) await new Promise((done) => setTimeout(done, 80))
+  wait.hide()
   loading = false
   $('toast').hidden = true
   if (!world) {
@@ -560,6 +640,9 @@ async function start(load: boolean, entering = false) {
     if (screen === 'friends') friends?.panel()
     return
   }
+  // The controls, for whoever has never played (src/goals.ts).
+  const first = !load && (query.has('teach') || (!debug && ui.first()))
+  ui.teach(first, debug)
   if (together && run) {
     local = team[0]
     const setup = sim.state.setup
@@ -586,8 +669,11 @@ async function start(load: boolean, entering = false) {
       delete next.state.saver
       sim = next
       sim.state.skies ??= newSkies()
-      cfg.hour = next.state.secondsPerHour
+      // The clock of that run, for as long as it is played.
+      lend('hour', next.state.secondsPerHour)
     } catch {
+      // The menu as it was before the wait.
+      if (screen === 'home') ui.home(role, input, friends?.label)
       ui.toast('Could not read this save')
       return
     }
@@ -596,25 +682,40 @@ async function start(load: boolean, entering = false) {
     const setup = sim.state.setup
     if (sim.state.tick || !p() || p().role !== role || setup?.start !== cfg.start || setup?.horde !== cfg.horde)
       sim = await createSim(world, team, role, { start: cfg.start, horde: cfg.horde })
+    choose('hour')
     sim.state.secondsPerHour = cfg.hour
     sim.state.skies = newSkies()
+    // Twenty seconds to find the controls before anyone turns round: once, and
+    // not in a room, where someone else may know them well. A run left before
+    // its first step is the one begun now.
+    delete sim.state.truce
+    if (first && !cfg.begun && !friends?.me && (together?.alone ?? true)) {
+      sim.state.truce = sim.state.tick + 1200
+      if (!debug) {
+        cfg.begun = true
+        persist()
+      }
+    }
   }
   together?.own(sim)
   ui.setTarget(sim, undefined)
   play()
 }
 document.addEventListener('click', (e) => {
-  const b = (e.target as Element).closest('button')
+  const at = e.target as Element,
+    // The whole row of a key is there to be pressed.
+    b = at.closest('button') ?? at.closest('.row')?.querySelector<HTMLButtonElement>('.bound')
   if (!b || b.closest('#touch')) return
   sound.start()
   sound.ui(b.id === 'back' ? 'back' : b.id === 'play' || b.id === 'load' ? 'start' : 'select')
-  if (loading) return
   if (b.dataset.friends) {
-    friends?.act(b.dataset.friends, b.dataset.id)
+    if (!loading) friends?.act(b.dataset.friends, b.dataset.id)
     return
   }
   if (b.dataset.role) {
     role = b.dataset.role as Role
+    cfg.role = role
+    persist()
     menu('back')
     return
   }
@@ -626,7 +727,13 @@ document.addEventListener('click', (e) => {
     return
   }
   if (b.dataset.bind) {
+    // One waits at a time.
+    for (const was of document.querySelectorAll<HTMLElement>('.waiting')) {
+      was.textContent = key(was.dataset.bind!)
+      was.classList.remove('waiting')
+    }
     input.remap = b.dataset.bind
+    b.classList.add('waiting')
     b.textContent = 'Press key'
     return
   }
@@ -641,12 +748,10 @@ document.addEventListener('click', (e) => {
       // These buttons adjust the current map in place.
       break
     case 'sound':
-    case 'mute':
       cfg.volume = !cfg.volume
       persist()
       sound.mute(!cfg.volume)
-      $('sound').innerHTML = svg(cfg.volume ? 'sound' : 'mute')
-      if (screen === 'settings') ui.settings()
+      ui.soundShown()
       break
     case 'full':
       if (document.fullscreenElement) void document.exitFullscreen()
@@ -672,8 +777,10 @@ document.addEventListener('click', (e) => {
       break
     case 'reset':
       cfg.keys = { ...defaults }
+      input.remap = ''
       persist()
-      ui.controls()
+      menu('controls')
+      $('reset').focus({ preventScroll: true })
       break
     default:
       if (b.id) menu(b.id)
@@ -684,7 +791,12 @@ document.addEventListener('input', (e) => {
   if (id === 'sfx' || id === 'music') sound.volumes(cfg.sfx, cfg.music)
 })
 document.addEventListener('change', (e) => {
-  if ((e.target as HTMLElement).id === 'hour' && sim) sim.state.secondsPerHour = cfg.hour
+  const { id } = e.target as HTMLElement
+  if (id === 'hour' && sim) sim.state.secondsPerHour = cfg.hour
+  if (id === 'mute') {
+    sound.mute(!cfg.volume)
+    ui.soundShown()
+  }
 })
 // A hidden page stops, and a run shared from it with it: someone else takes it.
 document.addEventListener('visibilitychange', () => party()?.hidden(document.hidden))

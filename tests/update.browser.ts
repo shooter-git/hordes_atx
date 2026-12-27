@@ -122,18 +122,26 @@ test('an installed game changes over to a new release on its menu, and never dur
   await context.close()
 })
 
-test('a new release waits while another page of the game is in view', async ({ browser }) => {
+test('a new release waits while somebody plays in another page', async ({ browser }) => {
   release('one')
   const context = await browser.newContext({ viewport: { width: 640, height: 480 } })
   const page = await installed(context)
   const other = await context.newPage()
   await other.goto(address)
   await other.waitForFunction(() => !!navigator.serviceWorker.controller)
+  // In front of the first, which a real browser counts as hidden then and the
+  // one GitHub tests with does not. On its menu it could let the release in
+  // itself. Paused, for during a run GitHub's never looks for a release.
+  await other.locator('#play').click()
+  await expect(other.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await other.keyboard.press('Escape')
+  await expect(other.locator('#overlay')).toBeVisible()
   release('two')
   await page.evaluate(() => (performance.now = ((now) => () => now() + 120_000)(performance.now.bind(performance))))
   await resume(page)
   await expect(page.locator('#offline')).toHaveText('Update ready: close other tabs', { timeout: 120_000 })
-  expect(await shown(page)).toBe('one')
+  await page.waitForTimeout(6000)
+  expect([await shown(page), await shown(other)]).toEqual(['one', 'one'])
   await other.close()
   await changed(page, 'two')
   await context.close()
