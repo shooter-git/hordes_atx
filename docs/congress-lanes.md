@@ -12,6 +12,7 @@ How the avenue is drawn as of December 2026, and what each part rests on. Length
 | Bicycle lanes | At the kerb, behind two white lines 0.7 apart above Seventh and one white line below it | The same, and street photographs of 16 December 2026 |
 | Green marks over the crossings | Three for each direction at every crossing from Tenth to Fourth, with a white arrowhead | The City's list of markings, 42 records |
 | Parking bays | 34 bays cut into the brick, nose in, with a slanted corner at each tree. Their floors are asphalt, with a short line between the cars | City impervious cover and aerial, 2025. The slant is from the photographs |
+| Parked cars | 17 stand nose in at the bays in a new game: sedans, pickups and two kinds of Tesla. Each can be driven away | Ours. The bays are real, and which of them are taken is chosen for the game |
 | Walks, Sixth to Eleventh | Reddish brick from the kerb to the shops | City aerial, 2025, and the photographs |
 | Street trees | The City's list. Six between Ninth and Tenth move up to 3.5 to the wells in the paving survey | City tree inventory and impervious cover |
 
@@ -29,6 +30,7 @@ For the west side, and for both sides below Eighth, the aerial of 2025 is the ne
 ## What is estimated
 
 - The width of the brick corners at the trees, 2.6, is judged from the photographs.
+- The cars in the bays, and the empty bays between them. They keep out of the traffic lanes, and a game saved before they came does not gain them.
 - The size and the two tones of the bricks. The photographs show the colour, and they are too coarse for the pattern.
 - The walks at the corners of the cross streets stay in pale stone, as they were.
 - The low kerb round each bay is lowered where cars drive in. Its height is ours.
@@ -39,6 +41,6 @@ The avenue below Third keeps its own drawing, described in [Second Street](secon
 
 ## Making it again
 
-`python pipeline/upper_congress.py` writes `src/data/upperCongress.json` from the City's files, and `--check` compares. `src/pavedEdges.ts` fits the street to the kerbs, `src/congressLanes.ts` has the widths of the lanes, `src/avenueBays.ts` cuts the bays, and `tests/upper-congress.test.ts` holds all of it to the survey.
+`python pipeline/upper_congress.py` writes `src/data/upperCongress.json` from the City's files, and `--check` compares. `src/pavedEdges.ts` fits the street to the kerbs, `src/congressLanes.ts` has the widths of the lanes, `src/avenueBays.ts` cuts the bays, `src/data/bayCars.json` lists the cars in them, and `tests/upper-congress.test.ts` holds all of it to the survey.
 
 OpenStreetMap's lines for the avenue are © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright).
