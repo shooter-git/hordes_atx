@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { baked } from './lighting'
+import { grassFrom } from './slabRow'
 import { fallenGlsl, finish, lawnGlsl, turf, weatherUniforms, weatherGlsl } from './weathering'
 
 // Segment-length coordinates preserve slab joints and a small bevel along
@@ -29,7 +30,7 @@ concrete.onBeforeCompile = function (s, r) {
     float aging=fract(sin(dot(floor(tile),vec2(16.8,69.3)))*823.6);
     // Grass strips share the baked material and texture-coordinate channel
     // with the concrete.
-    if(slab.y>20.){
+    if(slab.y>${grassFrom.toFixed(1)}){
       diffuseColor.rgb=lawnAt(vLightUV*vec2(3600.,4650.)-vec2(2100.,1500.),diffuseColor.rgb);
     }else{
     // Broom-finished slabs: each poured on its own day, greyed by traffic,

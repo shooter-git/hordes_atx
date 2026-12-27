@@ -4,7 +4,8 @@ import { left, right } from './glyphs'
 import {fourthMarker,markerLettering} from './fourthMarker'
 import { garagePoint } from './garagePlan'
 import sidePosts from './data/sidePosts'
-import { avenue } from './avenuePlan'
+import { avenue, inAvenue } from './avenuePlan'
+import { onBrick } from './avenueBays'
 import * as T from 'three'
 import register from './data/blades'
 import type { Batch, V } from './mesh'
@@ -288,11 +289,17 @@ export function signsFor(w: World, city: City, occupied: Point[] = []) {
     // The inventory point falls in driveway 556042. Seat the post on
     // the east return of the same curb, preserving its type and bearing.
     const moved = fittedPost(site[0], site[1])
-    const row = moved
+    let row = moved
       ? [...moved, ...site.slice(2)]
       : site[0] === -226.5 && site[1] === 761.6
         ? [...avenue(16.3, 794.45), ...site.slice(2)]
         : site
+    // The avenue's parking bays are newer than the list.
+    const spot = inAvenue(row[0], row[1])
+    if (spot[0] > -52 && spot[0] < -15 && spot[1] > 250 && spot[1] < 775) {
+      const [u, v] = onBrick(...spot, w)
+      if (u !== spot[0] || v !== spot[1]) row = [...avenue(u, v), ...site.slice(2)]
+    }
     const [x, z] = row
     if (inLane(w, x, z) || city.blocked(x, z, 0.41) || city.wet(x, z)) continue
     let clear = true

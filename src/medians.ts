@@ -4,6 +4,7 @@ import { inLane } from './clearance'
 import { drape } from './eastAvenueGround'
 import type { Batch } from './mesh'
 import { isFitted } from './streetWidths'
+import { slabRow } from './slabRow'
 import type { Point, World } from './world'
 
 // Raised islands between the roadways, from the City's paving survey of early
@@ -72,7 +73,7 @@ export function layMedians(
         const k = g.pos.length / 3
         for (const [px, pz] of q)
           if (planted) g.vertex(px, ground(px, pz) + lift - 0.012, pz, 0x525a34, px, 32 + (pz - z))
-          else g.vertex(px, ground(px, pz) + lift - 0.012, pz, 0xb5afa2, px * 0.72, pz * 0.53)
+          else g.vertex(px, ground(px, pz) + lift - 0.012, pz, 0xb5afa2, px * 0.72, slabRow(pz * 0.53))
         for (let n = 2; n < q.length; n++) g.idx.push(k, k + n - 1, k + n)
       }
     }

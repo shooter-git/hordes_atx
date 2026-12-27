@@ -1,5 +1,6 @@
 import table from './data/streetPaint'
 import type { Batch, V } from './mesh'
+import { avenueLanes } from './congressLanes'
 import type { Point, Road, World } from './world'
 
 // Lane lines, crosswalks, stop lines, arrows and symbols for every street that
@@ -62,8 +63,8 @@ const gutter = 0.25
 const depth = [0, 2.15, 5.2, 5.2]
 const sections = new Map<string, Section>()
 /** How a lane plan shares a street of this half width. */
-export function sectionOf(plan: Plan, half: number): Section {
-  const key = plan.join() + '/' + half.toFixed(2)
+export function sectionOf(plan: Plan, half: number, exact?: { lane: number; buffer: number }): Section {
+  const key = plan.join() + '/' + half.toFixed(2) + (exact ? '/' + exact.lane + '/' + exact.buffer : '')
   const known = sections.get(key)
   if (known) return known
   let [along, against, shared] = plan
@@ -84,6 +85,12 @@ export function sectionOf(plan: Plan, half: number): Section {
     if (shared) shared--
     else if (along > against) along--
     else against--
+  }
+  if (exact) {
+    // The bays are outside the kerb line there, and the lanes measured: what the lanes and the strip leave is the bicycles'.
+    park = [0, 0]
+    buffer = exact.buffer
+    cycleWidth = half - gutter - buffer - ((along + against + shared) * exact.lane) / 2
   }
   const n = along + against + shared,
     lane = Math.min(3.6, each()),
@@ -125,7 +132,7 @@ export function sectionOf(plan: Plan, half: number): Section {
     if (kind === 2) {
       cycle()
       b -= s * buffer
-      out.lines.push({ b, kind: 'edge', way: 0 })
+      if (buffer) out.lines.push({ b, kind: 'edge', way: 0 })
     }
     if (park[k]) {
       b -= s * depth[park[k]]
@@ -195,7 +202,8 @@ function placing(r: Road, paint: StreetPaint) {
     }
     return least < r.w + 6 ? best : -1
   }
-  const half = r.w / 2
+  const half = r.w / 2,
+    exact = avenueLanes(r)
   const lanes = row.lanes ?? []
   const cuts = [] as { at: number; i: number; plan: Plan }[]
   for (let k = 0; k < lanes.length; k += 2) {
@@ -213,7 +221,7 @@ function placing(r: Road, paint: StreetPaint) {
     for (let k = 0; k < here.length; k++) {
       const to = here[k + 1]?.at ?? frames[i].len
       if (to - here[k].at > 0.05)
-        parts[i].runs.push({ from: here[k].at, to, section: sectionOf(here[k].plan, half) })
+        parts[i].runs.push({ from: here[k].at, to, section: sectionOf(here[k].plan, half, exact) })
     }
   }
   const four = (

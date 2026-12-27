@@ -57,6 +57,7 @@ import {byJusticeCourt} from './justiceCourtPlan'
 import {CourtPursuit} from './courtPursuit'
 import {atPlaza} from './libraryPlan'
 import parking from './data/parking'
+import bayCars from './data/bayCars'
 import {plant} from './roofPlan'
 import {mallRise} from './universityPlan'
 import {lawnRise} from './sanAntonioPlan'
@@ -621,6 +622,8 @@ export class Simulation extends City{
   this.addBalloon()
   this.parkAt(config.patrol)
   this.parkAt(config.robotaxis)
+  // Left nose in where Congress has its angled bays.
+  this.parkAt(bayCars)
   // A start's own vehicle waits at the curb beside the players.
   if(choice.vehicle){
    const at=offset(origin.street,origin.yaw,6,3.8)
@@ -718,7 +721,8 @@ export class Simulation extends City{
   this.rearm(v)
  }
  // Cars with places and IDs of their own, like the paramotor: the troopers at
- // the Capitol's gates and the driverless cabs that stopped where they were.
+ // the Capitol's gates, the driverless cabs that stopped where they were and
+ // the cars in the avenue's bays.
  private parkAt(rows:unknown[][]){
   const s=this.state
   for(const [id,name,x,z,yaw] of rows as [string,string,number,number,number][]){

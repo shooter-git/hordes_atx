@@ -1,5 +1,7 @@
+import { clearOfBays } from './avenueBays'
 import { avenue } from './avenuePlan'
 import { inLane } from './clearance'
+import { pavers } from './congressStreet'
 import type { Batch } from './mesh'
 import type { World } from './world'
 
@@ -31,44 +33,44 @@ export function congressWalk(
           return { x, z, u, v }
         })
         if (points.some(({ x, z }) => inLane(world, x, z))) continue
-        const first = walk.pos.length / 3
         const tint = brick
-          ? j % 3 === 1
-            ? 0xaa795e
-            : 0xa97a64
+          ? pavers[(i + j) % 2]
           : (i + j * 3) % 5 === 1
             ? 0xc2b8aa
             : 0xcac0ae
-        for (const { x, z, u, v } of points) {
-          const scale = brick ? 4.2 : 1
-          // Negative V selects paving in curbs.ts. Stay below the centre of the existing paved footpath.
-          const lift = apronRise(u, v)
-          walk.vertex(x, ground(x, z) + lift, z, tint, scale * u, scale * (v - 460))
+        const scale = brick ? 4.2 : 1
+        for (const piece of clearOfBays(points.map(({ u, v }) => [u, v]))) {
+          const first = walk.pos.length / 3
+          for (const [u, v] of piece) {
+            const [x, z] = avenue(u, v)
+            // Negative V selects paving in curbs.ts. Stay below the centre of the existing paved footpath.
+            walk.vertex(x, ground(x, z) + apronRise(u, v), z, tint, scale * u, scale * (v - 460))
+          }
+          for (let k = 2; k < piece.length; k++) walk.idx.push(first, first + k, first + k - 1)
         }
-        walk.idx.push(first, first + 2, first + 1, first, first + 3, first + 2)
       }
   }
   switch (id) {
     case '734453':
       apron(-26.08, 296.41, -23.85, 341.89, true)
-      apron(-23.85, 296.41, -14.91, 341.89)
+      apron(-23.85, 296.41, -14.91, 341.89, true)
       apron(-14.91, 294.78, 34.31, 298.05)
       apron(-14.91, 336.62, 34.31, 341.89)
       break
     case '593966':
       // The bus stop, bin and bench occupy the southern walk at Eleventh.
       apron(-81.2, 249.48, -43.12, 255.28)
-      apron(-54, 309.79, -46.83, 316.1)
+      apron(-54, 309.79, -46.83, 316.1, true)
       apron(-65.83, 316.1, -46.83, 335.71, true)
-      apron(-66.1, 335.71, -43.32, 339.92)
+      apron(-66.1, 335.71, -43.32, 339.92, true)
       break
     case '505265':
-      apron(-25.8, 354.5, -13.9, 452.23)
+      apron(-25.8, 354.5, -13.9, 452.23, true)
       apron(-13.9, 445.3, 30.85, 452.23)
       apron(-13.9, 354.5, 32.38, 361.72)
       break
     case '548575':
-      apron(-54.15, 353.85, -43.85, 449.85)
+      apron(-54.15, 353.85, -43.85, 449.85, true)
       apron(-100.5, 443.65, -54.15, 449.85)
       apron(-98.35, 353.85, -54.15, 361.92)
   }

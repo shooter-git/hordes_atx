@@ -1,9 +1,13 @@
-import {firstMarkings} from './gatewayStreet'
+import { firstMarkings } from './gatewayStreet'
 import { secondMarkings } from './secondStreet'
 import { paving } from './pavedEdges'
 import { apronRise } from './congressWalk'
 import { inLane } from './clearance'
+import { avenueBays, clearOfBays } from './avenueBays'
+import { avenue, inAvenue } from './avenuePlan'
+import upper from './data/upperCongress'
 import type { Batch, V } from './mesh'
+import { inside } from './siteFrame'
 import type { Road, World, Point } from './world'
 
 type Ground = (x: number, z: number) => number
@@ -16,7 +20,7 @@ export function congressBlock(r: Road) {
   // City alignment. Match the Tenth junction on either street profile.
   if (Math.hypot(x + 139.5, z - 320.9) < 5) return 1000
   if (x === -169.6 && z === 426.4) return 900
-  if(x===-440.1&&z===1255.5)return 100
+  if (x === -440.1 && z === 1255.5) return 100
   if (x === -404.4 && z === 1151.4) return 200
   if (x === -372.8 && z === 1049.2) return 300
   if (x === -337.1 && z === 941.7) return 400
@@ -38,121 +42,102 @@ export function avenueFrame(road: Road) {
   return { at, local, len }
 }
 
-export function avenuePaint(road: Road, batch: Batch, grade: Ground, from: number, to: number) {
-  if(congressBlock(road)===100)return firstMarkings(batch,grade)
-  if (congressBlock(road) === 200) return secondMarkings(batch, grade)
-  const frame = avenueFrame(road)
-  const fit = paving(road)
-  // The road mesh defines positive offsets to the left of its chord.
-  const at = (s: number, d: number) => frame.at(s, fit ? -fit.offset(s, -d) : d)
-  function pt(s: number, d: number, h: number): V {
-    const [x, z] = at(s, d)
-    return [x, grade(x, z) + h, z]
-  }
-  const line = (s: number, t: number, d: number, f: number, w: number, c: number, y = 0.109) => {
-    const length = Math.hypot(t - s, f - d),
-      ds = ((f - d) * w * 0.5) / length,
-      dd = ((s - t) * w * 0.5) / length
-    batch.quad(
-      pt(s + ds, d + dd, y),
-      pt(t + ds, f + dd, y),
-      pt(t - ds, f - dd, y),
-      pt(s - ds, d - dd, y),
-      c
+/** The green marks and white arrowheads that carry the bicycle lanes over the crossing at a block's north end. */
+export function avenueCrossing(road: Road, batch: Batch, grade: Ground) {
+  if (congressBlock(road) < 300) return
+  const north = inAvenue(...road.p[1])[1]
+  for (const [u, v] of upper.green) {
+    if (Math.abs(v - north) > 14) continue
+    // Northbound on the east side.
+    const way = u > -36 ? -1 : 1
+    const put = (corners: Point[], color: number, lift: number) =>
+      batch.quad(
+        ...(corners.map(([a, b]): V => {
+          const [x, z] = avenue(u + a, v + b)
+          return [x, grade(x, z) + 0.073 + lift, z]
+        }) as [V, V, V, V]),
+        color
+      )
+    put(
+      [
+        [-0.8, -0.75],
+        [-0.8, 0.75],
+        [0.8, 0.75],
+        [0.8, -0.75],
+      ],
+      0x3f7355,
+      0.033
     )
-  }
-  const chalk = 0xe1ded1
-  const n = Math.ceil((to - from) / 3.6)
-  const separated = congressBlock(road) >= 700
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < n; i++) {
-      const s = from + (i * (to - from)) / n,
-        t = from + ((i + 1) * (to - from)) / n
-      if (congressBlock(road) === 500) {
-        // Opposed left-turn pockets share the middle lane. Keep the
-        // yellow pair outside the active pocket on each approach.
-        const divider = (t: number) => Math.max(-1.4, Math.min(1.4, (57.35 - t) * 0.23))
-        line(s, t, divider(s) + side * 0.108, divider(t) + side * 0.108, 0.11, 0xdca748)
-        if (i % 2) line(s + 0.28, t - 0.37, side * 4.2, side * 4.2, 0.124, chalk)
-        for (const d of [7, 7.64]) line(s, t, d * side, d * side, 0.115, chalk)
-        line(s + 0.31, s + 1.29, side * 7.07, side * 7.57, 0.091, chalk)
-        if (Math.abs(s - 57.35) > 10 && side * divider(s) < 0 && i % 2)
-          line(s + 0.21, t - 0.3, side * 1.4, side * 1.4, 0.12, chalk)
-        continue
-      }
-      line(s, t, 0.112 * side, 0.112 * side, 0.109, 0xdca748)
-      for (const d of [6.4, 7.12, 9.28]) line(s, t, d * side, d * side, 0.12, chalk)
-      if (i % 2 === 1) line(s + 0.31, t - 0.4, 3.2 * side, 3.2 * side, 0.127, chalk)
-      line(s + 0.32, s + 1.41, side * 6.48, side * 7.04, 0.125, chalk)
-    }
-    if (congressBlock(road) === 500) {
-      const center = side === 1 ? to - 9 : from + 9
-      const turn = (s: number, d: number, u: number, v: number, w = 0.19) =>
-        line(center + side * s, center + side * u, side * d, side * v, w, chalk, 0.129)
-      turn(-2.2, 0, 0.65, 0)
-      turn(0.54, 0, 0.54, -1.06)
-      for (const k of [-1, 1]) turn(0.54, -1.11, 0.54 + k * 0.47, -0.54)
-    }
-    if (separated) {
-      // Flexible white separators in the hatched strip. Keep both ends
-      // open beyond the signals. Pitch is illustrative, not a pole survey.
-      const spacing = (to - from) / Math.max(1, Math.round((to - from) / 6.1))
-      for (let s = from + spacing * 0.5; s < to - 1; s += spacing) {
-        const d = side * 6.76
-        const [x, z] = at(s, d)
-        const ground = grade(x, z)
-        const corner = (k: number, r: number, h: number): V => {
-          const [a, b] = at(s + (k === 0 ? -r : k === 2 ? r : 0), d + (k === 1 ? r : k === 3 ? -r : 0))
-          return [a, (h < 0.15 ? grade(a, b) : ground) + h, b]
-        }
-        const band = (r: number, R: number, y: number, Y: number, c: number) => {
-          for (let k = 0; k < 4; k++) {
-            const j = (k + 1) % 4
-            batch.quad(corner(k, r, y), corner(j, r, y), corner(j, R, Y), corner(k, R, Y), c, 1, 1, 0.69)
-          }
-        }
-        band(0.16, 0.075, 0.109, 0.169, 0x585950)
-        band(0.075, 0.062, 0.169, 0.903, 0xf3efe4)
-        batch.quad(
-          corner(0, 0.062, 0.903),
-          corner(1, 0.062, 0.903),
-          corner(2, 0.062, 0.903),
-          corner(3, 0.062, 0.903),
-          0xfaf6ea
-        )
-      }
-    }
-    // Bike lane symbols follow the direction of travel on each side.
-    for (const s of [from + 5.42, to - 5.42]) {
-      const d = (congressBlock(road) === 500 ? 8.83 : 8.2) * side
-      const mark = (x: number, z: number, u: number, v: number, width = 0.065) =>
-        line(s + x * side, s + u * side, d + z * side, d + v * side, width, chalk, 0.134)
-      for (const x of [-0.66, 0.66]) {
-        for (let i = 0; i < 14; i++) {
-          const a = (Math.PI * i) / 7,
-            b = (Math.PI * (i + 1)) / 7
-          mark(x + 0.34 * Math.cos(a), 0.275 * Math.sin(a), x + 0.34 * Math.cos(b), 0.275 * Math.sin(b))
-        }
-      }
-      mark(-0.66, 0, -0.277, -0.47)
-      mark(-0.277, -0.47, 0.346, -0.464)
-      mark(0.346, -0.464, 0.66, 0)
-      mark(-0.66, 0, -0.028, 0.09)
-      mark(-0.028, 0.09, 0.346, -0.464)
-      mark(-0.028, 0.09, -0.371, -0.586)
-      mark(-0.515, -0.586, -0.227, -0.586)
-      mark(0.346, -0.464, 0.218, -0.643)
-      mark(0.218, -0.643, 0.474, -0.643)
-      mark(1.38, 0, 2.84, 0, 0.13)
-      for (const k of [-1, 1]) mark(2.88, 0, 2.34, 0.34 * k, 0.141)
-    }
+    for (const s of [-1, 1])
+      put(
+        [
+          [0, 0.26 * way],
+          [0, 0.1 * way],
+          [0.52 * s, -0.26 * way],
+          [0.52 * s, -0.1 * way],
+        ],
+        0xd8d6ca,
+        0.038
+      )
   }
 }
+
+/** The blocks below Third keep the markings drawn for them. The City's survey paints the rest. */
+export const ownMarkings = (road: Road) => {
+  const block = congressBlock(road)
+  return block < 300 ? block : 0
+}
+export function avenuePaint(road: Road, batch: Batch, grade: Ground) {
+  if (congressBlock(road) === 100) firstMarkings(batch, grade)
+  else secondMarkings(batch, grade)
+}
+
+/**
+ * Places a point by its distance along a block and across it, east positive.
+ * The brick strip keeps to the kerb as it was measured; behind it the walk
+ * stretches back to the shops, which have not moved.
+ */
+function acrossWalk(r: Road, outer: number) {
+  const frame = avenueFrame(r),
+    fit = paving(r)
+  const kerb = (s: number, d: number) => (fit ? -fit.offset(s, -d) : d)
+  if (congressBlock(r) < 600) return (s: number, d: number) => frame.at(s, kerb(s, d))
+  return (s: number, d: number) => {
+    const by = Math.max(0, (Math.abs(d) - 13.86) / (outer - 13.86)),
+      near = kerb(s, d)
+    return frame.at(s, near + (d - near) * by)
+  }
+}
+
+/** A corner of a slab: its place on the map, height above the ground, and texture. */
+type Corner = [x: number, z: number, lift: number, s: number, t: number]
+/** Lays a slab, less what the parking bays take of it. */
+function slab(g: Batch, ground: Ground, corners: Corner[], tint: number) {
+  const patch = corners.map(([x, z, ...rest]) => [...inAvenue(x, z), ...rest])
+  for (const piece of clearOfBays(patch)) {
+    const start = g.pos.length / 3
+    for (const [u, v, lift, s, t] of piece) {
+      const [x, z] = avenue(u, v)
+      g.vertex(x, ground(x, z) + lift, z, tint, s, t)
+    }
+    // Face up on both sides of the street.
+    const turn = piece.reduce((n, [u, v], i) => {
+      const [U, V] = piece[(i + 1) % piece.length]
+      return n + u * V - v * U
+    }, 0)
+    const up = turn < 0 ? 1 : 0
+    for (let i = 2; i < piece.length; i++) g.idx.push(start, start + i - up, start + i - 1 + up)
+  }
+}
+
+// Brick from the kerb to the shops from Sixth to Eleventh, as in the City's
+// aerial of 2025 and photographs of December 2026.
+export const pavers = [0xa88b79, 0xa28370]
 
 // Approach the curved cross-street clearance at each strip edge. Skipping
 // whole end panels would expose grass between the brick and the crosswalk.
 function upperWalk(r: Road, block: number, g: Batch, ground: Ground, world: World) {
-  const { at, len } = avenueFrame(r)
+  const { len } = avenueFrame(r)
   const steps = Math.ceil(len / 1.66)
   for (const side of [-1, 1]) {
     // Lower these panels below the separate shop aprons where the two
@@ -170,6 +155,7 @@ function upperWalk(r: Road, block: number, g: Batch, ground: Ground, world: Worl
             ? 15.68
             : 19.8
     const widths = [10.27, 11.13, 13.48, 13.86, edge]
+    const at = acrossWalk(r, edge)
     const ranges = widths.map((d) => {
       function limit(direction: number) {
         const inside = (t: number) => inLane(world, ...at(direction === 1 ? t : len - t, side * d), r)
@@ -200,26 +186,49 @@ function upperWalk(r: Road, block: number, g: Batch, ground: Ground, world: Worl
           return { x, z, s, d }
         })
         if (corners.some(({ x, z }) => inLane(world, x, z))) continue
-        const tint = k === 2 ? (j % 2 ? 0x9c7963 : 0xa68168) : k === 4 ? 0xc8bcaa : 0xada295
-        const scale = k === 2 ? 4.2 : 1
-        const start = g.pos.length / 3
-        for (const { x, z, s, d } of corners) {
-          const lift = block === 800 ? 0.127 - 0.006 * (d - 10.27) : 0.053
-          g.vertex(x, ground(x, z) + lift, z, tint, s * scale, (d - 10.27) * scale)
-        }
-        g.idx.push(start, start + 1, start + 2, start, start + 2, start + 3)
+        const tint = pavers[(j + k) % 2]
+        const scale = 4.2
+        slab(
+          g,
+          ground,
+          corners.map(({ x, z, s, d }) => {
+            const lift = block === 800 ? 0.127 - 0.006 * (d - 10.27) : 0.053
+            return [x, z, lift, s * scale, (10.27 - d) * scale]
+          }),
+          tint
+        )
       }
   }
 }
 
-export function avenuePaving(r: Road, g: Batch, ground: Ground, world: World) {
+/** The outlines beside a block that its walk may run up to. */
+const shopsBy = (r: Road, world: World) => {
+  const [[x, z], [X, Z]] = r.p
+  const by = ([a, b]: Point) =>
+    a > Math.min(x, X) - 60 &&
+    a < Math.max(x, X) + 60 &&
+    b > Math.min(z, Z) - 60 &&
+    b < Math.max(z, Z) + 60
+  return world.buildings.filter((b) => b.p.some(by)).map((b) => b.p)
+}
+/** How far out the walk goes to meet a wall that stands up to 1.8 m behind its edge. */
+function toShops(shops: Point[][], at: (d: number) => Point, edge: number) {
+  for (let d = edge; d < edge + 1.8; d += 0.1) {
+    const [x, z] = at(d)
+    if (shops.some((p) => inside(x, z, p))) return d === edge ? edge : d + 0.05
+  }
+  return edge
+}
+
+export function avenuePaving(r: Road, g: Batch, ground: Ground, world: World, lot = g, paint = g) {
   const block = congressBlock(r)
   if (!block) return
+  if (block >= 600) {
+    const [south, north] = r.p.map((p) => inAvenue(...p)[1])
+    avenueBays(south, north, g, ground, lot, paint)
+  }
   if (block >= 800) return upperWalk(r, block, g, ground, world)
-  const frame = avenueFrame(r),
-    fit = paving(r),
-    len = frame.len
-  const at = (s: number, d: number) => frame.at(s, fit ? -fit.offset(s, -d) : d)
+  const { len } = avenueFrame(r)
   for (const side of [-1, 1]) {
     // Paving follows the sloping sidewalk. Brick and a stone edging define
     // the furnishing strip, with a separate broad pedestrian clear zone.
@@ -227,32 +236,55 @@ export function avenuePaving(r: Road, g: Batch, ground: Ground, world: World) {
       block === 700 && side === 1
         ? [10.88, 11.23, 13.51, 13.85, 15.38, 16.58]
         : [10.88, 11.23, 13.51, 13.85, 15.6, 17.05, 18.42]
-    if (block === 100 || block === 200 || block === 300 || block === 400 || block === 500) widths.push(20.96)
+    if (block === 100 || block === 200 || block === 300 || block === 400 || block === 500)
+      widths.push(20.96)
     if (block === 600 && side === 1) widths.push(20.25)
+    // The strip behind the kerb runs out beside the bays.
+    if (block >= 600) widths[0] = 10.27
+    const at = acrossWalk(r, widths[widths.length - 1])
     const base = (s: number, d: number) =>
       Math.max(0.04, 0.142 - 0.0098 * (d - 10.9) - 0.059 * Math.max(0, 1 - Math.min(s, len - s) / 13))
     const n = Math.ceil(len / 1.39)
+    const last = widths[widths.length - 1]
+    const shops = block >= 600 ? shopsBy(r, world) : []
+    const back = Array.from({ length: n + 1 }, (_, j) =>
+      toShops(shops, (d) => at((len * j) / n, side * d), last)
+    )
+    if (block >= 600) widths.push(last)
     for (let j = 0; j < n; j++) {
       const a = (len * j) / n,
         b = (len * (j + 1)) / n
       for (let k = 1; k < widths.length; k++) {
         const l = widths[k - 1],
-          h = widths[k]
+          h = widths[k],
+          whole = h > l
+        // The last bricks end at the wall.
+        const [p, q] = whole ? [h, h] : [back[j], back[j + 1]]
+        if (!whole && p === l && q === l) continue
         const corners = [
           [a, l],
-          [a, h],
-          [b, h],
+          [a, p],
+          [b, q],
           [b, l],
         ]
         if (corners.some(([s, d]) => inLane(world, ...at(s, side * d), r))) continue
-        const start = g.pos.length / 3
-        const c = k === 2 ? (j % 2 === 1 ? 0xa67a5e : 0xad846a) : k === 1 || k === 3 ? 0x92857b : 0xcabca5
-        for (const [s, d] of corners) {
-          const [x, z] = at(s, d * side)
-          const scale = k === 2 ? 4.2 : 1
-          g.vertex(x, ground(x, z) + base(s, d), z, c, s * scale, (d - 10.88) * scale)
-        }
-        g.idx.push(start, start + 1, start + 2, start, start + 2, start + 3)
+        const c =
+          block >= 600
+            ? pavers[(j + k) % 2]
+            : k === 2
+              ? j % 2 === 1
+                ? 0xa67a5e
+                : 0xad846a
+              : k === 1 || k === 3
+                ? 0x92857b
+                : 0xcabca5
+        const scale = k === 2 || block >= 600 ? 4.2 : 1
+        slab(
+          g,
+          ground,
+          corners.map(([s, d]) => [...at(s, d * side), base(s, d), s * scale, (10.88 - d) * scale]),
+          c
+        )
       }
     }
   }
@@ -266,17 +298,17 @@ export function treeGrate(g: Batch, x: number, z: number, ground: Ground, world:
     south = 0.30125
   const u = x * east + z * south,
     v = z * east - x * south
-  const side = ((u> -276&&u< -177)||(u>100&&u<201))&&v>897&&v<1320
-  if(side){
-    if(u> -240 &&u< -213&&v>1298&&v<1313)return
+  const side = ((u > -276 && u < -177) || (u > 100 && u < 201)) && v > 897 && v < 1320
+  if (side) {
+    if (u > -240 && u < -213 && v > 1298 && v < 1313) return
   } else if (v < 578) {
     const offset = Math.abs(u + 33.05)
     if (v < 246 || offset < 10.8 || offset > 17.15) return
-  } else if (v>=1224&&v<1318){
+  } else if (v >= 1224 && v < 1318) {
     // Only the hardscape wells along the cross streets. The avenue
     // uses continuous planted beds and the plaza has its own masonry.
-    if (u< -166||u>87.5|| (v>1231&&v<1315&&u> -161.7&&u<85))return
-    if(u> -58&&u< -19)return
+    if (u < -166 || u > 87.5 || (v > 1231 && v < 1315 && u > -161.7 && u < 85)) return
+    if (u > -58 && u < -19) return
   } else if (v >= 1116 && v <= 1216) {
     if (u < -165 || u > 89.6) return
   } else if (v >= 1007 && v <= 1102.34) {

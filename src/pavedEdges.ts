@@ -1,5 +1,6 @@
 import {sideRoads} from './sideStreets'
 import { avenue } from './avenuePlan'
+import upper from './data/upperCongress'
 import { seventhCuts, seventhOffset, westSeventh } from './seventhStreet'
 import type { Point, Road } from './world'
 
@@ -7,6 +8,15 @@ import type { Point, Road } from './world'
 // stations are u, north v, south v. North-south stations are v, west u,
 // east u. Retain the street graph and its signal keys at both endpoints.
 type Station = [number, number, number]
+// How far the painted middle of the avenue lies from the map's line at the
+// south end of a block, and what it gains for each metre north.
+const upperLine: Record<number, [number, number]> = {
+  735.7: [-0.89, 0.0062],
+  635.7: [-0.43, 0.0064],
+  531.5: [0.27, 0.0076],
+  426.4: [1.03, -0.0047],
+  [avenue(-33.05, 348)[1]]: [0.46, -0.0036],
+}
 function profile(
   name: string,
   start: Point,
@@ -45,6 +55,9 @@ function profile(
     if (name === 'COLORADO ST' && start[1] === 1213.3) return .84+.006*s
     if (name === 'BRAZOS ST' && start[1] === 1294.6) return .244+.0087*s
     if (name === 'CONGRESS AVE' && start[1] === 1255.5) return -2.35+.0185*s
+    // Sixth to Eleventh: the yellow line on the City's aerial of 2025.
+    const line = name === 'CONGRESS AVE' && upperLine[start[1]]
+    if (line) return line[0] + line[1] * s
     if (name === 'W CESAR CHAVEZ ST' && start[1]===1255.5) return -1.67+.0199*s
     if (name === 'E CESAR CHAVEZ ST' && start[1]===1255.5) return 1.94-.0132*s
     if (name === 'E 2ND ST') return -0.66 + 0.0026 * s
@@ -330,6 +343,14 @@ const studioRoad = profile(
   false,
   { width: 7.9, origin: -1.34, skew: 0.00139 }
 )
+// The top two are drawn on a line nearer the middle than the map's.
+const upperBlocks: [Point, Point, keyof typeof upper.kerbs][] = [
+  [congress, [-238.5, 635.7], '600'],
+  [[-238.5, 635.7], [-204.1, 531.5], '700'],
+  [[-204.1, 531.5], [-169.6, 426.4], '800'],
+  [[-169.6, 426.4], avenue(-33.05, 348), '900'],
+  [avenue(-33.05, 348), avenue(-32.9, 238.3), '1000'],
+]
 const sections = [
 studioRoad,
 ...sideRoads.map(r=>profile(r.name,r.start as Point,r.end as Point,
@@ -751,6 +772,9 @@ profile('E CESAR CHAVEZ ST',cesar,eastCesar,0.55,[
     true
   ),
 
+  ...upperBlocks.map(([from, to, number]) =>
+    profile('CONGRESS AVE', from, to, 6.8, upper.kerbs[number] as Station[], true)
+  ),
   profile('W 6TH ST', congress, colorado, 6, [
     [-155, 776.09, 789.3],
     [-124.8, 776.18, 789.37],
