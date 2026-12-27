@@ -13,7 +13,7 @@ import { around, block, climb, disc, dome, frame, gable, lines, punched, rect, r
 // each with its date and says what was inferred. Emblems are plain discs, and
 // lettering is our own.
 
-type Four = Parameters<Stage['g']['quad']> extends [infer A, infer B, infer C, infer D, ...unknown[]] ? [A, B, C, D] : never
+type Spot = ReturnType<Face['at']>
 /** Stacked flat levels as the row has them: each wall with its base, or null where it stands on the street. */
 function masses(s: Stage, look: Look, draw: (f: Face, base: number | null, top: number, level: number) => void, parapet = 0.5, levels = 99) {
   const plates = uptownPlates(s.b)
@@ -483,7 +483,7 @@ function elias(s: Stage) {
         for (const k of [-1, 1]) {
           w.plate(pale, m + k * 1.56, sill + 1.87, 0.03, 0.5, 3.76)
           const [a, b] = [m + k * 1.34, m]
-          w.g.quad(...(k > 0 ? [w.at(a, spring, 0.03), w.at(a, sill + 3.76, 0.03), w.at(b, sill + 3.76, 0.03), w.at(b, sill + 3.7, 0.03)] : [w.at(b, sill + 3.7, 0.03), w.at(b, sill + 3.76, 0.03), w.at(a, sill + 3.76, 0.03), w.at(a, spring, 0.03)]) as Four, pale)
+          w.g.quad(...(k > 0 ? [w.at(a, spring, 0.03), w.at(a, sill + 3.76, 0.03), w.at(b, sill + 3.76, 0.03), w.at(b, sill + 3.7, 0.03)] : [w.at(b, sill + 3.7, 0.03), w.at(b, sill + 3.76, 0.03), w.at(a, sill + 3.76, 0.03), w.at(a, spring, 0.03)]) as [Spot, Spot, Spot, Spot], pale)
         }
         gable(w, pale, m - 1.95, m + 1.95, sill + 3.75, sill + 5.5, 0.05)
       }
