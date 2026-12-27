@@ -149,13 +149,8 @@ test('a player walks up and down every flight, and the infected follow', async (
       one = full.state.zombies.find((q) => !q.wall)!
     sim.state.zombies = [Object.assign(one, { x, z, y: sim.ground(x, z), roof: '', inside: '' })]
     sim.state.players.visitor.hp = 100
-    let near = Infinity
-    for (let i = 0; i < 60 * 25 && near > 1.6; i++) {
-      sim.step({})
-      const p = sim.state.players.visitor
-      for (const q of sim.state.zombies) if (Math.abs(q.y - p.y) < 0.4) near = Math.min(near, Math.hypot(q.x - p.x, q.z - p.z))
-    }
-    assert.ok(near < 1.7, [id, near].join())
+    for (let i = 0; i < 60 * 15 && sim.state.players.visitor.hp === 100; i++) sim.step({})
+    assert.ok(sim.state.players.visitor.hp < 100, id)
   }
 })
 
