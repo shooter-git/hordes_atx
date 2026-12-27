@@ -65,7 +65,7 @@ import { gear, kitBody, kitByName, kitIds, kitName, kits, kitSites, mariachi, ma
 export { gear, kitName, kits, kitSites, mariachi, modes, modeName, type Kit } from './upgrades'
 export type Role='runner'|'marksman'|'clearer'|'medic'|'mechanic'|'demolitionist'
 // power: the paramotor's throttle or the balloon's burner, on a control of its own.
-export type Command={power?:boolean,arm?:number,forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean,hold?:boolean,shove?:boolean}
+export type Command={power?:boolean,arm?:number,forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean,hold?:boolean,shove?:boolean,horn?:boolean}
 export type Pos={x:number,y:number,z:number}
 export type Body=Pos & {jumpFloor?:number,id:string,yaw:number,hp:number,inside:string,roof:string,speed:number}
 export type Item={name:string,ammo:number,reserve:number}
@@ -129,7 +129,7 @@ export type Salvo={left:number,wait:number,side:number}
 export type Vehicle=Body & {dents?:Dent[],mend?:number,alarmed?:boolean,name:string,driver:string,air?:Airframe,wing?:Wing,bag?:Bag,
  kits?:Partial<Record<Kit,boolean>>,fitting?:{kit:Kit,by:string,t:number},mode?:string,trigger?:boolean,
  water?:number,foam?:number,flares?:number,bombs?:number,shells?:number,salvo?:Salvo,can?:boolean,lights?:boolean,lamp?:boolean,grill?:boolean,cargo?:boolean,
- jingle?:boolean,runaway?:number,dust?:number,dusting?:boolean,
+ jingle?:boolean,honk?:number,runaway?:number,dust?:number,dusting?:boolean,
  rack?:string,riders?:string[],gun?:Gun,ladder?:Pos,fall?:number,dropper?:string,slung?:string,drop?:number}
 // until: the tick loose rounds are gone by (src/scavenge.ts).
 export type Pickup=Pos & {id:string,name:string,inside:string,until?:number}
@@ -139,7 +139,7 @@ export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:bo
 // door: where a player stands to go in. front: the plain doors on the wall there.
 export type Access=Pos & {id:string,name:string,door:Pos,front?:Front,roofX:number,roofY:number,roofZ:number,w:number,d:number}
 // A hit also says whose it was, whether it killed, and where it struck.
-export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam'|'dust'|'music'|'beast'|'foley'|'blow'|'shove',id:string,name:string,gain?:number,rate?:number,by?:string,kill?:boolean,spot?:[number,number,number]}
+export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam'|'dust'|'music'|'beast'|'foley'|'blow'|'shove'|'horn',id:string,name:string,gain?:number,rate?:number,by?:string,kill?:boolean,spot?:[number,number,number]}
 // A launched body in flight: bullet, bolt, flare or thrown stock. cone widens
 // the hit radius with distance for spread charges and aim assist. pellets: what
 // is left of a shell (src/pellets.ts). fuse: seconds until something that has
@@ -189,6 +189,7 @@ import { bodyHit, headshot, onHead } from './headZone'
 import { push, recover, rested, shovedBy, spend, type Brace } from './shove'
 import { box, carries, destitute, finds, pocket, search, turnUp } from './scavenge'
 import { calls, decoys, heard, quiet, snap, turned } from './decoys'
+import { horn, horns } from './horns'
 
 // radius: blast reach in metres. feed: rounds load one at a time and
 // firing interrupts the reload, as with a tube magazine.
@@ -4669,6 +4670,7 @@ export class Simulation extends City{
  }
  // ---- Ground vehicle equipment ----
  private equipment(p:Player,v:Vehicle,c:Command){
+  if(c.horn)this.honk(v)
   if(Math.abs(v.speed)>.1)delete v.ladder
   if(Math.abs(v.speed)<1)this.cacheRestock(p,v)
   if(fitted(v,'trailer')&&!v.cargo)this.loadTrailer(p,v)
@@ -4944,8 +4946,21 @@ export class Simulation extends City{
  private chime(v:Vehicle){
   const s=this.state,r=gear.jingle.radius
   if(s.tick%15===0)this.fx('music',v,'jingle')
-  if(s.tick%30)return
-  for(const m of s.zombies){
+  if(s.tick%30===0)this.summon(v,r)
+ }
+ // The horn, for as long as it is held (src/horns.ts). A new press is heard
+ // and answered at once.
+ private honk(v:Vehicle){
+  const own=horns[v.name]
+  if(!own||v.hp<=0)return
+  const t=this.state.tick,fresh=t-(v.honk??-9)>1||t<(v.honk??0)
+  v.honk=t
+  if(fresh||t%horn.pulse===0)this.fx('horn',v,v.name)
+  if(!this.puppet&&(fresh||t%horn.call===0))this.summon(v,own.reach)
+ }
+ // Everything within earshot comes for the vehicle itself.
+ private summon(v:Vehicle,r:number){
+  for(const m of this.state.zombies){
    if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>r||Math.abs(m.z-v.z)>r||dist(m,v)>r)continue
    if(!m.alert)this.stale=true
    m.alert=Math.max(m.alert,20);m.drawn=1;m.tx=v.x;m.tz=v.z;delete m.meal

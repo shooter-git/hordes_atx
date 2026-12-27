@@ -2166,6 +2166,42 @@
       "title": "hit-flesh"
     },
     {
+      "path": "public/sfx/horn-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "horn"
+    },
+    {
+      "path": "public/sfx/horn-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "horn"
+    },
+    {
+      "path": "public/sfx/horn-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "horn"
+    },
+    {
+      "path": "public/sfx/horn-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "horn"
+    },
+    {
+      "path": "public/sfx/horn-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "horn"
+    },
+    {
+      "path": "public/sfx/horn-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "horn"
+    },
+    {
       "path": "public/sfx/howl-1.mp3",
       "license": "CC0-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",

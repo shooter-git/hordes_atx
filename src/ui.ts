@@ -8,7 +8,8 @@ import { atArmsLength, push } from './shove'
 import { box, destitute, load, search } from './scavenge'
 import { sightOf } from './sights'
 import { svg, distress } from './symbols'
-import { $, cfg, persist, key, qualityNames, type Input } from './input'
+import { $, cfg, learn, persist, key, qualityNames, type Input } from './input'
+import { horns } from './horns'
 import { store } from './store'
 import * as mates from './mates'
 import { dist } from './city'
@@ -233,6 +234,12 @@ export function settings() {
       '<label class="row">Stick deadzone<input type="range" id="deadzone" min=".05" max=".45" step=".01" value="' +
       cfg.deadzone +
       '"></label>' +
+      '<label class="row">Invert controller<select id="invertPad">' +
+      labels(['Off', 'On'], +cfg.invertPad) +
+      '</select></label>' +
+      '<label class="row">Invert mouse<select id="invertMouse">' +
+      labels(['Off', 'On'], +cfg.invertMouse) +
+      '</select></label>' +
       '<label class="row">Game clock<select id="hour">' +
       labels(
         hours.map((n) => 3600 / n + '× · ' + (n < 60 ? n + ' sec' : n / 60 + ' min')),
@@ -262,6 +269,11 @@ export function settings() {
     cfg.hour = hours[(e.target as HTMLSelectElement).selectedIndex]
     persist()
   }
+  for (const k of ['invertPad', 'invertMouse'] as const)
+    $(k).onchange = (e) => {
+      cfg[k] = (e.target as HTMLSelectElement).selectedIndex === 1
+      persist()
+    }
   for (const k of ['sensitivity', 'deadzone', 'sfx', 'music'] as const)
     $(k).oninput = (e) => {
       cfg[k] = +(e.target as HTMLInputElement).value
@@ -293,7 +305,7 @@ export function controls() {
         .map(
           (k) =>
             '<div class="row">' +
-            k +
+            (k === 'turn' ? 'turn around' : k) +
             '<button class="bound" data-bind="' +
             k +
             '">' +
@@ -646,6 +658,7 @@ export function setTarget(sim: Simulation, a: Pos | undefined) {
 }
 const time = (hour: number) =>
   [Math.floor(hour), Math.floor((hour % 1) * 60)].map((n) => String(n).padStart(2, '0')).join(':')
+const hinted = new Set<string>()
 let info = 0,
   damage = 0,
   last = -10,
@@ -763,11 +776,14 @@ function legend(friends: boolean) {
     '</div>'
   )
 }
+function selected(v: Vehicle): string | undefined {
+  const list = vehicleModes(v)
+  return v.mode && list.includes(v.mode) ? v.mode : list[0]
+}
 // The ground vehicle's selected equipment and what it has left.
 function equipped(v: Vehicle, sim: Simulation) {
   const muted = (s: string) => '<span class="muted">' + s + '</span>'
-  const list = vehicleModes(v)
-  const mode = v.mode && list.includes(v.mode) ? v.mode : list[0]
+  const mode = selected(v)
   const extra = kitFitted(v, 'trailer') ? ' ' + muted(v.cargo ? '· crate aboard' : '· trailer empty') : ''
   if (!mode) return Math.abs(v.speed * 2.237).toFixed() + ' mph' + extra
   const name = muted(modeName[mode] + ' ')
@@ -997,10 +1013,15 @@ export function hud(
     // Under a wing the big button draws, then fires, and Stow gives the hands
     // back to the controls.
     const grip = !ride?.wing ? '' : ride.wing.gun ? 'gun' : wingMode(ride) === hands ? 'controls' : 'kit'
-    if (panel.dataset.grip !== grip) {
-      panel.dataset.grip = grip
-      panel.querySelector('.fire')!.textContent = grip === 'controls' ? 'Draw' : 'Fire'
-    }
+    if (panel.dataset.grip !== grip) panel.dataset.grip = grip
+    // A driver has Fire only for a kit it works, and it says what that does.
+    const kit = driving === 'true' && ride && ride.hp > 0 ? (selected(ride) ?? '') : ''
+    if (panel.dataset.kit !== kit) panel.dataset.kit = kit
+    const fires = grip === 'controls' ? 'Draw' : !kit || kit === 'bowgun' ? 'Fire' : kit === 'hose' || kit === 'foam' ? 'Spray' : modeName[kit]
+    const trigger = panel.querySelector('.fire')!
+    if (trigger.textContent !== fires) trigger.textContent = fires
+    const horn = String(!!ride && ride.hp > 0 && !!horns[ride.name])
+    if (panel.dataset.horn !== horn) panel.dataset.horn = horn
     const several = String(!!ride && openCraft(ride) && wingModes(ride).length > 1)
     if (panel.dataset.kits !== several) panel.dataset.kits = several
     const button = panel.querySelector('.aim')
@@ -1109,6 +1130,18 @@ export function hud(
     info = 4
     html('notice', 'Clear every district. Hold for 24 hours.')
   }
+  // Two things no button shows: said once a visit, until they have been used.
+  if (ride && events.some((e) => e.type === 'horn' && e.id === ride.id)) learn('horn')
+  const hint = (what: keyof typeof cfg.learnt, line: string) => {
+    if (cfg.learnt[what] || hinted.has(what) || info > 0) return
+    hinted.add(what)
+    info = 5
+    html('notice', line)
+  }
+  if (ride && horns[ride.name] && s.tick > 10)
+    hint('horn', (input.touch ? 'Hold Horn' : 'Hold ' + (input.pad ? 'B' : key('horn'))) + ' &nbsp; / &nbsp; the horn draws the infected to you')
+  if (!p.vehicle && !p.rig && p.hp > 0 && events.some((e) => e.id === p.id && e.type === 'hurt'))
+    hint('turn', (input.touch ? 'Double-tap the view' : input.pad ? 'B' : key('turn')) + ' &nbsp; / &nbsp; turn right around')
   // BASE: an altimeter and the next action, from exit to the packed rig.
   const rig = p.rig
   if (rig && !p.vehicle) {

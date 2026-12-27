@@ -5,6 +5,7 @@ import {cues} from './creatures/cues'
 import { howlerTune } from './creatures/howlerMind'
 import { dist } from './city'
 import { arms, electric, fitted, thermite, thrown, vehicles, type Player, type Pos, type Sfx, type Simulation, type Zombie } from './sim'
+import { cycles, horns, stretch } from './horns'
 import { kinds, racked } from './reloads'
 import { feelOf } from './recoil'
 import { follow, layers, takes, voices, type Motor } from './motors'
@@ -17,7 +18,7 @@ import { lakeside, waterAt } from './waterside'
 import { Director, Soundtrack, cleared, enabled as soundtrackOn, lakeLeft } from './soundtrack'
 
 type Bus=AudioNode
-type Loop={src:AudioBufferSourceNode,gain:GainNode,speaker:PannerNode,seen:number,key:string}
+type Loop={src:AudioBufferSourceNode,gain:GainNode,speaker:PannerNode,seen:number,key:string,lasts?:number}
 // Input trim into the limiter. The two buses below it carry the player's
 // separate effects and music levels.
 const mixGain=2.2
@@ -330,13 +331,15 @@ export class Sound {
   this.play(sole,out,t,.5*g,sole==='step'?.8:.86)
   this.play('body-fall',out,t,(soft(sole)?.15:.22)*g,1.3)
  }
- private loop(key:string,out:Bus,volume:number){
-  const buffer=this.pick(key)
+ // `take`: this recording of the group, and round what stretch of it (seconds).
+ private loop(key:string,out:Bus,volume:number,take?:{n:number,cycle:number}){
+  const buffer=take?this.clips.get(key)?.[take.n-1]:this.pick(key)
   if(!buffer)return
   const c=this.context!,src=c.createBufferSource(),gain=this.gain(0,out)
   src.buffer=buffer;src.loop=true
+  if(take)[src.loopStart,src.loopEnd]=stretch(buffer.duration,take.cycle)
   src.connect(gain)
-  src.start(c.currentTime,Math.random()*buffer.duration)
+  src.start(c.currentTime,take?src.loopStart:Math.random()*buffer.duration)
   gain.gain.setTargetAtTime(volume,c.currentTime,.15)
   return {src,gain}
  }
@@ -497,6 +500,12 @@ export class Sound {
     if(e.name==='flare')this.hold(e,'fire-loop','lure:'+e.id,.3,1.9,occluded)
     else this.hold(e,e.name==='car'?'car-alarm':e.name==='speaker'?'siren':e.name,'lure:'+e.id,e.name==='bells'?1:e.name==='alarm'?.8:.7,e.name==='speaker'?.8:1,occluded)
     break
+   case 'horn':{
+    // One held note, or an air horn's two. It stops soon after it is let go.
+    const own=horns[e.name]
+    own?.notes.forEach(([n,rate],i)=>this.hold(e,'horn','horn:'+e.id+':'+i,(own.volume??.9)/Math.sqrt(own.notes.length),rate,occluded,{n,cycle:cycles[n-1]}))
+    break
+   }
    case 'music':
     // Recorded loops: an ice cream truck's Entertainer and a street mariachi band.
     this.hold(e,e.name,'music:'+e.id,e.name==='jingle'?.8:.9,1,occluded)
@@ -832,17 +841,17 @@ export class Sound {
   this.hold(e,'wing-prop',prop,.44*power,rate,occluded)
  }
  /** Starts or refreshes a positioned loop that fades out once its events stop arriving. */
- private hold(e:Pos,key:string,id:string,volume:number,rate:number,occluded:boolean){
+ private hold(e:Pos,key:string,id:string,volume:number,rate:number,occluded:boolean,take?:{n:number,cycle:number}){
   const c=this.context!,t=c.currentTime
   let l=this.loops.get(id)
   if(!l||l.key!==key){
    if(l)this.stop(id)
-   const speaker=this.speaker(e,false),made=this.loop(key,speaker,0)
+   const speaker=this.speaker(e,false),made=this.loop(key,speaker,0,take)
    if(!made){speaker.disconnect();return}
    l={...made,speaker,seen:0,key}
    this.loops.set(id,l)
   }
-  l.seen=t
+  l.seen=t;l.lasts=take?.3:.5
   l.speaker.positionX.setTargetAtTime(e.x,t,.05)
   l.speaker.positionY.setTargetAtTime(e.y+1,t,.05)
   l.speaker.positionZ.setTargetAtTime(e.z,t,.05)
@@ -950,7 +959,7 @@ export class Sound {
   let blaze:Pos|undefined,near=70
   if(!p.inside)for(const f of sim.state.fires??[]){const d=Math.hypot(dist(f,p),f.y-p.y);if(d<near){near=d;blaze=f}}
   if(blaze)this.hold(blaze,'fire-loop','blaze',Math.min(.9,4/Math.max(1,near))+.15,.85,false)
-  for(const [id,loop] of this.loops)if(t-loop.seen>.5)this.stop(id)
+  for(const [id,loop] of this.loops)if(t-loop.seen>(loop.lasts??.5))this.stop(id)
   const s=sim.state
   this.ambient(sim,p)
   if(!this.soundtrack?.ready)this.score(s,p,t)
