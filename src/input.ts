@@ -22,6 +22,8 @@ export const defaults: Record<string, string> = {
   shove: 'KeyV',
   // In the aircraft: the next payload on the Fire trigger.
   arm: 'KeyX',
+  turn: 'KeyT',
+  horn: 'KeyH',
 }
 export const mobile = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0
 export const qualityNames = ['Low', 'Medium', 'High', 'Ultra']
@@ -29,12 +31,18 @@ export const cfg = {
   keys: { ...defaults },
   sensitivity: 1,
   deadzone: 0.17,
+  // Pulling back looks up, as an aircraft's stick does. A finger dragging the
+  // view is neither, and always takes the street along with it.
+  invertPad: false,
+  invertMouse: false,
   quality: mobile ? 0 : 1,
   volume: true,
   sfx: 0.8,
   music: 0.6,
   adaptive: true,
   hour: 1800,
+  // Used at least once, so no longer pointed out.
+  learnt: { turn: false, horn: false },
   // New-game choices. Sleeping crowds beyond sight keep Outbreak affordable
   // on phones as well.
   start: 'congress',
@@ -58,6 +66,22 @@ export function persist() {
   } catch {
     /* ephemeral preferences */
   }
+}
+// A turn-around takes a quarter of a second: long enough to see which way it
+// went. For someone who asked their device for less movement it is one step.
+const turnSteps = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 14
+const eased = (step: number) => (1 - Math.cos((Math.PI * step) / turnSteps)) / 2
+const swept = (step: number) => Math.PI * (eased(step + 1) - eased(step))
+// A thumb's stick at the wheel: nothing within a tenth of the middle, and for
+// steering a gentle start. `turnIn` is the most it moves in one step.
+const rested = (a: number) => (Math.sign(a) * Math.max(0, Math.abs(a) - 0.1)) / 0.9
+const thumbed = (a: number) => Math.sign(a) * Math.abs(rested(a)) ** 1.5
+const turnIn = 1 / 12
+/** What a player has done once is not pointed out to them again. */
+export function learn(what: keyof typeof cfg.learnt) {
+  if (cfg.learnt[what]) return
+  cfg.learnt = { ...cfg.learnt, [what]: true }
+  persist()
 }
 const movement = new Set(['forward', 'back', 'left', 'right', 'sprint'])
 const name = (code: string) => code.replace(/^(Key|Digit)/, '').replace('ShiftLeft', 'Shift')
@@ -83,6 +107,8 @@ export class Input {
   private btn: boolean[] = []
   private sx = 0
   private sz = 0
+  // How far a thumb has the wheel round, on its way to where it asks for.
+  private wheel = 0
   private stickPointer = -1
   private presses = new Map<number, string>()
   // When a finger last touched or left the screen.
@@ -106,6 +132,15 @@ export class Input {
   // A thumb on Power also banks as it slides to either side.
   private lever = -1
   private leverX = 0
+  // A quick turn-around asked for, and one under way: how many steps of it
+  // are done, and to which side.
+  private about = false
+  private spin = { step: 0, side: 0 }
+  // B held since it was pressed in play, not since it closed a menu.
+  private blow = false
+  // The last quick tap on the view: two of them turn a player around.
+  private tapped = { t: -Infinity, x: 0, y: 0 }
+  private touchdown = { t: 0, x: 0, y: 0 }
   private vehicle = ''
   private room = ''
   private roof = ''
@@ -121,6 +156,10 @@ export class Input {
       if (!this.active) return
       if (s === 'use' || s === 'jump' || s === 'fire' || s === 'shove') this.edges[s] = true
       if (s === 'cycle') this.edges.cycle = 1
+      if (s === 'turn') {
+        this.about = true
+        return
+      }
       if (s === 'arm') {
         this.edges.arm = 1
         return
@@ -213,7 +252,7 @@ export class Input {
     window.addEventListener('touchend', () => (this.touched = performance.now()), { passive: true })
     window.addEventListener('mousemove', (e) => {
       if (this.active && (document.pointerLockElement || e.buttons) && !this.touch)
-        this.look(e.movementX, e.movementY, 0.0021)
+        this.look(e.movementX, cfg.invertMouse ? -e.movementY : e.movementY, 0.0021)
     })
     window.addEventListener('wheel', (e) => {
       if (!this.active || !e.deltaY) return
@@ -235,6 +274,7 @@ export class Input {
         ['cycle', 'Swap', '23%', '28%'],
         ['power', 'Burn', '70%', '40%'],
         ['jump', 'Jump', '25%', '9%'],
+        ['horn', 'Horn', '18%', '26%'],
         ['map', 'Map', '12%', '82%'],
         ['pause', bars, '3%', '82%'],
       ]
@@ -270,9 +310,10 @@ export class Input {
     touch.appendChild(step)
     const stick = $('stick')
     const move = (e: PointerEvent) => {
-      const r = stick.getBoundingClientRect()
-      this.sx = Math.min(1, Math.max(-1, (e.clientX - r.left - 53) / 40))
-      this.sz = Math.min(1, Math.max(-1, (r.top + 53 - e.clientY) / 40))
+      const r = stick.getBoundingClientRect(),
+        reach = touch.dataset?.driving === 'true' ? 52 : 40
+      this.sx = Math.min(1, Math.max(-1, (e.clientX - r.left - 53) / reach))
+      this.sz = Math.min(1, Math.max(-1, (r.top + 53 - e.clientY) / reach))
       $('nub').style.transform = 'translate(' + this.sx * 34 + 'px,' + -this.sz * 34 + 'px)'
     }
     stick.onpointerdown = (e) => {
@@ -302,6 +343,7 @@ export class Input {
         this.drag = e.pointerId
         this.dragX = e.clientX
         this.dragY = e.clientY
+        this.touchdown = { t: performance.now(), x: e.clientX, y: e.clientY }
         touch.setPointerCapture(e.pointerId)
       }
       if (s) {
@@ -343,7 +385,10 @@ export class Input {
     // even when the OS retargets the event to the document during rotation.
     const release = (e: PointerEvent) => {
       if (e.pointerId === this.stickPointer) this.centerStick()
-      if (e.pointerId === this.drag) this.drag = -1
+      if (e.pointerId === this.drag) {
+        this.drag = -1
+        if (e.type === 'pointerup') this.doubleTap(e.clientX, e.clientY)
+      }
       this.fireDrag.delete(e.pointerId)
       if (e.pointerId === this.lever) this.dropLever()
       const s = this.presses.get(e.pointerId)
@@ -387,6 +432,19 @@ export class Input {
     const k = gain * cfg.sensitivity * Math.min(focus ? 0.45 : 1, 1 / this.magnification)
     this.yaw += x * k
     this.pitch = Math.min(this.high, Math.max(this.low, this.pitch - y * k))
+  }
+  // Two quick taps on the view, where nothing is, turn a player around. A
+  // swipe, or a finger resting there, is neither of them.
+  private doubleTap(x: number, y: number) {
+    const now = performance.now(),
+      near = (a: { x: number; y: number }, r: number) => Math.hypot(a.x - x, a.y - y) < r
+    if (now - this.touchdown.t > 220 || !near(this.touchdown, 14)) {
+      this.tapped.t = -Infinity
+      return
+    }
+    const second = now - this.tapped.t < 380 && near(this.tapped, 70)
+    this.tapped = { t: second ? -Infinity : now, x, y }
+    if (second) this.about = true
   }
   private dropLever() {
     this.lever = -1
@@ -438,6 +496,8 @@ export class Input {
     this.presses.clear()
     this.fireDrag.clear()
     this.edges = {}
+    this.about = false
+    this.spin.side = 0
     this.aim = false
     this.zoomStep = 0
     this.lastScroll = -Infinity
@@ -457,7 +517,7 @@ export class Input {
   poll() {
     const gp = Array.from(Input.gamepads()).find((g) => g?.connected)
     if (!gp) {
-      this.pad = false
+      this.pad = this.blow = false
       this.btn = []
       return [0, 0, 0, 0]
     }
@@ -473,7 +533,10 @@ export class Input {
       this.touch = false
     }
     const press = (i: number) => buttons[i] && !this.btn[i]
-    if (press(9) || press(1)) this.menu('pause')
+    this.blow = buttons[1] && (this.blow || (this.active && press(1)))
+    // B goes back in a menu. In play it turns a player around and is a driver's
+    // horn, and Start alone pauses.
+    if (press(9) || (press(1) && !this.active)) this.menu('pause')
     else if (press(8)) this.menu('map')
     else if (this.active) {
       if (this.canZoom && (press(12) || press(13))) this.zoomStep = buttons[12] ? 1 : -1
@@ -483,6 +546,7 @@ export class Input {
       // RB is the throttle in an open craft, so LB alone goes round the gear.
       if (press(4) || (press(5) && !this.open)) this.edges.cycle = press(4) && !this.open ? -1 : 1
       if (press(15)) this.edges.arm = 1
+      if (press(1)) this.about = true
     } else {
       if (press(12) || press(13)) this.nav(press(12) ? 'ArrowUp' : 'ArrowDown')
       if (press(0)) this.nav('Enter')
@@ -496,15 +560,29 @@ export class Input {
     if (this.vehicle !== (p.vehicle || p.seat || '') || this.room !== p.inside || this.roof !== p.roof) this.reset(p, true)
     const h = (s: string) => Number(this.held.has(s)),
       [x = 0, z = 0, u = 0, v = 0] = this.axes
-    this.look(u, v, 0.041)
+    this.look(u, cfg.invertPad ? -v : v, 0.041)
+    // At the wheel or in a harness the view belongs to the vehicle.
+    if (this.about && !this.spin.side && !p.vehicle && !this.open) {
+      this.spin = { step: 0, side: Math.sign(u || h('right') - h('left') + x + this.sx) || 1 }
+      learn('turn')
+    }
+    this.about = false
+    if (this.spin.side) this.yaw += this.spin.side * swept(this.spin.step++)
+    if (this.spin.step >= turnSteps) this.spin.side = 0
     if (this.open) this.turned(0)
+    // Six millimetres of thumb were full lock at once, and the view goes round
+    // with the car. At the wheel a thumb has a centre to rest in, little to
+    // begin with and all of it at the edge, a fifth of a second away.
+    const driving = !!p.vehicle && !this.open,
+      steer = driving ? thumbed(this.sx) : this.sx
+    this.wheel = driving ? this.wheel + Math.min(turnIn, Math.max(-turnIn, steer - this.wheel)) : 0
     const e = this.edges
     this.edges = {}
     return {
       yaw: this.yaw,
       pitch: this.pitch,
-      forward: h('forward') - h('back') - z + this.sz,
-      right: h('right') - h('left') + x + this.sx,
+      forward: h('forward') - h('back') - z + (driving ? rested(this.sz) : this.sz),
+      right: h('right') - h('left') + x + (driving ? this.wheel : this.sx),
       sprint: !!h('sprint') || this.btn[10] || this.sz > 0.85,
       fire: !!h('fire') || !!this.btn[7],
       aim: this.aim || !!h('aim') || !!this.btn[6],
@@ -514,6 +592,7 @@ export class Input {
       brake: !!h('jump') || !!this.btn[0],
       // Use held down: helping a friend up.
       hold: !!h('use') || !!this.btn[2],
+      horn: !!p.vehicle && (!!h('horn') || this.blow),
       // Aircraft sink: Shift or Q, a held Swap button, LB or a pressed left stick.
       descend: !!h('sprint') || !!h('cycle') || !!this.btn[4] || !!this.btn[10],
       ...e,

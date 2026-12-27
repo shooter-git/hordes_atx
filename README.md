@@ -65,9 +65,13 @@ There’s no chat, and names come from a list. If whoever is running the game le
 | Reload | R | Y | Reload |
 | Switch gear | Wheel, Q or 1–9 | Bumpers | Swap, or tap the weapon panel |
 | Change zoom | Wheel or + / − | D-pad up / down | Zoom |
+| Turn right around | T | B | Double-tap the view |
+| Horn, while driving (hold) | H | B | Horn |
 | Map / pause | M / Escape | View / Start | Map / Ⅱ |
 
-Remap keys under **Controls**. Adjust sensitivity, gamepad deadzone, effects and music volume, and graphics in **Settings**. While driving, steer with the movement controls and push forward or back to accelerate or reverse.
+A horn draws the infected within earshot to the vehicle for as long as you hold it: gather a herd, lead one away, or pull them off a friend. A car reaches about 140 m, a bus or the fire truck about 220 m.
+
+Remap keys under **Controls**. Adjust sensitivity, gamepad deadzone, effects and music volume, and graphics in **Settings**, and invert up and down there for the gamepad, the mouse or both. While driving, steer with the movement controls and push forward or back to accelerate or reverse.
 
 ### Start location and outbreak size
 
