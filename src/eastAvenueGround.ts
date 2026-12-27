@@ -14,6 +14,7 @@ import { onPlay } from './sportsPlan'
 import { onTerrace, paved } from './lbjPlan'
 import { waterlooCleared } from './waterlooPlan'
 import { onStones } from './railPlan'
+import { porchPath } from './frontSteps'
 import { byCorner, siteCleared } from './worksPlan'
 import { onGrounds } from './groundsPlan'
 import { byCreekStreet } from './creekStreets'
@@ -72,6 +73,7 @@ const keyOf = (x: number, z: number) => `${Math.floor(x / size)},${Math.floor(z 
 const pairs = (q: number[]): Point[] => Array.from({ length: q.length / 2 }, (_, i) => [q[2 * i], q[2 * i + 1]])
 export const lotCells = Object.keys(lots)
 export const coverCells = Object.keys(covers)
+const porchCell = keyOf(...porchPath[0])
 
 const gravel = [0xa79f8f, 0x9c9484]
 const pale = [0xb8b2a5, 0xaea89b, 0xc0b9ab]
@@ -117,14 +119,19 @@ export function coverRings(key: string) {
   const [left, top] = key.split(',').map((v) => Number(v) * size)
   return ([0, 1, 2, 3] as const).flatMap((kind) => {
     const sheet = covers[key]?.[kind]
-    return sheet ? paving(sheet, left, top) : []
+    return sheet ? coverPaving(key, kind, sheet, left, top) : []
   })
 }
+/** One kind of the survey's paving in a cell, with the walk that was brought to a porch. */
+const coverPaving = (key: string, kind: number, sheet: string, left: number, top: number) =>
+  kind === 1 && key === porchCell ? [...paving(sheet, left, top), porchPath] : paving(sheet, left, top)
 
 export function lotSheets(x: number, z: number, walk: Batch, parking: Batch, paint: Batch, ground: Ground) {
-  for (const row of [lots[keyOf(x, z)], covers[keyOf(x, z)]]) if (row) laySheets(row, x, z, walk, parking, paint, ground)
+  const key = keyOf(x, z)
+  if (lots[key]) laySheets(lots[key], x, z, walk, parking, paint, ground)
+  if (covers[key]) laySheets(covers[key], x, z, walk, parking, paint, ground, key)
 }
-function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, paint: Batch, ground: Ground) {
+function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, paint: Batch, ground: Ground, cover = '') {
   const left = Math.floor(x / size) * size,
     top = Math.floor(z / size) * size
   const lift = [0.05, 0.062, 0.044, 0.04]
@@ -146,7 +153,7 @@ function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, 
       else g.vertex(a, y, b, 0x3f8fa6)
       return seen.get(key)!
     }
-    for (const ring of paving(sheet, left, top)) {
+    for (const ring of coverPaving(cover, kind, sheet, left, top)) {
       // The terrain bends along these lines, and more finely where refined.
       for (const q of drape(ring, 10))
         for (const r of (finer(middle(q, 0), middle(q, 1)) ? drape(q, pitch) : [q]).flatMap(cutAtTerrace)) {

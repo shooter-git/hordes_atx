@@ -32,9 +32,14 @@ export const flights = {
   // The Capitol Visitors Center, on its south side.
   '484171': flight(67.9, 226.4, 0.2896, 0, 15.2, Math.PI / 2, { half: 1.6, land: 0.5, run: 0.32, rise: 0.16, count: 4, top: 37.92 }),
   // The porches of the two old houses on Brush Square.
-  '549104': flight(108.4, 995.4, 0.2965, 0.5, -5.05, -Math.PI / 2, { half: 1.75, land: 2, run: 0.3, rise: 0.12, count: 3, top: 15.96 }),
+  '549104': flight(108.4, 995.4, 0.2965, 0.5, -5.05, -Math.PI / 2, { half: 1.75, land: 2, run: 0.3, rise: 0.12, count: 2, top: 16.04 }),
   '568924': flight(86, 1001, 0.3088, -2.4, -3.8, -Math.PI / 2, { half: 3.3, land: 1.65, run: 0.3, rise: 0.15, count: 1, top: 16.3 }),
 }
+/** The City's outline of the path to the Dickinson porch starts 0.75 m in from the side of its steps. This piece brings it to their full width. */
+export const porchPath = ([[-2, 2.1], [-2.25, 4.1], [-0.87, 4.15], [-1, 2]] as const).map(([t, d]): Point => {
+  const { x, z, a } = flights['549104']
+  return [x + d * Math.cos(a) + t * Math.sin(a), z + d * Math.sin(a) - t * Math.cos(a)]
+})
 const all = Object.values(flights),
   reach = all.map((f) => (Math.hypot(f.land + f.count * f.run, f.half) + 0.5) ** 2)
 // The ground is asked for many times a frame: only squares of 64 m with steps in them look further.
