@@ -59,7 +59,7 @@ export function roofing(b: Building, street: number, tops: [Point[], number][]) 
 
 // Blocks built by hand before the photograph was read, whose tile or metal had
 // a colour of its own that the photograph does not show.
-const repainted = new Set(['714471', '732528', '732323', '570947', '611797', '622435', '622265', '633459', '505782', '505907', '677162'])
+const repainted = new Set(['732323', '570947', '611797', '622435', '622265', '633459', '505782', '505907', '677162'])
 export const needsPaint = (id: string) => repainted.has(id)
 /** Gives everything that faces the sky since vertex `from` the measured colour,
  * lighter and darker as it was. Lawns and leaves stay green, and what lies

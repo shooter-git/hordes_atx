@@ -139,8 +139,9 @@ function panel(s: Stage, f: Face, style: Style, base: number | null, top: number
 
 /** A look under the roof the aerial photograph shows at one level of a row. */
 const roofed = (id: string, look: Look, level: number): Look => {
-  const roof = roofTone(id, level)
-  return roof === undefined ? look : { ...look, roof, tile: isClay(id, level) && !!look.tile }
+  const own = fits[id]?.c?.[level],
+    roof = own ?? roofTone(id, level)
+  return roof === undefined ? look : { ...look, roof, tile: own === undefined && isClay(id, level) && !!look.tile }
 }
 export function generic(s: Stage, style: Style, skip?: (i: number) => boolean) {
   const { b, near } = s,

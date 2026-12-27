@@ -13,8 +13,8 @@ import courts from './data/courts.json'
 /** A slope over the flat level l, from its eave to the ring i at Y, or to one so many metres in from each edge. It covers the
  * level or its own ring o, and leaves a flat middle at c. */
 export type Skirt = { l: number; o?: Point[]; i: Point[]; by?: number | number[]; Y: number; c?: number; roof?: number; paint?: number }
-/** As the rows of uptownPlan, with flat towers (u) that stand in pitched wings, slopes on flat levels (s), a kind and a number of floors. */
-export type NowRow = { y: number; t?: [number, Point[] | null][]; r?: number[][]; u?: [number, Point[]][]; s?: Skirt[]; k?: number; f?: number }
+/** As the rows of uptownPlan, with flat towers (u) that stand in pitched wings, slopes on flat levels (s), colours of flat levels (c), a kind and a number of floors. */
+export type NowRow = { y: number; t?: [number, Point[] | null][]; r?: number[][]; u?: [number, Point[]][]; s?: Skirt[]; c?: Record<number, number>; k?: number; f?: number }
 const drawn = data as unknown as { gone: string[]; outlines: Record<string, Point[]>; new: Building[]; rows: Record<string, NowRow>; far: Record<string, number> }
 // The stands of the sports grounds are solid like any building: src/sportsPlan.ts.
 // The substation's sheds keep their size and only lose their windows.
