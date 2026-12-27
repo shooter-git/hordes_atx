@@ -4,6 +4,8 @@ Eighteen City outlines are modelled in `src/westSixthPlan.ts` and `src/westSixth
 
 Roof levels come from 2017 USGS returns unless a building is newer. The bars from 700 to 720 West Sixth have [their own sheet](west-sixth-hill.md). The tower at Fifth and West uses the OpenStreetMap height of 140 m and thirty-nine floors.
 
+Its two garages can be entered. One goes down from West Avenue through six levels to the basement, the other up from Fifth Street through five. Gates, floors and ramps follow [sheet 17 of the building's design](https://services.austintexas.gov/edims/document.cfm?id=451589), filed with the City for permit 2015-052776 BP. Where the cars stand and what the walls look like is inferred.
+
 ## What is inferred
 
 - The upper roof of 262730 (35.4 m), which had weak returns. The drive-in bank at 663192 has given way to [the Horizon Bank tower](buildings-now.md).
