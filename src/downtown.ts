@@ -257,7 +257,7 @@ import { rooftop } from './rooftops'
 import { fits, uptownPlates } from './uptownPlan'
 import { isOpenDeck, parkingTops, type Top } from './roofDecks'
 import { hasExtras, roofExtras } from './roofExtras'
-import { needsPaint, repaint, roofing, roofTone } from './roofTones'
+import { cleanTops, needsPaint, repaint, roofing, roofTone } from './roofTones'
 import { loadWeather, turf } from './weathering'
 import { facadeSkin } from './facadeSkin'
 import * as T from 'three'
@@ -1396,9 +1396,10 @@ export class Downtown extends T.Group {
         tops: Top[] = []
       const measured = Object.hasOwn(fits, b.id)
       mat.topping = measured ? undefined : roofing(b, street, tops)
-      if (needsPaint(b.id)) {
-        const marks = [mat, shells, walls].map((g): [Batch, number] => [g, g.pos.length / 3])
-        settle = () => marks.forEach(([g, from]) => repaint(g, from, b.id, street))
+      const marks = [mat, shells, walls].map((g): [Batch, number] => [g, g.pos.length / 3])
+      settle = () => {
+        if (needsPaint(b.id)) marks.forEach(([g, from]) => repaint(g, from, b.id, street))
+        cleanTops(mat, marks[0][1], Math.max(...b.p.map((p) => this.ground(...p))))
       }
       const dressRoof = () => {
         const deck = near && isOpenDeck(b.id)

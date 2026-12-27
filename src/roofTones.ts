@@ -1,6 +1,7 @@
 import data from './data/roofColours'
 import type { Building, Point } from './world'
 import { isAdded } from './nowPlan'
+import { raw } from './column'
 import { shade, type Batch } from './mesh'
 
 // The colour of every roof, read from the City's aerial photograph of January
@@ -95,4 +96,57 @@ export function repaint(g: Batch, from: number, id: string, street: number) {
     const k = Math.min(1.3, Math.max(0.7, l / mean))
     for (let c = 0; c < 3; c++) rgb[v + c] = to[c] * k
   }
+}
+
+const clean = 8500
+const plainUv = (u: number) => u >= -5000 && u < 1000
+/**
+ * Gives the pale tops of a building, drawn since vertex `from`, the finish of
+ * sheet metal and cloth (src/windowGrid.ts). Pale level faces wear through in
+ * dark flakes, which is right for the paint on a street and wrong for a white
+ * roof. What lies less than a storey over the street keeps its wear.
+ */
+export function cleanTops(g: Batch, from: number, street: number) {
+  const pos = raw(g.pos), rgb = raw(g.rgb), uv = raw(g.uv), idx = raw(g.idx)
+  const end = g.idx.length,
+    count = g.pos.length / 3 - from
+  // 1 for a corner that may be part of a pale top.
+  const may = new Uint8Array(count)
+  let any = false
+  for (let i = 0, v = from * 3, w = from * 2; i < count; i++, v += 3, w += 2)
+    if (pos[v + 1] >= street + 2.6 && 0.3 * rgb[v] + 0.6 * rgb[v + 1] + 0.1 * rgb[v + 2] > 0.3 && plainUv(uv[w])) {
+      may[i] = 1
+      any = true
+    }
+  if (!any) return
+  const marked = new Uint8Array(count)
+  let t = end - 3,
+    found = false
+  for (; t >= 0; t -= 3) {
+    const a = idx[t] - from, b = idx[t + 1] - from, c = idx[t + 2] - from
+    if (a < 0 || b < 0 || c < 0) break
+    if (!(may[a] | may[b] | may[c])) continue
+    const i = idx[t] * 3, j = idx[t + 1] * 3, k = idx[t + 2] * 3
+    const ax = pos[j] - pos[i], ay = pos[j + 1] - pos[i + 1], az = pos[j + 2] - pos[i + 2],
+      bx = pos[k] - pos[i], by = pos[k + 1] - pos[i + 1], bz = pos[k + 2] - pos[i + 2]
+    const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx
+    if (ny * ny < 0.45 * (nx * nx + ny * ny + nz * nz)) continue
+    marked[a] = marked[b] = marked[c] = 1
+    found = true
+  }
+  if (!found) return
+  // Faces that share a corner take one finish: between two the marks would run
+  // through all the others. Up and down the list, as a long roof is drawn in one direction.
+  const start = t + 3
+  for (let up = true; found; up = !up) {
+    found = false
+    for (let k = up ? start : end - 3; k >= start && k < end; k += up ? 3 : -3) {
+      const a = idx[k] - from, b = idx[k + 1] - from, c = idx[k + 2] - from,
+        n = marked[a] + marked[b] + marked[c]
+      if (n === 0 || n === 3) continue
+      marked[a] = marked[b] = marked[c] = 1
+      found = true
+    }
+  }
+  for (let i = 0; i < count; i++) if (marked[i] && plainUv(uv[(from + i) * 2])) uv[(from + i) * 2] = clean
 }
