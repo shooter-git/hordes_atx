@@ -9,7 +9,7 @@ from city_scan import base, cell, empty, lake, root, scan
 
 
 def fit(twelfth=False):
-    x0, z0, cols, rows = (-1070, -200, 1654, 1560) if twelfth else (-960, 140, 950, 1160)
+    x0, z0, cols, rows = (-1110, -200, 1734, 1770) if twelfth else (-960, 140, 950, 1160)
     section = np.full((rows, cols), empty, dtype=np.int16)
     name = '3097433c1.laz'
     sources = json.loads((root / 'pipeline/sources.json').read_bytes())
@@ -117,8 +117,12 @@ def fit(twelfth=False):
                 y = 1372 + 5.4*(u+808) - 1.2*(v-640)
                 hill['cm'][i] = round(weight*y + (1-weight)*hill['cm'][i])
         blocks.append(hill)
-        tree, observed = full_tree, full_observed
+        crop = (x >= -1070) & (z < 580)
+        tree, observed = cKDTree(full_tree.data[crop]), full_observed[crop]
         blocks.append(patch(-850, 648, 158, 156, 2))
+        tree, observed = full_tree, full_observed
+        blocks.append(patch(-850, 754, 158, 158, 2))
+        blocks.append(patch(-902, 744, 68, 48, 2))
         return blocks
     return [patch(-734, 434, 134, 370, 2), patch(-624, 670, 248, 138, 2)]
 

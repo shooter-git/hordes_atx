@@ -112,9 +112,10 @@ test('a save from before the campus had police gains them, and keeps every other
   assert.ok(list.some((z) => z.look === officer && within(z.x, z.z, grounds)))
   // Two who have walked since: a trooper onto the campus, an officer to the Capitol.
   const outside = list.filter((z) => dressed(z) && !z.inside && !z.roof)
-  const strayed = outside.find((z) => z.look === trooper)!,
+  // Few troopers are dealt a place outdoors, some days none: then one comes out.
+  const strayed = outside.find((z) => z.look === trooper) ?? list.find((z) => z.look === trooper)!,
     away = outside.find((z) => z.look === officer && !within(z.x, z.z, grounds))!
-  Object.assign(strayed, { x: 60, z: -1180 })
+  Object.assign(strayed, { x: 60, z: -1180, y: sim.ground(60, -1180), inside: '', roof: '' })
   Object.assign(away, { x: posts[2].x, z: posts[2].z })
   sim.load(JSON.stringify(old))
   for (const m of sim.state.zombies) if (fresh.has(m.id)) assert.equal(m.look, fresh.get(m.id), m.id)

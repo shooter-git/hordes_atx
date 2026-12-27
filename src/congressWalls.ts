@@ -2,6 +2,7 @@ import { northPlan } from './northPlan'
 import type { Batch } from './mesh'
 import { ninthPlates, ninthWest } from './ninthPlan'
 import { bakery, offices, rect, tenthPlates } from './tenthPlan'
+import { policeGarage } from './policeHqPlan'
 import { isStand } from './sportsPlan'
 import { bowl, solids, southEnd } from './stadiumPlan'
 import type { Building, Point } from './world'
@@ -18,8 +19,8 @@ export function congressWalls(b: Building, g: Batch) {
       g.quad([x, -3, z], [X, -3, Z], [X, top, Z], [x, top, z], 0xffffff)
     }
   }
-  // One looks through under the seats of a stand.
-  if (isStand(b.id)) return
+  // One looks through under the seats of a stand, and between the police garage's decks.
+  if (isStand(b.id) || b.id === policeGarage) return
   // Nor do the stadium's decks hide the field. Its towers and closed blocks do.
   if (b.id === southEnd) return
   if (b.id === bowl) return solids.forEach((s) => shell(s.p, s.hi - 0.04))

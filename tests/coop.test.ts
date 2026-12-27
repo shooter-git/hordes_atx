@@ -234,7 +234,8 @@ test('a friend hits people running past nearly as well as the owner does', async
     for (const [id, q] of [[who, spot], [other, bait]] as const) Object.assign(s.players[id], { ...q, inside: '', roof: '' })
     await room.go(40)
     let lost = 0
-    for (let round = 0; round < 6; round++) {
+    // A round lands a hit or two, so it takes many before luck evens out.
+    for (let round = 0; round < 18; round++) {
       s.zombies = []
       for (let i = 0; i < 6; i++) Object.assign(sim.spawn(at(round % 2 ? 24 : -24, -9 + i), '', 'runner'), { hp: 5000, alert: 60, tx: bait.x, tz: bait.z })
       Object.assign(s.players[who], { gear: [{ name: 'Rifle', ammo: 30, reserve: 90 }], slot: 0 })

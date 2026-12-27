@@ -19,6 +19,26 @@ test('an occluder must cover all bearings, be closer, and hide the entire height
   view.begin(camera, [])
   assert.ok(!view.covers(0, -50, 2, 15))
 })
+test('a low wall in front leaves the tower behind it to hide what it did', () => {
+  const camera = new PerspectiveCamera(65, 1, 0.01, 2000)
+  camera.updateMatrixWorld()
+  type Wall = [number, number, number, number, number, number]
+  const tower: Wall = [-40, -40, 40, -40, Math.sqrt(3200), 90],
+    shed: Wall = [-10, -10, 10, -10, Math.sqrt(200), 3]
+  for (const walls of [
+    [tower, shed],
+    [shed, tower],
+  ]) {
+    const view = new StreetVisibility()
+    view.begin(camera, [])
+    for (const w of walls) view.wall(...w)
+    assert.ok(view.covers(0, -90, 4, 60))
+    // Between the two, only the shed hides, and only what is low.
+    assert.ok(view.covers(0, -30, 2, 3))
+    assert.ok(!view.covers(0, -30, 2, 20))
+    assert.ok(!view.covers(0, -90, 4, 200))
+  }
+})
 test('decorative culling restores all indexed triangles for other passes', () => {
   const camera = new PerspectiveCamera(65, 1, 0.01, 2000)
   const view = new StreetVisibility()

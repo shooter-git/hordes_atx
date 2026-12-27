@@ -596,7 +596,7 @@ function* terrain(w: World, grade: (x: number, z: number) => number) {
       m.userData.fine = m.geometry.index
       yield
     }
-    if(extension)for(const bounds of [[-990,180,-610,330],[-1020,240,-990,330],[-1060,330,-950,580],[-950,330,-520,550],[-950,550,-550,680]]){
+    if(extension)for(const bounds of [[-990,180,-610,330],[-1020,240,-990,330],[-1130,330,-950,680],[-950,330,-520,550],[-950,550,-550,680]]){
       const [l,t,r,b]=bounds
       if(x>=r||x+10*dx<=l||z>=b||z+10*dz<=t)continue
       coarse=gradePatch(m.geometry,coarse,bounds,(a,b,dem)=>westSoil(a,b,dem,avenueGrade(a,b,grade(a,b))))
@@ -1892,7 +1892,7 @@ export class Downtown extends T.Group {
         divided = r.name==='W 12TH ST' && r.w<9 && (r.p[0][0]===-397.7 || r.p[0][0]===-501.4 || r.p[0][0]===-604.2 || r.p[0][0]===-708.4),
         eighthJoin = r.name === 'W 8TH ST' && x === -745.3 && z === 355.9,
         ninthJoin = r.name === 'W 9TH ST' && x === -815.6 && z === 216.6,
-        westJoin = (sixthExit && i === 1) || (r.name === 'WEST AVE' && X === -1019.1 && Z === 488.1),
+        westJoin = sixthExit || (r.name === 'WEST AVE' && X === -1019.1 && Z === 488.1),
         fitted = fittedRoad(r),
         n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (divided ? .62 : eighthJoin || ninthJoin || westJoin ? .85 : landing ? .4 : bank ? .7 : dug ? 1.2 : r.foot ? 2.8 : 4)),
         step = len / n,
