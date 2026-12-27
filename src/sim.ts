@@ -165,7 +165,9 @@ export type Guest={who:string,id:string}&Pick<Player,'role'|'hp'|'gear'|'slot'|'
 // guests: friends to come back. crew: how many the city has got used to
 // facing, none for one alone. saver: whose player is the one who saved.
 // skies: which order of skies the run goes through (src/skyMood.ts).
-export type State={skies?:number,guests?:Guest[],crew?:number,saver?:string,slicks?:Slick[],hurled?:Hurled[],fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+// truce: until this tick the infected notice only who shoots or walks into them,
+// and after it only slowly further off again (someone's very first run).
+export type State={truce?:number,skies?:number,guests?:Guest[],crew?:number,saver?:string,slicks?:Slick[],hurled?:Hurled[],fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
 import { makeBeast, type Beast } from './creatures/beast'
 import type { Arena, Hurled, Slick } from './creatures/arena'
 import { mindOf } from './creatures/minds'
@@ -184,7 +186,7 @@ import { among, apart, over } from './apart'
 import { clamber, topmost } from './heap'
 import { tempo } from './gaits'
 import { carry, fling, lands, reelOf, settled, type Fell, type Reel } from './falls'
-import { burstPace, calmDown, dull, dullness, facesWalls, held, nerve, notice, stands, swerve, type Act } from './nerves'
+import { burstPace, calmDown, dull, dullness, facesWalls, held, mercy, nerve, notice, stands, swerve, type Act } from './nerves'
 import { stature } from './wreck'
 import { feelOf, footingOf, kick, legless, roll, scatter, settle, sightLine, stray, type Recoil } from './recoil'
 import { advance, boxHit, breakables, cylinderHit, durability, gravity, lob, throwSpeed, type Breakable } from './ballistics'
@@ -4135,7 +4137,7 @@ export class Simulation extends City{
   if(calm&&(s.tick+i)%period!==0)return
   const elapsed=calm?period/60:dt
   let routed=false
-  const keen=1+company.senses*((s.crew??1)-1)
+  const keen=mercy(s,distance)*(1+company.senses*((s.crew??1)-1))
   const active=target&&(sameDecks||distance<(target.vehicle?this.hushed.get(target.id)??89:(target.speed>5?48:31)*(dull(m)?dullness:1))*keen*(m.meal?.5:1)||m.alert)
   // One with its mind on a lure has yet to see you.
   if(active){if(!turned(m,distance))notice(m,distance)}

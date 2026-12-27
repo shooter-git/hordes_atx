@@ -8,9 +8,13 @@ import { atArmsLength, push } from './shove'
 import { box, destitute, load, search } from './scavenge'
 import { sightOf } from './sights'
 import { svg, distress } from './symbols'
-import { $, cfg, learn, persist, key, qualityNames, type Input } from './input'
+import { $, bound, cfg, choose, defaults, key, keyIf, learn, persist, qualityNames, type Input } from './input'
 import { horns } from './horns'
 import { store } from './store'
+import { Goals, outside, supply, wayTo, wording, type Device } from './goals'
+import { breachWords, crowded, crowdWords, herdWords, last as lastFew, lastRounds, noRounds, nothingLeft } from './placeWords'
+import { low, Quiet } from './quiet'
+import { byDistrict, patches } from './stains'
 import * as mates from './mates'
 import { dist } from './city'
 import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, helpUp, patchUp, fitted as kitFitted, vehicleModes, mariachi, weapons } from './sim'
@@ -51,7 +55,7 @@ export function toast(s: string) {
 export function init() {
   // A turn of its own: the page has only just been read.
   setTimeout(distress)
-  $('sound').innerHTML = svg(cfg.volume ? 'sound' : 'mute')
+  soundShown()
   $('full').innerHTML = svg('full')
   $('ashes').innerHTML = Array.from(
     { length: 65 },
@@ -78,11 +82,15 @@ export function home(role: Role, input: Input, friends?: string) {
     (saved ? button('load', 'Continue', 'load', svg('arrows'), 'primary') : '') +
     button('play', 'New game', 'play', saved ? '' : svg('arrows'), saved ? '' : 'primary') +
     (friends === undefined ? '' : button('friends', 'Play with friends', 'friends', (friends && '<small>' + friends + '</small>') + svg('forward'), '')) +
-    button('roles', 'Loadout', 'bag', '<small>' + role + '</small>' + svg('forward'), '') +
-    button('starts', 'Start', 'map', '<small>' + start.name + '</small>' + svg('forward'), '') +
-    button('outbreak', 'Outbreak', 'skull', '<small>' + (outbreaks[cfg.horde]?.name ?? '') + '</small>' + svg('forward'), '') +
+    button('roles', 'Class', 'bag', '<small>' + role + '</small>' + svg('forward'), '') +
+    button('starts', 'Where', 'map', '<small>' + start.name + '</small>' + svg('forward'), '') +
+    button('outbreak', 'How many', 'skull', '<small>' + (outbreaks[cfg.horde]?.note.match(/[\d,]+/)?.[0] ?? '') + '</small>' + svg('forward'), '') +
     button('settings', 'Settings', 'settings', '', '') +
     button('controls', 'Controls', 'controls', '', '')
+  hints(input)
+}
+/** How to get about the menu with what is in hand. */
+export function hints(input: Input) {
   $('hints').innerHTML = input.touch
     ? 'Touch controls'
     : input.pad
@@ -96,20 +104,38 @@ export function panel(title: string, html: string, subtitle = 'Hordes / ATX', cs
   el.innerHTML = '<div class="eyebrow">' + subtitle + '</div><h2>' + title + '</h2>' + html
   el.scrollTop = 0
 }
-/** `note`: what saving keeps, in a run with friends. `save`: off while down. */
-export function pause(friends?: string, note = '', save = true) {
+/** `note`: what saving keeps, in a run with friends. `save`: off while down. `run`: how it is going. */
+export function pause(friends?: string, note = '', save = true, run?: { where: string; how: string }) {
   panel(
     'Paused',
-    button('resume', 'Resume', 'play', svg('arrows'), 'primary') +
+    (run?.how ?? '') +
+      button('resume', 'Resume', 'play', svg('arrows'), 'primary') +
       button('map', 'District map', 'map') +
       (friends === undefined ? '' : button('friends', friends ? 'Friends' : 'Invite friends', 'friends', '<small>' + friends + '</small>')) +
-      (save ? button('save', 'Save game') : '') +
+      (save ? button('save', 'Save game', 'save') : '') +
       (note && '<p class="friends-keep">' + note + '</p>') +
-      (hasSave() ? button('load', 'Load save') : '') +
-      button('settings', 'Settings') +
-      button('controls', 'Controls') +
-      button('quit', 'Main menu')
+      (hasSave() ? button('load', 'Load save', 'load') : '') +
+      button('settings', 'Settings', 'settings') +
+      button('controls', 'Controls', 'controls') +
+      button('quit', 'Main menu', 'home'),
+    run?.where,
+    'paused'
   )
+}
+/** Where and when it is, and the goal with what the quiet interface leaves out: for the menu a run is paused in. */
+export function standing(sim: Simulation, p: Player) {
+  const s = sim.state,
+    goal = goals.now(sim, p),
+    stat = (n: string, what: string) => '<span><b>' + n + '</b>' + what + '</span>'
+  return {
+    where: s.sectors[goals.district(sim, p)].name + ', day ' + (Math.floor(s.hours / 24) + 1) + ', ' + time(s.hours % 24),
+    how:
+      '<div class="standing"><p><strong>' + goal.title + '</strong>' + (goal.text && '<br>' + goal.text) + '</p>' +
+      stat(s.remaining.toLocaleString('en-US'), 'infected left') +
+      stat(s.sectors.filter((a) => a.clear).length + ' of ' + s.sectors.length, 'districts clear') +
+      stat(String(p.kills), p.kills === 1 ? 'kill' : 'kills') +
+      '</div>',
+  }
 }
 /** Says the graphics are gone, with a new page in place of the way into a run. */
 export function reload(where: HTMLElement) {
@@ -131,52 +157,57 @@ export function result(p: Player, won: boolean) {
     won ? 'Austin is clear' : 'Overrun',
     '<p>' +
       p.kills +
-      ' kills · ' +
+      (p.kills === 1 ? ' kill · ' : ' kills · ') +
       (won ? '24 hours without a single infected.' : 'Your run has ended.') +
       '</p>' +
       (hasSave() ? button('load', 'Load save', 'load') : '') +
       button('play', 'New game', 'play') +
-      button('quit', 'Main menu')
+      button('quit', 'Main menu', 'home')
   )
+}
+/** A second before the end can be answered: what they were pressing in the fight is not meant for it. Then, but for a finger, it shows where they are. */
+export function breath(show: boolean) {
+  const rows = [...$('panel').querySelectorAll('button')]
+  for (const b of rows) b.disabled = true
+  setTimeout(() => {
+    for (const b of rows) b.disabled = false
+    if (!show || !rows[0].isConnected) return
+    document.body.classList.add('steered')
+    rows[0].focus()
+  }, 1000)
 }
 // What each class is for, in a sentence.
 const traits: Record<Role, string> = {
-  runner: 'Runs fastest.',
-  marksman: 'Starts with a scope for rooftop shots.',
-  clearer: 'Carries a shotgun for tight spaces.',
-  medic: 'Heals, and helps the fallen up twice as fast, but is lightly armed.',
-  mechanic: 'Repairs any vehicle by standing beside it, even a wreck, but has only short-range tools.',
-  demolitionist: 'Has bigger blasts and a new pipe bomb every 20 seconds, but the slowest sprint.'
+  runner: 'Fastest on foot. Outrun what you cannot fight.',
+  marksman: 'A scope for the far end of the street, a rifle for the near one.',
+  clearer: 'A shotgun for doorways, lobbies and crowds.',
+  medic: 'Heals twice as fast, heals friends, and gets them up sooner. Lightly armed.',
+  mechanic: 'Mends any vehicle by standing beside it, even a wreck.',
+  demolitionist: 'Bigger blasts and a new pipe bomb every 20 seconds. Slowest on foot.'
 }
+/** The class kept from last time. */
+export const roleOf = (kept: string) => (kept in traits ? kept : 'runner') as Role
 export function roles(role: Role) {
   panel(
-    'Loadout',
-    Object.entries(gear.roles)
-      .map(
-        ([name, e]) =>
-          '<button data-role="' +
-          name +
-          '" class="row ' +
-          (name === role ? 'active' : '') +
-          '">' +
-          name +
-          '<small>' +
-          '<b>' +
-          traits[name as Role] +
-          '</b>' +
-          e.join(' · ') +
-          '</small></button>'
-      )
-      .join('') +
+    'Class',
+    '<div class="cards">' +
+      Object.entries(gear.roles)
+        .map(
+          ([name, e]) =>
+            '<button data-role="' + name + '" class="card' + (name === role ? ' active' : '') + '">' +
+            svg(name) + '<strong>' + name + '</strong><b>' + traits[name as Role] + '</b><small>' + e.join(' · ') + '</small></button>'
+        )
+        .join('') +
+      '</div>' +
       back,
-    'Choose a starting role',
-    'loadout'
+    'Who you are',
+    'classes'
   )
 }
 // Each start trades the classic opening for one clear advantage.
 export function startPicker(current: string) {
   panel(
-    'Start location',
+    'Where to start',
     starts
       .map(
         (a) =>
@@ -191,12 +222,13 @@ export function startPicker(current: string) {
           '</small></button>'
       )
       .join('') + back,
-    'Where the run begins'
+    'Six ways to begin',
+    'loadout'
   )
 }
 export function outbreakPicker(current: string) {
   panel(
-    'Outbreak size',
+    'How many',
     Object.entries(outbreaks)
       .map(
         ([id, o]) =>
@@ -211,75 +243,115 @@ export function outbreakPicker(current: string) {
           '</small></button>'
       )
       .join('') +
-      '<p>Applies to the next new game. Larger outbreaks fill every street and lobby, and each wave brings more. Infected out of sight wait where they stand until you come near.</p>' +
+      '<p>For the next new game. The bigger the outbreak, the fuller every street and lobby, and the more come in with each breach.</p>' +
       back,
-    'How many infected'
+    'The size of the outbreak',
+    'loadout'
   )
 }
+// A group of settings under a heading, and one setting in it: `note` explains
+// it, and stands under it as part of it.
+const group = (title: string, ...rows: string[]) =>
+  '<div class="group" role="group" aria-label="' + title + '"><h3>' + title + '</h3>' + rows.join('') + '</div>'
+const setting = (row: string, id: string, note = '') =>
+  '<div class="setting">' + row + (note && '<p id="' + id + '-note">' + note + '</p>') + '</div>'
+const choice = (id: string, title: string, options: string[], at: number, note = '') =>
+  setting(
+    '<label class="row">' + title + '<select id="' + id + '"' + (note && ' aria-describedby="' + id + '-note"') + '>' +
+      options.map((a, i) => '<option ' + (i === at ? 'selected' : '') + '>' + a + '</option>').join('') +
+      '</select></label>',
+    id,
+    note
+  )
+type Slider = 'sensitivity' | 'deadzone' | 'sfx' | 'music'
+const percent = (id: Slider) => Math.round(cfg[id] * 100) + '%'
+const slider = (id: Slider, title: string, min: number, max: number, step: number) =>
+  setting(
+    '<label class="row">' + title + '<input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + cfg[id] +
+      '" aria-valuetext="' + percent(id) + '"><span class="value" aria-hidden="true">' + percent(id) + '</span></label>',
+    id
+  )
 export function settings() {
-  const labels = (arr: string[], i: number) =>
-    arr.map((a, j) => '<option ' + (j === i ? 'selected' : '') + '>' + a + '</option>').join('')
   const hours = [2, 15, 30, 60, 120, 240, 600, 900, 1800, 3600]
   panel(
     'Settings',
-    '<label class="row">Quality<select id="quality">' +
-      labels(qualityNames, cfg.quality) +
-      '</select></label>' +
-      '<label class="row">Resolution<select id="adaptive">' +
-      labels(['Adaptive', 'Fixed'], cfg.adaptive ? 0 : 1) +
-      '</select></label>' +
-      '<label class="row">Look sensitivity<input type="range" id="sensitivity" min=".15" max="2.5" step=".05" value="' +
-      cfg.sensitivity +
-      '"></label>' +
-      '<label class="row">Stick deadzone<input type="range" id="deadzone" min=".05" max=".45" step=".01" value="' +
-      cfg.deadzone +
-      '"></label>' +
-      '<label class="row">Invert controller<select id="invertPad">' +
-      labels(['Off', 'On'], +cfg.invertPad) +
-      '</select></label>' +
-      '<label class="row">Invert mouse<select id="invertMouse">' +
-      labels(['Off', 'On'], +cfg.invertMouse) +
-      '</select></label>' +
-      '<label class="row">Game clock<select id="hour">' +
-      labels(
-        hours.map((n) => 3600 / n + '× · ' + (n < 60 ? n + ' sec' : n / 60 + ' min')),
-        hours.indexOf(cfg.hour)
+    '<div class="groups">' +
+      group(
+        'Picture',
+        choice('quality', 'Quality', qualityNames, cfg.quality),
+        choice('adaptive', 'Resolution', ['Adaptive', 'Fixed'], cfg.adaptive ? 0 : 1),
+        choice('interface', 'Interface', ['Quiet', 'Full'], cfg.quiet ? 0 : 1, 'Quiet shows health, rounds and news when they matter. Full keeps everything on the screen.')
       ) +
-      '</select></label>' +
-      '<p>Each duration is the real time for one game hour. Change it any time while paused.</p><button class="row" id="mute">Sound <small>' +
-      (cfg.volume ? 'On' : 'Off') +
-      '</small></button>' +
-      '<label class="row">Effects volume<input type="range" id="sfx" min="0" max="1" step=".05" value="' +
-      cfg.sfx +
-      '"></label>' +
-      '<label class="row">Music volume<input type="range" id="music" min="0" max="1" step=".05" value="' +
-      cfg.music +
-      '"></label><p>Map © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, City of Austin and USGS. <a target="_blank" rel="noopener" href="./credits.txt">Credits</a></p>' +
-      back
+      group(
+        'Controls',
+        slider('sensitivity', 'Look sensitivity', 0.15, 2.5, 0.05),
+        slider('deadzone', 'Stick deadzone', 0.05, 0.45, 0.01),
+        choice('invertPad', 'Invert controller', ['Off', 'On'], +cfg.invertPad),
+        choice('invertMouse', 'Invert mouse', ['Off', 'On'], +cfg.invertMouse)
+      ) +
+      group(
+        'Game',
+        choice(
+          'hour',
+          'Game clock',
+          hours.map((n) => 3600 / n + '× · ' + (n < 60 ? n + ' sec' : n / 60 + ' min')),
+          hours.indexOf(cfg.hour),
+          'Each duration is the real time for one game hour. Change it any time while paused.'
+        )
+      ) +
+      group(
+        'Sound',
+        choice('mute', 'All sound', ['Off', 'On'], +cfg.volume),
+        slider('sfx', 'Effects volume', 0, 1, 0.05),
+        slider('music', 'Music volume', 0, 1, 0.05)
+      ) +
+      '</div><div class="colophon">' + back +
+      '<p>Map © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, City of Austin and USGS. <a target="_blank" rel="noopener" href="./credits.txt">Credits</a></p></div>',
+    undefined,
+    'settings'
   )
-  ;($('quality') as HTMLSelectElement).onchange = (e) => {
-    cfg.quality = (e.target as HTMLSelectElement).selectedIndex
-    persist()
-  }
-  ;($('adaptive') as HTMLSelectElement).onchange = (e) => {
-    cfg.adaptive = (e.target as HTMLSelectElement).selectedIndex === 0
-    persist()
-  }
-  ;($('hour') as HTMLSelectElement).onchange = (e) => {
-    cfg.hour = hours[(e.target as HTMLSelectElement).selectedIndex]
-    persist()
-  }
-  for (const k of ['invertPad', 'invertMouse'] as const)
-    $(k).onchange = (e) => {
-      cfg[k] = (e.target as HTMLSelectElement).selectedIndex === 1
+  const chosen = (id: string, set: (i: number) => void) =>
+    ($(id).onchange = (e) => {
+      set((e.target as HTMLSelectElement).selectedIndex)
       persist()
-    }
-  for (const k of ['sensitivity', 'deadzone', 'sfx', 'music'] as const)
-    $(k).oninput = (e) => {
-      cfg[k] = +(e.target as HTMLInputElement).value
+    })
+  chosen('quality', (i) => choose('quality', i))
+  chosen('adaptive', (i) => (cfg.adaptive = i === 0))
+  chosen('interface', (i) => (cfg.quiet = i === 0))
+  chosen('invertPad', (i) => (cfg.invertPad = i === 1))
+  chosen('invertMouse', (i) => (cfg.invertMouse = i === 1))
+  chosen('hour', (i) => choose('hour', hours[i]))
+  chosen('mute', (i) => (cfg.volume = i === 1))
+  for (const id of ['sensitivity', 'deadzone', 'sfx', 'music'] as const)
+    $(id).oninput = (e) => {
+      const at = e.target as HTMLInputElement
+      cfg[id] = +at.value
+      at.setAttribute('aria-valuetext', percent(id))
+      at.nextElementSibling!.textContent = percent(id)
       persist()
     }
 }
+/** Sound on or off, on the menu's button. */
+export function soundShown() {
+  $('sound').innerHTML = svg(cfg.volume ? 'sound' : 'mute')
+}
+const deviceOf = (input: Input): Device => (input.touch ? 'touch' : input.pad ? 'pad' : 'keys')
+/** What there is to do, and what the screen says of it (src/goals.ts). */
+export const goals = new Goals()
+goals.teacher.taught = () => {
+  cfg.taught = true
+  persist()
+}
+goals.teacher.learnt = learn
+/** As a run begins: the controls to someone new, from where they left off, or a word on the quiet screen to someone who knew another. `again`: all of it, whoever it is. */
+export function teach(first: boolean, again: boolean) {
+  // Someone new, or who has all of it on show, has nothing to be told of that.
+  if (first && !again) learn('quiet')
+  const known = first && again ? [] : Object.keys(cfg.learnt).filter((id) => cfg.learnt[id])
+  goals.teacher.begin(first, again || !cfg.quiet ? [...known, 'quiet'] : known)
+}
+/** Nobody has played here before. */
+export const first = () => !cfg.taught && !hasSave()
 // How everything is played, and what each kit does: text for when the menu has
 // long been up, fetched apart from it.
 let help: typeof import('./help') | undefined,
@@ -290,39 +362,64 @@ function words() {
     void import('./help').then(
       (m) => {
         help = m
-        const page = document.getElementById('how')
-        if (page) page.innerHTML = m.help
+        explain()
       },
       () => {}
     )
 }
-export function controls() {
-  words()
+function explain() {
+  const page = document.getElementById('how')
+  if (!help || !page) return
+  page.innerHTML = page.dataset.devices!.split(' ').map((d) => help!.how(d as Device, keyIf)).join('<p>With a mouse and keyboard</p>')
+  $('tips').innerHTML = help.help(keyIf)
+}
+// The keys that can be changed, by what they do.
+const actions: Record<string, string> = {
+  forward: 'Forward',
+  back: 'Back',
+  left: 'Left',
+  right: 'Right',
+  use: 'Use, get in or out',
+  reload: 'Reload',
+  sprint: 'Run',
+  jump: 'Jump, brake',
+  cycle: 'Change gear',
+  map: 'Map',
+  pause: 'Pause',
+  fire: 'Fire',
+  aim: 'Aim',
+  shove: 'Shove',
+  turn: 'Turn around',
+  horn: 'Horn',
+  arm: 'Next kit',
+  status: 'Show everything',
+}
+export function controls(input: Input) {
+  const device = deviceOf(input),
+    // Nothing to rebind on a phone. A laptop with a touch screen has keys as well.
+    keys = device !== 'touch' || input.desk
   panel(
     'Controls',
-    '<div id="how">' + (help?.help ?? '') + '</div>' +
-      Object.keys(cfg.keys)
-        .map(
-          (k) =>
-            '<div class="row">' +
-            (k === 'turn' ? 'turn around' : k) +
-            '<button class="bound" data-bind="' +
-            k +
-            '">' +
-            key(k) +
-            '</button></div>'
-        )
-        .join('') +
-      button('reset', 'Restore defaults') +
+    '<div id="how" data-devices="' + device + (keys && device === 'touch' ? ' keys' : '') + '"></div>' +
+      (keys
+        ? Object.keys(defaults)
+            .map((k) => '<div class="row">' + actions[k] + '<button class="bound' + (bound(k) ? '' : ' none') + '" data-bind="' + k + '">' + key(k) + '</button></div>')
+            .join('') + button('reset', 'Restore defaults')
+        : '') +
+      '<div id="tips"></div>' +
       back,
-    'Select a key to rebind'
+    keys ? 'Select a key to rebind' : 'On this screen'
   )
+  words()
+  explain()
 }
+/** An action gave its key up to the one just set. */
+export const moved = (action: string) => toast(actions[action].split(',')[0] + (bound(action) ? ' is on ' + key(action) + ' now' : ' has no key now'))
 let roads = ''
 /** Friends move on while the map is up. */
 export let friendsOnMap: (() => void) | undefined
 export let target: Pos | undefined
-export function map(sim: Simulation, p: Player) {
+export function map(sim: Simulation, p: Player, everyone = sim.state.zombies) {
   const w = sim.world,
     s = sim.state
   const path = (a: Point[]) => 'M' + a.map(([x, z]) => Math.round(x) + ',' + Math.round(z)).join(' ')
@@ -357,10 +454,16 @@ export function map(sim: Simulation, p: Player) {
       path(w.boundary ?? []) +
       'Z"/>'
   const dot = (o: Pos, color: string, r: number) => glyph(o.x, o.z, 'circle', color, r)
-  const doors = new Map(sim.access.map((a) => [a.id, a.door]))
+  const doors = new Map(sim.access.map((a) => [a.id, a.door])),
+    home = goals.district(sim, p)
   const sounding = new Set((s.lures ?? []).map((l) => l.id))
+  goals.teacher.charted = true
+  glance(sim, p)
+  const known = infected(sim, p, doors, everyone),
+    trek = herd(everyone)
   const sightingLabels: LabelBox[] = []
   const markers =
+    crowds(s.sectors, everyone, doors) +
     sim.access.map((a) => dot(a.door, marks.entrance.color, 13)).join('') +
     s.vehicles
       .filter((a) => a.hp > 0)
@@ -390,21 +493,20 @@ export function map(sim: Simulation, p: Player) {
       .filter((a) => sounding.has('car:' + a.id))
       .map((a) => glyph(a.x, a.z, 'ring', marks.sounding.color, 40))
       .join('') +
-    s.zombies
-      .filter((a) => a.hp > 0)
-      .map((a) => dot(doors.get(a.inside) ?? a, marks.infected.color, 12))
-      .join('') +
+    (trek ? arrow(trek) : '') +
     '<g id="garage-pins"></g>' +
     // Rare infected: a faint circle where each was last seen or heard,
     // fading as the sighting ages. Faint enough that the infected show
     // through.
-    sightings(s.sightings, s.tick, sightingLabels) +
+    sightings(known.rare, s.tick, sightingLabels) +
     s.sectors
       .map(
         (a, i) =>
           `<g class="zone" data-zone="${i}" transform="translate(${a.x} ${a.z - 143})"><circle r="105" fill="#0e191b" stroke="${a.clear ? '#8ddfbd' : '#ded9ca'}" stroke-width="12"/><text y="4" dominant-baseline="central" font-size="161" font-weight="700" stroke="none" text-anchor="middle" fill="${a.clear ? '#8ddfbd' : '#fff9e7'}">${i + 1}</text></g>`
       )
       .join('') +
+    // Over the numbers: the last few are no use under one.
+    '<g id="map-known" pointer-events="none"></g>' +
     (target ? `<circle id="map-waypoint" cx="${target.x}" cy="${target.z}" r="66" fill="${marks.waypoint.color}"/>` : '') +
     '<g id="map-mates"></g>' +
     '<path id="map-player" transform="translate(' +
@@ -425,24 +527,38 @@ export function map(sim: Simulation, p: Player) {
       s.sectors
         .map(
           (a, i) =>
-            '<button class="row" data-district="' +
+            '<button class="row' + (i === home ? ' here' : '') + '" data-district="' +
             i +
             '">' +
             '<em>' +
             String(i + 1).padStart(2, '0') +
             '</em>' +
             a.name +
-            '<small style="color:' +
-            (a.clear ? '#83d6aa' : '#ff976f') +
+            '<small class="' +
+            crowded(a.count).toLowerCase() +
             '">' +
-            (a.clear ? 'Clear' : a.count) +
+            crowdWords(a.count) +
             '</small></button>'
         )
         .join('') +
       '</div></div></div>' +
-      legend(mates.any(sim, p)) +
+      legend(
+        new Set([
+          mates.any(sim, p) && 'mate',
+          known.dots.length + known.few.length && 'infected',
+          known.rare.length && 'sighting',
+          trek && 'herd',
+          s.vehicles.some((a) => a.wing && a.hp > 0) && 'wing',
+          s.vehicles.some((a) => a.bag && a.hp > 0) && 'balloon',
+          s.pickups.some((a) => a.name === ammoCrate) && 'crate',
+          s.pickups.some((a) => kitNames.includes(a.name)) && 'kit',
+          sounding.size && 'sounding',
+          target && 'waypoint',
+        ])
+      ) +
       back,
-    s.remaining + ' remaining / ' + s.waves + ' waves pending',
+    'Day ' + (Math.floor(s.hours / 24) + 1) + ', ' + time(s.hours % 24) + ' · ' + s.remaining.toLocaleString('en-US') + ' left' +
+      (s.infiltration && s.waves > 0 ? ' · ' + s.waves + (s.waves === 1 ? ' breach' : ' breaches') + ' to come' : ''),
     'map'
   )
   const atlas = $('atlas') as unknown as SVGSVGElement
@@ -452,6 +568,8 @@ export function map(sim: Simulation, p: Player) {
   let zoom = 1
   let center: Pos = p.inside ? (doors.get(p.inside) ?? p) : p
   const show = () => {
+    // The word of a scroll comes a moment after it, and the map may be closed by then.
+    if (!list.isConnected) return
     // Count visible row labels, including when text wraps on a phone.
     const area = list.getBoundingClientRect()
     const visible = rows
@@ -474,6 +592,9 @@ export function map(sim: Simulation, p: Player) {
   const mapWaypoint = atlas.querySelector<SVGCircleElement>('#map-waypoint')
   const sized = [...badges, player].map((el) => ({ el, base: el.getAttribute('transform')! }))
   let lastUnit = -1
+  // As large on the screen however far out the map is: the last few larger still.
+  const marked = atlas.querySelector<SVGGElement>('#map-known')!
+  const pip = (px: number, outline?: string) => (a: Pos) => glyph(a.x, a.z, 'circle', marks.infected.color, Math.max(12, px), outline)
   const company = atlas.querySelector<SVGGElement>('#map-mates')!
   friendsOnMap = () => {
     if (!atlas.isConnected) return void (friendsOnMap = undefined)
@@ -483,6 +604,8 @@ export function map(sim: Simulation, p: Player) {
   function detail() {
     const box = atlas.getBoundingClientRect()
     friendsOnMap?.()
+    const px = Math.max(span / box.width, 4950 / box.height) / zoom
+    if (Number.isFinite(px)) marked.innerHTML = known.dots.map(pip(2.2 * px)).join('') + known.few.map(pip(3.6 * px, '#1a0d08')).join('')
     const unit = zoom >= 2 ? Math.max(span / box.width, 4950 / box.height) / zoom : 0
     if (lastUnit === unit || !Number.isFinite(unit)) return
     lastUnit = unit
@@ -502,15 +625,25 @@ export function map(sim: Simulation, p: Player) {
       glyph(x, z, tile ? 'parking' : 'circle', marks.parking.color, r) + '</g>'
     ).join('')
   }
+  // The row for where they are, if it is further down the list: until they
+  // scroll it themselves, however the phone is turned.
+  let scrolled = 0
+  const settle = () => {
+    if (Math.abs(list.scrollTop - scrolled) > 1) return
+    list.scrollTop = Math.max(0, rows[home].offsetTop - rows[0].offsetTop - list.clientHeight + rows[home].offsetHeight * 2)
+    scrolled = list.scrollTop
+  }
   const watcher = new ResizeObserver(() => {
     if (!list.isConnected) watcher.disconnect()
     else {
+      settle()
       show()
       detail()
     }
   })
   watcher.observe(atlas)
   watcher.observe(list)
+  settle()
   show()
   const scale = () => {
     const width = span / zoom,
@@ -656,13 +789,145 @@ export function map(sim: Simulation, p: Player) {
 export function setTarget(sim: Simulation, a: Pos | undefined) {
   target = a ? { x: a.x, y: sim.ground(a.x, a.z), z: a.z } : undefined
 }
+// ---- The quiet interface ----
+const quiet = new Quiet()
+/** Which panels show; those that don't fade where they stand. */
+function still(full: boolean, shown: ReturnType<Quiet['step']>, s: Simulation['state']) {
+  const hud = $('hud').classList
+  hud.toggle('quiet', !full)
+  // Nothing is left but the clock running: that is worth the room.
+  hud.toggle('holding', !s.remaining)
+  for (const id of ['ammo', 'health', 'bearing'] as const) $(id).classList.toggle('off', !full && !shown[id])
+  $('ammo').classList.toggle('named', full || shown.name)
+}
+/** The controls while they are new, and a district cleared, in the middle of the screen. */
+function says(p: Player, input: Input) {
+  const { words } = goals.teacher,
+    kbd = (k: string) => '<kbd>' + (k in defaults ? key(k) : k) + '</kbd>',
+    moment = p.hp > 0 ? goals.moment : undefined
+  const text = words && wording(words, deviceOf(input), bound)
+  html('lesson', text && !moment && p.hp > 0 && !p.helping ? text.replace(/\[(.+?)\]/g, (_, k: string) => kbd(k)) : '')
+  html('moment', moment ? `<strong>${moment.title}</strong><span>${moment.text}</span>` : '')
+}
+// Running out, said once each time: with the way to more, and a mark on it.
+// With nothing at all left it is the search of the pockets that is told of, in
+// hud(), for as long as that lasts.
+let spare = '',
+  supplies: { at: Pos; until: number } | undefined
+function rounds(sim: Simulation, p: Player) {
+  const gun = p.gear[p.slot],
+    s = sim.state,
+    now = p.vehicle || p.seat || p.hp <= 0 || !weapons[gun.name].reload ? '' : !gun.reserve && !gun.ammo ? 'none' : !gun.reserve && low(p) ? 'last' : 'some'
+  if (supplies && (s.tick > supplies.until || now === 'some')) supplies = undefined
+  if (now === spare || !now) return
+  spare = now
+  if (now === 'some') return
+  info = 5
+  if (now === 'last') return html('notice', lastRounds(gun.ammo))
+  const at = supply(s, outside(sim, p)),
+    other = p.gear.find((g) => weapons[g.name].reload && (g.ammo || g.reserve))
+  if (at && !other) supplies = { at, until: s.tick + 600 }
+  if (destitute(p)) return void (info = 0)
+  html('notice', noRounds(gun.name, other?.name, at && wayTo(sim, p, at)))
+}
 const time = (hour: number) =>
   [Math.floor(hour), Math.floor((hour % 1) * 60)].map((n) => String(n).padStart(2, '0')).join(':')
-const hinted = new Set<string>()
+// ---- What the map knows ----
+// Whom the player has laid eyes on, and when: the map shows no others until a
+// district is down to its last few.
+const spotted = new Map<string, number>()
+let looked = 0,
+  seenIn: Simulation | undefined,
+  gaze: { m: Simulation['state']['zombies'][number]; at: number } | undefined
+const close = 60,
+  remembered = 30 * 60
+/**
+ * One of those in front at a time, and a coarse line to it four points a look:
+ * a dot on the map isn't worth sim.visible, which takes a millisecond each.
+ */
+function lookAround(sim: Simulation, p: Player) {
+  const s = sim.state,
+    all = sim.active ?? s.zombies
+  if (seenIn !== sim) {
+    seenIn = sim
+    gaze = undefined
+    spotted.clear()
+  }
+  for (let n = 0; !gaze && n < 200 && n < all.length; n++) {
+    const m = all[looked++ % all.length]
+    if (inFront(m, p)) gaze = { m, at: 0 }
+  }
+  if (gaze && look(sim, p, gaze, 4)) gaze = undefined
+  for (const [id, tick] of spotted) if (s.tick - tick > remembered || tick > s.tick) spotted.delete(id)
+}
+const inFront = (m: Simulation['state']['zombies'][number], p: Player) =>
+  m.hp > 0 && !rare(m) && m.inside === p.inside && Math.abs(m.x - p.x) < close && dist(m, p) < close && Math.cos(Math.atan2(m.x - p.x, p.z - m.z) - p.yaw) > 0.5
+/** So many points further along the line to one of them. True once it is settled, seen or not. */
+function look(sim: Simulation, p: Player, at: NonNullable<typeof gaze>, points: number) {
+  const { m } = at,
+    far = dist(m, p)
+  for (let n = 0; n < points; n++) {
+    const t = (at.at += 3) / far
+    if (t >= 1) return !!spotted.set(m.id, sim.state.tick)
+    if (sim.solid(p.x + (m.x - p.x) * t, p.y + 1.6 + (m.y - 0.3 - p.y) * t, p.z + (m.z - p.z) * t)) return true
+  }
+  return false
+}
+/** The map is opened on a full street: whoever is in view then is on it, the nearest first. */
+const glance = (sim: Simulation, p: Player) =>
+  (sim.active ?? sim.state.zombies)
+    .filter((m) => inFront(m, p) && spotted.get(m.id) !== sim.state.tick)
+    .sort((a, b) => dist(a, p) - dist(b, p))
+    .slice(0, 60)
+    .forEach((m) => look(sim, p, { m, at: 0 }, 20))
+const rare = (m: { kind: string }) => m.kind === 'gorger' || m.kind === 'howler' || m.kind === 'spire' || m.kind === 'brood' || m.kind === 'drowned'
+/**
+ * Whom the map shows: those seen a moment ago, and everyone in a district down
+ * to its last few, or they could never be found. The rare ones are never dots:
+ * a circle where each was last seen, and in such a district one about where it
+ * is, without a name if nobody has met it.
+ */
+function infected(sim: Simulation, p: Player, doors: Map<string, Pos>, everyone: Simulation['state']['zombies']) {
+  const s = sim.state,
+    dots: Pos[] = [],
+    few: Pos[] = [],
+    known: Partial<Record<string, Sighting>> = { ...s.sightings },
+    thin = s.sectors.some((a) => a.count && a.count <= lastFew)
+  for (const m of everyone) {
+    if (m.hp <= 0) continue
+    const at = doors.get(m.inside) ?? m
+    if (thin && m.kind !== 'drowned' && s.sectors.reduce((a, b) => (dist(a, at) <= dist(b, at) ? a : b)).count <= lastFew) {
+      if (!rare(m)) few.push(at)
+      else known[m.id] = { kind: (known[m.id]?.kind ?? 'something') as Sighting['kind'], x: Math.round(at.x / 30) * 30, z: Math.round(at.z / 30) * 30, tick: s.tick }
+    } else if (!rare(m) && spotted.has(m.id) && dist(at, p) < close * 1.5) dots.push(at)
+  }
+  return { dots, few, rare: Object.values(known) as Sighting[] }
+}
+/** Each district's crowd, as a stain that grows and darkens with it, where they are. */
+const crowds = (sectors: Simulation['state']['sectors'], everyone: Simulation['state']['zombies'], doors: Map<string, Pos>) =>
+  '<defs><radialGradient id="crowd"><stop offset="0" stop-color="#ff5a26" stop-opacity=".85"/><stop offset=".55" stop-color="#e03f12" stop-opacity=".42"/><stop offset="1" stop-color="#c22d05" stop-opacity="0"/></radialGradient></defs>' +
+  byDistrict(sectors, everyone, doors)
+    .map((crowd, i) => {
+      const level = { Clear: 0, Few: 0.25, Scattered: 0.45, Crowded: 0.7, Packed: 1 }[crowded(sectors[i].count)],
+        all = patches(crowd)
+      return level
+        ? all.map((a) => `<circle cx="${Math.round(a.x)}" cy="${Math.round(a.z)}" r="${Math.round(Math.max(a.reach * 1.15, all.length > 1 ? 150 : 150 + 170 * level))}" fill="url(#crowd)" opacity="${(0.25 + 0.6 * level).toFixed(2)}"/>`).join('')
+        : ''
+    })
+    .join('')
+/** A crowd on its way from one district to the next: where it is, and which way it is going. */
+function herd(everyone: Simulation['state']['zombies']) {
+  const all = everyone.filter((m) => m.hp > 0 && m.trek)
+  if (all.length < 8) return
+  const mean = (f: (m: (typeof all)[number]) => number) => all.reduce((n, m) => n + f(m), 0) / all.length
+  return { x: mean((m) => m.x), z: mean((m) => m.z), to: { x: mean((m) => m.trek!.x), z: mean((m) => m.trek!.z) } }
+}
+const arrow = ({ x, z, to }: NonNullable<ReturnType<typeof herd>>) =>
+  `<path transform="translate(${x.toFixed(0)} ${z.toFixed(0)}) rotate(${((Math.atan2(to.x - x, z - to.z) * 180) / Math.PI).toFixed(0)}) scale(9)" d="${herdShape}" fill="${marks.herd.color}" stroke="#0e191b" stroke-width="1.2"/>`
+const herdShape = 'M0-11L9-1H4V10H-4V-1H-9Z'
 let info = 0,
   damage = 0,
-  last = -10,
-  life = 0
+  last = -10
 const hits = new HitMark()
 function html(id: string, t: string) {
   const el = $(id)
@@ -676,10 +941,11 @@ const kitNames = [...Object.values(kitName), mariachi]
 // Every mark the district map draws, by shape and colour, so none is told
 // apart by colour alone; aircraft are vehicles like any other. The legend
 // draws the same glyphs.
-type Shape = 'parking' | 'wing' | 'balloon' | 'circle' | 'square' | 'diamond' | 'triangle' | 'ring' | 'arrow'
+type Shape = 'herd' | 'parking' | 'wing' | 'balloon' | 'circle' | 'square' | 'diamond' | 'triangle' | 'ring' | 'arrow'
 const marks: Record<string, { label: string; shape: Shape; color: string }> = {
   you: { label: 'You', shape: 'arrow', color: '#ffffff' },
   infected: { label: 'Infected', shape: 'circle', color: '#ff6340' },
+  herd: { label: 'Crowd on the move', shape: 'herd', color: '#ff6340' },
   sighting: { label: 'Rare infected, last seen', shape: 'ring', color: '#ffb37a' },
   entrance: { label: 'Entrance', shape: 'circle', color: '#ffce77' },
   parking: { label: 'Parking', shape: 'parking', color: '#3b75db' },
@@ -701,6 +967,8 @@ const spent = '#6d6a5c'
 function glyph(x: number, y: number, shape: Shape, color: string, r: number, outline = '') {
   const stroke = outline ? ' stroke="' + outline + '" stroke-width="' + r * 0.3 + '"' : ''
   switch (shape) {
+    case 'herd':
+      return `<path transform="translate(${x} ${y}) scale(${r / 11})" d="${herdShape}" fill="${color}"/>`
     case 'parking':
       return `<g transform="translate(${x} ${y}) scale(${r/10})"><rect x="-10" y="-10" width="20" height="20" rx="4" fill="${color}" stroke="#091831" stroke-width="1.5"/><path fill="#fff" pointer-events="none" fill-rule="evenodd" d="M-5 7V-7H1Q6-7 6-2Q6 3 1 3H-1.5V7ZM-1.5-4V0H1Q2.6 0 2.6-2Q2.6-4 1-4Z"/></g>`
     case 'wing':
@@ -724,9 +992,9 @@ function glyph(x: number, y: number, shape: Shape, color: string, r: number, out
 // Rare infected: a faint circle where each was last seen or heard, fading
 // as the sighting ages. Labels of sightings close together stack below
 // one another rather than overprint.
-function sightings(all: Record<string, Sighting> | undefined, tick: number, labels: LabelBox[]) {
+function sightings(all: Sighting[], tick: number, labels: LabelBox[]) {
   const placed: { x: number; y: number }[] = []
-  return Object.values(all ?? {})
+  return all
     .sort((a, b) => a.z - b.z)
     .map((g) => {
       const fresh = Math.max(0.4, 1 - (tick - g.tick) / 60 / 600)
@@ -737,7 +1005,7 @@ function sightings(all: Record<string, Sighting> | undefined, tick: number, labe
       labels.push({ x: g.x, z: y - 18, w: 130, h: 30 })
       const c = marks.sighting.color
       return (
-        `<g class="sighting" opacity="${fresh.toFixed(2)}"><title>${name}: last seen or heard here</title>` +
+        `<g class="sighting" opacity="${fresh.toFixed(2)}"><title>${name}: ${name === 'Something' ? 'somewhere about here' : 'last seen or heard here'}</title>` +
         `<circle cx="${g.x}" cy="${g.z}" r="60" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-opacity=".85" stroke-width="9" stroke-dasharray="18 12"/>` +
         `<text x="${g.x}" y="${y}" font-size="52" font-weight="700" text-anchor="middle" fill="${c}" stroke="#0e191b" stroke-width="12" paint-order="stroke">${name}</text></g>`
       )
@@ -747,32 +1015,35 @@ function sightings(all: Record<string, Sighting> | undefined, tick: number, labe
 // A faint dashed circle, as drawn on the map.
 const sighted = () =>
   `<span><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9" fill="${marks.sighting.color}" fill-opacity=".2" stroke="${marks.sighting.color}" stroke-opacity=".85" stroke-width="1.8" stroke-dasharray="3.4 2.2"/></svg>${marks.sighting.label}</span>`
-function legend(friends: boolean) {
+// Only what there is on the map now: `on` has the names of the marks that come and go.
+function legend(on: Set<unknown>) {
+  const some = (name: string, outline = '') => (on.has(name) ? item(marks[name], outline) : '')
   const item = (m: { label: string; shape: Shape; color: string }, outline = '') =>
     (m === marks.parking ? '<span id="parking-key" hidden>' : '<span>') +
     '<svg viewBox="-12 -12 24 24" aria-hidden="true">' + glyph(0, 0, m.shape, m.color, m.shape === 'ring' ? 7 : 8, outline) + '</svg>' + m.label + '</span>'
   return (
     '<div class="legend">' +
     item(marks.you) +
-    (friends ? item(marks.mate) : '') +
+    some('mate') +
+    some('waypoint') +
     item(marks.parking) +
-    item(marks.infected) +
-    sighted() +
+    some('infected') +
+    (on.has('sighting') ? sighted() : '') +
+    some('herd') +
+    item(marks.cache) +
+    some('kit') +
+    some('crate') +
     item(marks.entrance) +
     item(marks.vehicle) +
-    item(marks.wing) +
-    item(marks.balloon) +
-    item(marks.crate) +
-    item(marks.cache) +
+    some('wing') +
+    some('balloon') +
     item(marks.pad) +
-    item(marks.kit) +
     item(marks.alarm, '#fff3') +
     item(marks.bells, '#fff3') +
-    item(marks.sounding) +
-    item(marks.waypoint) +
-    '<span class="zones"><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9" fill="#0e191b" stroke="#ded9ca" stroke-width="2"/><text y="1" dominant-baseline="central" text-anchor="middle" font-size="11" font-weight="700" fill="#fff9e7">1</text></svg>District (green: clear)</span>' +
-    '<span class="muted">Grey: spent or no power</span>' +
-    '<span class="hint">Select a destination</span>' +
+    some('sounding') +
+    '<span class="zones"><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9" fill="#0e191b" stroke="#ded9ca" stroke-width="2"/><text y="1" dominant-baseline="central" text-anchor="middle" font-size="11" font-weight="700" fill="#fff9e7">1</text></svg>District, green when clear</span>' +
+    '<span class="muted">Grey: spent, or no power</span>' +
+    '<span class="hint">Pick a place to go</span>' +
     '</div>'
   )
 }
@@ -963,8 +1234,18 @@ export function hud(
 ) {
   const s = sim.state,
     item = p.gear[p.slot],
-    now = performance.now()
+    now = performance.now(),
+    // Nothing else to say, or nothing past this frame: a line that stands for as
+    // long as it is true is said again before it goes, or it would blink.
+    free = () => info <= dt
   $('hud').dataset.player = p.id
+  // Quiet, unless all of it was asked for.
+  const full = !cfg.quiet || input.status,
+    shown = quiet.step(p, dt, !!target)
+  goals.teacher.turned ||= !!cfg.learnt.turn
+  goals.step(sim, p, events, dt, !free())
+  goals.teacher.looked ||= input.status
+  still(full, shown, s)
   // A kit in the hands is about to be fitted.
   if (p.carry && !asked) words()
   $('touch').hidden = !input.touch
@@ -1046,27 +1327,28 @@ export function hud(
   if (fitted) {
     const kit = kitByName.get(fitted.name.slice(7))
     info = 3
-    html('notice', fitted.name.slice(7) + ' fitted to the ' + (kit ? (kitSpecs[kit].vehicle === balloonName ? 'balloon' : kitSpecs[kit].vehicle) : 'Grackle') + (kit && help ? ' &nbsp; / &nbsp; ' + help.kitNotes[kit] : ''))
+    html('notice', fitted.name.slice(7) + ' fitted to the ' + (kit ? (kitSpecs[kit].vehicle === balloonName ? 'balloon' : kitSpecs[kit].vehicle) : 'Grackle') + (kit && help ? ' &nbsp; / &nbsp; ' + help.kitNote(kit, keyIf) : ''))
   }
   const note = events.find((e) => e.id === p.id && e.type === 'pickup' && e.name.startsWith('Note:'))
   if (note) {
     info = 3.5
     html('notice', note.name.slice(5))
   }
+  rounds(sim, p)
   // Loose rounds, unless there is something more to say; and the last resort
   // of somebody with nothing left.
-  const rounds = events.find((e) => e.id === p.id && e.type === 'pickup' && e.name.startsWith('Rounds:'))
-  if (rounds && info <= 0) {
+  const picked = events.find((e) => e.id === p.id && e.type === 'pickup' && e.name.startsWith('Rounds:'))
+  if (picked && free()) {
     info = 1.6
-    html('notice', '+' + rounds.name.slice(7))
+    html('notice', '+' + picked.name.slice(7))
   }
   const found = events.find((e) => e.id === p.id && e.type === 'pickup' && e.name.startsWith('Found:'))
   if (found) {
     info = 2.4
-    html('notice', weapons[found.name.slice(6)].reload ? load(found.name.slice(6)) + ', at the bottom of a pocket' : found.name.slice(6) + ' patched up')
-  } else if (info <= 0 && !p.vehicle && p.hp > 0 && destitute(p)) {
+    html('notice', weapons[found.name.slice(6)].reload ? load(found.name.slice(6)) + ', at the bottom of a pocket.' : 'The ' + found.name.slice(6).toLowerCase() + ' is patched up.')
+  } else if (free() && !p.vehicle && p.hp > 0 && destitute(p)) {
     info = 0.2
-    html('notice', p.idle > 0.3 ? 'Searching your pockets ' + Math.floor((p.idle / search.time) * 100) + '%' : 'Nothing left &nbsp; / &nbsp; get clear and stand still to search your pockets')
+    html('notice', p.idle > 0.3 ? 'Searching your pockets ' + Math.floor((p.idle / search.time) * 100) + '%' : nothingLeft(goals.way(sim, p)))
   }
   if (events.some((e) => e.id === p.id && e.type === 'pickup' && e.name === 'Repaired')) {
     info = 3
@@ -1078,15 +1360,15 @@ export function hud(
     const need = job.hp > 0 ? service.repair : service.field
     info = 0.3
     html('notice', 'Repairing ' + Math.floor(((job.air.repair ?? 0) / need) * 100) + '% &nbsp; / &nbsp; stay beside the airframe')
-  } else if (p.carry && info <= 0) {
+  } else if (p.carry && free()) {
     const kit = kitByName.get(p.carry)
     info = 0.3
     html('notice', kit ? 'Carrying the ' + p.carry.toLowerCase() + ' &nbsp; / &nbsp; fit it to a ' + kitSpecs[kit].vehicle : p.carry === batteryPack ? 'Carrying a battery pack' : p.carry === mariachi ? 'Carrying the mariachi speaker &nbsp; / &nbsp; Use to throw it' : 'Carrying ' + p.carry)
-  } else if ((p.fish ?? 0) > 1 && info <= 0) {
+  } else if ((p.fish ?? 0) > 1 && free()) {
     info = 0.3
     html('notice', 'Fishing ' + Math.floor(((p.fish ?? 0) / kitGear.tackle.time) * 100) + '% &nbsp; / &nbsp; keep still')
   }
-  if (ride?.air?.landed && info <= 0) {
+  if (ride?.air?.landed && free()) {
     const pad = sim.charger(ride)
     if (pad && ride.air.battery < 1) {
       info = 0.3
@@ -1110,38 +1392,35 @@ export function hud(
   }
   const herd = events.find((e) => e.type === 'pickup' && e.id === 'herd')
   if (herd) {
-    const [from, to] = herd.name.slice(5).split(' > ')
-    info = 5
-    html('notice', 'A herd is moving from ' + from + ' toward ' + to)
+    const [from, to] = herd.name.slice(5).split(' > '),
+      say = herdWords(from, to, s.sectors[goals.district(sim, p)].name)
+    if (say) {
+      info = 5
+      html('notice', say)
+    }
   }
   if (events.some((e) => e.type === 'exit' && e.name === 'Parachute')) {
     info = 4
     html('notice', 'Ballistic parachute deployed')
   }
-  if (flying && !flying.landed && flying.battery < 0.15 && info <= 0) {
+  if (flying && !flying.landed && flying.battery < 0.15 && free()) {
     info = 2.5
     html('notice', flying.battery > 0 ? 'Battery low &nbsp; / &nbsp; land on a charging pad or find a supply drop' : 'Battery empty &nbsp; / &nbsp; auto-landing')
   }
-  if (events.some((e) => e.type === 'spawn')) {
-    info = 3.4
-    html('notice', 'Breach &nbsp; / &nbsp; ' + s.waves + ' waves left')
-  }
-  if (life !== p.hp && p.hp === 100 && s.tick <= 10) {
-    info = 4
-    html('notice', 'Clear every district. Hold for 24 hours.')
-  }
-  // Two things no button shows: said once a visit, until they have been used.
-  if (ride && events.some((e) => e.type === 'horn' && e.id === ride.id)) learn('horn')
-  const hint = (what: keyof typeof cfg.learnt, line: string) => {
-    if (cfg.learnt[what] || hinted.has(what) || info > 0) return
-    hinted.add(what)
+  // New ones breaking in, if it is near enough to matter.
+  const breach = events.find((e) => e.type === 'spawn'),
+    news = breach && s.tick > 1 ? breachWords(breach, p) : ''
+  if (news) {
     info = 5
-    html('notice', line)
+    html('notice', news)
   }
-  if (ride && horns[ride.name] && s.tick > 10)
-    hint('horn', (input.touch ? 'Hold Horn' : 'Hold ' + (input.pad ? 'B' : key('horn'))) + ' &nbsp; / &nbsp; the horn draws the infected to you')
-  if (!p.vehicle && !p.rig && p.hp > 0 && events.some((e) => e.id === p.id && e.type === 'hurt'))
-    hint('turn', (input.touch ? 'Double-tap the view' : input.pad ? 'B' : key('turn')) + ' &nbsp; / &nbsp; turn right around')
+  // News of the goal; and the goal itself, while everything is held up to see.
+  const aim = full && free() ? (goals.fresh ?? (input.status && cfg.quiet && p.hp > 0 ? goals.now(sim, p) : undefined)) : undefined
+  if (aim) {
+    const { title, text } = aim
+    info = 0.2
+    html('notice', title + (text && ' &nbsp; / &nbsp; ' + text))
+  }
   // BASE: an altimeter and the next action, from exit to the packed rig.
   const rig = p.rig
   if (rig && !p.vehicle) {
@@ -1166,7 +1445,6 @@ export function hud(
     info = 3
     html('notice', 'Canopy packed &nbsp; / &nbsp; ready to jump')
   }
-  life = p.hp
   damage = Math.max(0, damage - dt * 1.5)
   info -= dt
   $('blood').style.opacity = String(Math.max(damage, (30 - p.hp) / 50))
@@ -1178,6 +1456,8 @@ export function hud(
   pipper(sim, p, camera, zoomed && focus.kind !== 'sight', input.touch || input.pad)
   if (now - last < 80) return
   last = now
+  lookAround(sim, p)
+  says(p, input)
   const here = p.inside ? (sim.access.find((a) => a.id === p.inside)?.door ?? p) : p
   const district = s.sectors.reduce((a, b) => (dist(a, here) <= dist(b, here) ? a : b))
   const day = Math.floor(s.hours / 24) + 1
@@ -1186,12 +1466,17 @@ export function hud(
   const count = Math.ceil(p.hp)
   html(
     'top',
-    `<span><small>Day ${day}</small>${svg('clock')}${time(s.hours % 24)}</span><span><small>Infected</small><b>${s.remaining}</b></span><span><small>Clear streak</small>${time(s.streak)} <span class="muted">/ 24h</span><i style="--hold:${Math.min(100, (s.streak / 24) * 100)}%"></i></span>`
+    !full && !s.remaining
+      ? `<span><small>Austin is empty</small>${time(s.streak)} <span class="muted">of 24 hours</span><i style="--hold:${Math.min(100, (s.streak / 24) * 100)}%"></i></span>`
+      : `<span><small>Day ${day}</small>${svg('clock')}${time(s.hours % 24)}</span><span><small>Infected</small><b>${s.remaining}</b></span><span><small>Clear streak</small>${time(s.streak)} <span class="muted">/ 24h</span><i style="--hold:${Math.min(100, (s.streak / 24) * 100)}%"></i></span>`
   )
-  html(
-    'heading',
-    `<small>${input.touch ? 'District' : (input.pad ? 'View' : key('map')) + ' · Map'}</small>${district.name} <b>${district.count || 'Clear'}</b>`
-  )
+  const line = full ? undefined : goals.line(sim)
+  if (full || line)
+    html(
+      'heading',
+      line ? `<strong>${line.title}</strong>${line.text && `<span>${line.text}</span>`}` : `<small>${input.touch ? 'District' : (input.pad ? 'View' : key('map')) + ' · Map'}</small>${district.name} <b>${district.count || 'Clear'}</b>`
+    )
+  $('heading').classList.toggle('off', !full && !line)
   html('bearing', `<i></i><span>${direction} <b>${String(bearing).padStart(3, '0')}°</b></span><i></i>`)
   html(
     'health',
@@ -1201,6 +1486,8 @@ export function hud(
   const air = car?.air
   const wing = car?.wing
   const altitude = air || wing || car?.bag ? Math.max(0, car!.y - sim.support(car!.x, car!.z, car!.y + 0.3).y) : 0
+  // Aboard something its name comes with how it is doing, and stays.
+  $('ammo').classList.toggle('foot', !car && !wing)
   html(
     'ammo',
     wing
@@ -1231,9 +1518,8 @@ export function hud(
           equipped(car, sim)
       : '<small>' +
           item.name +
-          ' · ' +
-          p.kills +
-          ' kills</small>' +
+          (full ? ' · ' + p.kills + ' kills' : '') +
+          '</small>' +
           (p.reload
             ? 'Reloading'
             : '<strong>' +
@@ -1262,17 +1548,32 @@ export function hud(
   }
   // Room on a phone for one more button, only while there is someone to shove.
   const shove = $('touch').querySelector<HTMLElement>('.shove')
-  if (shove) shove.hidden = !!p.vehicle || !!p.seat || (!!p.rig && p.rig.phase !== 'spent') || !(sim.active ?? s.zombies).some((m) => atArmsLength(p, m, push.reach + 0.5))
+  // As long as the lesson that names it is up, it is there to be pressed.
+  if (shove) shove.hidden = !!p.vehicle || !!p.seat || (!!p.rig && p.rig.phase !== 'spent') || (goals.teacher.showing !== 'shove' && !(sim.active ?? s.zombies).some((m) => atArmsLength(p, m, push.reach + 0.5)))
   let markers = ''
+  // From the air a roof's pad and its crate are one spot: one label over the other.
+  const placed: [number, number][] = [],
+    // The line at the top left is there to be read: a tag stands under it.
+    said = line && $('heading').getBoundingClientRect()
   const mark = (o: Pos, label: string, range: number, raise: number) => {
     if (dist(o, p) > range) return
     const v = new Vector3(o.x, o.y + raise, o.z).project(camera)
     if (v.z > 1 || v.z < 0 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return
+    const x = (v.x + 1) * 50
+    let y = (1 - v.y) * 50
+    if (flying) {
+      while (placed.some(([a, b]) => (Math.abs(a - x) * innerWidth) / 100 < 130 && (Math.abs(b - y) * innerHeight) / 100 < 25)) y -= 2600 / innerHeight
+      placed.push([x, y])
+    }
+    // Its own height, and as wide as its letters.
+    const wide = 7 + label.length * 3.5,
+      at = (x * innerWidth) / 100
+    if (said && at + wide > said.left && at - wide < said.right && (y * innerHeight) / 100 > said.top && (y * innerHeight) / 100 - 25 < said.bottom) y = ((said.bottom + 29) / innerHeight) * 100
     markers +=
       '<span class="pin" style="left:' +
-      ((v.x + 1) * 50).toFixed(2) +
+      x.toFixed(2) +
       '%;top:' +
-      ((1 - v.y) * 50).toFixed(2) +
+      y.toFixed(2) +
       '%">' +
       label +
       '</span>'
@@ -1321,8 +1622,9 @@ export function hud(
   if (loose) mark(loose, box, 9, 0.6)
   // Caches are resupply points, so they are signposted from further away.
   for (const a of s.caches ?? [])
-    if (p.inside === a.inside && lootVisible(a.y) && !p.vehicle)
+    if (p.inside === a.inside && lootVisible(a.y) && !p.vehicle && a !== supplies?.at)
       mark(a, a.ready <= s.hours ? 'Ammo' : 'Ammo · restocking', 60, 1)
+  if (supplies && !p.inside) mark(supplies.at, 'Ammo · ' + Math.round(dist(supplies.at, p)) + ' m', Infinity, 1.4)
   if (!p.vehicle && !p.inside && !p.roof)
     for (const v of s.vehicles) if (v.hp > 0) mark(v, v.name, v.wing || v.bag ? 90 : 13, 2.3)
   if (target) {

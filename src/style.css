@@ -235,7 +235,14 @@ nav button:focus-visible,
 .tools button:hover,
 .tools button:focus-visible,
 button.bound:focus-visible,
-select:focus-visible {
+select:focus-visible,
+.steered :is(nav button, .row, .back, .tools button, .bound, select):focus {
+  color: var(--ember);
+  background: #ebeee411;
+}
+/* What is being set is the whole row. */
+.row:has(> :is(select, input, .bound):focus-visible),
+.steered .row:has(> :is(select, input, .bound):focus) {
   color: var(--ember);
   background: #ebeee411;
 }
@@ -256,7 +263,8 @@ button.primary svg {
   color: inherit;
 }
 button.primary:hover,
-button.primary:focus-visible {
+button.primary:focus-visible,
+.steered button.primary:focus {
   background: #ff8a48;
   color: black;
 }
@@ -268,7 +276,32 @@ button.primary:focus-visible {
 }
 nav small {
   color: #c3c9c4;
-  font-size: 11px;
+  font-size: clamp(11px, 1.35vh, 16px);
+  letter-spacing: 0.03em;
+  text-align: right;
+}
+nav button {
+  white-space: nowrap;
+}
+nav button small {
+  white-space: normal;
+}
+nav #friends small {
+  white-space: nowrap;
+}
+/* The longest of the rows, with a room open: the screen's edge comes first. */
+@media (max-width: 480px) {
+  nav #friends:has(small) {
+    gap: 0.6em;
+    padding-inline: 0.8em;
+    letter-spacing: 0.03em;
+  }
+}
+/* The run that is waiting for the city: how far it is has to be read, over any sky. */
+nav button.awaited:disabled {
+  opacity: 1;
+  background: #0b1214d9;
+  color: var(--milk);
 }
 .tools {
   position: absolute;
@@ -358,10 +391,35 @@ article .primary {
   border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
-  justify-content: space-between;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   gap: 0.5em;
+}
+/* An icon keeps a column of its own, and what a row is set to stands at its end. */
+.row > svg:first-child {
+  width: 1.5em;
+  margin-right: 0.3em;
+  color: #d0d1c8;
+}
+/* The one to press first stands in line with the rest. */
+article .primary {
+  gap: 0.5em;
+}
+article .primary > svg:first-child {
+  width: 1.5em;
+  margin-right: 0.3em;
+}
+.row > :is(small, select, input, .bound) {
+  margin-left: auto;
+}
+.row:has(> .bound) {
+  cursor: pointer;
+}
+.bound:is(.none, .waiting) {
+  color: var(--ember);
+}
+.row > small ~ .bound {
+  margin-left: 0;
 }
 .row small,
 .row strong {
@@ -371,23 +429,144 @@ article .primary {
   font-size: 13px;
   text-align: right;
 }
-/* A class: its name, what it is for, and what it starts with. */
+/* A choice: its name, and what it means. */
 .loadout .row {
   display: grid;
-  grid-template-columns: 6.4em 1fr;
+  grid-template-columns: 7.4em 1fr;
+  gap: 0.9em;
+  line-height: 1.1;
   text-align: left;
   min-height: 58px;
   padding-block: 0.35em;
 }
 .loadout .row small {
   text-align: left;
-  font-size: 12px;
-  line-height: 1.4;
+  font: 600 16px/1.3 var(--bar);
+  letter-spacing: 0.01em;
+  margin: 0;
 }
-.loadout .row b {
-  display: block;
-  font-weight: 500;
+/* Who to be: a card each, read at a glance on a phone held either way. */
+#panel.classes {
+  width: min(1000px, 94vw);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.card {
+  display: grid;
+  grid-template: auto auto 1fr / auto minmax(0, 1fr);
+  gap: 6px 12px;
+  align-items: center;
+  min-height: 150px;
+  padding: 14px 16px;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  background: #ffffff0a;
+  border: 1px solid #ffffff17;
+}
+.card svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.5;
+  color: #b9bfb8;
+}
+.card strong {
+  font: 400 23px/1 Anton, sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.card :is(b, small) {
+  grid-column: 1 / -1;
+}
+.card b {
+  font: 600 17px/1.25 var(--bar);
   color: #e6e7e0;
+}
+.card small {
+  align-self: end;
+  font: 500 11px/1.4 var(--mono);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--dim);
+}
+.card:is(:hover, :focus-visible),
+.steered .card:focus {
+  background: #ffffff16;
+  border-color: #ffffff52;
+}
+.card.active {
+  background: linear-gradient(160deg, #ff622a2e, #ff622a0d);
+  border-color: var(--ember);
+}
+.card.active:is(:hover, :focus-visible),
+.steered .card.active:focus {
+  background: linear-gradient(160deg, #ff622a5c, #ff622a2b);
+  border-color: #ffd3bd;
+}
+.card.active :is(svg, strong) {
+  color: var(--ember);
+}
+/* How a paused run stands. */
+.standing {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 12px 18px;
+  margin-bottom: 18px;
+}
+.standing p {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--ember);
+  font: 600 16px/1.3 var(--bar);
+  color: #d9d5c6;
+}
+.standing strong {
+  font-size: 21px;
+  color: #fff6e6;
+}
+.standing span {
+  font: 600 14px/1.2 var(--bar);
+  color: var(--dim);
+}
+.standing b {
+  display: block;
+  font-size: 20px;
+  color: var(--milk);
+  font-variant-numeric: tabular-nums;
+}
+/* The controls of the device in hand. */
+#how dl {
+  display: grid;
+  grid-template-columns: minmax(8.5em, auto) 1fr;
+  gap: 0;
+  margin: 0 0 14px;
+  font: 600 17px/1.25 var(--bar);
+}
+#how :is(dt, dd) {
+  margin: 0;
+  padding: 7px 0.55em;
+  border-bottom: 1px solid var(--line);
+}
+#how dt {
+  color: var(--dim);
+}
+#tips summary {
+  padding: 13px 0.55em;
+  font: 700 17px var(--bar);
+  color: var(--ember);
+  cursor: pointer;
+}
+#tips :is(summary, p):focus {
+  outline: 0;
+}
+#tips :is(summary, p):focus-visible,
+.steered #tips :is(summary, p):focus {
+  background: #ebeee411;
+  box-shadow: -8px 0 #ebeee411, inset 3px 0 var(--ember);
 }
 .row.active {
   color: var(--ember);
@@ -426,6 +605,11 @@ input {
 #toast {
   bottom: 6vh;
   z-index: 20;
+}
+/* Clear of the words in an open panel. */
+body:has(#overlay:not([hidden])) #toast {
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  bottom: auto;
 }
 #notice:empty,
 #prompt:empty {
@@ -831,7 +1015,7 @@ input {
     width: 245px;
   }
   nav button,
-  button.primary {
+  nav button.primary {
     min-height: 10.6vh;
     font-size: 16px;
   }
@@ -1143,6 +1327,22 @@ article a {
 }
 .list small {
   margin-left: auto;
+  color: #ff7a4c;
+}
+.list small.crowded {
+  color: #f0a07c;
+}
+.list small.scattered {
+  color: #cdb9a4;
+}
+.list small.few {
+  color: #ffe0a3;
+}
+.list small.clear {
+  color: #83d6aa;
+}
+.list .here {
+  box-shadow: inset 3px 0 #fff;
 }
 .list button:hover small,
 .list button:focus-visible small,
@@ -1670,3 +1870,675 @@ nav #friends {text-align:left;white-space:nowrap;letter-spacing:.05em}
   #fallen strong {font-size:16px}
 }
 .friends-keep {margin:4px 0 10px;font-size:13px;line-height:1.45;color:#b9b4a6}
+
+/* ---- The quiet interface (src/quiet.ts) ----
+   No boxes: words on the street itself, each there only while it matters. */
+#hud.quiet {
+  --lift: 0 1px 2px #000, 0 0 9px #000d, 0 0 20px #000a;
+}
+#hud.quiet :is(#ammo, #health, #heading, #bearing) {
+  transition: opacity 0.35s, visibility 0s;
+}
+#hud.quiet .off {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.9s, visibility 0s 0.9s;
+}
+#hud.quiet :is(#ammo, #health, #heading) {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  text-shadow: var(--lift);
+}
+#hud.quiet #top {
+  display: none;
+}
+#hud.quiet #top,
+#hud.quiet #top > span {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  text-shadow: var(--lift);
+}
+/* Only the clock of the last stand. */
+#hud.quiet.holding #top {
+  display: flex;
+  padding-right: 1.4em;
+  border-left: 2px solid var(--ember);
+  background: linear-gradient(90deg, #04080ab0, #04080a94 72%, #04080a00);
+  font-size: clamp(24px, 4.4vh, 44px);
+}
+#hud.quiet.holding #top :is(small, .muted) {
+  color: #ece5d2;
+}
+#hud.quiet.holding:has(#touch) #heading {
+  display: none;
+}
+#hud.quiet:has(#touch) #heading {
+  inset: calc(var(--safe-t) + 4vh) auto auto max(3vw, var(--safe-l));
+  transform: none;
+  max-width: 44vw;
+  padding: 1px 2.4em 2px 12px;
+  border-left: 2px solid var(--ember);
+  /* A little dark behind the words: most of the sky is bright. */
+  background: linear-gradient(90deg, #04080a94, #04080a5c 60%, #04080a00);
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  font-size: clamp(21px, 2.9vh, 36px);
+}
+#hud.quiet #heading span {
+  display: block;
+  font-size: 0.8em;
+  color: #e4dcc6;
+}
+#hud.quiet #health {
+  padding: 0;
+  font-size: clamp(20px, 2.9vh, 32px);
+}
+#hud.quiet #health i {
+  width: max(150px, 20vh);
+  height: max(5px, 0.65vh);
+  mask-image: none;
+  box-shadow: 0 0 6px #000a;
+}
+/* A roof or a wall in the sun is as pale as the words. */
+#hud.quiet #ammo {
+  padding: 5px 12px 6px 40px;
+  background: linear-gradient(270deg, #04080a80 60%, #04080a00);
+}
+#hud.quiet #ammo .muted {
+  color: #ece5d2;
+}
+/* At the wheel or in the air there is more to read, over anything. */
+#hud.quiet #ammo:not(.foot) {
+  padding: 8px 14px 9px 40px;
+  background: linear-gradient(270deg, #04080ad6 78%, #04080a00);
+}
+#hud.quiet #ammo small {
+  text-shadow: var(--lift);
+  transition: opacity 0.4s;
+}
+#hud.quiet #ammo.foot:not(.named) small {
+  opacity: 0;
+}
+/* On a phone the weapon is a button as well: it dims, and never goes. */
+#hud.quiet:has(#touch:not([hidden])) #ammo {
+  padding: 6px 10px;
+  background: #0b141699;
+  border-radius: 4px;
+}
+/* The dash of a car has words of its own. */
+#hud.quiet:has(#touch:not([hidden])) #ammo:not(.foot) {
+  background: #0b1416d9;
+}
+#hud.quiet:has(#touch:not([hidden])) #ammo.foot:not(.named) {
+  min-width: 0;
+  line-height: 32px;
+}
+#hud.quiet:has(#touch:not([hidden])) #ammo.foot:not(.named) small {
+  display: none;
+}
+#hud.quiet:has(#touch:not([hidden])) #ammo.off {
+  opacity: 0.55;
+  visibility: visible;
+}
+#lesson,
+#moment {
+  position: var(--screen-layer, fixed);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-align: center;
+  text-transform: none;
+}
+#hud.quiet #notice {
+  text-align: left;
+  text-wrap: balance;
+}
+/* As large on a big screen as on a small one, and clear of each other. */
+@media (min-width: 701px) and (min-height: 551px) {
+  #hud.quiet #notice {
+    top: calc(11vh + 24px);
+    font-size: clamp(17px, 2.35vh, 30px);
+  }
+}
+#lesson:empty,
+#moment:empty {
+  display: none;
+}
+#lesson {
+  bottom: 28vh;
+  width: max-content;
+  max-width: 80vw;
+  padding: 0.3em 2.2em;
+  background: linear-gradient(90deg, #04080a00, #04080a8f 14% 86%, #04080a00);
+  font: 600 clamp(22px, 3.1vh, 40px)/1.5 var(--bar);
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+  text-shadow: 0 1px 2px #000, 0 0 8px #000, 0 0 22px #000c;
+  animation: rise 0.35s ease-out;
+}
+/* Clear of the thumbs, on a tablet too. */
+#hud:has(#touch:not([hidden])) #lesson {
+  top: 26vh;
+  bottom: auto;
+}
+#lesson kbd {
+  min-width: 1.7em;
+  margin: 0 3px;
+  padding: 0.1em 0.45em;
+  font: 700 0.86em/1.35 var(--bar);
+  text-transform: uppercase;
+  color: #14100b;
+  background: #f3ecda;
+  border: 0;
+  border-bottom: 3px solid #b8ad94;
+  text-shadow: none;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+#moment {
+  top: 21%;
+  width: 92vw;
+  text-shadow: 0 2px 6px #000c, 0 0 40px #000b;
+}
+#moment > * {
+  display: block;
+  position: relative;
+  animation: said 5s both;
+}
+/* Words over a bright sky need some dark behind them: part of the words, so
+   that it comes and goes with each. */
+#moment strong::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -0.75em 6% -1.6em;
+  background: radial-gradient(closest-side, #04080ab8, #04080a5c 55%, #04080a00);
+}
+#moment strong {
+  font: 400 clamp(28px, min(8.6vh, 10vw), 84px)/1.1 Anton, sans-serif;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: #fff3dc;
+}
+#moment span {
+  margin-top: 0.5em;
+  font: 700 clamp(16px, min(3.1vh, 4.5vw), 29px)/1.25 var(--bar);
+  letter-spacing: 0.02em;
+  color: #ffeccb;
+  animation-delay: 0.3s;
+  animation-duration: 4.7s;
+}
+@keyframes said {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.07em;
+  }
+  12%,
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (max-width: 700px), (max-height: 550px) {
+  #hud.quiet:has(#touch) #heading {
+    top: calc(var(--safe-t) + 12px);
+    font-size: 17px;
+  }
+  #hud.quiet #health i {
+    width: 104px;
+    height: 4px;
+  }
+  #hud:has(#touch) #lesson {
+    top: 26vh;
+    bottom: auto;
+    font-size: 18px;
+    max-width: 56vw;
+  }
+  /* No room for both. */
+  #hud:has(#moment:not(:empty)) #notice {
+    visibility: hidden;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  #hud.quiet.holding #top {
+    font-size: 21px;
+  }
+  #hud.quiet:has(#touch) #heading {
+    max-width: 58vw;
+  }
+  #hud.quiet #notice {
+    top: 78px;
+    max-width: 21em;
+  }
+  #hud:has(#touch) #lesson {
+    top: max(17vh, 136px);
+    max-width: 96vw;
+  }
+}
+/* On the smallest phones: between the thumbs' buttons held sideways, and the
+   compass over the stick held upright, clear of the horn. */
+@media (max-width: 600px) and (max-height: 360px) and (orientation: landscape) {
+  #hud:has(#touch) #lesson {
+    top: 18vh;
+    max-width: 45vw;
+    padding-inline: 1em;
+    font-size: 16px;
+  }
+  #hud:has(#touch:not([hidden])) #bearing {
+    left: calc(50% + 32px);
+  }
+}
+/* A driver's Fire, for a kit, stands further in than a gun's. */
+@media (max-width: 700px) and (orientation: landscape) {
+  #hud:has(#touch[data-driving='true']) #lesson {
+    left: 44%;
+    max-width: 40vw;
+  }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  #hud:has(#touch:not([hidden], [data-driving='bag'])) #bearing {
+    left: 4%;
+    bottom: calc(var(--safe-b) + 23% + 114px);
+    transform: none;
+  }
+}
+
+/* The wait for the city (src/loading.ts), under the menu or any panel over it. */
+#wait {
+  position: var(--screen-layer, fixed);
+  inset: auto 0 0;
+  z-index: 15;
+  padding: 0 0 max(12px, env(safe-area-inset-bottom, 0px));
+  background: #060b0cf0;
+  pointer-events: none;
+}
+#wait i {
+  display: block;
+  height: 3px;
+  background: #ffffff1f;
+}
+#wait b {
+  display: block;
+  height: 100%;
+  background: var(--ember);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s linear;
+}
+#wait p {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  min-height: 24px;
+  margin: 11px max(4vw, env(safe-area-inset-right, 0px)) 0 var(--pad);
+  font: 600 clamp(16px, 2.3vh, 21px)/1.2 var(--bar);
+  color: #f0e9d8;
+}
+#wait svg {
+  color: var(--ember);
+}
+#wait .in {
+  animation: line 0.6s ease-out;
+}
+@keyframes line {
+  from {
+    opacity: 0;
+  }
+}
+body:has(#wait) footer {
+  visibility: hidden;
+}
+/* The menu and its panels stand clear of it. */
+body:has(#wait) #overlay {
+  bottom: calc(50px + env(safe-area-inset-bottom, 0px));
+}
+body:has(#wait) article {
+  max-height: calc(100dvh - 60px - env(safe-area-inset-bottom, 0px) - 4vh);
+}
+/* Room for it is there before it comes, so that no row moves under a finger. */
+@media (max-height: 680px) and (orientation: landscape) {
+  #home:not(:has(#friends)) {
+    padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (min-height: 681px) and (max-height: 800px) and (orientation: landscape) {
+  #home:has(#load) h1 {
+    font-size: 18.5vh;
+  }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  /* The Install button stands over it. */
+  body:has(#install:not([hidden])) #home .eyebrow {
+    visibility: hidden;
+  }
+  #home #main {
+    padding-bottom: calc(68px + var(--safe-b));
+  }
+  #home:has(#load) h1 {
+    font-size: 15vw;
+  }
+}
+
+/* Everything a paused run offers, without a scroll: in two columns where it is low. */
+@media (max-height: 620px) and (orientation: landscape) {
+  #panel.paused {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 18px;
+    width: min(680px, 92vw);
+    padding: 8px 18px;
+  }
+  .paused > :not(.row) {
+    grid-column: 1 / -1;
+  }
+  .paused h2 {
+    font-size: 26px;
+    margin: 2px 0 8px;
+  }
+  .paused .standing {
+    grid-template-columns: 1fr auto auto auto;
+    align-items: center;
+    gap: 22px;
+    margin-bottom: 8px;
+  }
+  .paused .standing p {
+    grid-column: auto;
+  }
+  .paused :is(.primary, .row) {
+    min-height: 44px;
+  }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .paused :is(.primary, .row) {
+    min-height: 44px;
+  }
+}
+
+/* Menus on a phone held sideways. */
+@media (max-height: 420px) and (orientation: landscape) {
+  /* All six stay in sight over the wait. */
+  body:has(#wait) .card {
+    min-height: 0;
+  }
+  body:has(#wait) .card small {
+    display: none;
+  }
+  #home {
+    padding-bottom: calc(44px + var(--safe-b));
+  }
+  #home:not(:has(#load)) h1 {
+    font-size: 17vh;
+  }
+  #home nav {
+    margin-top: 2vh;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 18px;
+    width: min(600px, 86vw);
+  }
+  #home nav button.primary {
+    margin-bottom: 0;
+  }
+  #home nav:not(:has(#load)) #play {
+    grid-column: 1 / -1;
+  }
+  #panel.classes {
+    position: relative;
+    padding: 12px 16px;
+  }
+  .classes .eyebrow {
+    display: none;
+  }
+  .classes h2 {
+    font-size: 26px;
+    margin: 4px 0 12px;
+  }
+  #panel.map {
+    position: relative;
+  }
+  .map .eyebrow {
+    padding-right: 100px;
+  }
+  :is(.classes, .map) .back {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    width: auto;
+    margin: 0;
+    min-height: 44px;
+  }
+  .cards {
+    gap: 8px;
+  }
+  .card {
+    min-height: 134px;
+    padding: 9px 12px;
+    gap: 4px 10px;
+  }
+}
+/* Three cards abreast on a narrow screen: the longest name stays in its own. */
+@media (max-width: 720px) and (orientation: landscape) {
+  .card {
+    padding-inline: 12px;
+    column-gap: 9px;
+  }
+  .card svg {
+    width: 22px;
+    height: 22px;
+  }
+  .card strong {
+    font-size: 18px;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  body:has(#wait) #overlay {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(#wait) article {
+    max-height: calc(100dvh - 82px - env(safe-area-inset-bottom, 0px) - 4vh);
+  }
+  .loadout .row {
+    grid-template-columns: 1fr;
+    gap: 3px;
+    padding-block: 11px;
+  }
+  #how dl {
+    grid-template-columns: 7.6em 1fr;
+  }
+  #panel.classes {
+    padding: 16px;
+  }
+  .classes h2 {
+    margin: 0.2em 0 0.4em;
+  }
+  .classes .back {
+    margin-top: 6px;
+  }
+  .cards {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .card {
+    min-height: 0;
+    padding: 9px 12px;
+    gap: 3px 10px;
+  }
+  .card svg {
+    width: 24px;
+    height: 24px;
+  }
+  .card strong {
+    font-size: 19px;
+  }
+  .card b {
+    font-size: 16px;
+  }
+}
+/* Reload has to fit a button of 44 px. */
+#touch button {
+  letter-spacing: 0.02em;
+}
+
+/* ---- Settings ----
+   In groups under a heading, each explanation part of the row it explains. */
+#panel.settings {
+  width: min(560px, 94vw);
+}
+.groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px 48px;
+}
+.group h3 {
+  padding: 0 0.65em 7px;
+  border-bottom: 1px solid #f6eee259;
+  font: 700 16px/1.2 var(--bar);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ffa37a;
+}
+.setting + .setting {
+  border-top: 1px solid var(--line);
+}
+.setting .row {
+  border: 0;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.setting p {
+  margin: -3px 0 0;
+  padding: 0 0.65em 12px;
+  font: 600 16px/1.3 var(--bar);
+  text-wrap: pretty;
+  color: var(--dim);
+}
+/* What each is set to, one under the other. */
+.setting :is(select, .value) {
+  font: 500 13px var(--mono);
+  letter-spacing: 0;
+  text-align: left;
+  color: var(--milk);
+}
+.setting select {
+  flex: 0 1 11.6em;
+  min-width: 0;
+}
+.setting input {
+  flex: 0 1 11em;
+  min-width: 60px;
+  margin-right: 0;
+}
+.setting .value {
+  width: 2.6em;
+  text-align: right;
+}
+/* The heading comes into sight with the first row under it. */
+.setting :is(select, input) {
+  scroll-margin-block: 64px;
+}
+/* What is being set, with what is said of it. */
+.setting:has(:focus-visible),
+.steered .setting:has(:focus) {
+  background: #ebeee411;
+}
+.setting:has(:focus-visible) .row,
+.steered .setting:has(:focus) .row {
+  color: var(--ember);
+}
+.setting .row:is(:hover, :focus-visible, :has(:focus-visible)),
+.steered .setting .row:is(:focus, :has(:focus)) {
+  background: none;
+}
+.setting .row:hover:not(:focus-visible) {
+  color: inherit;
+}
+@media (hover: hover) {
+  .setting:hover {
+    background: #ebeee411;
+  }
+}
+.colophon p {
+  margin: 10px 0 0;
+  padding: 0 0.65em;
+  font: 600 15px/1.5 var(--bar);
+  color: var(--dim);
+}
+/* Room for a finger, and none taken from the lines. */
+@media (pointer: coarse) {
+  .colophon a {
+    display: inline-block;
+    margin-block: -12px;
+    padding-block: 12px;
+  }
+  .colophon a:last-child {
+    display: block;
+    width: max-content;
+    margin-block: 0;
+  }
+}
+@media (max-width: 480px) {
+  #panel.settings {
+    padding-inline: 16px;
+  }
+  .setting select {
+    flex-basis: 9.4em;
+  }
+  .setting #hour {
+    flex-basis: 11.4em;
+  }
+}
+@media (max-width: 360px) {
+  .setting .row {
+    font-size: 17px;
+  }
+}
+@media (min-width: 900px) {
+  #panel.settings {
+    width: min(1000px, 94vw);
+  }
+  .groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .colophon {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin-top: 14px;
+  }
+  .colophon .back {
+    width: auto;
+    margin: 0;
+    padding-right: 1.6em;
+  }
+  .colophon p {
+    margin: 0 0 0 auto;
+  }
+}
+/* All of it without a scroll on a low screen as well. */
+@media (min-width: 900px) and (max-height: 680px) {
+  .settings .eyebrow {
+    display: none;
+  }
+  .settings h2 {
+    margin: 0 0 0.4em;
+  }
+  .groups {
+    row-gap: 16px;
+  }
+  .setting .row {
+    min-height: 44px;
+  }
+  .colophon {
+    margin-top: 6px;
+  }
+}
