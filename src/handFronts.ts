@@ -79,7 +79,7 @@ export function punched(s: Stage, f: Face, clad: Clad, paint: number, y: number,
     }
     skin(f, clad, paint, t, T, from, Y)
   }
-  holes.forEach((o, i) => opening(s, f, paint, o, 4700 + ((s.seed + i * 7) % 800)))
+  holes.forEach((o, i) => opening(s, f, paint, o, 4600 + ((s.seed + i * 7) % 380)))
 }
 function opening(s: Stage, f: Face, paint: number, o: Hole, key: number) {
   const { g } = f,

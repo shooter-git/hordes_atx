@@ -35,6 +35,8 @@ test('every front is drawn whole, near and far, within its budget', () => {
       for (const q of [g, light]) {
         assert.ok(q.pos.every(Number.isFinite) && q.uv.every(Number.isFinite), b.id)
         assert.ok(q.idx.every((i) => i < q.pos.length / 3), b.id)
+        // A pane numbered too high falls out of the shader's range.
+        for (let i = 0; i < q.uv.length; i += 2) assert.ok(q.uv[i] < -5000 || q.uv[i] > -1000, b.id)
       }
       const n = g.idx.length / 3
       if (near) close += n
