@@ -135,6 +135,7 @@ import { shoalDeck } from './shoalSpans'
 import { byLamar, isLamarSpan, isLamarWalk, lamarGrade } from './lamarPlan'
 import { bySite, convention } from './siteYard'
 import { stationId } from './amtrak'
+import { underTrack } from './unionPlan'
 import { byUnion, unionSoil } from './unionYard'
 import { byPath } from './railPlan'
 import { siteCleared } from './worksPlan'
@@ -1025,7 +1026,7 @@ export class Downtown extends T.Group {
     if (w.buildings.some((b) => b.id === '655373')) {
       // Nor may one stand where a building has gone up since the list was made.
       const sites = changedRings().filter((a) => a.built)
-      const under = (x: number, z: number) => onPlay(x, z) || siteCleared(x, z) || onConfluence(x, z, 0.7) || onTerrace(x, z, 0.7) || sites.some((a) => x > a.x && x < a.X && z > a.z && z < a.Z && within(x, z, a.p))
+      const under = (x: number, z: number) => onPlay(x, z) || underTrack(x, z) || siteCleared(x, z) || onConfluence(x, z, 0.7) || onTerrace(x, z, 0.7) || sites.some((a) => x > a.x && x < a.X && z > a.z && z < a.Z && within(x, z, a.p))
       for (const c of this.cells.values()) {
         c.trees = c.trees.filter((t) => !felled(t[0], t[1]) && !under(t[0], t[1]))
         c.planted = c.planted.filter((t) => !felled(...t) && !under(...t) && !waterlooCleared(t))
@@ -1033,7 +1034,7 @@ export class Downtown extends T.Group {
       yield
       const taken = [...this.cells.values()].flatMap((c) => [...c.trees, ...c.signs.map((s) => [s[0], s[1]]), ...c.fixtures.map((f) => [f.row[0], f.row[1]])])
       for (const t of yield* rooting(w, sim, taken))
-        if (!onPlay(t[0], t[1]) && !siteCleared(t[0], t[1]) && !onConfluence(t[0], t[1], 0.7) && !onTerrace(t[0], t[1], 0.7) && !waterlooCleared(t) && !underSail(t[0], t[1]) && !(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]) || stream(t[0], t[1], 0.35) !== undefined)))
+        if (!onPlay(t[0], t[1]) && !underTrack(t[0], t[1]) && !siteCleared(t[0], t[1]) && !onConfluence(t[0], t[1], 0.7) && !onTerrace(t[0], t[1], 0.7) && !waterlooCleared(t) && !underSail(t[0], t[1]) && !(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]) || stream(t[0], t[1], 0.35) !== undefined)))
           cell([t[0], t[1]]).trees.push(t)
     }
     yield

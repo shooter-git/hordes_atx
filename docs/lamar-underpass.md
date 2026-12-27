@@ -31,4 +31,4 @@ Third Street lay 5.4 m south of its bridge in the street file, and two sidewalks
 - The infected walk round the ends of the walls, or over a bridge by its ends, instead of straight at a wall.
 - Cars and dropped things from an earlier save are set on the new street or bank.
 
-The track runs 43 m to each side of Lamar and stops there. The rest of the line is a later piece.
+The track runs on to both sides: see [The Union Pacific line](union-pacific.md).
