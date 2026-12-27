@@ -138,6 +138,8 @@ The [buildings changed since 2017](docs/buildings-now.md) are original procedura
 
 The [colours, courtyards and fittings of roofs](docs/roofs.md) are original procedural geometry too. Colours and places were read from the City of Austin's public-domain aerial of January 2025, heights from 2017 USGS returns. The aerial is not included.
 
+The [fronts drawn by hand](docs/fronts.md) are original procedural geometry with lettering of our own. They were fitted to the same aerial and laser returns, and to photographs on Mapillary and Wikimedia Commons that are credited there. None is included.
+
 The [sports grounds](docs/sports.md) are original procedural geometry, laid out from OpenStreetMap (© OpenStreetMap contributors, ODbL), outlines traced from the City of Austin's aerial of 2025 and heights in the 2017 USGS returns. Two Mapillary photographs of House Park were looked at and are credited there. None is included.
 
 The [Seaholm substation, the Alliance Children's Garden and Kingsbury Commons](docs/parks.md) are original procedural geometry, traced from the City of Austin's aerial of 2025 with OpenStreetMap (© OpenStreetMap contributors, ODbL) and, for the substation, heights in the 2017 USGS returns. Mapillary photographs (CC BY-SA 4.0, credited there) were looked at for parts and colours. None of them is included.

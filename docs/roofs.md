@@ -47,6 +47,4 @@ No photograph is in the repository. The aerial is darker and greyer than dayligh
 - The two front terraces of the Main Building really lie about 4 m lower. Its collision is still one block as high as the tower, so only the landing at the top of its stair can be stood on.
 - The School of Public Affairs has a model of its own whose small court is still closed.
 
-## Still open
-
-The fronts of the buildings that stand out most from the street come next: the Topfer Theatre, the museums at Brush Square, Buford Tower and others.
+The fronts of the buildings that stand out most from the street have [a page of their own](fronts.md).
