@@ -9,9 +9,9 @@ import { Batch } from '../src/mesh'
 import { shoalBarrier } from '../src/shoalSpans'
 import { createSim } from '../src/sim'
 import { footing, reaches } from '../src/stepNet'
-import { crossing, unionBrush, unionWorks } from '../src/unionArt'
+import { crossing, track, unionBrush, unionWorks } from '../src/unionArt'
 import { ammo, beside, crowd, finds } from '../src/unionCrowd'
-import { byTrack, canopy, centre, cutAtTerrace, girders, holds, lake, lakeDeck, lakeEnds, lines, pier, piers, road, roadDeck, roadEnds, roadGirder, screen, stair, terrace, toTrack } from '../src/unionPlan'
+import { byTrack, canopy, centre, cutAtTerrace, girders, holds, lake, lakeDeck, lakeEnds, lines, pier, piers, road, roadDeck, roadEnds, roadGirder, screen, stair, terrace, toTrack, underTrack } from '../src/unionPlan'
 import { unionWay } from '../src/unionWay'
 import { byUnion, earth, unionDeck, unionVolumes, yard } from '../src/unionYard'
 import type { World } from '../src/world'
@@ -301,6 +301,70 @@ test('the rails, the ties and the decks are drawn where one walks', () => {
   // A planter stands on some of it.
   assert.ok(bald < earth.length * 0.04, `${bald} of ${earth.length}`)
 })
+test('the track runs on through every joint without a bend, a step or a gap', () => {
+  type Spot = { x: number; z: number; y: number }
+  const onBridge = (f: typeof lake, from: number, to: number, y: (s: number) => number): Spot[] =>
+    Array.from({ length: Math.round((to - from) / 4) + 1 }, (_, i, n = Math.round((to - from) / 4)) => from + ((to - from) * i) / n).map((s) => {
+      const [x, z] = f.at(s, centre)
+      // Rails lie thirteen centimetres over the deck there and twenty over the bed elsewhere.
+      return { x, z, y: y(s) - 0.07 }
+    })
+  // From the map's western edge to its southern one.
+  const chain: [string, Spot[]][] = [
+    ['west', [...track.west].reverse()], ['North Lamar', track.lamar], ['north', track.north], ['the first span', track.lead],
+    ['the lake', onBridge(lake, piers[0], lakeEnds[1], () => lakeDeck)], ['middle', track.middle], ['Barton Springs Road', onBridge(road, roadEnds[0], roadEnds[1], roadDeck)],
+    ['last', track.last], ['south', track.south],
+  ]
+  const ends = (l: Spot[]) => [l[0], l[l.length - 1]]
+  for (let i = 1; i < chain.length; i++) {
+    const [[m, p], [n, q]] = [chain[i - 1], chain[i]],
+      [a, b] = [ends(p)[1], ends(q)[0]]
+    assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 0.02, `${m} and ${n} lie ${Math.hypot(a.x - b.x, a.z - b.z).toFixed(3)} m apart`)
+    // At the map's edges it lies on the ground, whose level is not known here.
+    if (m !== 'west' && n !== 'south') assert.ok(Math.abs(a.y - b.y) < 0.02, `${m} at ${a.y}, ${n} at ${b.y}`)
+  }
+  const line = chain.flatMap(([, l], i) => (i ? l.slice(1) : l)),
+    sharp: string[] = []
+  for (let i = 1; i + 1 < line.length; i++) {
+    const [a, b, c] = [line[i - 1], line[i], line[i + 1]],
+      [d, e] = [Math.atan2(b.z - a.z, b.x - a.x), Math.atan2(c.z - b.z, c.x - b.x)],
+      turn = Math.abs(Math.atan2(Math.sin(e - d), Math.cos(e - d))),
+      radius = (Math.hypot(b.x - a.x, b.z - a.z) + Math.hypot(c.x - b.x, c.z - b.z)) / 2 / turn
+    if (radius < 130 && turn > 0.004) sharp.push(`${b.x.toFixed(1)},${b.z.toFixed(1)}: ${((turn * 180) / Math.PI).toFixed(2)} degrees`)
+  }
+  assert.deepEqual(sharp, [])
+})
+test('the lines of the painted wall and the white round them fade into one grey', () => {
+  const [near, far] = [true, false].map((n) => all(n).find(({ x, z }) => x === -1261 && z === 819)!.g.geo().attributes),
+    kind = (i: number) => (near.uv.getX(i) >= 8600 && near.uv.getX(i) < 9480 ? Math.floor((near.uv.getX(i) - 8600) / 55) : -1),
+    black = (i: number) => near.color.getZ(i),
+    at = (i: number) => new T.Vector3().fromBufferAttribute(near.position, i)
+  let wall = -1,
+    lines = 0,
+    dark = 0
+  const greys: number[] = []
+  for (let i = 0; i < near.position.count; i++) {
+    const k = kind(i)
+    if (k < 0) continue
+    if (k < 8) {
+      if (wall < 0 || i > wall + 3) wall = i
+      greys.push(black(i))
+      continue
+    }
+    // What a line fades to is what the wall has at the same place.
+    const p = at(i),
+      w = [[0, 1, 2], [0, 2, 3]].map((t) => t.map((j) => wall + j)).map((t) => ({ t, b: T.Triangle.getBarycoord(p, ...(t.map((j) => at(j)) as [T.Vector3, T.Vector3, T.Vector3]), new T.Vector3())! })).sort((a, b) => Math.min(...b.b.toArray()) - Math.min(...a.b.toArray()))[0],
+      grey = w.t.reduce((s, j, n) => s + black(j) * w.b.toArray()[n], 0)
+    lines++
+    if (Math.abs(grey - black(i)) > 0.01) dark++
+  }
+  assert.ok(lines > 2000, `${lines} corners of lines`)
+  assert.equal(dark, 0)
+  assert.ok(greys.every((g) => g >= 0 && g <= 1) && Math.max(...greys) > 0.2)
+  // Further off stands the same wall without its lines, in the same grey.
+  const plain = Array.from({ length: far.uv.count }, (_, i) => i).filter((i) => far.uv.getX(i) >= 11000 && far.uv.getX(i) < 11100)
+  assert.equal(plain.length, greys.length)
+})
 test('the piers stand in the bed of the lake and the walls in the ground', () => {
   for (const s of piers.slice(1, -1)) {
     const [x, z] = lake.at(s, centre)
@@ -314,6 +378,11 @@ test('the piers stand in the bed of the lake and the walls in the ground', () =>
     for (let i = 0; i < wall.count; i++) if (Math.hypot(wall.getX(i) - x, wall.getZ(i) - z) < 0.01 && wall.getY(i) < street - 0.1) low++
   }
   assert.ok(low >= screen.length)
+})
+test('no tree grows up through a bridge, and those beside it stay', () => {
+  const at = (f: typeof lake, s: number, d: number) => underTrack(...f.at(s, centre + d))
+  assert.ok(at(lake, 26.5, 2.1) && at(lake, 373.5, 0.1) && at(lake, 126.7, 2.6) && at(road, 20, -4))
+  assert.ok(!at(lake, 304.6, -7.5) && !at(lake, 341, -4.9) && !at(lake, 420, 0) && !at(road, 20, 6))
 })
 test('the gravel that lay flat along the line makes way for the track', () => {
   assert.ok(byTrack(-1281, 815) && byTrack(-1550, 1379) && !byTrack(-1256, 815) && !byTrack(-1200, 900))

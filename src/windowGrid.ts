@@ -1,7 +1,7 @@
 import { gridPower,windTime } from './gridPower'
 import type { Texture } from 'three'
 import { raw } from './column'
-import { paint, type Batch } from './mesh'
+import { paint, shade, type Batch } from './mesh'
 import { ageColor, ageGlsl, ageMetal, agePars, ageRough, ageVertex, finish, weatherUniforms } from './weathering'
 import { skyGlsl, skyUniforms } from './skyLight'
 import { townGlass } from './facadeSkin'
@@ -50,6 +50,33 @@ export const lateOffice = -2000,
 // Formed concrete below garage fittings, beside the unlit range at 11000.
 export const litDeck = 11200
 
+// A wall painted with lines, from 8600: the plain wall in eight kinds, by the
+// usual width of its lines, then the lines themselves by their own width. Red
+// holds the shade at a corner and blue how much of the panel is black. A line that is hardly wider than a pixel turns into that grey, and so
+// does the wall round it, so that nothing is left to flicker.
+const lined = 8600,
+  linedStep = 55,
+  linedWide = (kind: number) => 0.02 * kind + 0.01
+export const linedWall = (along: number, wide: number, line: boolean) =>
+  lined + linedStep * (Math.max(0, Math.min(7, Math.round(wide * 50 - 0.5))) + (line ? 8 : 0)) + (along % (linedStep - 10))
+const linedPaints = [0xdcdad1, 0x1b1b1d].map((c) => Array.from(shade(c)))
+/** The grey of a wall with so much black on it. It is mixed as the eye weighs it: in the light alone a fifth of black would hardly show. */
+export const linedGrey = (black: number) => linedPaints[0].map((v, i) => (Math.sqrt(v) + (Math.sqrt(linedPaints[1][i]) - Math.sqrt(v)) * black) ** 2)
+const [linedPale, linedInk] = linedPaints.map((p) => `vec3(${p.map((v) => Math.sqrt(v).toFixed(5)).join()})`)
+const linedGlsl = `
+    float formed=-1.;
+    if(vSuite.x>=${10000 + lined}. && vSuite.x<${10000 + lined + 16 * linedStep}.){
+      float kind=floor((vSuite.x-${10000 + lined}.)/${linedStep}.);
+      formed=mod(vSuite.x-${10000 + lined}.,${linedStep}.);
+      float pixel=max(length(dFdx(vSuite)),length(dFdy(vSuite)));
+      float melt=smoothstep(.5,1.2,pixel/(${linedWide(0)}+.02*mod(kind,8.)));
+      // Far off the depth buffer no longer tells the lines from the wall.
+      melt=max(melt,smoothstep(45.,75.,1./gl_FragCoord.w));
+      vec3 paint=mix(kind<8.?${linedPale}:${linedInk},mix(${linedPale},${linedInk},vColor.b),melt);
+      diffuseColor.rgb=vColor.r*paint*paint;
+    }
+`
+
 // The UV channel already identifies the marked panes. Store a quantized
 // probe row above the floor bits. Even the largest value is an exact
 // Float32 integer and is unpacked before rasterization.
@@ -61,7 +88,7 @@ export function probeWindows(g: Batch, start: number, row: number) {
 
 export function windowPaint(night: { value: number }, horizon: { value: Texture | null }, trailGrain: { value: Texture | null } = {value:null}) {
   const material = finish(paint.clone())
-  material.customProgramCacheKey = () => 'custom-lit-bays-v13'
+  material.customProgramCacheKey = () => 'custom-lit-bays-v14'
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uDarkness = night
     shader.uniforms.gridPower = gridPower
@@ -99,6 +126,7 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
           '#include <color_fragment>',
           `
     #include <color_fragment>
+    ${linedGlsl}
     ${ageGlsl}
     // Sheet metal and printed cloth, from 18400, keep clear of the rain's streaks.
     if(vSuite.x>=18400. && vSuite.x<18600.){
@@ -128,8 +156,9 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       #endif
     }
     // Formwork, pores and fine streaks on the exposed county concrete.
-    if(vSuite.x>=21000. && vSuite.x<21400.){
-      vec2 p=vSuite-vec2(vSuite.x<21200.?21000.:21200.,0.);
+    if(vSuite.x>=21000. && vSuite.x<21400.)formed=vSuite.x-(vSuite.x<21200.?21000.:21200.);
+    if(formed>=0.){
+      vec2 p=vec2(formed,vSuite.y);
       float stain=grit(p*vec2(.52,.055));
       float sand=grit(p*.47);
       float pore=grit(p*1.65);

@@ -16,7 +16,6 @@ const cast = 0xb3ab9c,
   steelShade = 0x453f3b,
   rail = 0x3c4042,
   ballast = 0x8a8378,
-  tie = 0x5d5146,
   yellow = 0xd2a43a
 
 // The 10 m squares of terrain redrawn at 1 m, so the ground can turn sharply
@@ -220,20 +219,10 @@ function railBridge(g: Batch) {
   const beam = [on(0, c.from + 0.02, pier, head + 0.12), on(0, c.to - 0.02, pier, head + 0.12)] as const
   bar(g, beam[0], beam[1], 1.35, 0.3, coping)
   parapets(g, 0)
-  // Ballast and track carry on over the banks; the path has its own slab.
-  const track = 149.6,
-    level = (t: number, d: number) => (d > a && d < b ? c.y : d < 0 ? westBank(t - 0.085 * d, Math.min(-16, d)) : eastBank(t - 0.085 * d, Math.max(8, d)))
-  const across = [...stations(-43, a, 3), ...stations(a, b, 3).slice(1), ...stations(b, 43, 3).slice(1)]
-  for (let i = 1; i < across.length; i++) {
-    const [d, D] = [across[i - 1], across[i]],
-      sheet = (t: number, T: number, up: number, tint: number) =>
-        g.quad(on(0, t, d, level(t, d) + up), on(0, t, D, level(t, D) + up), on(0, T, D, level(T, D) + up), on(0, T, d, level(T, d) + up), tint)
-    const over = d >= a - 0.01 && D <= b + 0.01
-    sheet(over ? 146 : 147.7, 151.5, 0.05, ballast)
-    if (over) sheet(142.6, 146, 0.045, walk)
-    for (const t of [track - 0.75, track + 0.75]) bar(g, on(0, t, d, level(t, d) + 0.17), on(0, t, D, level(t, D) + 0.17), 0.08, 0.13, 0x6f6259)
-  }
-  for (const d of stations(-42.8, 42.8, 0.72)) bar(g, on(0, track - 1.3, d, level(track, d) + 0.06), on(0, track + 1.3, d, level(track, d) + 0.06), 0.24, 0.12, tie)
+  // The deck's ballast, and the slab of the path beside it. The track itself is
+  // the railway's (src/unionArt.ts), which goes on over both banks.
+  for (const [t, T, tint] of [[146, 151.5, ballast], [142.6, 146, walk]])
+    g.quad(on(0, t, -16.5, c.y + 0.05), on(0, t, 16.5, c.y + 0.05), on(0, T, 16.5, c.y + 0.05), on(0, T, -16.5, c.y + 0.05), tint)
 }
 /** A concrete slab on round columns, with the footway on its south side. */
 function thirdBridge(g: Batch, road: Batch) {

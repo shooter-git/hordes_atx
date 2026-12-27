@@ -238,6 +238,10 @@ free = [1285]
 out[1285] = [70, 1324, 13455, 1418, 13447, 1645, 13424, 1820, 13404, 2040, 13479, 2257, 13550, 2413, 13594]
 # DeLoss Dodds Way's last block bent across the buses' carriageway; read from the aerial of early 2025.
 out[759] = [95, 6925, -11693, 7088, -11708, 8346, -11587, 8630, -11560, 8790, -11545, 8890, -11515, 8916, -11457]
+# West Third beside the railway from North Lamar to Baylor is a service lane, between the apartments
+# and the stones of the track: read from the aerial of January 2025. It ends short of the map's junction.
+loose[1065] = [-1599.6, 559]
+out[1065] = [55, -14695, 6110, -14916, 6058, -14988, 6027, -15129, 5961, -15345, 5861, -15633, 5738, -15851, 5649, -15996, 5590]
 out = dict(sorted(out.items(), key=lambda q: int(q[0])))
 text = json.dumps({'count': len(world['roads']), 'loose': [*loose], 'free': free, 'streets': out, 'medians': medians}, separators=(',', ':')) + '\n'
 print(len(text), 'bytes')
