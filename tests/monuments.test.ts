@@ -5,7 +5,7 @@ import { Batch } from '../src/mesh'
 import { City, within } from '../src/city'
 import { crowns } from '../src/canopy'
 import { buildMonument, monumentIds, monuments } from '../src/monuments'
-import { basins, brickWalks, laidAnew, monumentSolids, sites, spot, stances, toRings, type SiteId } from '../src/monumentPlan'
+import { basins, brickWalks, laidAnew, level, monumentSolids, sites, spot, stances, toRings, type SiteId } from '../src/monumentPlan'
 import garden from '../src/data/gardens.json'
 import square from '../src/data/square.json'
 import type { World } from '../src/world'
@@ -24,7 +24,7 @@ test('each monument rests on its ground, and no figure floats above its stone or
   for (const id of monumentIds) {
     const g = new Batch(),
       s = sites[id],
-      base = ground(s.x, s.z)
+      base = level(s, ground)
     buildMonument(g, ground, id)
     assert.ok(g.pos.every(Number.isFinite), id)
     // Every stone goes into the ground wherever it slopes under it.

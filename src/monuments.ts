@@ -1,7 +1,7 @@
 import { drape } from './eastAvenueGround'
 import { wall } from './frontage'
 import { random, type Batch, type V } from './mesh'
-import { basins, block, boulder, circle, grid, guns, officersWall, sites, spot, stances, wallLine, wallTop, type Site, type SiteId } from './monumentPlan'
+import { basins, block, boulder, circle, grid, guns, level, officersWall, sites, spot, stances, wallLine, wallTop, type Site, type SiteId } from './monumentPlan'
 import { lettering } from './rioLetters'
 import { mid, tint } from './uptownKit'
 import type { Point } from './world'
@@ -31,11 +31,11 @@ class Stone {
     private ground: Ground,
     readonly site: Site
   ) {
-    this.y = ground(site.x, site.z)
+    this.y = level(site, ground)
   }
   /** The same place seen from another side. */
   turned(degrees: number) {
-    return new Stone(this.g, () => this.y, { ...this.site, face: this.site.face + degrees })
+    return new Stone(this.g, () => this.y, { ...this.site, face: this.site.face + degrees, floor: this.y })
   }
   at = (u: number, y: number, d: number): V => {
     const [x, z] = spot(this.site, u, d)

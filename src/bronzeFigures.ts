@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { paint } from './mesh'
-import { sites, spot, stances, type FigureName, type SiteId, type Stance } from './monumentPlan'
+import { level, sites, spot, stances, type FigureName, type SiteId, type Stance } from './monumentPlan'
 import { download } from './sheets'
 
 // The bronze figures on the Capitol's monuments (docs/monuments.md): one small
@@ -14,7 +14,7 @@ export type Foundry = { stride: number; scale: number; figures: Record<FigureNam
 type Decoder = {
   decodeGltfBuffer(target: Uint8Array, count: number, size: number, source: Uint8Array, mode: string, filter?: string): void
 }
-/** Open monuments.bin (pipeline/monuments/pack.mjs). */
+/** Open figures.bin (pipeline/monuments/pack.mjs). */
 export function readBronzes(file: ArrayBuffer, decoder: Decoder): Foundry {
   const size = new DataView(file).getUint32(0, true)
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, size))) as Omit<Foundry, 'data' | 'decoder'>
@@ -27,7 +27,7 @@ export function loadBronzes() {
   loading ??= (async () => {
     const [{ MeshoptDecoder }, bytes] = await Promise.all([
       import('three/addons/libs/meshopt_decoder.module.js'),
-      download(new URL('models/monuments.bin', new URL(import.meta.env.BASE_URL, document.baseURI)).href),
+      download(new URL('models/monuments/figures.bin', new URL(import.meta.env.BASE_URL, document.baseURI)).href),
     ])
     await MeshoptDecoder.ready
     foundry = readBronzes(bytes, MeshoptDecoder)
@@ -83,7 +83,7 @@ class Cluster {
     this.placed = ids.flatMap((site) => stances[site]!.map((stance) => {
       const [x, z] = spot(sites[site], stance[1], stance[3])
       // Heights count from the ground at the monument's middle, as its stones do.
-      return { site, stance, at: new T.Vector3(x, ground(sites[site].x, sites[site].z) + stance[2], z) }
+      return { site, stance, at: new T.Vector3(x, level(sites[site], ground) + stance[2], z) }
     }))
     for (const p of this.placed) this.middle.addScaledVector(p.at, 1 / this.placed.length)
     this.group.position.copy(this.middle)

@@ -1,11 +1,11 @@
-// node pipeline/monuments/pack.mjs <dir with the raw casts> [public/models/monuments.bin]
+// node pipeline/monuments/pack.mjs <dir with the raw casts> [public/models/monuments/figures.bin]
 // Thins every figure to two levels, quantizes and compresses them into the one
 // file src/bronzeFigures.ts reads. Needs `npm ci` in pipeline/ (meshoptimizer).
 import { existsSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { MeshoptEncoder } from 'meshoptimizer'
 import { thin } from './thin.mjs'
 
-const [from, out = 'public/models/monuments.bin'] = process.argv.slice(2)
+const [from, out = 'public/models/monuments/figures.bin'] = process.argv.slice(2)
 await MeshoptEncoder.ready
 const STRIDE = 12,
   SCALE = 1 / 8000

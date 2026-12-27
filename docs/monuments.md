@@ -43,6 +43,7 @@ Texts are cut short: a title or a first line, and rows of short strokes for the 
 * Heights of the older four fit the highest laser returns, as before: 9.55, 9.40, 10.38 and 8.53 m. The others are measured on photographs against people, doors and stone courses, so expect errors of about a tenth.
 * The fountains are ovals of 5.4 by 3.7 m of water inside a white rim, a ring of planting, a white kerb and brick, all measured on the aerial. The field guns stand under trees, where the aerial cannot confirm them.
 * On the Tejano monument the outline of the rock is traced from the aerial, but which figure stands where on it is **not certain**.
+* Sam Houston and Anson Jones stand against the wall in the bays beside the State Library's three doors, level with them, as in the photographs of 2015. The map has them one to two metres further out.
 * Not placed, because no source says where they are or what they look like: the drinking fountain of 1928, the howitzers by the south steps and the war memorial near the State Archives.
 
 ## Photographs
@@ -71,7 +72,7 @@ Twenty-seven figures are sculpted in code. A posed body from [MakeHuman](https:/
 ```
 export HUMAN=.../makehuman/data ASSETS=.../assets     # see docs/survivors.md
 python pipeline/monuments/figures.py <names> out                                  # needs pipeline/requirements.txt
-node pipeline/monuments/pack.mjs out/raw                                          # public/models/monuments.bin
+node pipeline/monuments/pack.mjs out/raw                                          # public/models/monuments/figures.bin
 ```
 
 The file is fetched once a run is drawn, with the vehicles, and is not part of what loads before the menu. Figures that stand together are one mesh, nine in all. Beyond 14 m on Low and 45 m on Ultra a group is drawn with about a fifth of its triangles, and beyond 170 to 400 m not at all. The metal uses the shader of the city's plain painted things, so nothing new is compiled.
