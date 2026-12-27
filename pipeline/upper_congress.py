@@ -32,9 +32,15 @@ def frame(ring, map=True):
 
 
 avenue = sh.box(-80, 235, 20, 800)
-road, bays = [], []
+road, bays, rounds = [], [], []
 for f in json.loads((root / 'raw/real-austin/cover25.json').read_bytes()):
     kind, g = f['properties']['FEATURE'], f['geometry']
+    if kind == 'Sidewalk':
+        for part in g['coordinates'] if g['type'] == 'MultiPolygon' else [g['coordinates']]:
+            for ring in map(frame, part[1:]):
+                a, lo, b, hi = sh.Polygon(ring).bounds
+                if -52 < a < b < -40 and 460 < lo < hi < 540 and max(b - a, hi - lo) < 2.6:
+                    rounds.append(ring[:-1].mean(0))
     if kind not in ('Paved Road', 'Paved Parking', 'Paved Driveway'):
         continue
     for part in g['coordinates'] if g['type'] == 'MultiPolygon' else [g['coordinates']]:
@@ -115,7 +121,6 @@ print('wells', [(round(u, 1), round(v, 1)) for u, v in wells])
 print('moved', {k: [round(float(n), 1) for n in (*spots[k], *p)] for k, p in moved.items()})
 for k, p in moved.items():
     spots[k] = p
-out['trees'] = [[*trees[k].tolist(), *(round(float(n), 2) for n in p)] for k, p in sorted(moved.items())]
 
 
 def around(shape):
@@ -139,6 +144,12 @@ for bay in bays:
         # The game cuts the walks with convex outlines.
         ring = np.array(sh.simplify(sh.convex_hull(part), .2).exterior.coords)[:-1]
         out['bays'].append([round(float(n), 1) for n in ring.ravel()])
+# The walk of the 800 block has round wells beside its bays. The trees there move too.
+for u, v in rounds:
+    far = np.hypot(*(spots - (u, v)).T)
+    if far.min() < 5:
+        moved[int(far.argmin())] = (u, v)
+out['trees'] = [[*trees[k].tolist(), *(round(float(n), 2) for n in p)] for k, p in sorted(moved.items())]
 out['bays'].sort(key=lambda p: (p[0] > -35, p[1]))
 marks = json.loads((root / 'raw/real-austin/city/Markings_Specialty_Point_Read_Only.json').read_bytes())
 marks = marks if 'features' in marks else next(iter(marks.values()))

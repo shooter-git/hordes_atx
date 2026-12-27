@@ -117,11 +117,11 @@ export function stonePiers() {
     }
   })
 }
-// The City's list has six trees up to 3.5 m from the wells its paving survey
+// The City's list has ten trees up to 4 m from the wells its paving survey
 // shows between the cars. pipeline/upper_congress.py pairs them.
 const bayWells = new Map(upper.trees.map(([x, z, u, v]) => [x + ',' + z, avenue(u, v)]))
 export function bayTree([x, z]: Point): Point | undefined {
-  if (z > 320 && z < 460) return bayWells.get(x + ',' + z)
+  if (z > 320 && z < 490) return bayWells.get(x + ',' + z)
 }
 
 // Keep the source inventory intact. Move four trees into the furnishing strip
@@ -244,8 +244,9 @@ export function treeByShop(p: Point): Point {
   const planter = sideTree(p) ?? bayTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? gatewayTree(p)
   if (planter) return planter
   if (x === -228.8 && z === 573) return [-230.47, 572.45]
-  if (x === -248 && z === 614.7) return [-245.2, 615.6]
+  // The two wells the City surveyed south of the last bay before Seventh.
+  if (x === -248 && z === 614.7) return [-243.65, 615.74]
   if (x === -238.4 && z === 595.2) return [-237.2, 595.6]
-  if (x === -245.1 && z === 607.9) return [-241.8, 609]
+  if (x === -245.1 && z === 607.9) return [-243.08, 612.71]
   return p
 }

@@ -310,7 +310,7 @@ test('The street trees of upper Congress stand in their brick corners, clear of 
   assert.equal(
     src.trees!.map(bayTree).filter((p) => p && positions.some(([x, z]) => x === p[0] && z === p[1]))
       .length,
-    6
+    10
   )
   const signs = signsFor(w, city, occupied)
   for (const [x, z] of positions) {

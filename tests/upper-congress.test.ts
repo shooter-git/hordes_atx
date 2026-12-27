@@ -13,6 +13,7 @@ import { placeFurniture, type Fixture } from '../src/furniture'
 import { Batch } from '../src/mesh'
 import { paving } from '../src/pavedEdges'
 import { createSim, hullGap, hulls } from '../src/sim'
+import { mappedCrowns } from '../src/mappedCrowns'
 import { markStreets, paintStreet, streetPaint } from '../src/streetPaint'
 import { profileStreets } from '../src/streetProfiles'
 import { measuredStreets, measureStreets } from '../src/streetWidths'
@@ -127,8 +128,10 @@ test('The bays are open to the street, and nothing stands in them', () => {
   const trees: Point[] = []
   placeFurniture(raw, () => ({ fixtures: placed, trees: trees as never[] }))
   const crowd: string[] = []
-  for (const [x, z] of [...(drawn.trees ?? []), ...trees])
-    if (inBay(...inAvenue(x, z), -0.4)) crowd.push('tree ' + inAvenue(x, z).map(Math.round))
+  // A tree stands where it is drawn, and its grate may touch a kerb but not lie over it.
+  const fit = mappedCrowns(raw.trees)
+  for (const [x, z] of [...(raw.trees ?? []).map(fit), ...trees])
+    if (inBay(...inAvenue(x, z), 0.6)) crowd.push('tree ' + inAvenue(x, z).map(Math.round))
   for (const { kind, row } of placed)
     if (inBay(...inAvenue(row[0], row[1])))
       crowd.push(kind + ' ' + inAvenue(row[0], row[1]).map(Math.round))
