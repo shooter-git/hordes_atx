@@ -1,7 +1,7 @@
 import { isGone } from './nowPlan'
 import type { Batch, V } from './mesh'
 import { raw } from './column'
-import { parkingSites, type ParkingSite } from './parkingSites'
+import { parkingPoint, parkingSites, type ParkingSite } from './parkingSites'
 import type { Ground } from './lavacaDetails'
 import { openBays } from './parkingInterior'
 import {
@@ -310,13 +310,16 @@ export function openParking(
         const j = poly[(k + 1) % poly.length]
         const side = [0, 1, 2].find((side) => Math.abs(distance(i, side)) < 1e-4 && Math.abs(distance(j, side)) < 1e-4)
         if (side === undefined) return
-        // The end towards the street faces the garage, and keeps upright.
-        const out = [flare, -flare, 0][side]
+        // The end towards the street faces the garage, and keeps upright, as
+        // does a ledge on the wall over the pavement.
+        const paved = Math.abs(pos[i * 3 + 1] - ground(pos[i * 3], pos[i * 3 + 2])) < 0.2
+        const out = paved ? [flare, -flare, 0][side] : 0,
+          shade = out ? 1 : 0.82
         const n = g.pos.length / 3
         for (const [q, drop] of [[i, 0], [j, 0], [j, 0.3], [i, 0.3]]) {
           g.pos.push(pos[q * 3] + dz * drop * out, pos[q * 3 + 1] - drop, pos[q * 3 + 2] - dx * drop * out)
           uv.push(uv[q * 2], uv[q * 2 + 1])
-          rgb.push(rgb[q * 3], rgb[q * 3 + 1], rgb[q * 3 + 2])
+          rgb.push(rgb[q * 3] * shade, rgb[q * 3 + 1] * shade, rgb[q * 3 + 2] * shade)
         }
         pos = raw(g.pos)
         // Turned to the drive, as the piece that was taken away looks up.
@@ -428,8 +431,14 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
   }
   // Beyond the cut a fitted drive has still to meet the street. Its last row
   // dips under the slabs, which lie whole there, and ends in one clean line.
-  const rows = surveyedDrive ? 4 : 3,
-    toe = 2.95
+  // On the one bank steeper than any street the lawn lies over most of it, and
+  // it runs on until it shows.
+  const bank =
+    !surveyedDrive &&
+    [-0.5, 0.5].some((k) => Math.abs(ground(...parkingPoint(p, p.gate + k * p.span, -3)) - y) > 1.2)
+  const rows = surveyedDrive || bank ? 4 : 3,
+    reach = bank ? 3.35 : streetCut,
+    toe = reach + 0.75
   for (let i = 0; i < 8; i++) {
     const l = p.gate + p.span * (i / 8 - 0.5),
       r = l + p.span / 8
@@ -438,11 +447,11 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
         const [x, , z] = at(u, -toe)
         return [x, ground(x, z) - 0.08, z]
       }
-      g.quad(under(l), at(l, -streetCut), at(r, -streetCut), under(r), 0x99958b)
+      g.quad(under(l), at(l, -reach), at(r, -reach), under(r), 0x99958b)
     }
     for (let k = 0; k < rows; k++) {
-      const a = -streetCut * (1 - k / rows),
-        b = -streetCut * (1 - (k + 1) / rows)
+      const a = -reach * (1 - k / rows),
+        b = -reach * (1 - (k + 1) / rows)
       const A = at(l, a),
         B = at(l, b),
         C = at(r, b),
