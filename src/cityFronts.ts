@@ -426,7 +426,10 @@ function tavern(s: Stage) {
     for (let t = 0.3; t < L; t += 0.3) w.plate(timber, t, floor + 0.55, -0.12, 0.04, 0.95)
   }, 's')
   g.cap(facing(rect(f, [-12.5, -16.1, -5.6, -8.95])), floor, 0x6a5c4a)
-  if (near) lettering(big, 'THE TAVERN', m, floor - 0.02, 0.3, 0.26, 0xd9d4c6, undefined, 0.5)
+  if (!near) return
+  // The name hangs under the eave, where the overhang doesn't cover it from the street.
+  big.plate(timber, m, floor - 0.4, 0.17, 3.3, 0.44)
+  lettering(big, 'THE TAVERN', m, floor - 0.4, 0.2, 0.28, 0xd9d4c6, undefined, 0.5)
 }
 
 // ------------------------------------------------------------- Saint Elias
@@ -740,7 +743,7 @@ function houston(s: Stage) {
     for (let k = 0; k < 8; k++) {
       const h = base + (k + 0.56) * rise
       w.plate(white, L / 2, h, 0.03, L - 0.3, 1.72)
-      pane(w, 0x39434a, 0.2, L - 0.2, h - 0.76, h + 0.76, 0.05, 2 * n, k, 4600 + ((s.seed + k * 11) % 90))
+      pane(w, 0x39434a, 0.2, L - 0.2, h - 0.76, h + 0.76, 0.05, 2 * n, k, 4720 + ((s.seed + k * 11) % 190))
       if (near) for (let i = 0; i < n; i++) for (const e of [-0.48, 0, 0.48]) w.plate(white, (i + 0.5) * step + e, h, 0.07, e ? 0.08 : 0.05, 1.6)
     }
     for (let i = 0; i <= n; i++) {
