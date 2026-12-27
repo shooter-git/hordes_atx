@@ -204,6 +204,84 @@ test.describe('touch', () => {
     await page.locator('#resume').tap()
     await expect(page.locator('#stick')).toBeVisible()
   })
+  test('two taps turn a player around, and a driver has a horn', async ({page}, info) => {
+    await boot(page)
+    await page.locator('#play').tap()
+    await expect(page.locator('#stick')).toBeVisible()
+    const session = await page.context().newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchEnd', x = 0, y = 0) =>
+      session.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y, id: 1}]})
+    const yaw = await page.evaluate(() => {
+      atx.sim.state.zombies = []
+      atx.sim.state.infiltration = false
+      return atx.sim.state.players.p1.yaw
+    })
+    // Both taps in one go: a slow renderer must not stretch the time between them.
+    await Promise.all([touch('touchStart', 430, 150), touch('touchEnd'), touch('touchStart', 432, 152), touch('touchEnd')])
+    await page.waitForFunction(was => Math.abs(Math.abs(atx.sim.state.players.p1.yaw - was) - Math.PI) < .01, yaw)
+    await expect(page.locator('#touch .horn')).toBeHidden()
+    await page.evaluate(() => {
+      const {players, vehicles} = atx.sim.state, p = players.p1
+      const car = vehicles.find(v => v.name === 'City bus')!
+      Object.assign(car, {driver: 'p1', hp: 100, speed: 0})
+      Object.assign(p, {vehicle: car.id, x: car.x, y: car.y, z: car.z, inside: '', roof: ''})
+    })
+    const horn = page.locator('#touch .horn')
+    await expect(horn).toBeVisible()
+    await expect(page.locator('#notice')).toContainText('Hold Horn')
+    await capture(page, info, 'driving.png')
+    const button = (await horn.boundingBox())!
+    await touch('touchStart', button.x + button.width / 2, button.y + button.height / 2)
+    const honked = () => page.evaluate(() => atx.sim.state.tick - (atx.sim.state.vehicles.find(v => v.name === 'City bus')!.honk ?? -999))
+    await expect.poll(honked).toBeLessThan(2)
+    await touch('touchEnd')
+    await expect.poll(honked).toBeGreaterThan(5)
+    // Fire is there for a kit it works, named after it, and gone without one.
+    const fire = page.locator('#touch .fire')
+    await expect(fire).toBeHidden()
+    const fit = (kits: object, mode: string) => page.evaluate(([kits, mode]) => {
+      Object.assign(atx.sim.state.vehicles.find(v => v.name === 'City bus')!, {kits, mode, water: 30, lights: false})
+    }, [kits, mode] as const)
+    const press = async () => {
+      const b = (await fire.boundingBox())!
+      await touch('touchStart', b.x + b.width / 2, b.y + b.height / 2)
+    }
+    await fit({lights: 1}, 'lights')
+    await expect(fire).toHaveText('Lights')
+    await press()
+    await page.waitForFunction(() => atx.sim.state.vehicles.find(v => v.name === 'City bus')!.lights)
+    await touch('touchEnd')
+    await fit({lights: 1, hose: 1}, 'hose')
+    await expect(fire).toHaveText('Spray')
+    await press()
+    await page.waitForFunction(() => atx.sim.state.vehicles.find(v => v.name === 'City bus')!.water! < 29.5)
+    await touch('touchEnd')
+    await expect(page.locator('#touch .use')).toBeVisible()
+    await capture(page, info, 'driving-kit.png')
+    for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [568, 320], [740, 360], [844, 390]]) {
+      await page.setViewportSize({width, height})
+      await frames(page, 2)
+      const errors = await page.evaluate(() => {
+        const nodes = [...document.querySelectorAll<HTMLElement>('#touch button,#stick,#top,#health,#ammo,#heading')]
+          .filter(el => el.offsetWidth)
+        const bad: string[] = []
+        for (const [i, a] of nodes.entries()) {
+          const r = a.getBoundingClientRect()
+          if (r.top < 0 || r.left < 0 || r.bottom > innerHeight + .1 || r.right > innerWidth + .1) bad.push(a.id || a.className)
+          for (const b of nodes.slice(i + 1)) {
+            const v = b.getBoundingClientRect()
+            if (r.top < v.bottom && r.bottom > v.top && r.left < v.right && r.right > v.left)
+              bad.push([a.id || a.className, b.id || b.className].join(' / '))
+          }
+        }
+        return bad
+      })
+      expect(errors, width + ' × ' + height).toEqual([])
+      if (width === 390) await capture(page, info, 'driving-portrait.png')
+    }
+    await fit({}, '')
+    await expect(fire).toBeHidden()
+  })
   test('deploy on phone and walk with virtual stick', async ({page}, info) => {
     await boot(page)
     await page.locator('#play').tap()
@@ -241,6 +319,43 @@ test('gamepad polling accepts movement outside deadzone', async ({page}) => {
   await page.evaluate(() => document.dispatchEvent(new Event('qa-move')))
   await page.waitForFunction(z => Math.abs(atx.sim.state.players.p1.z - z) > .2, z)
   await finishEncounter(page, 'pad')
+})
+
+test('inverted controller look is chosen with the controller and lasts', async ({page}) => {
+  await page.addInitScript(() => {
+    const pad = {connected: true, id: 'QA controller', index: 0, mapping: 'standard',
+      buttons: Array.from({length: 18}, () => ({pressed: false, value: 0})), axes: [0, 0, 0, 0]}
+    Object.defineProperty(navigator, 'getGamepads', {value: () => [pad]})
+    Object.assign(window, {pad})
+  })
+  await boot(page)
+  const press = async (n: number) => {
+    for (const down of [true, false]) {
+      await page.evaluate(([n, down]) => {
+        const {buttons} = (window as unknown as {pad: {buttons: {pressed: boolean; value: number}[]}}).pad
+        Object.assign(buttons[n as number], {pressed: down, value: down ? 1 : 0})
+      }, [n, down] as const)
+      await frames(page, 3)
+    }
+  }
+  const to = async (selector: string) => {
+    const there = () => page.locator(selector).evaluate(e => e === document.activeElement)
+    for (let i = 0; i < 20 && !(await there()); i++) await press(13)
+    expect(await there()).toBe(true)
+  }
+  await to('#menu #settings')
+  await press(0)
+  await to('#invertPad')
+  await press(15)
+  await expect(page.locator('#invertPad')).toHaveValue('On')
+  await expect(page.locator('#invertMouse')).toHaveValue('Off')
+  // Kept for the next visit, and in force on it.
+  await boot(page)
+  await page.locator('#menu #play').click()
+  await expect(page.locator('#hud')).toBeVisible()
+  const pitch = await page.evaluate(() => atx.sim.state.players[atx.local].pitch)
+  await page.evaluate(() => { (window as unknown as {pad: {axes: number[]}}).pad.axes[3] = 1 })
+  await page.waitForFunction(was => atx.sim.state.players[atx.local].pitch > was + .1, pitch)
 })
 
 test('keyboard can complete the final encounter', async ({page}) => {

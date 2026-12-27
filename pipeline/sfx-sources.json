@@ -2331,6 +2331,36 @@
    }
   ]
  },
+ "horn": {
+  "loop": true,
+  "crossfade": 0.02,
+  "note": 1.1,
+  "rms": -20,
+  "filter": "highpass=f=180,lowpass=f=4300",
+  "variants": [
+   {
+    "file": "x/fs-54086.mp3",
+    "sha256": "223f0ad0d7f5eb211268f70f72201e013a5fec6ed53aea9f523b6bf66073d594",
+    "start": 0.19,
+    "duration": 0.166479,
+    "gain": -3.5
+   },
+   {
+    "file": "x/fs-150981.mp3",
+    "sha256": "c8aff490ff6068f1fac31df7c9d52c6e7d31ece666aab3753315be5a8e263556",
+    "start": 0.17,
+    "duration": 0.160458,
+    "gain": -1.5
+   },
+   {
+    "file": "x/fs-54086.mp3",
+    "sha256": "223f0ad0d7f5eb211268f70f72201e013a5fec6ed53aea9f523b6bf66073d594",
+    "start": 0.56,
+    "duration": 0.160646,
+    "gain": -3.5
+   }
+  ]
+ },
  "siren": {
   "loop": true,
   "crossfade": 0.105,

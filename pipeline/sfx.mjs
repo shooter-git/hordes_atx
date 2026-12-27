@@ -67,15 +67,26 @@ function fade(a, seconds = 0.03, attack = 64 / rate) {
   return a
 }
 
-function seamless(a, seconds = 0.5) {
+// `note`: the tail is the head over again, in step with it, so the two add up
+// as they are; anything else needs equal power.
+function seamless(a, seconds = 0.5, note = false) {
   const x = Math.min(Math.round(seconds * rate), a.length >> 2),
     n = a.length - x,
     o = new Float32Array(n)
   o.set(a.subarray(0, n))
   for (let i = 0; i < x; i++) {
     const k = (i + 0.5) / x
-    o[i] = a[i] * Math.sin((k * Math.PI) / 2) + a[n + i] * Math.cos((k * Math.PI) / 2)
+    o[i] = note ? a[i] * k + a[n + i] * (1 - k) : a[i] * Math.sin((k * Math.PI) / 2) + a[n + i] * Math.cos((k * Math.PI) / 2)
   }
+  return o
+}
+
+// A held note, over and over to at least this many seconds. The game loops a
+// stretch from inside it (src/horns.ts), so its ends are left as they are.
+function repeated(a, seconds) {
+  const times = Math.ceil((seconds * rate) / a.length),
+    o = new Float32Array(a.length * times)
+  for (let i = 0; i < times; i++) o.set(a, i * a.length)
   return o
 }
 
@@ -156,10 +167,15 @@ for (const [key, spec] of Object.entries(sources)) {
   const prior = readdirSync(out).filter(f => f.replace(/(?:-\d+)?\.(?:mp3|webm)$/, '') === key)
   const written = new Set()
   variants.forEach((v, i) => {
-    let a = decode(join('raw/sfx', v.file), v.start, v.duration, v.filter ?? spec.filter)
-    if (spec.loop) a = seamless(a, spec.crossfade)
+    // A note has to meet itself to the sample, which it can't while the filter
+    // is still settling: that happens on what comes before it.
+    const lead = spec.note ? 0.05 : 0
+    let a = decode(join('raw/sfx', v.file), v.start - lead, lead ? v.duration + 2 * lead : v.duration, v.filter ?? spec.filter)
+    if (lead) a = a.slice(Math.round(lead * rate), Math.round(lead * rate) + Math.round(v.duration * rate))
+    if (spec.loop) a = seamless(a, spec.crossfade, !!spec.note)
     // Only streamed beds need it: decoded loops repeat sample-accurately.
     if (spec.streamed) a = quietSeam(a)
+    else if (spec.note) a = repeated(a, spec.note)
     else a = fade(trim(a, db(spec.threshold ?? -48)), spec.fade, spec.attack)
     a = normalize(limit(a, v.drive ?? spec.drive, spec.recover), { loop: spec.loop, peak: spec.peak, rms: spec.rms })
     if (v.gain) for (let j = 0; j < a.length; j++) a[j] *= db(v.gain)

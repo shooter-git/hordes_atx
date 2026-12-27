@@ -38,3 +38,17 @@ npm run smoke -- tests/car-alarm.spec.ts
 ```
 
 The browser check decodes the six files and measures level, pulse count and timing, including the gap from the final blast to the first one on the next repeat. Chromium decoded the MP3s at the edited durations. The tested desktop WebKit decoder retained 34–40 ms of MP3 padding at the quiet join. The check bounds this separately. The three mono buffers occupy 1,835,904 bytes at 48 kHz before decoder padding.
+
+## Horns
+
+A horn a driver holds (`src/horns.ts`) is one steady note taken from two of the recordings above, looped for as long as it is held.
+
+| Take | From | Source interval | One round | Used by |
+| --- | --- | ---: | ---: | --- |
+| 1 | guitarguy1985, horn.wav, start of the first blast | 0.190–0.336 s | 7,031 samples | Sedan, police cruiser; bus and fire truck, slowed |
+| 2 | soundingoffagain, caralarm.wav | 0.170–0.310 s | 6,742 samples | Electric cars; golf cart, raised |
+| 3 | guitarguy1985, horn.wav, end of the same blast | 0.560–0.701 s | 6,751 samples | Pickup, trooper; bus, fire truck and pontoon boat, slowed |
+
+The alarms use other blasts of both recordings. Each interval was picked where the note comes round in step with itself, so a 20 ms straight crossfade joins it without a dip. The builder writes it several times over (`note` in the edit list). The game loops a whole number of rounds from half a second into the clip. That keeps clear of the ends that an encoder blurs, the padding an MP3 adds, and two samples Chrome drops a third of a second into a WebM. A bus and a fire truck sound two notes together, lowered, as an air horn does. The filters are the alarms'.
+
+`node pipeline/sfx.mjs horn` rebuilds them, and `npm run smoke -- tests/horns.spec.ts` checks that both formats still come round in step.
