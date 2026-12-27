@@ -13,15 +13,15 @@ The two halls of the museum at Martin Luther King Jr. Boulevard, the patio betwe
 
 ## Where it comes from
 
-| What                                                          | Source                                                                                                                                                                                                                                                    |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Places of the canopies, roofs, lawns, beds and kerbs          | City of Austin aerial of January 2025, public domain, looked at and measured                                                                                                                                                                              |
-| Paving, court and island                                      | City of Austin impervious cover survey, early 2025                                                                                                                                                                                                        |
-| Eaves and ridges                                              | USGS lidar of 2017. The halls have not changed in outline since                                                                                                                                                                                           |
-| Canopies 12 in number, about 40 ft tall and 30 ft across      | [Architectural Record, 15 July 2024](https://www.architecturalrecord.com/articles/16998-at-ut-austin-snohettas-grove-of-towering-petals-transforms-a-museum-campus), [Snøhetta](https://www.snohetta.com/projects/blanton-museum-of-art-grounds-redesign) |
-| Pierced fibreglass, five moulds                               | [AIANY, Oculus, spring 2025](https://www.aiany.org/membership/oculus-magazine/article/spring-2025/design-details-aiany-design-award-honorees/)                                                                                                            |
-| Yellow window about 27 by 10 ft, yellow arch about 20 ft tall | [Sentech](https://sentechas.com/projects/ut-blanton-museum-of-art/)                                                                                                                                                                                       |
-| Shell limestone, granite bands, red tile                      | [Datum Engineers](https://www.datumengineers.com/our-work/jack-s-blanton-museum-of-art.html)                                                                                                                                                              |
+| What | Source |
+|---|---|
+| Places of the canopies, roofs, lawns, beds and kerbs | City of Austin aerial of January 2025, public domain, looked at and measured |
+| Paving, court and island | City of Austin impervious cover survey, early 2025 |
+| Eaves and ridges | USGS lidar of 2017. The halls have not changed in outline since |
+| Canopies 12 in number, about 40 ft tall and 30 ft across | [Architectural Record, 15 July 2024](https://www.architecturalrecord.com/articles/16998-at-ut-austin-snohettas-grove-of-towering-petals-transforms-a-museum-campus), [Snøhetta](https://www.snohetta.com/projects/blanton-museum-of-art-grounds-redesign) |
+| Pierced fibreglass, five moulds | [AIANY, Oculus, spring 2025](https://www.aiany.org/membership/oculus-magazine/article/spring-2025/design-details-aiany-design-award-honorees/) |
+| Yellow window about 27 by 10 ft, yellow arch about 20 ft tall | [Sentech](https://sentechas.com/projects/ut-blanton-museum-of-art/) |
+| Shell limestone, granite bands, red tile | [Datum Engineers](https://www.datumengineers.com/our-work/jack-s-blanton-museum-of-art.html) |
 
 Photographs, for looking and measuring only. None is copied, traced or included:
 
