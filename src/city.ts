@@ -66,7 +66,7 @@ import { northPlan,northVolumes,type Volume } from './northPlan'
 import { rioVillaWalk } from './rioVillasPlan'
 import { rioNorthWalk } from './rioNorthPlan'
 import {nuecesStoops} from './nuecesEastPlan'
-import {avenueGrade} from './avenueGrade'
+import {avenueGrade,byFifthWest} from './avenueGrade'
 import {ninthPlates,ninthWest} from './ninthPlan'
 import {bakery,offices,tenthObstacles} from './tenthPlan'
 import {resolveBikeway} from './bikeway'
@@ -605,9 +605,9 @@ export class City {
   return this.creeks&&(byStadium(x,z)&&stadiumShut(x,z,y,r)||siteShut(x,z,y,r)||unionShut(x,z,y,r))
  }
  // Whether a building at this place has gone, come or been measured anew, or
- // the substation's wall and frames, the LBJ Library's terrace, Waterloo Park's, the stadium's stands, Barton Springs Pool, the convention center's dig, the railway's bridges or the steps of a front are here.
+ // the substation's wall and frames, the LBJ Library's terrace, Waterloo Park's, the stadium's stands, Barton Springs Pool, the convention center's dig, the railway's bridges, the steps of a front or the new ground at Fifth and West are here.
  protected rebuilt(x:number,z:number,r=0){
-  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||onTerrace(x,z,1+r)||onPark(x,z)||byStadium(x,z)||bySprings(x,z)||bySite(x,z)||byUnion(x,z)||byFront(x,z)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
+  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||onTerrace(x,z,1+r)||onPark(x,z)||byStadium(x,z)||bySprings(x,z)||bySite(x,z)||byUnion(x,z)||byFront(x,z)||byFifthWest(x,z)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
  }
  protected recoverWalker(x:number,z:number){
   const aisle=this.recoverTrailer(x,z,.35)

@@ -7,6 +7,9 @@ import { inAvenue } from './avenuePlan'
 import { approachBase } from './cathedralSteps'
 import fit from './data/avenueGrade.json'
 
+/** The block between Fifth, Sixth, Rio Grande and Shoal Creek, whose ground came anew with the garages at Fifth and West. */
+export const byFifthWest = (x: number, z: number) => x > -1106 && x < -926 && z > 438 && z < 638
+
 // Smoothed class 2 correction, in centimetres. The outer samples are
 // zero so the local mesh blends continuously into the 10 m grid.
 function correction(x: number, z: number) {

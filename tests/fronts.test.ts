@@ -157,7 +157,7 @@ test('a player walks up and down every flight, and the infected follow', async (
 test('a game saved before the steps and roofs were there puts everyone where they can stand', async () => {
   const sim = await createSim(world, ['stairs', 'planter', 'roof'])
   const old = JSON.parse(sim.save())
-  assert.equal(old.roofRevision, 8)
+  assert.equal(old.roofRevision, 9)
   old.roofRevision = 7
   const { players } = old.state,
     f = flights['487353'],
