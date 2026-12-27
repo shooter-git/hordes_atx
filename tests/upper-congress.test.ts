@@ -5,6 +5,7 @@ import { bayMouths, bays, clearOfBays, inBay } from '../src/avenueBays'
 import { avenue, inAvenue } from '../src/avenuePlan'
 import { City } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
+import { curbLine } from '../src/curbs'
 import { avenueCrossing, avenuePaving, congressBlock } from '../src/congressStreet'
 import upper from '../src/data/upperCongress.json'
 import { placeFurniture, type Fixture } from '../src/furniture'
@@ -150,8 +151,21 @@ test('A walk is cut to the edge of a bay and no further', () => {
   const taken = bays.filter((b) => b.west && b.box[3] < 330).reduce((n, b) => n + area(b.hull), 0)
   assert.ok(Math.abs(area(whole) - left - taken) < 0.5)
   for (const r of blocks) {
-    const g = new Batch()
-    avenuePaving(r, g, city.ground, drawn)
+    const g = new Batch(),
+      lines = new Batch()
+    avenuePaving(r, g, city.ground, drawn, g, lines)
+    // The lines between the cars, face up inside the bays.
+    assert.ok(lines.pos.length >= 5 * 12)
+    for (let i = 0; i < lines.idx.length; i += 3) {
+      const [a, b, c] = lines.idx.slice(i, i + 3).map((k) => [lines.pos[k * 3], lines.pos[k * 3 + 2]])
+      assert.ok((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 0)
+      assert.ok(inBay(...inAvenue(a[0], a[1])))
+    }
+    // The kerb and the strip behind it leave the bays open.
+    const rim = new Batch()
+    curbLine(rim, r, drawn, city.ground)
+    for (let i = 0; i < rim.pos.length; i += 3)
+      assert.ok(!inBay(...inAvenue(rim.pos[i], rim.pos[i + 2]), -0.35), 'kerb across a bay')
     let floor = 0
     for (let i = 0; i < g.idx.length; i += 3) {
       const p = g.idx.slice(i, i + 3).map((k) => [g.pos[k * 3], g.pos[k * 3 + 1], g.pos[k * 3 + 2]])

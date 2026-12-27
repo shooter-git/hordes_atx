@@ -1,7 +1,7 @@
 import { avenue, inAvenue } from './avenuePlan'
 import { inLane } from './clearance'
 import upper from './data/upperCongress.json'
-import type { Batch } from './mesh'
+import type { Batch, V } from './mesh'
 import type { Point, World } from './world'
 
 // Parking on Congress between Sixth and Eleventh. The cars stand nose in, in
@@ -140,13 +140,23 @@ export function clearOfBays(patch: Spot[]): Spot[][] {
   return left
 }
 
-/** The floor of the bays of one block, level with the street, and the low kerb round them. */
-export function avenueBays(south: number, north: number, g: Batch, ground: Ground) {
+/**
+ * The bays of one block: asphalt level with the street, a kerb round it, and
+ * the lines between the cars, which stand at 45 degrees.
+ */
+export function avenueBays(
+  south: number,
+  north: number,
+  g: Batch,
+  ground: Ground,
+  floor: Batch = g,
+  paint: Batch = g
+) {
   for (const { ring, hull, mouth, west, box } of bays) {
     if (mouth[0] < north || mouth[1] > south) continue
-    const at = (u: number, v: number, rise: number, color: number, s = u, t = v - 500) => {
+    const at = (u: number, v: number, rise: number, color: number) => {
       const [x, z] = avenue(u, v)
-      g.vertex(x, ground(x, z) + rise, z, color, s, t)
+      g.vertex(x, ground(x, z) + rise, z, color, u, v - 500)
     }
     // In strips across the slope, so that the floor follows the street.
     const n = Math.ceil((box[3] - box[1]) / 2.4)
@@ -169,11 +179,38 @@ export function avenueBays(south: number, north: number, g: Batch, ground: Groun
         strip = next
       }
       if (strip.length < 3) continue
-      const k = g.pos.length / 3
-      for (const [u, v] of strip) at(u, v, 0.076, 0x8f8d88)
-      for (let j = 2; j < strip.length; j++) g.idx.push(k, k + j, k + j - 1)
+      const k = floor.pos.length / 3
+      for (const [u, v] of strip) {
+        const [x, z] = avenue(u, v)
+        floor.vertex(x, ground(x, z) + 0.076, z, 0xb0adaa, x / 6, z / 6)
+      }
+      for (let j = 2; j < strip.length; j++) floor.idx.push(k, k + j, k + j - 1)
     }
-    const kerb = west ? box[2] : box[0]
+    const kerb = west ? box[2] : box[0],
+      deep = box[2] - box[0]
+    // Loading bays are too shallow for cars at an angle.
+    const cars = deep < 4.6 ? 0 : Math.round((mouth[1] - mouth[0]) / 3.9)
+    for (let i = 1; i < cars; i++) {
+      const v = mouth[0] + ((mouth[1] - mouth[0]) * i) / cars,
+        way = west ? -1 : 1
+      const on = (d: number, e: number) => [kerb + way * (d + e), v - way * (d - e)]
+      const from = 0.5
+      let to = from
+      while (to < deep - 0.6 && inBay(...(on(to + 0.5, 0) as [number, number]), -0.35)) to += 0.5
+      if (to - from < 2) continue
+      paint.quad(
+        ...([
+          [from, 0.05],
+          [to, 0.05],
+          [to, -0.05],
+          [from, -0.05],
+        ].map(([d, e]): V => {
+          const [x, z] = avenue(...(on(d, e) as [number, number]))
+          return [x, ground(x, z) + 0.086, z]
+        }) as [V, V, V, V]),
+        0xc7c3af
+      )
+    }
     ring.forEach((a, i) => {
       const b = ring[(i + 1) % ring.length]
       // Open to the street.

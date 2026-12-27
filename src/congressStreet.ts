@@ -190,12 +190,12 @@ function upperWalk(r: Road, block: number, g: Batch, ground: Ground, world: Worl
   }
 }
 
-export function avenuePaving(r: Road, g: Batch, ground: Ground, world: World) {
+export function avenuePaving(r: Road, g: Batch, ground: Ground, world: World, lot = g, paint = g) {
   const block = congressBlock(r)
   if (!block) return
   if (block >= 600) {
     const [south, north] = r.p.map((p) => inAvenue(...p)[1])
-    avenueBays(south, north, g, ground)
+    avenueBays(south, north, g, ground, lot, paint)
   }
   if (block >= 800) return upperWalk(r, block, g, ground, world)
   const { len } = avenueFrame(r)
@@ -209,6 +209,8 @@ export function avenuePaving(r: Road, g: Batch, ground: Ground, world: World) {
     if (block === 100 || block === 200 || block === 300 || block === 400 || block === 500)
       widths.push(20.96)
     if (block === 600 && side === 1) widths.push(20.25)
+    // The strip behind the kerb runs out beside the bays.
+    if (block >= 600) widths[0] = 10.27
     const at = acrossWalk(r, widths[widths.length - 1])
     const base = (s: number, d: number) =>
       Math.max(0.04, 0.142 - 0.0098 * (d - 10.9) - 0.059 * Math.max(0, 1 - Math.min(s, len - s) / 13))

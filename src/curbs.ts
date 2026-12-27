@@ -50,12 +50,10 @@ function entrances(r: Road, side: number): [number, number][] {
   if (r.name === 'COLORADO ST' && r.p[0][1] === 1111.2 && side < 0) return [[70.08, 80.27]]
   if (r.name === 'BRAZOS ST' && r.p[0][1] === 1192.8) return side > 0 ? [[58.29, 75.9]] : [[53.65, 60.16]]
   if (r.name === 'CONGRESS AVE' && r.p[0][1] === 1049.2 && side > 0) return [[29.79, 39.37]]
-  if (congressBlock(r) >= 600) {
-    const [south, north] = r.p.map((p) => inAvenue(...p)[1])
-    const open = bayMouths(south, north, side > 0)
-    // The drive of the lot at Eleventh.
-    if (r.p[1][1] < 220 && side < 0) open.push([south - 299.2, south - 288.4])
-    return open.sort((a, b) => a[0] - b[0])
+  // The drive of the lot at Eleventh.
+  if (congressBlock(r) === 1000 && side < 0) {
+    const south = inAvenue(...r.p[0])[1]
+    return [[south - 299.2, south - 288.4]]
   }
   if (r.name === 'BRAZOS ST' && r.p[0][1] === 1089.5)
     return side > 0
@@ -121,13 +119,21 @@ function entrances(r: Road, side: number): [number, number][] {
   return []
 }
 
+// The kerb leaves out the parking bays of upper Congress, which have their own.
+function bayGaps(r: Road, side: number) {
+  if (congressBlock(r) < 600) return []
+  const [south, north] = r.p.map((p) => inAvenue(...p)[1])
+  return bayMouths(south, north, side > 0)
+}
+
 function walkWidth(r: Road, side: number, station: number) {
   if(studioStreet(r))return studioWidth(station,side)
   const section=sideRoads[sideIndex(r)-16]
   if(section)return section.walk[side===-1?0:1]
   switch (r.name) {
     case 'CONGRESS AVE':
-      return 2.05
+      // Above Sixth the slabs with the bays begin close behind it.
+      return congressBlock(r) >= 600 ? 1.6 : 2.05
     case 'W CESAR CHAVEZ ST':
       return side<0?4.75:3.6
     case 'E CESAR CHAVEZ ST':
@@ -285,13 +291,14 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
       const mouths = fit ? entrances(r, s) :
         r.name==='W 12TH ST' && r.p[0][0]===-604.2 && r.p[1][1]>-88 && i===2 && s===1
           ? [[7.07,19.53],[55.97,60.67],[66.32,71.24]] : (meet?.gaps(s) ?? []).filter(([a, b]) => b > 0 && a < d)
-      const open = meet?.gaps(s, 1) ?? []
+      const open = fit ? bayGaps(r, s) : (meet?.gaps(s, 1) ?? [])
       const cuts = fit
         ? fit.cuts.slice()
         : entries.length || mouths.length || open.length
           ? Array.from({ length: n + 1 }, (_, k) => (d * k) / n)
           : []
-      for (const gap of open) cuts.push(...gap.map((a) => Math.max(0, Math.min(d, a))))
+      for (const [lo, hi] of open)
+        for (const a of fit ? [lo - 2.8, lo, hi, hi + 2.8] : [lo, hi]) cuts.push(Math.max(0, Math.min(d, a)))
       for (const { start, end } of entries) cuts.push(start - 0.85, start, end, end + 0.85)
       for (const [lo, hi] of mouths) cuts.push(...[lo, lo + 1, hi - 1, hi].map((a) => meet ? Math.max(0, Math.min(d, a)) : a))
       if (soco) {
@@ -417,12 +424,14 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
             add(.29,-.13,0x746c5e)
             return
           }
-          const reach = fit ? walkWidth(r, s, along) : 0
+          // The strip behind the kerb runs out where a bay slants away from it.
+          const near = fit ? open.reduce((n, [lo, hi]) => Math.min(n, Math.abs(along - lo), Math.abs(along - hi)), 2.8) / 2.8 : 1
+          const reach = fit ? Math.min(walkWidth(r, s, along), near < 1 ? 0.3 + 1.3 * near : Infinity) : 0
           // At the split the median curb has no full-width walk.
           // Keep the intermediate joints inside the narrow outer lip.
-          add(section && westRoad(section) ? Math.min(0.94, 0.16 + 0.3 * reach) : 0.94, 0.141, 0xb8b2a5)
+          add(section && westRoad(section) ? Math.min(0.94, 0.16 + 0.3 * reach) : 0.28 + 0.66 * near, 0.141, 0xb8b2a5)
           if (fit) {
-            add(section && westRoad(section) ? Math.max(0.34, reach * 0.6) : reach * 0.6, 0.111, 0xbfb5a8)
+            add(section && westRoad(section) ? Math.max(0.34, reach * 0.6) : near < 1 ? 0.29 + 0.67 * near : reach * 0.6, 0.111, 0xbfb5a8)
             add(reach, 0.089, 0xc5bfb3)
             // Close the outside face where the fitted sidewalk crosses
             // the recessed 10 m terrain on steep cross streets.
@@ -443,6 +452,15 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
             batch.idx.push(t, end, t + 1, end, end + 1, t + 1)
           else batch.idx.push(t, t + 1, end, end, t + 1, end + 1)
         }
+        // Close the end beside a bay.
+        if (fit)
+          for (const [at, from] of [
+            [a, k],
+            [b, k + width],
+          ])
+            if (open.some(([lo, hi]) => Math.abs(at - lo) < 1e-4 || Math.abs(at - hi) < 1e-4))
+              for (let t = 1; t < width - 1; t++)
+                batch.idx.push(from, from + t, from + t + 1, from, from + t + 1, from + t)
       }
     }
     start += d

@@ -2204,7 +2204,7 @@ export class Downtown extends T.Group {
       yield
       paveSixth(r, walk, this.ground, this.world)
       thirdRefuges(r,walk,this.ground)
-      avenuePaving(r,walk,this.ground,this.world)
+      avenuePaving(r,walk,this.ground,this.world,parking,extra)
       socoWalk(r,walk,this.ground,this.world)
     }
     for(const {id} of c.buildings) {
