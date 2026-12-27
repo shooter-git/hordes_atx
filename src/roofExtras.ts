@@ -10,10 +10,10 @@ import { within } from './uptownPlan'
 // photograph of January 2025. Each roof has a middle and the direction of its
 // longest side; the rest is in metres from there. The levels are those of the
 // building, so nothing here changes where anybody can stand.
-type Kind = 'pool' | 'spa' | 'lawn' | 'beds' | 'wood' | 'brick' | 'paving' | 'white' | 'solar' | 'dark' | 'red' | 'blue' | 'yellow' | 'metal'
+type Kind = 'pool' | 'spa' | 'lawn' | 'beds' | 'wood' | 'brick' | 'paving' | 'white' | 'solar' | 'dark' | 'red' | 'blue' | 'yellow' | 'metal' | 'green'
 const colours: Record<Kind, number> = {
   pool: 0x43919f, spa: 0x43919f, lawn: 0x55643f, beds: 0x4f523d, wood: 0x80604b, brick: 0x8d6a58, paving: 0x9c968c, white: 0xd8d6d0,
-  solar: 0x2b3140, dark: 0x4c4d52, red: 0x86483e, blue: 0x3c5a86, yellow: 0xc9993f, metal: 0x7f848f,
+  solar: 0x2b3140, dark: 0x4c4d52, red: 0x86483e, blue: 0x3c5a86, yellow: 0xc9993f, metal: 0x7f848f, green: 0x4f5d58,
 }
 type Box = [Kind, number, number, number, number]
 type Shape = [Kind, Point[]]
@@ -54,6 +54,7 @@ const sites: Record<string, { at: [number, number, number]; parts: (Box | Shape)
     ],
   },
   525738: { at: [0, 0, 0], parts: [['pool', [[-285.9, -316.2], [-280.5, -314.6], [-283.2, -304.9], [-288.6, -306.6]]]] },
+  653170: { at: [0, 0, 0], parts: [['green', [[-88.6, 2454.7], [-85.7, 2453.4], [-82.5, 2453.3], [-79.5, 2454.4], [-77.1, 2456.5], [-75.7, 2459.4], [-75.5, 2462.6], [-76.5, 2465.7], [-78.5, 2468.1], [-81.3, 2469.6], [-84.5, 2470.0], [-87.6, 2469.1], [-87.5, 2461.2]]]] },
   504521: { at: [-596.34, -960.94, 0.3213], parts: [['pool', 0, 1, 9, 6]] },
   464117: {
     at: [-647.18, -835.8, 1.8858],
