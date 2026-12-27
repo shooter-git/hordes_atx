@@ -17,6 +17,8 @@ import {
 // Use the same boundary for the cut and its replacement slab. Even a
 // centimetre of overlap can flicker as the drive pitches toward the street.
 const streetCut = 2.2
+/** Drives surveyed one by one, whose paving was cut to their own edges. */
+const fitted = (p: ParkingSite) => !!returnGate(p) || p.id === '484770'
 /** How far the closing slopes along a drive run out for each metre they go down. */
 const flare = 1.5
 const returnCut = (side: boolean) => (side ? 1.8 : 2)
@@ -311,8 +313,9 @@ export function openParking(
         const side = [0, 1, 2].find((side) => Math.abs(distance(i, side)) < 1e-4 && Math.abs(distance(j, side)) < 1e-4)
         if (side === undefined) return
         // The end towards the street faces the garage, and keeps upright, as
-        // does a ledge on the wall over the pavement.
-        const paved = Math.abs(pos[i * 3 + 1] - ground(pos[i * 3], pos[i * 3 + 2])) < 0.2
+        // do a ledge on the wall over the pavement and the paving at a drive
+        // that was fitted to it.
+        const paved = !fitted(p) && Math.abs(pos[i * 3 + 1] - ground(pos[i * 3], pos[i * 3 + 2])) < 0.2
         const out = paved ? [flare, -flare, 0][side] : 0,
           shade = out ? 1 : 0.82
         const n = g.pos.length / 3
@@ -364,7 +367,7 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
       box(0xeac55d, p.gate + j * p.span * 0.206, -0.486, h + 0.15, p.span * 0.099, 0.081, 0.015)
   }
   const e = returnGate(p)
-  const surveyedDrive = e || p.id === '484770'
+  const surveyedDrive = fitted(p)
   // The fitted Nueces drives already receive the approach blend through City.ground.
   // Match the sidewalk lift at the street and the interior slab at the gate.
   const lift = (d: number) => 0.009 + 0.045 * Math.min(d, 1)
