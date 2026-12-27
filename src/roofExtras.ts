@@ -10,10 +10,10 @@ import { within } from './uptownPlan'
 // photograph of January 2025. Each roof has a middle and the direction of its
 // longest side; the rest is in metres from there. The levels are those of the
 // building, so nothing here changes where anybody can stand.
-type Kind = 'pool' | 'spa' | 'lawn' | 'beds' | 'wood' | 'brick' | 'paving' | 'white' | 'solar' | 'dark' | 'red' | 'blue' | 'yellow' | 'metal' | 'green'
+type Kind = 'pool' | 'spa' | 'lawn' | 'beds' | 'wood' | 'brick' | 'paving' | 'white' | 'solar' | 'dark' | 'red' | 'blue' | 'yellow' | 'metal' | 'green' | 'deck' | 'bays'
 const colours: Record<Kind, number> = {
   pool: 0x43919f, spa: 0x43919f, lawn: 0x55643f, beds: 0x4f523d, wood: 0x80604b, brick: 0x8d6a58, paving: 0x9c968c, white: 0xd8d6d0,
-  solar: 0x2b3140, dark: 0x4c4d52, red: 0x86483e, blue: 0x3c5a86, yellow: 0xc9993f, metal: 0x7f848f, green: 0x4f5d58,
+  solar: 0x2b3140, dark: 0x4c4d52, red: 0x86483e, blue: 0x3c5a86, yellow: 0xc9993f, metal: 0x7f848f, green: 0x4f5d58, deck: 0xa3988a, bays: 0xdedbd2,
 }
 type Box = [Kind, number, number, number, number]
 type Shape = [Kind, Point[]]
@@ -55,6 +55,24 @@ const sites: Record<string, { at: [number, number, number]; parts: (Box | Shape)
   },
   525738: { at: [0, 0, 0], parts: [['pool', [[-285.9, -316.2], [-280.5, -314.6], [-283.2, -304.9], [-288.6, -306.6]]]] },
   653170: { at: [0, 0, 0], parts: [['green', [[-88.6, 2454.7], [-85.7, 2453.4], [-82.5, 2453.3], [-79.5, 2454.4], [-77.1, 2456.5], [-75.7, 2459.4], [-75.5, 2462.6], [-76.5, 2465.7], [-78.5, 2468.1], [-81.3, 2469.6], [-84.5, 2470.0], [-87.6, 2469.1], [-87.5, 2461.2]]]] },
+  // Open parking decks: the bays along the edge, then the double row in the middle.
+  274061: {
+    at: [0, 0, 0],
+    parts: [
+      ['deck', [[-1444, 678], [-1430, 675.5], [-1422, 678.5], [-1401, 692.5], [-1380, 708], [-1373, 716], [-1374, 725], [-1378, 734.6], [-1388, 740.4], [-1397, 741.8], [-1412, 729.4], [-1427, 719.4], [-1443, 709], [-1447, 704]]],
+      ['bays', [[-1423, 679], [-1401, 693.5], [-1403.8, 697.8]]],
+      ['bays', [[-1401, 693.5], [-1381, 708.3], [-1384, 712.4]]],
+      ['bays', [[-1430, 696.5], [-1411, 707], [-1406, 698.3]]],
+      ['bays', [[-1409, 708.3], [-1393, 721.2], [-1386.8, 713.4]]],
+    ],
+  },
+  253195: {
+    at: [0, 0, 0],
+    parts: [
+      ['bays', [[-1524.5, 541.5], [-1507.5, 548.6], [-1511.6, 558.4]]],
+      ['bays', [[-1537.5, 562.5], [-1515, 575.2], [-1512.4, 570.6]]],
+    ],
+  },
   504521: { at: [-596.34, -960.94, 0.3213], parts: [['pool', 0, 1, 9, 6]] },
   464117: {
     at: [-647.18, -835.8, 1.8858],
@@ -128,6 +146,10 @@ export function roofExtras(g: Batch, id: string, tops: Top[], near: boolean) {
   site.parts.forEach((part, n) => {
     const [kind] = part,
       ring = shape(f, part)
+    if (kind === 'bays') {
+      if (near) bays(g, ring, at(ring[0]) + lift + 0.04 * n)
+      return
+    }
     const y = at(middle(ring))
     if (!Number.isFinite(y)) return
     const Y = y + lift + n * 0.04
@@ -142,6 +164,18 @@ export function roofExtras(g: Batch, id: string, tops: Top[], near: boolean) {
     g.cap(ring, Y, colours[kind])
   })
   if (site.dome) dome(g, f.point(site.dome[0], site.dome[1]), at(f.point(site.dome[0], site.dome[1])), site.dome[2], site.dome[3])
+}
+/** Painted lines between parked cars, from the line a-b as deep as the way from b to c. */
+function bays(g: Batch, [a, b, c]: Point[], y: number) {
+  if (!Number.isFinite(y)) return
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    n = Math.round(l / 2.7),
+    [u, w] = [((b[0] - a[0]) / l) * 0.06, ((b[1] - a[1]) / l) * 0.06],
+    [d, e] = [c[0] - b[0], c[1] - b[1]]
+  for (let i = 0; i <= n; i++) {
+    const [x, z] = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]
+    g.cap([[x - u, z - w], [x + u, z + w], [x + d + u, z + e + w], [x + d - u, z + e - w]], y, colours.bays)
+  }
 }
 /** A low metal dome with a lantern ring, standing on the roof's highest drum. */
 function dome(g: Batch, [x, z]: Point, y: number, r: number, h: number) {
