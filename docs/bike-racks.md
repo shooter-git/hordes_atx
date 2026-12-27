@@ -14,6 +14,7 @@ Left out: racks marked inactive, scooter and shared-bicycle stations, and racks 
 
 - The City's points lie on or near the kerb. Each group stands 0.8 m behind the kerb the game draws, on its own side of the street and in line with it.
 - 466 groups had to move for that, at most 5.5 m. Where Colorado Street and Congress Avenue are drawn wider than they are, the pavement begins further back.
+- Street trees keep their places: the stands were set around them, at least 1.1 m from a trunk.
 - A stand is left out where a tree, sign, door, drive, step or the middle of a walk is in its way. At 96 places nothing fitted.
 - No place gets more than six stands.
 - A stand the game had already counts toward the City's number when it lies within 8 m of that place: 50 did, and at 15 places they were enough. Without this the same rack stood there twice.

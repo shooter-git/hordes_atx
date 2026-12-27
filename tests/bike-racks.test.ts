@@ -7,6 +7,7 @@ import { fixtureId, placeFurniture, type Fixture } from '../src/furniture'
 import { createSim } from '../src/sim'
 import { profileStreets } from '../src/streetProfiles'
 import { measuredStreets, measureStreets } from '../src/streetWidths'
+import { standing } from '../src/woods'
 import type { Point, World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -59,4 +60,9 @@ test('a rack the game had already is not drawn a second time from the City list'
     [-309.3, 715.9],
   ])
     assert.ok(!racks.some(([a, b]) => Math.hypot(a - x, b - z) < 8), `${x}, ${z}`)
+})
+
+test('the racks leave the trunks of the street trees their room', () => {
+  const close = standing.filter(([x, z]) => racks.some(([a, b]) => Math.hypot(a - x, b - z) < 1.1))
+  assert.deepEqual(close, [])
 })

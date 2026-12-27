@@ -16,6 +16,9 @@ import type { Batch, V } from './mesh'
 import type { Point, World } from './world'
 
 export type Fixture = { kind: 'bench' | 'bin' | 'lamp' | 'rack' | 'stop' | 'shelter'; row: number[] }
+const cityRacks = new Set<number[]>(bikeRacks)
+/** Placed clear of every street tree, so that no tree need give way to it. */
+export const besideTrees = ({ row }: Fixture) => cityRacks.has(row)
 // Stable key shared by the street batches and the simulation's damage record.
 export const fixtureId = ({ kind, row }: Fixture) => `${kind}@${row[0].toFixed(2)},${row[1].toFixed(2)}`
 
@@ -28,7 +31,7 @@ export function placeFurniture<
   for (const kind of ['bench', 'bin', 'lamp', 'rack'] as const)
     for (const row of furniture[kind]) cell([row[0], row[1]]).fixtures.push({ kind, row })
   // The City's own racks, on the walks where it lists them.
-  for (const row of bikeRacks) cell([row[0], row[1]]).fixtures.push({ kind: 'rack', row })
+  for (const row of cityRacks) cell([row[0], row[1]]).fixtures.push({ kind: 'rack', row })
   // Capital Metro, 2026-08-15. Approximate shelter centers behind the
   // curb. The Eighth stop pin is on the edge of the historic street polygon.
   const add = (kind: Fixture['kind'], u: number, v: number, angle: number, ...detail: number[]) => {

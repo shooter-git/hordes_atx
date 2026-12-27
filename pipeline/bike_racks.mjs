@@ -17,6 +17,7 @@ import { latticeClearance } from '../src/lattice.ts'
 import { isDrive } from '../src/southCongress.ts'
 import { placeFurniture } from '../src/furniture.ts'
 import { moonPosts } from '../src/moonTowers.ts'
+import { standing } from '../src/woods.ts'
 
 const raw = JSON.parse(readFileSync('public/data/world.json'))
 const city = new City(raw)
@@ -51,7 +52,9 @@ const extra = streetTrees(world, city),
 registerPedestrians(world, extra, bulbs)
 const sink = { fixtures: [], trees: [] }
 placeFurniture(world, () => sink)
-for (const p of [...world.trees, ...extra, ...sink.trees]) add(p, 0.8)
+// The street trees seen from the air come after the racks in the game, and
+// must find their places free.
+for (const p of [...world.trees, ...extra, ...sink.trees, ...standing]) add(p, 0.8)
 for (const p of signsFor(world, city, [...extra, ...bulbs])) add(p, 0.31)
 for (const p of bulbs) add(p, 0.37)
 for (const { x, z, r } of moonPosts()) add([x, z], r + 1)

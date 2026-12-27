@@ -100,7 +100,7 @@ import {thirdRefuges,thirdWorks} from "./thirdPaving"
 import { fourthWalk,bicycleDocks } from './fourthWalk'
 import { paving as fittedRoad } from './pavedEdges'
 import { northRoof, westGreenhouse } from './westYardPlan'
-import { fixture,fixtureId,placeFurniture,type Fixture } from './furniture'
+import { besideTrees, fixture,fixtureId,placeFurniture,type Fixture } from './furniture'
 import { fifthWalk } from './fifthWalk'
 import { serviceLanes } from './serviceLanes'
 import {northExterior} from './northExterior'
@@ -1033,7 +1033,7 @@ export class Downtown extends T.Group {
         c.planted = c.planted.filter((t) => !felled(...t) && !under(...t) && !waterlooCleared(t))
       }
       yield
-      const taken = [...this.cells.values()].flatMap((c) => [...c.trees, ...c.signs.map((s) => [s[0], s[1]]), ...c.fixtures.map((f) => [f.row[0], f.row[1]])])
+      const taken = [...this.cells.values()].flatMap((c) => [...c.trees, ...c.signs.map((s) => [s[0], s[1]]), ...c.fixtures.filter((f) => !besideTrees(f)).map((f) => [f.row[0], f.row[1]])])
       for (const t of yield* rooting(w, sim, taken))
         if (!onPlay(t[0], t[1]) && !underTrack(t[0], t[1]) && !siteCleared(t[0], t[1]) && !onConfluence(t[0], t[1], 0.7) && !onTerrace(t[0], t[1], 0.7) && !waterlooCleared(t) && !underSail(t[0], t[1]) && !(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]) || stream(t[0], t[1], 0.35) !== undefined)))
           cell([t[0], t[1]]).trees.push(t)
