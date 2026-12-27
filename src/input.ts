@@ -20,10 +20,12 @@ export const defaults: Record<string, string> = {
   fire: 'KeyF',
   aim: 'KeyC',
   shove: 'KeyV',
-  // In the aircraft: the next payload on the Fire trigger.
-  arm: 'KeyX',
   turn: 'KeyT',
   horn: 'KeyH',
+  // In the aircraft: the next payload on the Fire trigger.
+  arm: 'KeyX',
+  // Held: everything the quiet interface leaves out.
+  status: 'Tab',
 }
 export const mobile = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0
 export const qualityNames = ['Low', 'Medium', 'High', 'Ultra']
@@ -41,28 +43,67 @@ export const cfg = {
   music: 0.6,
   adaptive: true,
   hour: 1800,
-  // Used at least once, so no longer pointed out.
-  learnt: { turn: false, horn: false },
   // New-game choices. Sleeping crowds beyond sight keep Outbreak affordable
   // on phones as well.
   start: 'congress',
   horde: 'outbreak',
+  role: 'runner',
+  // Panels only while they matter (src/quiet.ts); whether the controls have
+  // been taught; and whether a first run has begun, for no other opens as
+  // quietly.
+  quiet: true,
+  taught: false,
+  begun: false,
+  // What is not to be pointed out again: every lesson and hint (src/goals.ts)
+  // they have had, or did by themselves, true by its name. The game before the
+  // lessons kept `turn` and `horn` here in the same way, and opens this one too.
+  learnt: {} as Record<string, boolean>,
 }
+// What an action without a key has for one. It is saved like any other: the
+// game before this one stops at an action with nothing there.
+const unset = 'Not set'
+/** Whether an action has a key. A later one has none where its own was already taken. */
+export const bound = (action: string) => !!cfg.keys[action] && cfg.keys[action] !== unset
 export function loadPrefs() {
   try {
-    Object.assign(cfg, JSON.parse(store.getItem('atx-prefs') || '{}'))
+    const kept = JSON.parse(store.getItem('atx-prefs') || '{}') as Partial<typeof cfg>
+    Object.assign(cfg, kept)
+    // Damaged: the usual ones.
+    if (!cfg.keys || typeof cfg.keys !== 'object') cfg.keys = {}
+    // A list of names, as a trial of the lessons kept it, comes to the same.
+    if ('learnt' in kept)
+      cfg.learnt = Object.fromEntries(
+        Object.entries((kept.learnt ?? {}) as Record<string, unknown>).flatMap(([k, v]) => (v === true ? [[k, v]] : typeof v === 'string' ? [[v, true]] : []))
+      )
+    // Choices from before the controls were taught: whoever made them has played.
+    if (Object.keys(kept).length && !('taught' in kept)) cfg.taught = true
     // Saved bindings predate later actions; add those on their default keys
     // when the key is still free.
     for (const [k, code] of Object.entries(defaults))
-      if (!(k in cfg.keys) && !Object.values(cfg.keys).includes(code)) cfg.keys[k] = code
+      if (!bound(k)) cfg.keys[k] = Object.values(cfg.keys).includes(code) ? unset : code
   } catch {
     /* private storage */
   }
 }
 loadPrefs()
+// What one run has changed for itself, a phone's lightest settings after a run
+// was cut short or the clock of a save, with the player's own choice, which is
+// the one that is kept.
+type Lent = 'quality' | 'hour'
+const own: Partial<Record<Lent, number>> = {}
+/** Sets one for now, without choosing it for them. */
+export function lend(what: Lent, value: number) {
+  own[what] ??= cfg[what]
+  cfg[what] = value
+}
+/** The one they choose, or their own again. */
+export function choose(what: Lent, value = own[what] ?? cfg[what]) {
+  delete own[what]
+  cfg[what] = value
+}
 export function persist() {
   try {
-    store.setItem('atx-prefs', JSON.stringify(cfg))
+    store.setItem('atx-prefs', JSON.stringify({ ...cfg, ...own }))
   } catch {
     /* ephemeral preferences */
   }
@@ -77,15 +118,24 @@ const swept = (step: number) => Math.PI * (eased(step + 1) - eased(step))
 const rested = (a: number) => (Math.sign(a) * Math.max(0, Math.abs(a) - 0.1)) / 0.9
 const thumbed = (a: number) => Math.sign(a) * Math.abs(rested(a)) ** 1.5
 const turnIn = 1 / 12
-/** What a player has done once is not pointed out to them again. */
-export function learn(what: keyof typeof cfg.learnt) {
+/** What a player has been told or has done once is not pointed out to them again. */
+export function learn(what: string) {
   if (cfg.learnt[what]) return
   cfg.learnt = { ...cfg.learnt, [what]: true }
   persist()
 }
 const movement = new Set(['forward', 'back', 'left', 'right', 'sprint'])
-const name = (code: string) => code.replace(/^(Key|Digit)/, '').replace('ShiftLeft', 'Shift')
-export const key = (s: string) => name(cfg.keys[s])
+// What stands on the keys whose code says something else.
+const caps: Record<string, string> = {
+  ShiftLeft: 'Shift', ShiftRight: 'Right Shift', CapsLock: 'Caps Lock', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.',
+  Slash: '/', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', NumpadAdd: 'Num +', NumpadSubtract: 'Num -', NumpadMultiply: 'Num *', NumpadDivide: 'Num /', NumpadDecimal: 'Num .',
+  NumpadEnter: 'Num Enter', PageUp: 'Page Up', PageDown: 'Page Down',
+}
+const name = (code: string) => caps[code] ?? code.replace(/^(Key|Digit|Arrow)/, '').replace(/^Numpad(?=\d)/, 'Num ')
+/** The key an action is on, or the words for none. */
+export const key = (s: string) => name(cfg.keys[s] ?? unset)
+/** The key it is on, if any. */
+export const keyIf = (s: string) => (bound(s) ? key(s) : undefined)
 export class Input {
   // A host frame can relay gamepads and turn pointer lock off.
   static gamepads = (): readonly (Gamepad | null)[] => navigator.getGamepads?.() ?? []
@@ -101,7 +151,11 @@ export class Input {
   active = false
   touch = mobile
   pad = false
+  /** There is a mouse or a keyboard, whatever else there is: the keys are worth showing. */
+  desk = matchMedia('(any-pointer:fine)').matches
   remap = ''
+  /** Told of the action that gave its key up to another: it has the other's now, or none. */
+  moved = (_action: string) => {}
   private held = new Set<string>()
   private edges: Command = {}
   private btn: boolean[] = []
@@ -146,7 +200,8 @@ export class Input {
   private roof = ''
   constructor(
     private menu: (s: string) => void,
-    private nav: (k: string) => void
+    /** False for a key that is the browser's own to act on. `keys`: from a keyboard. */
+    private nav: (k: string, keys?: boolean) => boolean | void
   ) {
     const tap = (s: string) => {
       if (s === 'pause' || s === 'map') {
@@ -169,25 +224,34 @@ export class Input {
     const action = (code: string) => Object.keys(cfg.keys).find((k) => cfg.keys[k] === code) ?? ''
     window.addEventListener('keydown', (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.code) this.desk = true
       if (this.remap) {
         e.preventDefault()
+        // Out of it again. Pause alone can have Escape.
+        if (e.code === 'Escape' && this.remap !== 'pause') {
+          this.remap = ''
+          this.menu('controls')
+          return
+        }
         const old = action(e.code)
-        if (old) cfg.keys[old] = cfg.keys[this.remap]
+        // The two change places; one that had no key leaves the other without.
+        if (old) cfg.keys[old] = cfg.keys[this.remap] ?? unset
         cfg.keys[this.remap] = e.code
+        const gave = old !== this.remap && old
         this.remap = ''
         persist()
         this.menu('controls')
+        if (gave) this.moved(gave)
         return
       }
       if (!this.active) {
         if (e.code === 'Escape' || action(e.code) === 'pause' || action(e.code) === 'map') {
           this.menu(action(e.code) === 'map' ? 'map' : 'pause')
+          // Back in play: a map on Tab would also take the focus out of the page, which pauses.
+          if (this.active) e.preventDefault()
           return
         }
-        if (['ArrowUp', 'ArrowDown', 'Enter', 'Space'].includes(e.code)) {
-          e.preventDefault()
-          this.nav(e.code)
-        }
+        if (/^(Arrow(Up|Down|Left|Right)|Enter|Space)$/.test(e.code) && this.nav(e.code, true) !== false) e.preventDefault()
         return
       }
       e.preventDefault()
@@ -247,6 +311,9 @@ export class Input {
     $('world').addEventListener('mousedown', mouseDown)
     touch.addEventListener('mousedown', (e) => {
       if (e.target === touch) mouseDown(e)
+    })
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') this.desk = true
     })
     window.addEventListener('mouseup', (e) => this.held.delete(e.button === 2 ? 'aim' : 'fire'))
     window.addEventListener('touchend', () => (this.touched = performance.now()), { passive: true })
@@ -470,6 +537,10 @@ export class Input {
   /** The craft came round by this much under a held sight: stay on the target. */
   turned(by: number) {
     this.yaw = Math.max(-this.reach, Math.min(this.reach, this.yaw - by))
+  }
+  /** Held to see the whole interface: Tab, or D-pad left. */
+  get status() {
+    return this.held.has('status') || !!this.btn[14]
   }
   /** Keeping their sight on something. */
   get holding() {

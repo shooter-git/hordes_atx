@@ -526,3 +526,212 @@ test('the view from an open craft stops at the shoulder and holds its target thr
   input.turned(0.1)
   assert.ok(Math.abs(input.yaw - yaw + 0.1) < 1e-9)
 })
+
+test('Escape leaves a key that is waiting as it was, and Pause alone can be given it', async (t) => {
+  const { key, input, cfg } = await controls(t),
+    { defaults } = await import('../src/input'),
+    asked: string[] = []
+  Object.assign(input, { menu: (s: string) => asked.push(s) })
+  input.active = false
+  input.remap = 'fire'
+  key('Escape')
+  assert.equal(input.remap, '')
+  assert.deepEqual(cfg.keys, defaults)
+  assert.deepEqual(asked, ['controls'])
+  input.remap = 'pause'
+  key('Escape')
+  assert.equal(cfg.keys.pause, 'Escape')
+})
+
+test('an action that gives its key up is told of, and so is where a run has gone back to play', async (t) => {
+  const { key, input, win } = await controls(t),
+    told: string[] = []
+  input.moved = (a) => void told.push(a)
+  input.active = false
+  for (const [action, code] of [['horn', 'KeyJ'], ['horn', 'KeyW'], ['horn', 'KeyW']]) {
+    input.remap = action
+    key(code)
+  }
+  // Only the one that lost it, and nobody by taking their own again.
+  assert.deepEqual(told, ['forward'])
+  // A key that closes the map is the game's; one that does nothing here is the browser's.
+  const press = (code: string) => {
+    const e = Object.assign(new Event('keydown', { cancelable: true }), { code, repeat: false })
+    win.dispatchEvent(e)
+    return e.defaultPrevented
+  }
+  input.remap = 'map'
+  key('Tab')
+  Object.assign(input, { menu: () => {} })
+  assert.equal(press('Tab'), false)
+  Object.assign(input, { menu: () => (input.active = true) })
+  assert.equal(press('Tab'), true)
+})
+
+test('keys are called what is written on them', async (t) => {
+  await controls(t)
+  const { cfg, key: named, keyIf } = await import('../src/input')
+  for (const [code, name] of [['KeyW', 'W'], ['Digit4', '4'], ['ArrowUp', 'Up'], ['ShiftLeft', 'Shift'], ['ShiftRight', 'Right Shift'], ['BracketLeft', '['], ['Numpad0', 'Num 0'], ['NumpadAdd', 'Num +'], ['Space', 'Space'], ['F5', 'F5']]) {
+    cfg.keys = { ...cfg.keys, forward: code }
+    assert.equal(named('forward'), name)
+  }
+  cfg.keys = { ...cfg.keys, forward: 'Not set' }
+  assert.deepEqual([named('forward'), keyIf('forward')], ['Not set', undefined])
+})
+
+test('what one run sets for itself is not kept as the player\'s own choice', async (t) => {
+  await controls(t)
+  const { cfg, choose, learn, lend, persist } = await import('../src/input'),
+    { quality, hour } = cfg
+  let kept = ''
+  localStorage.setItem = (_: string, value: string) => void (kept = value)
+  t.after(() => Object.assign(cfg, { quality, hour, learnt: {} }))
+  const saved = () => (({ quality, hour }) => [quality, hour])(JSON.parse(kept) as typeof cfg)
+  Object.assign(cfg, { quality: 1, hour: 600 })
+  // The lightest settings after a run was cut short, and the clock of a save.
+  lend('quality', 0)
+  lend('hour', 1800)
+  assert.deepEqual([cfg.quality, cfg.hour], [0, 1800])
+  // The game writes everything down as soon as it has told of something.
+  learn('quiet')
+  assert.deepEqual(saved(), [1, 600])
+  // Lent twice, it is still theirs; and theirs again after the run.
+  lend('hour', 30)
+  choose('hour')
+  assert.equal(cfg.hour, 600)
+  // What they choose themselves is kept, whatever was lent.
+  choose('quality', 2)
+  persist()
+  assert.deepEqual([cfg.quality, ...saved()], [2, 2, 600])
+})
+
+test('in a menu every arrow goes to it, and a key it has no use for stays the browser\'s', async (t) => {
+  const { win, input } = await controls(t),
+    went: string[] = []
+  input.active = false
+  assert.equal(input.desk, false)
+  const press = (code: string, takes: boolean) => {
+    Object.assign(input, { nav: (k: string, keys?: boolean) => (went.push(k + ' ' + keys), takes ? undefined : false) })
+    const e = Object.assign(new Event('keydown', { cancelable: true }), { code, repeat: false })
+    win.dispatchEvent(e)
+    return e.defaultPrevented
+  }
+  assert.equal(press('ArrowRight', true), true)
+  assert.equal(press('Enter', false), false)
+  assert.equal(press('KeyQ', true), false)
+  assert.deepEqual(went, ['ArrowRight true', 'Enter true'])
+  // A key was pressed, so there are keys to tell of, touch screen or not.
+  assert.equal(input.desk, true)
+})
+
+test('who made choices before the controls were taught is not new here, and storage may be refused', async (t) => {
+  await controls(t)
+  const { cfg, loadPrefs } = await import('../src/input')
+  t.after(() => void (cfg.taught = false))
+  loadPrefs()
+  assert.equal(cfg.taught, false)
+  localStorage.getItem = () => JSON.stringify({ quality: 1, taught: false })
+  loadPrefs()
+  assert.equal(cfg.taught, false)
+  localStorage.getItem = () => JSON.stringify({ quality: 1 })
+  loadPrefs()
+  assert.equal(cfg.taught, true)
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw Error('denied') } })
+  const { store } = await import('../src/store')
+  assert.equal(store.getItem('atx-prefs'), null)
+  assert.throws(() => store.setItem('atx-prefs', ''))
+})
+
+test('an action whose usual key was taken has none, says so, and can be given one', async (t) => {
+  const { key, input } = await controls(t)
+  const { bound, defaults, key: named, loadPrefs } = await import('../src/input')
+  // Somebody had the map on V before there was a shove.
+  const { shove: _, ...older }: Record<string, string> = { ...defaults, map: 'KeyV' }
+  localStorage.getItem = () => JSON.stringify({ keys: older })
+  loadPrefs()
+  assert.equal(bound('shove'), false)
+  assert.equal(named('shove'), 'Not set')
+  // Given a key that is in use, it takes it, and the other is the one without.
+  input.remap = 'shove'
+  key('KeyR')
+  assert.equal(named('shove'), 'R')
+  assert.equal(named('reload'), 'Not set')
+  assert.equal(bound('reload'), false)
+  input.remap = 'reload'
+  key('KeyG')
+  assert.equal(named('reload'), 'G')
+  // Two that both have one change places, as ever.
+  input.remap = 'reload'
+  key('KeyR')
+  assert.deepEqual([named('reload'), named('shove')], ['R', 'G'])
+})
+
+test('no key does two things to begin with, and whoever had one of the new ones on something else keeps it', async (t) => {
+  await controls(t)
+  const { bound, cfg, defaults, key: named, loadPrefs } = await import('../src/input')
+  assert.equal(new Set(Object.values(defaults)).size, Object.keys(defaults).length)
+  const { turn: _, horn: __, status: ___, ...older }: Record<string, string> = defaults
+  for (const [action, code, newcomer] of [['reload', 'KeyT', 'turn'], ['map', 'KeyH', 'horn'], ['cycle', 'Tab', 'status']]) {
+    localStorage.getItem = () => JSON.stringify({ keys: { ...older, [action]: code } })
+    loadPrefs()
+    assert.equal(cfg.keys[action], code)
+    assert.equal(named(newcomer), 'Not set')
+    assert.deepEqual(Object.keys(defaults).filter((a) => !bound(a)), [newcomer])
+    const set = Object.keys(cfg.keys).filter(bound).map((a) => cfg.keys[a])
+    assert.equal(new Set(set).size, set.length)
+  }
+  // Damaged ones come to the usual ones.
+  for (const keys of [null, 5, 'KeyW']) {
+    localStorage.getItem = () => JSON.stringify({ keys })
+    loadPrefs()
+    assert.deepEqual(cfg.keys, defaults)
+  }
+  // Once the key is free again, the newcomer has it.
+  localStorage.getItem = () => JSON.stringify({ keys: { ...cfg.keys, cycle: 'KeyQ' } })
+  loadPrefs()
+  assert.equal(cfg.keys.status, 'Tab')
+})
+
+test('what a player has learnt is read from every game that kept it, and the one before can read what this one keeps', async (t) => {
+  await controls(t)
+  const { cfg, defaults, learn, loadPrefs, persist } = await import('../src/input')
+  let kept = ''
+  localStorage.getItem = () => kept
+  localStorage.setItem = (_: string, value: string) => void (kept = value)
+  t.after(() => {
+    Object.assign(cfg, { taught: false, learnt: {} })
+  })
+  const { status: _, ...liveKeys }: Record<string, string> = defaults
+  // As the live game keeps them, which had only the turn and the horn to learn.
+  const live = { keys: liveKeys, sensitivity: 1.2, invertPad: true, quality: 2, volume: true }
+  const known = (prefs: object) => {
+    Object.assign(cfg, { taught: false, learnt: {} })
+    kept = JSON.stringify(prefs)
+    loadPrefs()
+    return Object.keys(cfg.learnt).filter((id) => cfg.learnt[id])
+  }
+  assert.deepEqual(known({ ...live, learnt: { turn: true, horn: false } }), ['turn'])
+  assert.deepEqual([cfg.taught, cfg.invertPad, cfg.sensitivity], [true, true, 1.2])
+  // From before there was anything to learn.
+  assert.deepEqual(known({ sensitivity: 1, quality: 1 }), [])
+  assert.equal(cfg.taught, true)
+  // As a list, and as a list the live game has since written into.
+  assert.deepEqual(known({ ...live, taught: false, learnt: ['move', 'run'] }), ['move', 'run'])
+  assert.deepEqual(known({ ...live, taught: false, learnt: { 0: 'move', 1: 'run', horn: true } }), ['move', 'run', 'horn'])
+  for (const nothing of [null, [], {}, false]) assert.deepEqual(known({ ...live, learnt: nothing }), [])
+  // Its own, over again.
+  learn('turn')
+  learn('quiet')
+  assert.deepEqual(known(JSON.parse(kept)), ['turn', 'quiet'])
+
+  // The live game reads `learnt` by name, writes it back with one more, and
+  // stops at an action that has no key at all.
+  cfg.keys = { ...defaults, turn: 'Not set', reload: 'KeyT' }
+  persist()
+  const there = JSON.parse(kept) as typeof cfg
+  assert.equal(there.learnt.turn, true)
+  assert.ok(!there.learnt.horn && !Array.isArray(there.learnt))
+  for (const action of Object.keys(liveKeys)) assert.equal(typeof there.keys[action], 'string', action)
+  there.learnt = { ...there.learnt, horn: true }
+  assert.deepEqual(known(there), ['turn', 'quiet', 'horn'])
+})

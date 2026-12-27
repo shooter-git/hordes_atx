@@ -82,10 +82,10 @@ async function clear() {
 }
 
 // A page on its main menu asks for this release now. Not while another is in
-// view: somebody may be playing there. One left in the background goes on
-// with the files of its own release.
-async function take() {
-  if ((await pages()).filter((page) => page.visibilityState === 'visible').length > 1) return false
+// view: somebody may be playing there, in front of the one that asks. One left
+// in the background goes on with the files of its own release.
+async function take(asking) {
+  if ((await pages()).some((page) => page.id !== asking && page.visibilityState === 'visible')) return false
   await self.skipWaiting()
   return true
 }
@@ -116,7 +116,7 @@ self.addEventListener('message', (event) => {
   const [port] = event.ports
   if (event.data === 'take')
     return event.waitUntil(
-      take().then(
+      take(event.source.id).then(
         (taken) => port.postMessage({ taken }),
         () => port.postMessage({ failed: true })
       )

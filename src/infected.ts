@@ -296,6 +296,8 @@ export function sculpted(look: number) {
       shade.setHex(hex)
       return [shade.r, shade.g, shade.b, (stuff === 'cord' ? parts.cord : (turned[thing] ?? parts.gear)) + rough / 2]
     }
+    // What closes a sleeve, a trouser leg or a waist from inside (pipeline/infected/under.mjs): black, and dull.
+    if (p === 'inside') return [0.0015, 0.0015, 0.0015, parts.gear + 0.475]
     const hex = dyes[dyeOf[p]] as number | undefined
     shade.setHex(hex ?? 0xffffff)
     // Months outdoors have faded every dye toward the dust.

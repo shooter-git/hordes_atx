@@ -39,7 +39,8 @@ const hit = (url: string, body: string) => ({
 })
 function worker(source: string, stored: Stored, fail: boolean | 'transient' | 'persistent' = false, disk: (url: string) => string = () => 'v1') {
   const batches: Request[][] = []
-  const open: { url: string; visibilityState: string }[] = [{ url: scope, visibilityState: 'visible' }]
+  // The first one does the asking.
+  const open = [{ id: 'a', url: scope, visibilityState: 'visible' }]
   let skipped = false
   const registration: { scope: string; waiting?: object } = { scope }
   const listeners: Record<string, (event: unknown) => void> = {}
@@ -120,6 +121,7 @@ function worker(source: string, stored: Stored, fail: boolean | 'transient' | 'p
     let answer: { left?: number; failed?: boolean; taken?: boolean } | undefined, done: Promise<void> | undefined
     listeners.message({
       data,
+      source: open[0],
       ports: [{ postMessage: (m: typeof answer) => (answer = m) }],
       waitUntil: (value: Promise<void>) => (done = value),
     })
@@ -228,7 +230,10 @@ test('standalone worker installs exact project assets and preserves the last com
   assert.equal(next.batches.map((b) => b.map((r) => r.url.slice(scope.length)).join()).join(' '), 'index.html index.html skyline/tile.glb')
   assert.equal(stored.get([...stored.keys()].at(-1)!)!.size, files.length)
   // It takes over when the only page in view asks, not over another one.
-  next.open.push({ url: scope + 'index.html', visibilityState: 'visible' })
+  next.open.push({ id: 'b', url: scope + 'index.html', visibilityState: 'visible' })
+  assert.deepEqual({ ...(await next.take()) }, { taken: false })
+  // Nor from behind it, where the one asking is not in view itself.
+  next.open[0].visibilityState = 'hidden'
   assert.deepEqual({ ...(await next.take()) }, { taken: false })
   assert.equal(next.skipped(), false)
   next.open[1].visibilityState = 'hidden'

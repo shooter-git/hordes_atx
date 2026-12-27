@@ -10,6 +10,7 @@ declare const atx: {
   bind(id: string): void
   play(): void
   pause(): void
+  hud(from: object, events: unknown[]): void
   view(x: number, y: number, z: number, yaw: number, pitch: number, hour: number, fov?: number): void
   skyline(): Promise<{visible:number; pending:number; wanted:number; failed:number; resident:number; triangles:number}>
   projection(): {fov:number; hands:boolean; scale:number}
@@ -129,6 +130,13 @@ test('deploy, route input and HUD by ID, inspect map, save and restore', async (
   expect(await atlasWidth()).toBe(originalWidth)
   await page.keyboard.press('m')
   await expect(page.locator('#overlay')).toBeHidden()
+  // Closed in the moment its list still scrolls to the player's own district.
+  await page.keyboard.press('m')
+  await page.evaluate(() => {
+    document.querySelector('.atlas .list')!.scrollTop += 60
+    document.getElementById('back')!.click()
+  })
+  await expect(page.locator('#overlay')).toBeHidden()
   await page.keyboard.press('Escape')
   await expect(page.locator('#save')).toBeVisible()
   await checkProfile(page)
@@ -147,6 +155,239 @@ test('deploy, route input and HUD by ID, inspect map, save and restore', async (
   })
   await page.locator('#load').click()
   await expect.poll(() => page.evaluate(() => Object.values(atx.sim.state.players).map(p => p.x))).toEqual(snapshot)
+})
+
+test('menus by keyboard alone: the fold opens, cards go by row, and a waiting key can be left', async ({page}) => {
+  // Before the city is there: these are up at once.
+  await page.route('**/data/**', () => {})
+  await page.goto('/')
+  await page.locator('#menu #controls').press('Enter')
+  const fold = page.locator('#panel details')
+  await page.locator('#panel summary').press('Enter')
+  await expect(fold).toHaveAttribute('open', '')
+  await expect(page.locator('.bound', {hasText: 'Press'})).toHaveCount(0)
+  // Its paragraphs are stops of their own, so that all of it can be read.
+  await page.keyboard.press('ArrowDown')
+  await expect(fold.locator('p').first()).toBeFocused()
+  await page.locator('[data-bind=fire]').press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#panel h2')).toHaveText('Controls')
+  await expect(page.locator('[data-bind=fire]')).toHaveText('F')
+  await page.keyboard.press('Escape')
+  await page.locator('#menu #roles').press('Enter')
+  await page.locator('[data-role=runner]').focus()
+  const card = () => page.evaluate(() => (document.activeElement as HTMLElement).dataset.role ?? document.activeElement!.id)
+  const top = (role: string) => page.locator('[data-role=' + role + ']').evaluate(e => (e as HTMLElement).offsetTop)
+  await page.keyboard.press('ArrowRight')
+  const beside = await card()
+  expect(await top(beside)).toBe(await top('runner'))
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowDown')
+  const under = await card()
+  expect(await top(under)).toBeGreaterThan(await top('runner'))
+  await page.keyboard.press('ArrowUp')
+  expect(await card()).toBe('runner')
+})
+
+test('a second press on a page that has just opened chooses nothing, and Back leaves them where they were', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('atx-prefs', JSON.stringify({role: 'medic', start: 'tower', horde: 'apocalypse', taught: true})))
+  await page.route('**/data/**', () => {})
+  await page.goto('/')
+  const kept = () => page.evaluate(() => {
+    const {role, start, horde, keys} = JSON.parse(localStorage.getItem('atx-prefs')!)
+    return [role, start, horde, keys?.forward ?? 'KeyW']
+  })
+  const chosen = await kept()
+  for (const [id, what] of [['roles', '[data-role=medic]'], ['starts', '[data-start=tower]'], ['outbreak', '[data-horde=apocalypse]']]) {
+    await page.locator('#menu #' + id).press('Enter')
+    // Pressed again, it is what was chosen already.
+    await expect(page.locator(what)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#menu #' + id)).toBeFocused()
+    expect(await kept()).toEqual(chosen)
+  }
+  // The controls open at their top, and a press only shows the first of them.
+  await page.locator('#menu #controls').press('Enter')
+  await expect(page.locator('#how dd').first()).toBeInViewport()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-bind=forward]')).toBeFocused()
+  await expect(page.locator('.waiting')).toHaveCount(0)
+  // By mouse nothing is marked until a key is pressed.
+  await page.locator('#back').click()
+  await page.locator('#menu #roles').click()
+  await expect(page.locator('#panel :focus')).toHaveCount(0)
+  await page.keyboard.press('ArrowDown')
+  await expect(page.locator('[data-role=medic]')).toBeFocused()
+})
+
+test('changing keys: the place in the list is kept, the action that lost its key is named, and one waits at a time', async ({page}) => {
+  // Reload was on T before there was a turn-around.
+  await page.addInitScript(() => localStorage.setItem('atx-prefs', JSON.stringify({keys: {reload: 'KeyT'}, taught: true})))
+  await page.route('**/data/**', () => {})
+  await page.goto('/')
+  await page.locator('#menu #controls').click()
+  const key = (action: string) => page.locator('[data-bind=' + action + ']'),
+    told = page.locator('#toast'),
+    ways = page.locator('#how')
+  // The keys are named where they are explained.
+  await expect(ways).toContainText('No key yet')
+  await expect(ways).toContainText('H, held while driving')
+  await key('turn').press('Enter')
+  await page.keyboard.press('w')
+  await expect(told).toHaveText('Forward has no key now')
+  await expect(ways).toContainText('W, to the side you are moving')
+  await expect(key('turn')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(key('horn')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('e')
+  await expect(told).toHaveText('Use is on H now')
+  // The whole row can be pressed, and the one that waited before no longer does.
+  const row = (action: string) => page.locator('#panel .row', {has: key(action)})
+  await row('fire').click({position: {x: 40, y: 20}})
+  await expect(key('fire')).toHaveText('Press key')
+  await row('aim').click({position: {x: 40, y: 20}})
+  await expect(key('aim')).toHaveText('Press key')
+  await expect(key('fire')).toHaveText('F')
+  await page.keyboard.press('Escape')
+  await page.locator('#reset').press('Enter')
+  await expect(page.locator('#reset')).toBeFocused()
+  await expect(key('forward')).toHaveText('W')
+})
+
+test('where a menu stands in two columns, arrows go sideways as well as up and down', async ({page}) => {
+  await page.setViewportSize({width: 844, height: 390})
+  await page.route('**/data/**', () => {})
+  await page.goto('/')
+  await page.locator('#menu #roles').focus()
+  const at = () => page.evaluate(() => {
+    const {id} = document.activeElement!, {left, top} = document.activeElement!.getBoundingClientRect()
+    return {id, left: Math.round(left), top: Math.round(top)}
+  })
+  const from = await at()
+  const go = async (key: string) => {
+    await page.keyboard.press(key)
+    return at()
+  }
+  const under = await go('ArrowDown')
+  expect(under.left).toBe(from.left)
+  expect(under.top).toBeGreaterThan(from.top)
+  const beside = [await go('ArrowRight'), await go('ArrowLeft')].find(a => a.left !== under.left)!
+  expect(beside.top).toBe(under.top)
+  // Off the top there is the last of the page, as ever.
+  await page.locator('#play').focus()
+  expect((await go('ArrowUp')).id).toBe('full')
+  expect((await go('ArrowDown')).id).toBe('play')
+})
+
+test('settings stand in groups with their explanations, and all of them fit a laptop', async ({page}) => {
+  await page.route('**/data/**', () => {})
+  await page.goto('/')
+  await page.locator('#menu #settings').press('Enter')
+  const panel = page.locator('#panel')
+  const groups = {
+    Picture: ['quality', 'adaptive', 'interface'],
+    Controls: ['sensitivity', 'deadzone', 'invertPad', 'invertMouse'],
+    Game: ['hour'],
+    Sound: ['mute', 'sfx', 'music'],
+  }
+  await expect(panel.getByRole('heading', {level: 3})).toHaveText(Object.keys(groups))
+  const all = Object.values(groups).flat()
+  for (const [name, ids] of Object.entries(groups))
+    expect(await panel.getByRole('group', {name}).locator('select, input, button').evaluateAll(els => els.map(e => e.id))).toEqual(ids)
+  // Each explanation belongs to its own row, for those who listen as well.
+  for (const [id, words] of [['interface', /^Quiet shows/], ['hour', /^Each duration/]] as const) {
+    await expect(page.locator('#' + id)).toHaveAccessibleDescription(words)
+    expect(await page.locator('#' + id).evaluate(e => e.closest('label')!.nextElementSibling!.id)).toBe(id + '-note')
+  }
+  const fits = () => panel.evaluate(e => e.scrollHeight <= e.clientHeight + 1)
+  const columns = () => page.locator('.group').evaluateAll(els => new Set(els.map(e => Math.round(e.getBoundingClientRect().left))).size)
+  for (const [width, height] of [[1024, 600], [1280, 720], [1366, 768], [1920, 1080]]) {
+    await page.setViewportSize({width, height})
+    expect([await fits(), await columns()], width + 'x' + height).toEqual([true, 2])
+  }
+  for (const [width, height] of [[844, 390], [390, 844], [320, 568]]) {
+    await page.setViewportSize({width, height})
+    expect(await columns(), width + 'x' + height).toBe(1)
+    const rows = await panel.locator('.row').evaluateAll(els => els.map(e => e.getBoundingClientRect()).map(r => [r.height, r.right]))
+    expect(Math.min(...rows.map(r => r[0]))).toBeGreaterThanOrEqual(44)
+    expect(Math.max(...rows.map(r => r[1]))).toBeLessThanOrEqual(width)
+  }
+  // By keyboard in the order they are read, whichever column they stand in.
+  await page.setViewportSize({width: 1280, height: 720})
+  await page.locator('#quality').focus()
+  const at = () => page.evaluate(() => document.activeElement!.id)
+  const seen = [await at()]
+  for (let i = 1; i < all.length; i++) {
+    await page.keyboard.press('ArrowDown')
+    seen.push(await at())
+  }
+  expect(seen).toEqual(all)
+  // What a slider is set to can be read, and is kept.
+  await expect(page.locator('#music')).toHaveAttribute('aria-valuetext', '60%')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('#music + .value')).toHaveText('65%')
+  await expect(page.locator('#music')).toHaveAttribute('aria-valuetext', '65%')
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('atx-prefs')!).music)).toBe(.65)
+  // Sound goes on and off where it stands, and the focus with it: a press goes on to a list's next.
+  await page.setViewportSize({width: 390, height: 844})
+  await page.locator('#mute').focus()
+  const top = await panel.evaluate(e => e.scrollTop)
+  expect(top).toBeGreaterThan(0)
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#mute')).toHaveValue('Off')
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('atx-prefs')!).volume)).toBe(false)
+  await expect(page.locator('#mute')).toBeFocused()
+  expect(await panel.evaluate(e => e.scrollTop)).toBe(top)
+})
+
+test('no class runs out of its card on a small phone held sideways', async ({page}) => {
+  await page.route('**/data/**', () => {})
+  await page.goto('/')
+  await page.locator('#menu #roles').press('Enter')
+  for (const [width, height] of [[568, 320], [640, 480], [667, 375], [700, 500]]) {
+    await page.setViewportSize({width, height})
+    expect(await page.locator('.card').evaluateAll(cards => cards.flatMap(card => {
+      const edge = card.getBoundingClientRect().right - parseFloat(getComputedStyle(card).paddingRight)
+      return [...card.querySelectorAll('strong, b, small')].filter(e => {
+        const words = document.createRange()
+        words.selectNodeContents(e)
+        return words.getBoundingClientRect().right > edge + 1
+      }).map(e => e.textContent)
+    })), width + 'x' + height).toEqual([])
+  }
+})
+
+test('a save that cannot be read gives the menu back', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('atx-save-1', '{"tick":'))
+  await boot(page)
+  await page.locator('#load').click()
+  await expect(page.locator('#toast')).toHaveText('Could not read this save')
+  await expect(page.locator('#load')).toHaveText(/Continue/)
+  await expect(page.locator('#load')).toBeEnabled()
+  await expect(page.locator('#play')).toBeEnabled()
+})
+
+test('with everything on show the goal stands still, and quiet shows it while all is held up', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('atx-prefs', JSON.stringify({quiet: false, taught: true})))
+  await boot(page)
+  await page.locator('#play').click()
+  await expect(page.locator('#hud')).toBeVisible()
+  // Every frame of the first seconds of a run, as the page draws them.
+  const gaps = await page.evaluate(() => {
+    atx.pause()
+    atx.sim.state.zombies = []
+    let seen = 0, gone = 0
+    for (let i = 0; i < 90; i++) {
+      atx.hud({}, [])
+      const said = document.getElementById('notice')!.textContent
+      if (said) seen++
+      else if (seen) gone++
+    }
+    return {seen, gone}
+  })
+  expect(gaps.seen).toBeGreaterThan(0)
+  expect(gaps.gone).toBe(0)
 })
 
 test.describe('touch', () => {
@@ -176,13 +417,18 @@ test.describe('touch', () => {
     await session.send('Input.dispatchTouchEvent', {type:'touchCancel',touchPoints:[]})
     await page.locator('#touch .map').tap()
     await expect(page.locator('.list button')).toHaveCount(22)
+    // On the smallest phones too the way back is in sight as the map opens.
+    for (const [width, height] of [[568, 320], [667, 375], [844, 390]]) {
+      await page.setViewportSize({width, height})
+      await expect(page.locator('#panel #back')).toBeInViewport({ratio: 1})
+    }
     await page.locator('.list button').first().tap()
     await expect(page.locator('#stick')).toBeVisible()
     for (const [width,height] of [[320,568],[390,844],[768,1024],[568,320],[740,360],[844,390]]) {
       await page.setViewportSize({width,height})
       await frames(page,2)
       const errors = await page.evaluate(() => {
-        const nodes = [...document.querySelectorAll<HTMLElement>('#touch button,#stick,#top,#health,#ammo,#heading')]
+        const nodes = [...document.querySelectorAll<HTMLElement>('#touch button,#stick,#top,#health,#ammo,#heading,#prompt,#lesson,#bearing')]
           .filter(el => el.offsetWidth)
         const bad:string[] = []
         for (const [i,a] of nodes.entries()) {
@@ -228,11 +474,12 @@ test.describe('touch', () => {
     })
     const horn = page.locator('#touch .horn')
     await expect(horn).toBeVisible()
-    // The hint waits for the opening notice to have its four seconds, and a
-    // frame is a tenth of one at most: without a graphics card that is long.
+    // The hint waits for the first goal to have its eight seconds, and a frame
+    // is a tenth of one at most: without a graphics card that is long.
     const full = page.viewportSize()!
     await page.setViewportSize({width: 320, height: 240})
-    await expect(page.locator('#notice')).toContainText('Hold Horn', {timeout: 90_000})
+    await expect(page.locator('#lesson')).toHaveText('Hold Horn to draw the infected to you', {timeout: 90_000})
+    await expect(page.locator('#notice')).toBeEmpty()
     await page.setViewportSize(full)
     await frames(page, 2)
     await capture(page, info, 'driving.png')
@@ -242,6 +489,9 @@ test.describe('touch', () => {
     await expect.poll(honked).toBeLessThan(2)
     await touch('touchEnd')
     await expect.poll(honked).toBeGreaterThan(5)
+    // Done once, it is not told of again.
+    await expect(page.locator('#lesson')).toBeEmpty()
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('atx-prefs')!).learnt)).toEqual({turn: true, horn: true})
     // Fire is there for a kit it works, named after it, and gone without one.
     const fire = page.locator('#touch .fire')
     await expect(fire).toBeHidden()
@@ -268,7 +518,7 @@ test.describe('touch', () => {
       await page.setViewportSize({width, height})
       await frames(page, 2)
       const errors = await page.evaluate(() => {
-        const nodes = [...document.querySelectorAll<HTMLElement>('#touch button,#stick,#top,#health,#ammo,#heading')]
+        const nodes = [...document.querySelectorAll<HTMLElement>('#touch button,#stick,#top,#health,#ammo,#heading,#prompt,#lesson,#bearing')]
           .filter(el => el.offsetWidth)
         const bad: string[] = []
         for (const [i, a] of nodes.entries()) {
@@ -315,8 +565,19 @@ test('gamepad polling accepts movement outside deadzone', async ({page}) => {
     Object.defineProperty(navigator, 'getGamepads', {value: () => [pad]})
     document.addEventListener('qa-move', () => { pad.axes[1] = -1 })
     document.addEventListener('qa-fire', () => { pad.axes[1] = 0; pad.buttons[7].pressed = true })
+    document.addEventListener('qa-right', () => { pad.buttons[15].pressed = true })
+    document.addEventListener('qa-let-go', () => { pad.buttons[15].pressed = false })
   })
   await boot(page)
+  // A choice made with the pad reaches the game, not only the row.
+  await page.locator('#settings').click()
+  await page.locator('#hour').focus()
+  const clock = () => page.evaluate(() => atx.sim.state.secondsPerHour)
+  const was = await clock()
+  await page.evaluate(() => document.dispatchEvent(new Event('qa-right')))
+  await expect.poll(clock).not.toBe(was)
+  await page.evaluate(() => document.dispatchEvent(new Event('qa-let-go')))
+  await page.locator('#back').click()
   await page.locator('#play').click()
   await expect(page.locator('#hud')).toBeVisible()
   const z = await page.evaluate(() => atx.sim.state.players.p1.z)
@@ -380,6 +641,64 @@ test('keyboard can complete the final encounter', async ({page}) => {
   await expect(page.locator('#panel h2')).toHaveText('Overrun')
   await checkProfile(page)
   await expect(page.locator('#panel h2')).toHaveText('Overrun')
+})
+
+test('what was being pressed in the fight does not answer the end of a run', async ({page}) => {
+  await boot(page)
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#hud')).toBeVisible()
+  // In one go, as slow as a frame may be here: they fall, and jump and back are pressed.
+  const after = await page.evaluate(async () => {
+    atx.sim.state.players[atx.local].hp = 0
+    const title = () => document.querySelector('#panel h2')?.textContent ?? ''
+    while (title() !== 'Overrun') await new Promise(requestAnimationFrame)
+    for (const code of ['Space', 'Enter', 'Escape']) dispatchEvent(new KeyboardEvent('keydown', {code, bubbles: true}))
+    return [title(), document.querySelector<HTMLButtonElement>('#panel #play')!.disabled]
+  })
+  expect(after).toEqual(['Overrun', true])
+  // A second later it can be, and shows where they are.
+  await expect(page.locator('#panel #play')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#menu #play')).toBeVisible()
+})
+
+test('in play the rounds stand together, and a name tag keeps clear of the goal', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('atx-prefs', JSON.stringify({taught: true, learnt: {quiet: true}})))
+  await page.setViewportSize({width: 1280, height: 720})
+  await boot(page)
+  await page.locator('#play').click()
+  await expect(page.locator('#hud')).toBeVisible()
+  // The panels of a menu have styles of their own, and none of them for this.
+  const ammo = page.locator('#ammo')
+  await expect(ammo).toHaveClass(/foot/)
+  expect(await ammo.evaluate(e => [getComputedStyle(e).display, e.getBoundingClientRect().width < 200])).toEqual(['block', true])
+  // Beside a car, turned until its name would stand on the goal's line.
+  const tag = await page.evaluate(async () => {
+    const s = atx.sim.state, p = s.players[atx.local], seen = {under: 0, over: [] as string[]}
+    s.infiltration = false
+    s.zombies = s.zombies.filter(m => Math.hypot(m.x - p.x, m.z - p.z) > 150)
+    const v = s.vehicles.filter(v => v.hp > 0 && !v.air && !v.wing && !v.bag).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]
+    const at = atx.sim.free(v.x + 5, v.z)
+    Object.assign(p, {x: at.x, y: at.y, z: at.z, yaw: Math.atan2(v.x - at.x, at.z - v.z), pitch: -.1})
+    for (let i = 0; i < 25 && !seen.under; i++) {
+      p.hp = 100
+      atx.bind(atx.local)
+      // The words are written every 80 ms.
+      for (const until = performance.now() + 250; performance.now() < until;) await new Promise(requestAnimationFrame)
+      const line = document.querySelector('#heading')!, box = line.getBoundingClientRect(),
+        pin = [...document.querySelectorAll('.pin')].find(e => e.textContent === v.name)
+      if (line.classList.contains('off') || !line.textContent) { p.kills++; continue }
+      if (!pin) { p.pitch -= .05; continue }
+      const r = pin.getBoundingClientRect()
+      if (r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top) seen.over.push([p.yaw - v.yaw, p.pitch, r.top, box.bottom].join(' '))
+      if (Math.abs(r.top - box.bottom - 4) < 4 && r.left < box.right) seen.under++
+      p.yaw += ((r.left + r.right) / 2 - (box.left + box.right) / 2) / 900
+      p.pitch += (r.bottom - box.bottom) / -900
+    }
+    return seen
+  })
+  expect(tag.over).toEqual([])
+  expect(tag.under).toBe(1)
 })
 
 // How long this machine takes over one fixed picture that has nothing of the

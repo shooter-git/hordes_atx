@@ -47,7 +47,10 @@ function western(c: CanvasRenderingContext2D, text: string, x: number, y: number
 
 // The city's cars wear the officers' badge as a line drawing, the state's the
 // troopers' in orange and white: both from src/insignia.ts, in millimetres.
-const drawn = { ink: '#1b1e22', face: '#e8e9e6', line: '#7d8287', gold: '#f8f6ee', first: '#f8f6ee', second: '#c2c6c9', field: '#b4b9bc', words: '#1b1e22' }
+// From a few steps away its lines run into one tone. Rim, rays and field are grey
+// enough for that tone to stand off the white door, and only the star, the bridge
+// and what carries words are white.
+export const drawn = { ink: '#0f1215', face: '#b4b9bc', line: '#3c4146', gold: '#f8f6ee', first: '#f8f6ee', second: '#858b90', field: '#585e64', words: '#0a0c0e' }
 const orange = { ink: '#15130f', face: '#ec8a2c', line: '#ffc27a', gold: '', first: '#f6f4ec', second: '#cfcabc', field: '#a4501a', words: '#f8f6ee' }
 
 export async function drawLettering() {

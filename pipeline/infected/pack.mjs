@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { materials, outfit, packed } from './gear.mjs'
+import { inside, under } from './under.mjs'
 
 const [arrays, sheets, out = 'public/models/infected'] = process.argv.slice(2)
 const basisu = 'node_modules/.bin/basisu-linux-x64'
@@ -103,13 +104,19 @@ for (const [name, info] of Object.entries(index)) {
     attributes.set(src.uv.subarray(i * 2, i * 2 + 2), i * 5 + 3)
   }
   const [small, error] = MeshoptSimplifier.simplifyWithAttributes(idx, src.pos, 3, attributes, 5, [0.25, 0.25, 0.25, 4, 4], null, Math.floor((idx.length * Number(process.env.KEEP ?? 0.45)) / 3) * 3, Number(process.env.ERR ?? 0.02), [])
+  const parts = [...info.parts]
   const level = (at, idx) => {
     if (['officer', 'deputy', 'trooper'].includes(name)) wearers[at][name] = { ...src, idx: idx.slice(), parts: info.parts }
-    return encode(n, src, idx)
+    const { done, ...whole } = under(src, idx, info.parts, at === 'full')
+    if (done.length) {
+      if (!parts.includes(inside)) parts.push(inside)
+      console.log('  ', at, name, done.join('; '))
+    }
+    return encode(whole.src.part.length, whole.src, whole.idx)
   }
   const full = level('full', idx.slice())
   const less = level('less', sound(src, small))
-  bodies[name] = { shoulder: info.shoulder, parts: info.parts, full, less }
+  bodies[name] = { shoulder: info.shoulder, parts, full, less }
   console.log(name, 'full', full.vertices, full.indices / 3, 'less', less.vertices, less.indices / 3, 'error', error.toFixed(4))
   if (process.env.SKIP_SHEETS || (process.env.ONLY && !process.env.ONLY.split(',').includes(name))) continue
   for (const [kind, flags] of [
