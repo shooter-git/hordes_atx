@@ -28,7 +28,7 @@ A sample of 480 of the survey's squares is in [zilker-survey.json](zilker-survey
 
 ## What is inferred
 
-- **The moonlight tower** stands at its surveyed place. Its height, three-sided lattice, six lamps and the holiday tree's 39 strings follow published descriptions. Brace spacing, guy anchors and the order of the colours are estimates. The game opens in December, so the tree lights at dusk for as long as the grid has power.
+- **The moonlight tower** stands at its surveyed place, drawn from the same pattern as [the four downtown](moonlight-towers.md). Its height, three-sided lattice, six lamps and the holiday tree's 39 strings follow published descriptions. Brace spacing, guy anchors and the order of the colours are estimates. The game opens in December, so the tree lights at dusk for as long as the grid has power.
 - **Barton Springs Road bridge.** Deck height, length and width are measured. The arch, piers and parapet are typical of its age and not surveyed.
 - **MoPac and the footbridge beneath it** have measured decks and guessed girders and columns. They are only to be looked at.
 - **Street lamps** are spaced as the city's are elsewhere. No survey used here has them.

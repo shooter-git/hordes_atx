@@ -200,6 +200,7 @@ import { unionBrush } from './unionArt'
 import { avenueLevel, avenueTerrain, isRefined, refineAvenue } from './eastAvenueLevel'
 import avenueCrowns from './data/eastAvenueTrees.json'
 import { crowns } from './eastAvenuePack'
+import { moonlight, moonPosts } from './moonTowers'
 import { isMall, planterPosts, speedway, uptownWalks } from './uptownGround'
 import { academicHall } from './academicHall'
 import { courts } from './universityPlan'
@@ -1048,7 +1049,7 @@ export class Downtown extends T.Group {
       for (const f of c.fixtures) if (f.kind === 'lamp') posts.push({ x: f.row[0], z: f.row[1], r: 0.15 })
       for (const [x, z] of c.signs) posts.push({ x, z, r: 0.08 })
     }
-    if (w.buildings.some((b) => b.id === '655373')) posts.push(...planterPosts())
+    if (w.buildings.some((b) => b.id === '655373')) posts.push(...planterPosts(), ...moonPosts())
     yield
     for (const b of w.buildings) {
       if (b.id===courtsId) posts.push(...courtsPosts())
@@ -1786,6 +1787,7 @@ export class Downtown extends T.Group {
     g.userData.fixtures = pieces
     if (this.avenue) {
       roadsideWorks(c.x, c.z, mat, lighting, this.ground, near)
+      moonlight(c.x, c.z, size / 2, mat, lighting, this.ground, near)
       playing(c.x, c.z, mat, this.ground, near, this.bank)
       if (near) verge(c.x, c.z, planting, this.ground)
       if (near) creekside(c.x, c.z, planting, this.bank)
