@@ -19,6 +19,8 @@ import { display } from './shopGlass'
 import { Batch, type V } from './mesh'
 import type { Building, Point, World } from './world'
 import { windowBand } from './windowGrid'
+import { roofTone } from './roofTones'
+import { tint } from './uptownKit'
 
 type Grade = (x: number, z: number) => number
 const stone = 0xe3ceb1,
@@ -60,9 +62,10 @@ function shell(
   pitch = 3.3,
   ratio = 0.62,
   openings: Point[][] = [],
-  upper = false
+  upper = false,
+  roof = 0x716b65
 ) {
-  g.cap(p, base + h, 0x716b65, openings)
+  g.cap(p, base + h, roof, openings)
   for (let i = 0; i < p.length; i++) {
     const a = p[i],
       b = p[(i + 1) % p.length],
@@ -384,7 +387,8 @@ export function mallLots(p: Point[]) {
 function halls(b: Building, g: Batch, grade: Grade, near: boolean) {
   const east = b.id === '714471',
     p = b.p
-  const lots = mallLots(p)
+  const lots = mallLots(p),
+    clay = roofTone(b.id) ?? 0x8d5c4c
   const ends = east ? [1, 5, 9] : [19, 15, 11]
   const corners = [
     [1, 0, 2],
@@ -401,7 +405,9 @@ function halls(b: Building, g: Batch, grade: Grade, near: boolean) {
     const end = ends[j],
       f = wall(g, p[end], p[(end + 1) % 20], base)
     shell(g, lots[j * 2], base, height, [0xd6ae7c, 0xd5b586, 0xdcb583][j], grade, floors, 3.16, 0.39)
-    if (j < 2) shell(g, lots[j * 2 + 1], base, 11.87, 0xc99e73, grade, 3, 2.85, 0.54)
+    // Clay over the galleries of the east group, sheet metal over those of the west.
+    if (j < 2)
+      shell(g, lots[j * 2 + 1], base, 11.87, 0xc99e73, grade, 3, 2.85, 0.54, [], false, east ? tint(clay, 0.94) : 0x8c8b88)
     const [nw, ne, sw] = corners[j].map((k) => p[k])
     const along = wall(g, nw, ne, base)
     const depth = Math.hypot(sw[0] - nw[0], sw[1] - nw[1])
@@ -414,11 +420,18 @@ function halls(b: Building, g: Batch, grade: Grade, near: boolean) {
       e = at(-0.65, eave, depth + 0.65)
     const left = at(7.42, top, depth * 0.5),
       right = at(L - 7.42, top, depth * 0.5)
-    g.quad(a, c, right, left, 0xb34f2d)
-    g.quad(d, e, left, right, 0xc4633b)
-    g.quad(c, d, right, right, 0xae502c)
-    g.quad(e, a, left, left, 0xa94427)
-    box(0xba5231, L / 2, top, depth / 2, L - 14.75, 0.29, 0.38)
+    // Courses of tile from the eave up, 24.5 cm wide and 16.4 cm high.
+    const slope = (q: [V, V, V, V], long: number, inner: number, k: number) => {
+      g.quad(...q, tint(clay, k))
+      const n = 7100,
+        [w, i, h] = [long / 0.245, inner / 0.245, Math.hypot(top - eave, depth / 2) / 0.164]
+      g.uv.splice(-8, 8, n, 0, n + w, 0, n + w - i, h, n + i, h)
+    }
+    slope([a, c, right, left], L, 7.42, 0.97)
+    slope([d, e, left, right], L, 7.42, 1.08)
+    slope([c, d, right, right], depth, depth / 2, 0.92)
+    slope([e, a, left, left], depth, depth / 2, 1.02)
+    box(tint(clay, 1.12), L / 2, top, depth / 2, L - 14.75, 0.29, 0.38)
     box(0x774a33, L / 2, height + 0.05, depth / 2, L + 1.12, 0.43, depth + 1.12)
     box(stone, L / 2, height - 0.36, depth / 2, L + 0.82, 0.43, depth + 0.82)
     if (!near) continue
@@ -427,7 +440,7 @@ function halls(b: Building, g: Batch, grade: Grade, near: boolean) {
       for (const s of [-1, 1]) {
         const z = depth * 0.5 + s * (depth * 0.5 + 0.65) * (1 - u)
         box(
-          k % 3 ? 0xa95330 : 0xc15e36,
+          tint(clay, k % 3 ? 0.94 : 1.1),
           L * 0.5,
           eave + (top - eave) * u,
           z,

@@ -387,7 +387,7 @@ function lensTower(o: Pass) {
   each(o, b.p, (f, j) => {
     if (f.length > 6 && j !== 21 && j < 33) punched(o, f, 11.4, park.low, 1, 0xa66f51, { bay: 5, wide: 3, high: 2.2, sill: 1.6, open: true, deep: 0.3 }, 400 + j)
   })
-  deck(o, b.p, park.low, 0x74855c, cream)
+  deck(o, b.p, park.low, 0x969799, cream)
   const skin: Skin = { glass: 0x4d7f9b, slab: cream, rib: 0xbfc6c4, bay: 3.3, panes: 2, slabHigh: 0.5, ribWide: 0.12, deep: 0.22 }
   each(o, park.slab, (f, j) => {
     const w = f.length
@@ -399,13 +399,12 @@ function lensTower(o: Pass) {
   each(o, park.slab, (f) => shelf(f, cream, f.m, f.length, park.slabTop + 1.3, 0.4, 1.3, 0xcac3b2))
   each(o, park.core, (f, j) => curtain(o, f, park.slabTop, park.coreTop, 1, { ...skin, panes: 1 }, 460 + j))
   g.cap(park.core, park.coreTop, 0xa6a59b)
-  // Pool terrace on the wide podium.
-  g.box(0x3f9fb6, ...at3(-1040, 1184, park.low + 0.12), 17, 0.2, 7.4, -0.306)
+  // Trees by the lawns and the pool of the wide podium: src/roofExtras.ts has their places.
   if (o.near)
-    for (let i = 0; i < 12; i++) {
-      const [x, y, z] = at3(-1062 + (i % 6) * 8.4, i < 6 ? 1192 : 1174 - (i % 3) * 3, park.low)
+    for (const [i, [x, z]] of [[-1378.4, 806.5], [-1378, 815.5], [-1362.6, 803.5], [-1362.5, 821], [-1391.5, 818.6], [-1383, 832.4], [-1371.5, 826], [-1345, 797], [-1339, 795.6], [-1334, 793.6]].entries()) {
+      const y = park.low
       g.cyl(0x6d5a43, x, y + 1.3, z, 0.1, 2.6, 0, 0, 5)
-      g.oval(i % 2 ? 0x5b7b44 : 0x6f8d4d, x, y + 3.3, z, 1.7, 1.6, 1.7)
+      g.oval(i % 2 ? 0x5b7b44 : 0x6f8d4d, x, y + 3.2, z, 1.6, 1.5, 1.6)
     }
 }
 
@@ -464,17 +463,22 @@ function parkPlazaFlats(o: Pass) {
   if (o.displayOnly) return
   const tones = [0x9c5f44, 0xcdbb98, 0xb7b8ae]
   terraceHouse(o, b.p, 12.6, plaza.low, 4, tones, 900)
-  deck(o, b.p, plaza.low, 0x8b9a72, 0xcdbb98)
-  for (const [p, Y, s] of [
-    [plaza.west, plaza.westTop, 950],
-    [plaza.east, plaza.eastTop, 990],
-  ] as const) {
-    terraceHouse(o, p, plaza.low, Y, 2, tones, s)
-    deck(o, p, Y, 0xb3b1a6, 0xcdbb98)
-  }
-  g.box(0x3f9fb6, ...at3(-1128, 1098, plaza.low + 0.12), 14, 0.2, 6, -0.306)
+  const { bars, barsTop, court, terrace, terraceTop } = plaza,
+    lip = 0xcdbb98
+  deck(o, b.p, plaza.low, 0x9a958b, lip)
+  terraceHouse(o, bars, plaza.low, barsTop, 2, tones, 950)
+  deck(o, bars, barsTop, 0xb3b1a6, lip, 1, [court, terrace])
+  // The court and the pool terrace have walls of their own, seen from within.
+  terraceHouse(o, [...court].reverse(), plaza.low, barsTop, 2, tones, 990)
+  terraceHouse(o, [...terrace].reverse(), terraceTop, barsTop, 1, tones, 1010)
+  g.cap(court, plaza.low + 0.05, 0x8a7a64)
+  g.cap(terrace, terraceTop, 0x9c8a76)
+  g.cap([[-1461.2, 764.7], [-1454.7, 766], [-1456.7, 771.3], [-1462.8, 769.3]], terraceTop + 0.08, 0x43919f)
   if (o.near)
-    for (let i = 0; i < 8; i++) g.oval(0x5b7b44, ...at3(-1150 + i * 6.4, 1108 - (i % 2) * 18, plaza.low + 1.5), 1.6, 1.7, 1.6)
+    for (const [x, z, h] of [[-1440, 733, 3.2], [-1445, 745, 2.6], [-1433, 742, 3], [-1438, 755, 2.4], [-1425, 747, 2.8], [-1430, 752, 2.2], [-1444, 751, 2]]) {
+      g.cyl(0x5c4a3b, x, plaza.low + h * 0.4, z, 0.12, h * 0.8)
+      g.oval(0x5b7b44, x, plaza.low + h, z, h * 0.55, h * 0.45, h * 0.55)
+    }
 }
 function bowieParking(o: Pass) {
   const { b } = o,

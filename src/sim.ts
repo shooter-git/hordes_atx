@@ -11,6 +11,7 @@ import {guadStack} from './guadStackPlan'
 import { openingHour, outageHour, simulationHz } from './gridPower'
 import {isRaineyTower} from './raineyTowersPlan'
 import {streetDecks} from './streetDecks'
+import { inCourt } from './courtyards'
 import { roost,way as stairWay } from './roost'
 import {isUptown} from './uptownPlan'
 import {isStrip} from './eastAvenuePlan'
@@ -842,7 +843,7 @@ export class Simulation extends City{
    else if(a.roof===sky&&this.rebuilt(a.x,a.z)){
     const top=this.support(a.x,a.z,Infinity)
     a.y=top.y
-    if(!top.id)a.roof=''
+    if(!top.id&&!inCourt(a.x,a.z))a.roof=''
    }else{
     if(!a.roof&&this.rebuilt(a.x,a.z,.35)&&(this.blocked(a.x,a.z,.35)||this.inStands(a.x,a.z,a.y,.35)))Object.assign(a,this.recoverWalker(a.x,a.z))
     continue
@@ -961,7 +962,7 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:2,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:6,poolRevision:1,siteRevision:1,railRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:2,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:7,poolRevision:1,siteRevision:1,railRevision:1,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision,poolRevision,siteRevision,railRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -1203,7 +1204,7 @@ export class Simulation extends City{
   }
   // The beds of the creeks lay metres higher.
   if(this.creeks&&((bedRevision??0)<7||!poolRevision||!siteRevision||!railRevision))this.lowerToBeds()
-  if((roofRevision??0)<6)this.standOnRoofs(roofRevision??0)
+  if((roofRevision??0)<7)this.standOnRoofs(roofRevision??0)
   if((bedRevision??0)<5)this.openPlace(bowl,gameDay)
   if((bedRevision??0)<6)this.openPlace(inletId,lastShow)
   if(!poolRevision)this.openPlace(lastSwim.beside,lastSwim)
@@ -1936,6 +1937,12 @@ export class Simulation extends City{
    this.perch(p,bench)
    this.fx('enter',p,bench.name)
   }}
+  // A closed court has no gate of its own: the way out is through the building.
+  if(p.roof===sky&&inCourt(p.x,p.z))return {label:'Leave through the building',run:()=>{
+   Object.assign(p,this.free(p.x,p.z,.6),{roof:'',inside:'',vy:0})
+   delete p.jumpFloor
+   this.fx('exit',p,'Court')
+  }}
   // A stair roof: the way back down, then any edge to jump from.
   if(room&&p.roof){
    if(room.id!==countyGarage&&Math.hypot(p.x-room.roofX,p.z-room.roofZ)<3.5)return {label:'Return to lobby',run:()=>{
@@ -1964,22 +1971,27 @@ export class Simulation extends City{
  prompt(id:string){const p=this.state.players[id];return p?.hp>0?this.interaction(p)?.label??'':''}
  // Whether pressing Use would do anything for this player right now.
  actionable(id:string){const p=this.state.players[id];const a=p?.hp>0?this.interaction(p):undefined;return !!a&&!a.info}
+ // The roof somebody stands on who comes down on t at x,z, or none for the open
+ // ground. The Roost has a stair, so whoever lands there can walk down again. The
+ // floor of a closed court counts as a roof even where it is the ground itself.
+ private roofOf(t:{y:number,id:string},x:number,z:number){
+  if(t.id&&t.y>this.ground(x,z)+.3)return t.id===roost.id?t.id:sky
+  return inCourt(x,z)?sky:''
+ }
  // Step off the skids onto whatever carries them: a roof, a deck or the street.
  private alight(v:Pos & {yaw:number}){
   const here=this.support(v.x,v.z,v.y+.6)
-  // The Roost has a stair, so a pilot who lands there can walk down again.
-  const roofOf=(t:{y:number,id:string})=>t.id&&t.y>this.ground(v.x,v.z)+.3?t.id===roost.id?t.id:sky:''
   for(const turn of [Math.PI/2,-Math.PI/2,Math.PI,0,.62,-.62,Math.PI+.62,Math.PI-.62]){
    for(const d of [1.25,1.7]){
     const a=offset(v,v.yaw+turn,0,-d)
     if(!within(a.x,a.z,this.boundary)||this.wet(a.x,a.z))continue
     const t=this.support(a.x,a.z,v.y+.6)
     if(t.inside||Math.abs(t.y-v.y)>.6)continue
-    if(!t.id&&this.blocked(a.x,a.z,.35))continue
-    return {...a,y:t.y,roof:roofOf(t)}
+    if(!t.id&&!inCourt(a.x,a.z)&&this.blocked(a.x,a.z,.35))continue
+    return {...a,y:t.y,roof:this.roofOf(t,a.x,a.z)}
    }
   }
-  return {...at(v),y:here.inside?v.y:here.y,roof:here.inside?'':roofOf(here)}
+  return {...at(v),y:here.inside?v.y:here.y,roof:here.inside?'':this.roofOf(here,v.x,v.z)}
  }
  private dismount(v:Vehicle,right=false){
   const spec=vehicles[v.name]
@@ -2656,8 +2668,8 @@ export class Simulation extends City{
    const down=-vy,run=Math.hypot(vx,vz)
    const clean=down<=k.clean.sink&&run<=k.clean.run
    const harm=clean?0:Math.max(0,down-k.clean.sink)*6+Math.max(0,run-k.clean.run)*4+Math.max(0,down-k.injury.sink)**2*4
-   const roof=floor.id&&!floor.inside&&floor.y>this.ground(nx,nz)+.3
-   Object.assign(p,{x:nx,z:nz,y:floor.y,vy:0,speed:0,roof:roof?floor.id===roost.id?roost.id:sky:'',inside:''})
+   const roof=floor.inside?'':this.roofOf(floor,nx,nz)
+   Object.assign(p,{x:nx,z:nz,y:floor.y,vy:0,speed:0,roof,inside:''})
    if(!roof&&!floor.id&&this.wet(nx,nz))p.y=swimY
    r.vx=r.vz=0
    if(r.phase==='freefall')delete p.rig

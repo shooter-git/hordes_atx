@@ -1,7 +1,9 @@
 import type { Building, Point } from './world'
 import type { Plates } from './lavacaDetails'
 import data from './data/uptown.json'
-import { special } from './uptownSites'
+import courtData from './data/courts.json'
+import { inset, special } from './uptownSites'
+import { steps, type Slope } from './skirts'
 import { strip } from './eastAvenuePlan'
 import { nowRows, type NowRow } from './nowPlan'
 
@@ -9,9 +11,16 @@ import { nowRows, type NowRow } from './nowPlan'
 // levels (t) or pitched wings (r), with the grade at the middle (y).
 type Row = NowRow
 export const survey = data as unknown as Record<string, Row>
+// Light courts and notches in the flat levels (pipeline/courts.py): by level
+// (t) or for the whole building (own), with the floors they go down to (f),
+// and halls whose wings were measured again (r).
+type Ringed = [number, (Point[] | 0)?, ...Point[][]]
+export type Court = { t?: Ringed[]; own?: Ringed[]; r?: number[][]; f?: [number, Point[]][] }
+export const courts = courtData as unknown as Record<string, Court>
 // The blocks along the freeway and those measured since share the form of
 // these rows and the kit.
 export const fits: Record<string, Row> = { ...survey, ...strip, ...nowRows }
+for (const [id, { r }] of Object.entries(courts)) if (r && fits[id]) fits[id] = { ...fits[id], r }
 export const isUptown = (id: string) => Object.hasOwn(survey, id)
 
 /** Top of the main wall under a pitched roof, and the wings above it. */
@@ -35,6 +44,37 @@ const ring = ([x, z, l, w, a]: number[]): Point[] => {
 // main ridge, so the landing is level.
 const terraces = new Set(['120121', '122294', '463093', '463180', '463418', '463452', '463774', '464587', '464938', '465718', '501737', '551602', '575894', '587941', '656127', '1329532'])
 export const deckTop = (row: Row) => Math.max(...row.r!.map((w) => w[6])) + 0.35
+
+/** An outline with holes, the level of the row it belongs to, and whether it is the floor of a court. */
+export type Cut = { outer: Point[]; holes: Point[][]; level?: number; floor?: boolean; slope?: boolean }
+const cuts = new WeakMap<Point[], Cut>()
+export const cutOf = (p: Point[]) => cuts.get(p)
+/** One ring for the even-odd test every volume uses: the way to a hole and back cancels itself out. */
+function ringed(outer: Point[], holes: Point[][], more: Partial<Cut>): Point[] {
+  const p = holes.length ? [...outer, ...holes.flatMap((h) => [outer[0], ...h, h[0]])] : [...outer]
+  cuts.set(p, { outer, holes, ...more })
+  return p
+}
+function levels(b: Building, row: Row): Plates {
+  const own = courts[b.id],
+    flat = row.t ?? [[row.y + b.h, null] as [number, null]]
+  if (!own) return flat.map(([h, p]) => [p ?? b.p, null, h])
+  const plates: Plates = own.own
+    ? own.own.map(([h, p, ...holes]) => [ringed(p || b.p, holes, {}), null, h])
+    : flat.flatMap(([h, p], level): Plates => {
+        const parts = own.t?.filter(([n]) => n === level) ?? []
+        if (!parts.length) return [[ringed(p ?? b.p, [], { level }), null, h]]
+        return parts.filter((q) => q.length > 1).map(([, q, ...holes]) => [ringed(q || (p ?? b.p), holes, { level }), null, h])
+      })
+  return [...plates, ...(own.f ?? []).map(([h, p]): Plates[number] => [ringed(p, [], { floor: true }), null, h])]
+}
+/** The slopes on the flat levels of a row, each with its flat middle. */
+export const slopesOf = (b: Building, row: Row): (Slope & { l: number; c?: number; roof?: number; paint?: number })[] =>
+  (row.s ?? []).map((q) => {
+    const [y, p] = row.t![q.l],
+      o = q.o ?? p ?? b.p
+    return { ...q, o, i: q.by === undefined ? q.i : inset(o, q.by), y }
+  })
 const cache = new Map<string, Plates>()
 export function uptownPlates(b: Building): Plates {
   let plates = cache.get(b.id)
@@ -44,11 +84,20 @@ export function uptownPlates(b: Building): Plates {
   if (own) plates = own
   else if (row.r) {
     const top = wallTop(row)
-    plates = [[b.p, null, top]]
+    const court = courts[b.id]?.t?.[0]
+    plates = [[court ? ringed(b.p, court.slice(2) as Point[][], {}) : b.p, null, top]]
+    for (const [h, p] of courts[b.id]?.f ?? []) plates.push([ringed(p, [], { floor: true }), null, h])
     for (const w of row.r) if (w[6] - top > 0.6) plates.push([ring(w), top, Math.max(w[5], top) + (w[6] - Math.max(w[5], top)) * 0.45])
     for (const [h, p] of row.u ?? []) plates.push([p, null, h])
-  } else if (row.t) plates = row.t.map(([h, p]) => [p ?? b.p, null, h])
-  else plates = [[b.p, null, row.y + b.h]]
+  } else {
+    plates = levels(b, row)
+    for (const q of slopesOf(b, row)) {
+      const more = steps(q, null)
+      if (q.c !== undefined && q.c > q.y + 0.1) more.push([[...q.i], null, q.c])
+      for (const [p] of more) cuts.set(p, { outer: p, holes: [], slope: true })
+      plates.push(...more)
+    }
+  }
   if (terraces.has(b.id) && row.r && !own) plates.push([terrace(row), null, deckTop(row)])
   cache.set(b.id, plates)
   return plates

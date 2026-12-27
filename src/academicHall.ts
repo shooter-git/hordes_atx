@@ -5,6 +5,8 @@ import { universityPoint } from './universityPlan'
 import type { Building } from './world'
 import { wall } from './corridor'
 import { windowBand } from './windowGrid'
+import { isClay, roofTone } from './roofTones'
+import { tint } from './uptownKit'
 
 const cream = 0xecd8b6,
   stone = 0xd6b993,
@@ -15,7 +17,7 @@ const cream = 0xecd8b6,
 type Face = ReturnType<typeof wall>
 type Grade = (x: number, z: number) => number
 
-function smoothRoof(g: Batch, part: Hall, y: number) {
+function smoothRoof(g: Batch, part: Hall, y: number, shades: number[]) {
   const top = y + part.h
   if (!part.sheets.length) {
     g.cap(part.ring, top, part.style === 'flawn' ? 0xafa99b : 0x968b7c)
@@ -27,10 +29,10 @@ function smoothRoof(g: Batch, part: Hall, y: number) {
     const span = (i: number) =>
       Math.max(...part.p.map((p) => p[i])) - Math.min(...part.p.map((p) => p[i]))
     const horizontal = span(0) > span(1) === sheet.face < 2
-    const tint = [0x99452c, 0xaf5132, 0x903e2a, 0xb25835][sheet.face]
+    const clay = shades[sheet.face]
     for (const [x, z, h] of sheet.p) {
       const [u, v] = universityPoint(x, z)
-      g.vertex(u, y + h, v, tint, 7100 + (horizontal ? x : z) / 0.245, (h - part.h) / 0.164)
+      g.vertex(u, y + h, v, clay, 7100 + (horizontal ? x : z) / 0.245, (h - part.h) / 0.164)
     }
     for (const [a, b, c] of ShapeUtils.triangulateShape(vertices, []))
       g.idx.push(start + a, start + c, start + b)
@@ -309,12 +311,14 @@ function roofDetails(g: Batch, id: string, y: number) {
 
 export function academicHall(b: Building, g: Batch, y: number, grade: Grade, near: boolean) {
   if (!isHall(b.id)) return false
+  const own = roofTone(b.id),
+    shades = own !== undefined && isClay(b.id) ? [0.97, 1.08, 0.92, 1.12].map((k) => tint(own, k)) : [0x8a5140, 0x9b5f4b, 0x82493a, 0xa06451]
   for (const part of halls) {
     if (b.id !== part.key) continue
     // Battle Hall sits over three metres uphill of the center of the
     // combined footprint. Anchor its arcade at the eastern threshold.
     const datum = part.style === 'library' ? grade(...universityPoint(-67.85, 71.65)) + 0.073 : y
-    smoothRoof(g, part, datum)
+    smoothRoof(g, part, datum, shades)
     const p = part.ring
     if (part.bridge) {
       g.cap([...p].reverse(), y + passageHeight, 0x967965)

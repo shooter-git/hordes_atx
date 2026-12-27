@@ -250,3 +250,7 @@ The freeway keeps its own surveyed surfaces beside the terrain grid. [The study]
 ## Zilker Park
 
 The ground west of Lamar is a sheet of its own, `public/data/zilker.bin`. [The study](../docs/zilker.md#rebuild) lists its sources and the rebuild steps: fetch, scan, build, error check and skyline tiles, in that order.
+
+## Roofs
+
+`python pipeline/roof_colours.py --raw raw/real-austin/roofs` reads a colour for every roof from the City's aerial into `src/data/roofColours.json`; `python pipeline/courts.py --grid grid.npz` finds the courtyards in the binned 2017 flight and writes `src/data/courts.json`. See [the roofs](../docs/roofs.md).

@@ -7,7 +7,7 @@ import type { World } from '../src/world'
 import { streetSheet } from '../src/streetSheets'
 import { uptownDisplays, uptownExterior } from '../src/uptown'
 import { styleOf } from '../src/uptownLooks'
-import { uptownPlates, within } from '../src/uptownPlan'
+import { cutOf, uptownPlates, within } from '../src/uptownPlan'
 import { beyond, boothId, canopies, pumpColumns, strip } from '../src/eastAvenuePlan'
 import { isGone, isNow } from '../src/nowPlan'
 import { avenueLevel, levels, refinedCells, avenueTerrain, isRefined } from '../src/eastAvenueLevel'
@@ -184,6 +184,8 @@ test('no wing starts above its own roof', () => {
     if (strip[b.id].r || canopies.includes(b.id)) continue
     const plates = uptownPlates(b)
     plates.forEach(([q, , top], i) => {
+      // The floor of a court shares its edge with the roofs round it.
+      if (cutOf(q)?.floor) return
       for (const at of [q[0], q[Math.floor(q.length / 2)]])
         for (const [p, , under] of plates.slice(1, i)) if (within(at[0], at[1], p)) assert.ok(under < top, [b.id, i, under, top].join())
     })

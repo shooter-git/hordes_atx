@@ -253,6 +253,10 @@ import { FreewayArt, onFreeway, outsideFreeway, outsideFreewayIndex } from './fr
 import { stone } from './freewayStone'
 import { litter } from './strewn'
 import { rooftop } from './rooftops'
+import { fits, uptownPlates } from './uptownPlan'
+import { isOpenDeck, parkingTops, type Top } from './roofDecks'
+import { hasExtras, roofExtras } from './roofExtras'
+import { needsPaint, repaint, roofing, roofTone } from './roofTones'
 import { loadWeather, turf } from './weathering'
 import { facadeSkin } from './facadeSkin'
 import * as T from 'three'
@@ -1381,8 +1385,28 @@ export class Downtown extends T.Group {
       lighting = new CityBatch(),
       skyline = new CityBatch(),
       road = new CityBatch(),planting=new Planting()
+    let settle: (() => void) | undefined
     for (const b of c.buildings) {
+      settle?.()
+      settle = undefined
       yield
+      // The survey rows know each level's roof; the rest take one colour each.
+      const street = this.ground(...b.p[0]),
+        tops: Top[] = []
+      const measured = Object.hasOwn(fits, b.id)
+      mat.topping = measured ? undefined : roofing(b, street, tops)
+      if (needsPaint(b.id)) {
+        const marks = [mat, shells, walls].map((g): [Batch, number] => [g, g.pos.length / 3])
+        settle = () => marks.forEach(([g, from]) => repaint(g, from, b.id, street))
+      }
+      const dressRoof = () => {
+        const deck = near && isOpenDeck(b.id)
+        if (!deck && !hasExtras(b.id)) return
+        mat.topping = undefined
+        const levels = measured ? uptownPlates(b).map(([p, , top]): Top => [p, top]) : tops
+        if (deck) parkingTops(mat, b.id, levels, street)
+        roofExtras(mat, b.id, levels, near)
+      }
       const custom=northExterior(b.id)
       if(b.id==='596897') bankWall(mat,near)
       if(near && b.id==='596897') {
@@ -1489,6 +1513,7 @@ export class Downtown extends T.Group {
         bremondGrounds(b.id,mat,this.ground,near)
         yield
         custom(b,mat,isNinthSouth(b.id)?(x,z)=>avenueGrade(x,z,grid(this.world,x,z)):this.ground,near,rowFor.get(b)!,lighting)
+        dressRoof()
         continue
       }
       if (b.id === offices || b.id === bakery || b.id === ninthWest) {
@@ -1506,8 +1531,10 @@ export class Downtown extends T.Group {
         probeWindows(mat, start, rowFor.get(b)!)
         continue
       }
-      if (steppedBuilding(b, y, this.ground, near, walls, mat, lighting, parcels, rowFor.get(b)!))
+      if (steppedBuilding(b, y, this.ground, near, walls, mat, lighting, parcels, rowFor.get(b)!)) {
+        dressRoof()
         continue
+      }
       if (b.id === monarch || b.id === shoal) {
         marketTower(b, y, this.ground, near, walls, mat, parcels, rowFor.get(b)!)
         continue
@@ -1567,7 +1594,7 @@ export class Downtown extends T.Group {
         // The simplified shape still follows the geographic perimeter.
         const roof = y + b.h,
           color = b.h > 44 ? 0x7294a6 : 0xb69b82
-        skyline.cap(b.p, roof, 0x827f78)
+        skyline.cap(b.p, roof, roofTone(b.id) ?? 0x827f78)
         for (let i = 0; i < b.p.length; i++) {
           const [a, u] = b.p[i],
             [c, v] = b.p[(i + 1) % b.p.length]
@@ -1730,9 +1757,11 @@ export class Downtown extends T.Group {
         h > 6 &&
         !this.rooms.some((a) => a.id === b.id)
       ) {
-        rooftop(mat, b, y + h, color)
+        rooftop(mat, b, y + h, color, roofTone(b.id))
       }
     }
+    settle?.()
+    mat.topping = undefined
     yield
     const sites=near?parkingFor(c.buildings):[]
     const shellCuts=openParking(shells,sites,this.ground,undefined,true)

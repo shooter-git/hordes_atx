@@ -13,7 +13,7 @@ import { createSim, sky } from '../src/sim'
 import { sports } from '../src/sportsPlan'
 import { streetModel } from '../src/streetModels'
 import { styleOf } from '../src/uptownLooks'
-import { uptownPlates } from '../src/uptownPlan'
+import { cutOf, uptownPlates } from '../src/uptownPlan'
 import type { Building, Point, World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -139,7 +139,11 @@ test('the roof a visitor stands on is the roof they see', () => {
   let seen = 0
   for (const b of built) {
     const row = nowRows[b.id]
-    for (const [p, base, top] of uptownPlates(b)) assert.ok(p.length > 2 && top > (base ?? row.y - 1) && top < row.y + 110, b.id)
+    for (const [p, base, top] of uptownPlates(b)) {
+      // The floor of a court lies on the ground of its own spot.
+      const low = cutOf(p)?.floor ? Math.min(...p.map((q) => city.ground(...q))) - 1 : row.y - 1
+      assert.ok(p.length > 2 && top > (base ?? low) && top < row.y + 110, b.id)
+    }
     // Pitched roofs are walked in steps, as on every other street.
     if (row.r || area(b.p) < 60) continue
     const [x, z] = middle(b.p),

@@ -136,6 +136,8 @@ The [bridges over Waller and Shoal Creek](docs/creek-streets.md) are original pr
 
 The [buildings changed since 2017](docs/buildings-now.md) are original procedural geometry. Roofs are fitted to 2017 USGS returns, or built from published heights and floors where a building is newer. City of Austin outlines and aerials, OpenStreetMap and Mapillary photographs were looked at, and are credited there. None is included. The painted wall at 21st Street carries our own design, not the real mural.
 
+The [colours, courtyards and fittings of roofs](docs/roofs.md) are original procedural geometry too. Colours and places were read from the City of Austin's public-domain aerial of January 2025, heights from 2017 USGS returns. The aerial is not included.
+
 The [sports grounds](docs/sports.md) are original procedural geometry, laid out from OpenStreetMap (© OpenStreetMap contributors, ODbL), outlines traced from the City of Austin's aerial of 2025 and heights in the 2017 USGS returns. Two Mapillary photographs of House Park were looked at and are credited there. None is included.
 
 The [Seaholm substation, the Alliance Children's Garden and Kingsbury Commons](docs/parks.md) are original procedural geometry, traced from the City of Austin's aerial of 2025 with OpenStreetMap (© OpenStreetMap contributors, ODbL) and, for the substation, heights in the 2017 USGS returns. Mapillary photographs (CC BY-SA 4.0, credited there) were looked at for parts and colours. None of them is included.

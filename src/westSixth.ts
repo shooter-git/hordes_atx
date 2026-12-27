@@ -22,6 +22,7 @@ import {
   market,
   marketShops,
   musicHall,
+  park,
   post,
   postOffice,
   reading,
@@ -250,8 +251,7 @@ function residences(o: Pass) {
   each(o, b.p, (f, j) =>
     punched(o, f, 16.8, residence.low, 3, j % 2 ? 0x7d7770 : 0xa59b8c, { bay: 4.6, wide: 3.4, high: 1.7, sill: 1, open: true, deep: 0.3 }, 900 + j)
   )
-  deck(o, b.p, residence.low, 0x768a59, 0xd8d6cc)
-  g.box(0x3f9fb6, ...at3(-790, 868, residence.low + 0.12), 12, 0.2, 4.6, -0.306)
+  deck(o, b.p, residence.low, 0xb0aea6, 0xd8d6cc)
   each(o, residence.tower, (f, j) => {
     const w = f.length
     curtain(o, f, residence.low, residence.towerTop, 36, { glass: 0x4d7892, slab: 0xdfe0da, rib: 0x8fa2ab, bay: 3.1, panes: 2, slabHigh: 0.34, ribWide: 0.12, deep: 0.24 }, 920 + j * 11)
@@ -422,8 +422,11 @@ const drawings: Record<string, (o: Pass) => void> = {
     ground(o, 17.4, [0, 1, 5, 8, 10, 13, 15, 17, 23, 32, 37, 39], 0xa9785a, { doors: { 32: [30] }, frame: 0x434846, lift: 4.4 })
     if (o.displayOnly) return
     const tones = [0xc8b78f, 0xa4664b, 0x90988f]
-    terraceHouse(o, o.b.p, 17.4, 29.4, 4, tones, 1900)
-    deck(o, o.b.p, 29.4, 0xb2b0a4, 0xc8b78f)
+    terraceHouse(o, o.b.p, 17.4, park.top, 4, tones, 1900)
+    deck(o, o.b.p, park.top, 0xb2b0a4, 0xc8b78f, 1, [park.deck])
+    // Cars stand in the open between the houses.
+    o.g.cap(park.deck, park.deckTop, 0xa3988a)
+    each(o, [...park.deck].reverse(), (f) => f.plate(0xc8b78f, f.m, (park.deckTop + park.top) / 2, 0, f.length, park.top - park.deckTop))
     plantRoom(o, -1330, 972, -1240, 1006, 29.4, 98)
   },
   // A federal post office of the seventies: brown brick piers, deep eaves.
