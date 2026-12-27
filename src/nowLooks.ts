@@ -106,7 +106,7 @@ const table = (): Record<string, Style> => {
     '486339': steps(
       '486339',
       { kind: 'office', look: office(0xe2d8c2, { clad: 'stone', pitch: 5.6, floor: 4.1, w: 0.8, h: 0.42, sill: 0.3, deep: 0.55, panes: 4, glass: 0x2a333b, parapet: 1.2 }) },
-      [8.5, { kind: 'office', look: office(0xb18f79, { clad: 'stone', pitch: 5.6, floor: 4, w: 0.72, h: 0.42, sill: 0.3, deep: 0.55, panes: 4, glass: 0x2a333b }) }]
+      [8.5, { kind: 'office', look: office(0xb9a496, { clad: 'stone', pitch: 5.6, floor: 4, w: 0.72, h: 0.42, sill: 0.3, deep: 0.55, panes: 4, glass: 0x2a333b }) }]
     ),
     '570309': { kind: 'office', look: office(0xbd9a68, { clad: 'brick', pitch: 4.6, floor: 5, w: 0.16, h: 0.92, sill: 0.04, deep: 0.2, panes: 1, glass: 0x2a2e30 }) },
     '677012': { kind: 'office', look: office(0xcfc0a4, { clad: 'stone', pitch: 3.3, floor: 4.3, w: 0.7, h: 0.6, sill: 0.2, panes: 3, glass: 0x4b6270, foot: { clad: 'stone', paint: 0xb58f78, h: 5 } }) },

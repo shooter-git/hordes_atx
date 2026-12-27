@@ -33,7 +33,7 @@ function masses(s: Stage, look: Look, draw: (f: Face, base: number | null, top: 
 const foot = (s: Stage, f: Face) => slope(s, f)[0] - 0.5
 
 // ---------------------------------------------------------------- theatre
-const blue = 0x364a8c,
+const blue = 0x31499b,
   board = 0x8d877c
 /** ZACH's Topfer Theatre: a stage tower of ribbed blue metal folded round a wall of board-marked concrete. */
 function topfer(s: Stage) {
@@ -41,7 +41,11 @@ function topfer(s: Stage) {
     y = fits[s.b.id].y,
     f = frame(g, -1709, 1172, -1.1071)
   masses(s, { clad: 'plain', paint: blue, trim: 0x2a3f88, roof: 0xd6d5d0 }, (w, base, top) => {
-    const lo = base ?? foot(s, w)
+    const lo = base ?? foot(s, w),
+      [x, , z] = w.at(0, 0, 0),
+      [X, , Z] = w.at(1, 0, 0)
+    // Pale masonry below the blue on the side of the stage door.
+    if (base === null && w.length > 3 && (z - Z) * Math.cos(-1.1071) + (X - x) * Math.sin(-1.1071) < -0.7) return skin(w, 'stone', 0xb3a593, 0, w.length, lo, top)
     skin(w, 'plain', blue, 0, w.length, lo, top)
     lines(s, w, 0x2b3c76, Math.max(lo, y + 0.5), top, 0.62)
   })
@@ -52,6 +56,9 @@ function topfer(s: Stage) {
     skin(w, 'concrete', board, a, b, y + 6.2, y + 20.4, 0.05)
     lines(s, w, 0x7d776d, y + 6.2, y + 20.4, 0.9, a, b)
   }
+  // One upright strip of the same pale wall on the south side.
+  const back = f.wall(-13.75, 10, -13.95, 21.9)
+  back.plate(0xb9ac9a, 1.9, y + 14.9, 0.08, 1.3, 10.8)
   // Roof and fin run past the concrete as one folded sheet.
   const eave = [f.p(-13.5, 21.2), f.p(-13.5, 23.3), f.p(18.4, 23.3), f.p(18.4, 10.6), f.p(16, 10.6), f.p(16, 21.2)]
   for (let i = 0; i < 6; i++) {
@@ -344,7 +351,7 @@ function tavern(s: Stage) {
     f = frame(g, -1062, -262, 0.3707),
     plaster = 0xe3dfd4,
     timber = 0x26292a,
-    brick = 0x84584a,
+    brick = 0x8c6a5c,
     green = 0x46604f,
     flat = wallTop(fits[s.b.id])
   // The shop: white, low, with glass towards the car park.
@@ -428,8 +435,8 @@ function elias(s: Stage) {
   const { g, near } = s,
     { y, r, u } = fits[s.b.id],
     f = frame(g, 320.6, 321, 0.3133),
-    stone = 0x9c9483,
-    pale = 0xcbc2ad,
+    stone = 0x878175,
+    pale = 0xc2baa8,
     [nave, hall] = r!,
     lancet: Omit<Hole, 't'> = { y: y + 3.6, w: 1, h: 2.9, head: 'point', bars: [2, 3], glass: 0x3a4a66, deep: 0.35, trim: pale, band: 0.22, frame: 0xcfc6ae }
   around(f, [-5.55, -11, 5.4, 11.45], (w, side) => {
@@ -497,7 +504,7 @@ function buford(s: Stage) {
   const { near } = s,
     { y, r } = fits[s.b.id],
     f = frame(s.g, -569.7, 1227.4, 0.2253),
-    brick = 0xa9805a,
+    brick = 0xb0906c,
     stone = 0xd8d0bd,
     [w0] = r!,
     eave = w0[5],
@@ -529,8 +536,8 @@ function buford(s: Stage) {
 function zavala(s: Stage) {
   const { g, near } = s,
     y = fits[s.b.id].y,
-    pink = 0xa28f87,
-    red = 0x886d64,
+    pink = 0xae9c93,
+    red = 0x90776e,
     floor = flights['502006'].top
   const bays = (w: Face, lo: number, top: number) => {
     // Narrow bays of windows one over another, with red panels between the floors.
