@@ -3007,6 +3007,16 @@ export class Simulation extends City{
     const sx=tx*step,sz=tz*step
     if(valid(a.x+sx,a.z+sz)){a.x+=sx;a.z+=sz}
    }
+   // Against a rack, bench or bin: along its outline, round the nearer end.
+   if(Math.hypot(a.x-x0,a.z-z0)<step*.5)for(const b of this.propsNear(a.x,a.z,walker+.25)){
+    if(Math.abs(b.y-a.y)>2)continue
+    const ex=a.x-b.x,ez=a.z-b.z,u=ex*b.ux+ez*b.uz,v=ex*b.vx+ez*b.vz
+    const nu=u-clamp(u,-b.hu,b.hu),nv=v-clamp(v,-b.hv,b.hv),off=Math.hypot(nu,nv)
+    if(!off||off>walker+.25)continue
+    const tx=(b.vx*nu-b.ux*nv)/off,tz=(b.vz*nu-b.uz*nv)/off,want=(tx*dx+tz*dz)/step
+    const way=(Math.abs(want)>.5?Math.sign(want):Math.sign(tx*ex+tz*ez)||1)*step
+    if(valid(a.x+tx*way,a.z+tz*way)){a.x+=tx*way;a.z+=tz*way;break}
+   }
   }
   if(garage&&(ramp||garageMouth(a.x,a.z))){
    const floor=garageWalk(a.x,a.z,oldFloor??a.y,this.ground)
@@ -3216,8 +3226,10 @@ export class Simulation extends City{
     for(const b of this.propGrid.get((i+2048)*4096+j+2048)??[]){
      if(this.brokenSet.has(b.id)||Math.abs(b.y-y)>2)continue
      const dx=x-b.x,dz=z-b.z,u=Math.abs(dx*b.ux+dz*b.uz)-b.hu,v=Math.abs(dx*b.vx+dz*b.vz)-b.hv
+     // Racks stand half a metre apart: one turns sideways to pass between two.
+     const wide=b.kind==='rack'&&r<=walker?Math.min(r,.22):r
      // Outside the box: r less the distance to it. Inside: r plus the depth.
-     worst=Math.max(worst,r-Math.hypot(Math.max(0,u),Math.max(0,v))+(u<0&&v<0?Math.min(-u,-v):0))
+     worst=Math.max(worst,wide-Math.hypot(Math.max(0,u),Math.max(0,v))+(u<0&&v<0?Math.min(-u,-v):0))
     }
   return worst
  }
