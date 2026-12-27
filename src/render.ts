@@ -28,6 +28,7 @@ import {
 } from 'postprocessing'
 import { Downtown, night, surfaces, asphalt, concrete, earth } from './downtown'
 import { GorgerBody, loadGorger } from './gorger'
+import { loadBronzes } from './bronzeFigures'
 import { Horde } from './horde'
 import { handheld } from './device'
 import { gritTile } from './fleetShade'
@@ -402,6 +403,7 @@ export class GameView {
       // Only once a run is drawn: the menu and the city come first.
       void loadFleet()
       void loadGear()
+      void loadBronzes()
       for (const v of sim.state.vehicles) {
         if (!this.stands(p, v)) continue
         const key = v.id + v.name
@@ -809,6 +811,7 @@ export class GameView {
       loadFleet(),
       loadGear(),
       loadGorger(),
+      loadBronzes(),
       plain || this.horde.dress(this.renderer, mobile || cfg.quality < 2),
     ])
     await slices(this.readying(sim, p))

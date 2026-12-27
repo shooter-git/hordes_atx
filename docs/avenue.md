@@ -77,14 +77,7 @@ The comparison measures one-metre cells with class 5 observations at least 5 m a
 | Entire square | 35,280 | 13,764 | 31,858 |
 | Flower garden | 1,102 | 0 | 1,070 |
 
-The four monument positions come from OSM nodes. The State Preservation Board descriptions informed the materials and arrangement. Heights are relative to the local game ground, fitted to nearby maximum 2017 surface returns in half-metre cells. The chart describes that fit only. Bronze figures, details of the stonework, inscriptions, additional monuments and current landscaping still need visual review.
-
-| Site | Node | Observed peak | Model peak |
-| --- | --- | ---: | ---: |
-| [Terry’s Texas Rangers](https://tspb.texas.gov/prop/tcg/tcg-monuments/04-terrys-texas-rangers/index.html) | 2167146205 | 8.53 m | 8.54 m |
-| [Heroes of the Alamo](https://tspb.texas.gov/prop/tcg/tcg-monuments/03-heroes-of-alamo/index.html) | 2167146225 | 10.38 m | 10.36 m |
-| [Confederate Soldiers](https://tspb.texas.gov/PROP/tcg/tcg-monuments/02-confederate-soldiers/index.html) | 2167146206 | 9.40 m | 9.40 m |
-| [Volunteer Firemen](https://tspb.texas.gov/prop/tcg/tcg-monuments/01-volunteer-firemen/index.html) | 2167146224 | 9.55 m | 9.55 m |
+The square's monuments have [their own page](monuments.md).
 
 ## County block
 
