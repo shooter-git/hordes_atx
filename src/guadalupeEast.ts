@@ -215,12 +215,14 @@ function theater(o: Pass, q: Plates) {
 }
 
 const copper = 0x835744,
-  patina = 0x735348
+  patina = 0x735348,
+  // Copper weathers dark where it lies flat: the photograph of 2025 shows no red.
+  weathered = 0x57514e
 // Tilted copper facets use plan corner heights, keeping the eaves aligned to each wall.
 function shell(o: Pass, p: Point[], heights: number[], low: number, c: number) {
   const { g, near } = o
   const x = (i: number, h = heights[i]): [number, number, number] => [p[i][0], h, p[i][1]]
-  g.quad(x(0), x(1), x(2), x(3), patina)
+  g.quad(x(0), x(1), x(2), x(3), weathered)
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4,
       f = face(g, p, i)
@@ -358,7 +360,7 @@ function cityHall(o: Pass, q: Plates) {
   shell(o, w, [32.17, 31.48, 32.68, 32.27], Y, 0x885943)
   shell(o, e, [31.72, 31.38, 29.35, 29.97], Y, 0x906650)
   shell(o, tip, [24.44, 32.67, 25.62, 26.91], 23.88, copper)
-  g.cap(tip, 23.88, patina)
+  g.cap(tip, 23.88, weathered)
   shell(o, wing, [22.06, 21.83, 22.01, 21.98], L, patina)
   paving(o, -373.97, 1278.02, -291.7, 1313.71, 0xbeb49e)
   paving(o, -319.87, 1272.11, -291.7, 1278.02, 0xbeb49e)

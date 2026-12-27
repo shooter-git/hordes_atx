@@ -3,7 +3,8 @@ import { area, bounds, tint, type Clad, type Look } from './uptownKit'
 import { fits } from './uptownPlan'
 import { isStrip } from './eastAvenuePlan'
 import { avenueGuess, avenueNamed } from './eastAvenueLooks'
-import { nowGuess, nowNamed, tiled } from './nowLooks'
+import { nowGuess, nowNamed } from './nowLooks'
+import { isClay, roofTone } from './roofTones'
 
 // Materials and rhythm for the ordinary blocks north of 15th Street. Named
 // buildings follow photographs; the rest follow their kind and street, which
@@ -123,7 +124,12 @@ const pick = <T,>(list: T[], n: number) => list[Math.abs(n) % list.length]
 const cache = new Map<string, Style>()
 export function styleOf(b: Building): Style {
   let style = cache.get(b.id)
-  if (!style) cache.set(b.id, (style = nowNamed(b.id) ?? tiled(b, (isStrip(b.id) ? avenueNamed(b.id) : named[b.id])) ?? nowGuess(b) ?? (isStrip(b.id) ? avenueGuess(b, Math.abs(area(b.p)) / 2) : guess(b))))
+  if (style) return style
+  style = nowNamed(b.id) ?? (isStrip(b.id) ? avenueNamed(b.id) : named[b.id]) ?? nowGuess(b) ?? (isStrip(b.id) ? avenueGuess(b, Math.abs(area(b.p)) / 2) : guess(b))
+  // The photograph knows the roof better than a guess does.
+  const roof = roofTone(b.id)
+  if (roof !== undefined) style = { ...style, look: { ...style.look, roof, tile: !!style.look.tile && isClay(b.id) } }
+  cache.set(b.id, style)
   return style
 }
 function guess(b: Building): Style {

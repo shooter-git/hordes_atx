@@ -1,3 +1,4 @@
+import { roofTone } from './roofTones'
 import { ShapeUtils, Vector2 } from 'three'
 import styles from './data/exteriors'
 import frontages from './data/frontage'
@@ -25,7 +26,7 @@ export function family(b: Building, fallback: number) {
 // Tessellate inside the surveyed eaves. Use the nearest eave to determine
 // slope so that recesses, courtyard walls and L corners form valleys.
 export function pitched(g: Batch, b: Building, y: number, rise: number) {
-  const tint = parseInt((exterior(b).tile ?? '#945849').slice(1), 16)
+  const tint = roofTone(b.id) ?? parseInt((exterior(b).tile ?? '#945849').slice(1), 16)
   const start = g.pos.length / 3
   const row = (a: Point, c: Point, t: number): Point => [
     a[0] + (c[0] - a[0]) * t,

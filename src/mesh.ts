@@ -85,7 +85,10 @@ export class Batch {
     this.triangle(i, i + 1, i + 2)
     this.triangle(i, i + 2, i + 3)
   }
+  /** While set, chooses the colour of each flat top. */
+  topping?: (p: Point[], y: number, color: number) => number
   cap(p: Point[], y: number, color: number, holes: Point[][] = []) {
+    if (this.topping) color = this.topping(p, y, color)
     const i = this.pos.length / 3
     for (const [x, z] of p) this.vertex(x, y, z, color, x / 6, z / 6)
     for (const ring of holes) for (const [x, z] of ring) this.vertex(x, y, z, color, x / 6, z / 6)
