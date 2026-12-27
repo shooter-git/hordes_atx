@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { clearRoads, inLane } from '../src/clearance'
 import racks from '../src/data/bikeRacks.json'
-import { fixtureId } from '../src/furniture'
+import { fixtureId, placeFurniture, type Fixture } from '../src/furniture'
 import { createSim } from '../src/sim'
 import { profileStreets } from '../src/streetProfiles'
 import { measuredStreets, measureStreets } from '../src/streetWidths'
-import type { World } from '../src/world'
+import type { Point, World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
 
@@ -45,4 +45,18 @@ test('a rack is solid, and there is room to pass it', async () => {
   assert.ok(sim.snag(x, z, 0.35, sim.ground(x, z)) > 0)
   assert.ok(sim.snag(x - Math.sin(a) * 1.2, z + Math.cos(a) * 1.2, 0.35, sim.ground(x, z)) <= 0)
   assert.ok(id.startsWith('rack@'))
+})
+
+test('a rack the game had already is not drawn a second time from the City list', () => {
+  const placed: Fixture[] = []
+  placeFurniture(world, () => ({ fixtures: placed, trees: [] as Point[] }))
+  const city = new Set(racks.map((row) => row.join()))
+  const older = placed.filter(({ kind, row }) => kind === 'rack' && !city.has(row.join()))
+  assert.equal(older.length, 163)
+  // The game had all that the list gives for these places.
+  for (const [x, z] of [
+    [-374.7, 710.1],
+    [-309.3, 715.9],
+  ])
+    assert.ok(!racks.some(([a, b]) => Math.hypot(a - x, b - z) < 8), `${x}, ${z}`)
 })

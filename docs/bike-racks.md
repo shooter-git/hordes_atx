@@ -1,6 +1,6 @@
 # Bicycle racks
 
-The City of Austin keeps a list of its bicycle racks, with the place, type, number and state of each. The game had 81 racks from OpenStreetMap, and only one of them was on that list. Now the City's stand there too: 1,862 stands at 681 places.
+The City of Austin keeps a list of its bicycle racks, with the place, type, number and state of each. The game had 163 stands from OpenStreetMap and from the studies of single streets. Now the City's stand there too: 1,819 more, at 669 places.
 
 `pipeline/bike_racks.mjs` places them and writes `src/data/bikeRacks.json`. They are the same stands as before: solid, and a car or a blast can break them.
 
@@ -13,9 +13,10 @@ Left out: racks marked inactive, scooter and shared-bicycle stations, and racks 
 ## How they are placed
 
 - The City's points lie on or near the kerb. Each group stands 0.8 m behind the kerb the game draws, on its own side of the street and in line with it.
-- 473 groups had to move for that, at most 5.5 m. Where Colorado Street and Congress Avenue are drawn wider than they are, the pavement begins further back.
-- A stand is left out where a tree, sign, door, drive, step or the middle of a walk is in its way. At 99 places nothing fitted.
+- 466 groups had to move for that, at most 5.5 m. Where Colorado Street and Congress Avenue are drawn wider than they are, the pavement begins further back.
+- A stand is left out where a tree, sign, door, drive, step or the middle of a walk is in its way. At 96 places nothing fitted.
 - No place gets more than six stands.
+- A stand the game had already counts toward the City's number when it lies within 8 m of that place: 50 did, and at 15 places they were enough. Without this the same rack stood there twice.
 
 ## Not exact
 

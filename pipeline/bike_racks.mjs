@@ -57,9 +57,12 @@ for (const p of bulbs) add(p, 0.37)
 for (const { x, z, r } of moonPosts()) add([x, z], r + 1)
 for (const a of city.access) add([a.door.x, a.door.z], 2.6)
 const racks = new Set(JSON.parse(readFileSync('src/data/bikeRacks.json')).map(([x, z]) => x + ',' + z))
-for (const { kind, row } of sink.fixtures)
-  if (kind !== 'rack' || !racks.has(row[0] + ',' + row[1]))
-    add(row, { bench: 1.2, shelter: 2.6, stop: 0.6, rack: 0.6 }[kind] ?? 0.45)
+const older = []
+for (const { kind, row } of sink.fixtures) {
+  if (kind === 'rack' && racks.has(row[0] + ',' + row[1])) continue
+  add(row, { bench: 1.2, shelter: 2.6, stop: 0.6, rack: 0.6 }[kind] ?? 0.45)
+  if (kind === 'rack') older.push(row)
+}
 
 /** The nearest street: how far x, z is past its kerb, the way along it and the way out. */
 function kerb(x, z) {
@@ -108,7 +111,7 @@ const clear = (x, z, angle) => {
   return ![-0.4, 0, 0.4].some((t) => inLane(route, x + c * t, z + s * t))
 }
 const out = [],
-  count = { points: 0, stands: 0, moved: 0, dropped: 0 }
+  count = { points: 0, stands: 0, moved: 0, dropped: 0, counted: 0 }
 const list = JSON.parse(readFileSync('raw/real-austin/city/Bike_Parking_VL.json'))
   .Bike_Racks.features.filter(
     (f) =>
@@ -119,9 +122,21 @@ const list = JSON.parse(readFileSync('raw/real-austin/city/Bike_Parking_VL.json'
   )
   .map((f) => [...f.geometry.coordinates, f.properties.NUMBER_OF_ASSETS || 1])
   .sort((a, b) => a[0] - b[0] || a[1] - b[1])
-for (const [lon, lat, n] of list) {
-  const x = (lon + 97.74) * 96200,
-    z = (30.2747 - lat) * 110980
+const places = list.map(([lon, lat, n]) => [(lon + 97.74) * 96200, (30.2747 - lat) * 110980, n])
+// A stand the game has already is one of the City's when it lies this near to
+// its place: both maps put them a few metres off.
+const same = 8
+const had = places.map(() => 0)
+for (const [x, z] of older) {
+  let nearest = -1,
+    best = same
+  for (const [i, [a, b]] of places.entries()) {
+    const d = Math.hypot(a - x, b - z)
+    if (d < best) [nearest, best] = [i, d]
+  }
+  if (nearest >= 0) had[nearest]++
+}
+for (const [i, [x, z, n]] of places.entries()) {
   if (!within(x, z, raw.boundary)) continue
   const k = kerb(x, z)
   if (k.gap > 25) continue
@@ -131,7 +146,12 @@ for (const [lon, lat, n] of list) {
   // past 5.5 m the side of the street would be a guess.
   const push = Math.max(0, 0.8 - k.gap)
   const angle = Math.atan2(k.v, k.u)
-  let left = Math.min(n, 6)
+  const wanted = Math.max(0, Math.min(n, 6) - had[i])
+  if (!wanted) {
+    count.counted++
+    continue
+  }
+  let left = wanted
   if (push <= 5.5)
     for (const back of [0, 0.35, 0.7, 1.1])
       for (let i = 0; i < 15 && left; i++) {
@@ -143,7 +163,7 @@ for (const [lon, lat, n] of list) {
         add([X, Z], 0.5)
         left--
       }
-  if (left === Math.min(n, 6)) count.dropped++
+  if (left === wanted) count.dropped++
   else if (push > 0.1) count.moved++
 }
 count.stands = out.length
