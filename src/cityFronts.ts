@@ -1,11 +1,11 @@
-import type { Point } from './world'
 import type { Face } from './frontage'
 import type { Model } from './uptownModels'
 import { lettering } from './rioLetters'
-import { fits, uptownPlates, within } from './uptownPlan'
+import { fits, uptownPlates, wallTop, within } from './uptownPlan'
 import { roofTone } from './roofTones'
-import { edgeFace, facing, flatRoof, footing, ledge, pane, pitchedRoof, post, skin, slope, tint, wingRing, type Look, type Stage } from './uptownKit'
-import { around, block, dome, frame, gable, lines, punched, rect, row, stairs, timbers, type Frame, type Hole } from './handFronts'
+import { flights } from './frontSteps'
+import { edgeFace, facing, flatRoof, footing, ledge, pane, pitchedRoof, post, skin, slope, tint, type Look, type Stage } from './uptownKit'
+import { around, block, climb, disc, dome, frame, gable, lines, punched, rect, row, timbers, type Hole, type Side } from './handFronts'
 
 // Fronts drawn by hand: buildings that everyone in Austin would know and that
 // had walls by guess. Shapes come from the aerial of January 2025 and the
@@ -14,9 +14,10 @@ import { around, block, dome, frame, gable, lines, punched, rect, row, stairs, t
 // lettering is our own.
 
 /** Stacked flat levels as the row has them: each wall with its base, or null where it stands on the street. */
-function masses(s: Stage, look: Look, draw: (f: Face, base: number | null, top: number, level: number) => void, parapet = 0.5, roofs: Partial<Look> = {}) {
+function masses(s: Stage, look: Look, draw: (f: Face, base: number | null, top: number, level: number) => void, parapet = 0.5, levels = 99) {
   const plates = uptownPlates(s.b)
   plates.forEach(([p, , top], i) => {
+    if (i >= levels) return
     const q = facing(p)
     let base: number | null = null
     if (i) base = Math.max(...plates.slice(0, i).filter(([o, , h]) => h < top && q.some(([x, z]) => within(x, z, o))).map((o) => o[2]), plates[0][2])
@@ -24,7 +25,7 @@ function masses(s: Stage, look: Look, draw: (f: Face, base: number | null, top: 
       const f = edgeFace(s.g, q, k)
       if (f.length > 0.05) draw(f, base, top + parapet, i)
     }
-    flatRoof(s, q, top, { ...look, parapet, roof: roofTone(s.b.id, i) ?? look.roof, ...roofs }, i > 0)
+    flatRoof(s, q, top, { ...look, parapet, roof: roofTone(s.b.id, i) ?? look.roof }, i > 0)
   })
 }
 /** The lowest ground along a wall, a little under the pavement. */
@@ -119,82 +120,118 @@ function landOffice(s: Stage) {
       if (near) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) block(f, paint, u + a * 0.55, e * 14.55 + b * 0.55, top + 2.7, top + 3.5, 0.5, 0.5)
     }
   for (const v of [-6, 6]) block(f, 0x8d8a80, 0, v, wing[6] - 0.6, wing[6] + 1.1, 1.9, 0.7)
-  const door = f.wall(-9.7, 15.2, 9.7, 15.2)
-  if (near) stairs(s, door, 0xcfc8b6, door.length / 2, 3.2, y + 0.1)
+  climb(s, '484171', 0xcfc8b6)
 }
 
 // ------------------------------------------------------------ Brush Square
-/** Susanna Dickinson's house of 1869: rubble stone under white paint, with a small pedimented porch. */
+// Both houses as an open photograph of 12 December 2025 shows them, after their repairs.
+/** Susanna Dickinson's house of 1869: white rubble stone under new cedar shingles, with a small green porch. */
 function dickinson(s: Stage) {
   const { g, near } = s,
     { y, r } = fits[s.b.id],
     f = frame(g, 108.4, 995.4, 0.2965),
-    white = 0xe4e1d8,
+    white = 0xe6e2d8,
     stone = 0xcfc2a4,
-    slate = 0x5c6b73,
+    green = 0x55857f,
+    navy = 0x323a47,
+    cream = 0xc9c4ae,
+    cedar = 0xad7850,
     [main, back] = r!,
-    sash: Omit<Hole, 't'> = { y: y + 1, w: 1, h: 2, bars: [3, 4], frame: 0xdedbd2, trim: 0x5b5f58, band: 0.1, glass: 0x2f3a3f }
+    floor = flights['549104'].top,
+    sash: Omit<Hole, 't'> = { y: y + 1.05, w: 0.95, h: 1.9, bars: [3, 4], frame: 0x23282b, trim: cream, band: 0.08, glass: 0x2b363c }
   around(f, [-7.2, -5.1, 7.35, 5.35], (w, side) => {
     const L = w.length,
-      door = L - 6.75
-    const holes: Hole[] =
-      side === 'n'
-        ? [{ t: L - 1.6, ...sash }, { t: L - 4.1, ...sash }, { t: 1.7, ...sash }, { t: 4, ...sash }, { t: door, y: y + 0.35, w: 1.1, h: 2.2, solid: 0x4a535c }]
-        : side === 'e' || side === 'w' ? [{ t: L / 2, ...sash, w: 0.9 }] : [{ t: 1.8, ...sash }, { t: 4.6, ...sash }]
+      door = L - 7.7,
+      holes: Hole[] =
+        side === 'n'
+          ? [{ t: L - 1.6, ...sash }, { t: L - 4.3, ...sash }, { t: 1.7, ...sash }, { t: 4.3, ...sash }, { t: door, y: floor, w: 1.05, h: 2.15, solid: navy, deep: 0.12 }]
+          : side === 'e' || side === 'w' ? [{ t: L / 2, ...sash, w: 0.9 }] : [{ t: 1.8, ...sash }, { t: 4.6, ...sash }]
     skin(w, 'stone', tint(white, 0.94), 0, L, foot(s, w), y + 0.35)
-    punched(s, w, side === 'n' ? 'stone' : 'stone', side === 'n' ? white : side === 's' ? stone : tint(white, 0.97), y + 0.35, main[5], holes)
+    punched(s, w, 'stone', side === 's' ? stone : white, y + 0.35, main[5], holes)
+    if (near) w.plate(navy, L / 2, main[5] - 0.14, 0.06, L, 0.28)
     if (side !== 'n') return
-    // Side lights and a row of small panes round the door.
-    for (const k of [-1, 1]) pane(w, 0x39464c, door + k * 0.82 - 0.17, door + k * 0.82 + 0.17, y + 0.9, y + 2.5, 0.03, 1, 0, 4760)
-    pane(w, 0x39464c, door - 1, door + 1, y + 2.65, y + 2.95, 0.03, 5, 0, 4762)
-    if (near) w.plate(white, door, y + 2.6, 0.035, 2.1, 0.08)
+    // Side lights over cream panels, and a row of small panes above the door.
+    for (const k of [-1, 1]) {
+      w.plate(cream, door + k * 0.8, floor + 1.15, 0.02, 0.46, 2.3)
+      pane(w, 0x2b363c, door + k * 0.8 - 0.14, door + k * 0.8 + 0.14, floor + 0.85, floor + 2.05, 0.04, 1, 0, 4760)
+    }
+    w.plate(cream, door, floor + 2.48, 0.02, 2.06, 0.5)
+    pane(w, 0x2b363c, door - 0.92, door + 0.92, floor + 2.35, floor + 2.65, 0.04, 5, 0, 4762)
   })
   g.cap(facing(rect(f, [-7.2, -5.1, 7.35, 5.35])), main[5] - 0.05, 0x8d8a84)
-  pitchedRoof(s, [...f.p(0.07, 0.12), 7.3, 5.25, 0.2965, main[5], main[6] + 0.4, 3], { clad: 'plain', paint: white, trim: 0xd8d4c8, roof: roofTone(s.b.id, 1) ?? 0x77716a, overhang: 0.35 })
-  for (const u of [-6.6, 6.6]) block(f, 0x8b5a4a, u, 0.1, main[6] - 0.4, main[6] + 1.3, 0.6, 0.9)
-  // The porch: two square posts, a flat beam and a pediment.
-  const Y = y + 3.05
-  block(f, 0x8d8a80, 0.5, -6.05, y - 0.6, y + 0.3, 3.4, 2)
-  for (const u of [-1, 2]) block(f, slate, u, -6.8, y + 0.3, Y, 0.26, 0.26)
-  block(f, slate, 0.5, -6.05, Y, Y + 0.45, 3.7, 2.2)
-  pitchedRoof(s, [...f.p(0.5, -5.4), 1.75, 1.75, 0.2965 + Math.PI / 2, Y + 0.45, Y + 1.25, 3], { clad: 'plain', paint: slate, trim: slate, roof: 0x77716a, overhang: 0.18 })
-  if (near) stairs(s, f.wall(2.2, -7.05, -1.2, -7.05), 0x4c5257, 1.7, 2.4, y + 0.3, 0, 0.28)
-  // The kitchen wing behind is bare limestone.
-  around(f, [1.75, 5.35, 6.5, 15.1], (w, side) => {
+  const roof = { clad: 'plain' as const, trim: navy, roof: cedar, overhang: 0.35 }
+  pitchedRoof(s, [...f.p(0.07, 0.12), 7.3, 5.25, 0.2965, main[5], main[6] + 0.4, 3], { ...roof, paint: white })
+  for (const u of [-6.6, 6.6]) block(f, 0xb0845c, u, 0.1, main[6] - 0.4, main[6] + 1.3, 0.6, 0.9)
+  // The porch: two square posts, a deep beam and a pediment.
+  climb(s, '549104', navy, 0xe4e2dc)
+  const Y = floor + 2.75
+  for (const u of [-1.05, 2.05]) {
+    block(f, green, u, -6.85, floor, Y, 0.24, 0.24)
+    if (near) for (const h of [0.12, 2.6]) block(f, green, u, -6.85, floor + h - 0.1, floor + h + 0.1, 0.34, 0.34)
+  }
+  block(f, green, 0.5, -6.05, Y, Y + 0.45, 3.5, 2)
+  if (near) block(f, navy, 0.5, -6.1, Y + 0.45, Y + 0.6, 3.8, 2.2)
+  pitchedRoof(s, [...f.p(0.5, -5.4), 1.75, 1.75, 0.2965 + Math.PI / 2, Y + 0.55, Y + 1.35, 3], { ...roof, paint: green, overhang: 0.18 })
+  // The kitchen wing behind is bare limestone, joined on by a low link.
+  around(f, [0.4, 5.35, 2.5, 11.1], (w) => skin(w, 'stone', stone, 0, w.length, foot(s, w), main[5] - 0.12), 'n')
+  g.cap(facing(rect(f, [0.4, 5.35, 2.5, 11.1])), main[5] - 0.12, 0x8d8a84)
+  around(f, [1.75, 6.9, 6.5, 15.1], (w, side) => {
     skin(w, 'stone', stone, 0, w.length, foot(s, w), y)
     punched(s, w, 'stone', stone, y, back[5], side === 'e' || side === 'w' ? row(2, 1.2, w.length - 1.2, { y: y + 1, w: 0.85, h: 1.35, bars: [2, 2], frame: 0x6f6a5c, trim: 0xb5a888, band: 0.08 }) : [])
-  }, 'n')
-  pitchedRoof(s, [...f.p(4.1, 10.2), 5, 2.4, 0.2965 + Math.PI / 2, back[5], back[6] + 0.2, 3], { clad: 'plain', paint: stone, trim: 0xd8d4c8, roof: 0x6a655f, overhang: 0.25 })
-  block(f, 0xe9e6dc, 4.1, 15.05, back[5] - 0.4, back[5] + 0.35, 4.9, 0.3)
+  })
+  pitchedRoof(s, [...f.p(4.1, 11), 4.1, 2.4, 0.2965 + Math.PI / 2, back[5], back[6] + 0.2, 3], { ...roof, paint: stone, overhang: 0.25 })
 }
-/** The cottage where the writer O. Henry lived: boards, a hipped bay and a low porch. */
+/** The cottage where the writer O. Henry lived: ochre boards, closed shutters, a gable to the street and a porch with a rail. */
 function ohenry(s: Stage) {
   const { g, near } = s,
     { y, r } = fits[s.b.id],
     f = frame(g, 86, 1001, 0.3088),
-    paint = 0x8f7a5c,
-    trim = 0xe0d6bd,
-    roof = roofTone(s.b.id) ?? 0x5b534c,
-    sash: Omit<Hole, 't'> = { y: y + 1.05, w: 0.95, h: 1.75, bars: [2, 2], frame: trim, trim, band: 0.13, glass: 0x34403f }
-  const boards = (w: Face, holes: Hole[], Y: number) => {
-    skin(w, 'brick', 0x8a6a58, 0, w.length, foot(s, w), y + 0.35)
-    punched(s, w, 'plain', paint, y + 0.35, Y, holes)
-    lines(s, w, tint(paint, 0.86), y + 0.4, y + 1, 0.2)
-    if (near) for (const [a, b] of [[0.12, 0.12], [w.length - 0.12, 0.12]]) w.plate(trim, a, (y + 0.35 + Y) / 2, 0.04, b * 2, Y - y - 0.35)
+    paint = 0xb58a5a,
+    trim = 0xc29a68,
+    casing = 0x3f423e,
+    roof = 0x4d4a48,
+    eave = r![0][5],
+    floor = flights['568924'].top
+  // Two sashes behind louvred shutters in one dark casing, or one alone.
+  const shut = (t: number, leaves = 4): Hole => ({ t, y: floor + 0.55, w: leaves * 0.42, h: 2.05, solid: tint(paint, 0.93), deep: 0.05, bars: [leaves, 2], frame: casing, trim: casing, band: 0.13 })
+  const boards = (w: Face, holes: Hole[]) => {
+    skin(w, 'plain', tint(paint, 0.8), 0, w.length, foot(s, w), y + 0.3)
+    punched(s, w, 'plain', paint, y + 0.3, eave, holes)
+    if (!near) return
+    // The shadow under each board, broken where a window is.
+    for (let h = y + 0.5; h < eave - 0.1; h += 0.19) {
+      let from = 0.14
+      for (const o of [...holes].sort((p, q) => p.t - q.t)) {
+        if (h < o.y - 0.2 || h > o.y + o.h + 0.2) continue
+        w.plate(tint(paint, 0.72), (from + o.t - o.w / 2 - 0.14) / 2, h, 0.012, o.t - o.w / 2 - 0.14 - from, 0.025)
+        from = o.t + o.w / 2 + 0.14
+      }
+      w.plate(tint(paint, 0.72), (from + w.length - 0.14) / 2, h, 0.012, w.length - 0.14 - from, 0.025)
+    }
+    for (const t of [0.07, w.length - 0.07]) w.plate(trim, t, (y + 0.3 + eave) / 2, 0.03, 0.14, eave - y - 0.3)
   }
-  const [main, bay] = r!
-  around(f, [-5.2, -3.8, 5.2, 6.2], (w, side) => boards(w, side === 'n' ? [{ t: 2.2, ...sash }, { t: 4.6, y: y + 0.45, w: 1, h: 2.15, solid: 0x5b3a2c }, { t: 6.8, ...sash }] : row(side === 's' ? 3 : 2, 0.8, w.length - 0.8, sash), main[5]), 'w')
-  around(f, [-7, 0.4, -5.2, 6.4], (w) => boards(w, w.length > 3 ? row(2, 0.9, w.length - 0.9, sash) : [], main[5]), 'e')
-  boards(f.wall(-5.2, -3.8, -5.2, 0.4), [], main[5])
-  g.cap(facing(s.b.p), main[5] - 0.04, tint(roof, 0.85))
-  for (const w of [main, bay]) pitchedRoof(s, w, { clad: 'plain', paint, trim, roof, overhang: 0.35 })
-  // The porch roof leans on four thin posts.
-  const p = f.wall(1, -5.35, -4.8, -5.35),
-    up = main[5]
-  g.quad(p.at(-0.2, y + 2.55, 0.3), p.at(6, y + 2.55, 0.3), p.at(6, up + 0.1, -1.7), p.at(-0.2, up + 0.1, -1.7), roof)
-  g.quad(p.at(6, y + 2.53, 0.3), p.at(-0.2, y + 2.53, 0.3), p.at(-0.2, up + 0.05, -1.7), p.at(6, up + 0.05, -1.7), 0x8b8272)
-  p.box(0x7d7264, 2.9, y - 0.05, -0.75, 5.8, 0.8, 1.6)
-  for (const t of [0.15, 1.95, 3.75, 5.65]) p.box(trim, t, y + 1.45, -0.05, 0.13, 2.25, 0.13)
+  around(f, [0.9, -6.1, 5.25, 6.45], (w, side) => boards(w, side === 'n' ? [shut(w.length / 2)] : side === 'e' ? [shut(2.6), shut(6.4, 2), shut(10, 2)] : side === 's' ? [shut(w.length / 2, 2)] : []))
+  around(f, [-5.7, -3.8, 0.9, 6.45], (w, side) => boards(w, side === 'n' ? [{ t: 1.15, y: floor, w: 0.95, h: 2.45, solid: 0x4a2f22, deep: 0.1, trim: casing, band: 0.12 }, shut(4.6)] : side === 'w' ? [shut(2, 2)] : [shut(2.2, 2)]), 'e')
+  around(f, [-7, 0.4, -5.7, 6.45], (w) => boards(w, w.length > 3 ? [shut(w.length / 2)] : []), 'e')
+  g.cap(facing(s.b.p), eave - 0.04, tint(roof, 0.85))
+  for (const w of r!) pitchedRoof(s, w, { clad: 'plain', paint, trim, roof, overhang: 0.35 })
+  block(f, 0x94654c, -4.2, 1.6, eave + 1, eave + 2.7, 0.6, 0.6)
+  // The porch: turned posts under a low metal roof, brackets and a rail with cut-out boards.
+  const { f: p, m } = climb(s, '568924', 0x565a5c),
+    L = 2 * m,
+    Y = floor + 2.65
+  g.quad(p.at(-0.25, Y, 1.85), p.at(L, Y, 1.85), p.at(L, eave + 0.05, -0.1), p.at(-0.25, eave + 0.05, -0.1), 0x8f908c)
+  g.quad(p.at(L, Y - 0.03, 1.85), p.at(-0.25, Y - 0.03, 1.85), p.at(-0.25, eave, -0.1), p.at(L, eave, -0.1), tint(trim, 0.7))
+  p.box(trim, L / 2, Y - 0.1, 1.55, L, 0.2, 0.12)
+  const posts = [0.1, 2.15, 4.3, L - 0.15]
+  for (const t of posts) {
+    p.box(trim, t, (floor + Y) / 2, 1.55, 0.12, Y - floor, 0.12)
+    if (near) for (const k of [-1, 1]) if (t + k * 0.4 > 0 && t + k * 0.4 < L) timbers(s, p, trim, [[t, Y - 0.55, t + k * 0.42, Y - 0.2]], 0.09)
+  }
+  if (!near) return
+  // The way in stays open beside the bay.
+  for (const h of [0.12, 0.78]) p.box(trim, (posts[0] + posts[2]) / 2, floor + h, 1.55, posts[2] - posts[0], 0.07, 0.07)
+  for (let t = posts[0] + 0.2; t < posts[2]; t += 0.24) p.box(trim, t, floor + 0.45, 1.55, 0.15, 0.62, 0.03)
 }
 
 // ----------------------------------------------------------- fire station
@@ -258,64 +295,84 @@ function fireStation(s: Stage) {
 /** The Tavern of 1916 at Twelfth and Lamar: half-timbered gables under green shingles, and the shop beside it. */
 function tavern(s: Stage) {
   const { g, near } = s,
-    { y, r, t } = fits[s.b.id],
+    { y, r } = fits[s.b.id],
     f = frame(g, -1062, -262, 0.3707),
     plaster = 0xe3dfd4,
     timber = 0x26292a,
     brick = 0x8c4433,
-    green = roofTone(s.b.id, 1) ?? 0x3f5a48,
-    flat = (t?.[0][0] ?? 0) || r![0][5]
+    green = 0x46604f,
+    flat = wallTop(fits[s.b.id])
   // The shop: white, low, with glass towards the car park.
-  around(f, [-2.3, -12.6, 25, 12.5], (w, side) => {
-    const L = w.length
+  const shop = facing([[-2.9, -8.4], [-3, -14.4], [1, -14.5], [1, -12.1], [17.5, -12], [18, -13], [24.9, -13], [25.1, 12.5], [-2.3, 12.4], [-2.3, -8.4]].map(([u, v]) => f.p(u, v)))
+  for (let i = 0; i < shop.length; i++) {
+    const w = edgeFace(g, shop, i),
+      L = w.length
+    if (i === shop.length - 1 || L < 0.7) continue
+    const [x, , z] = w.at(L / 2, 0, 0),
+      south = L > 20 && (x + 1062) * -Math.sin(0.3707) + (z + 262) * Math.cos(0.3707) > 5
     skin(w, 'plain', 0x9d978b, 0, L, foot(s, w), y)
-    punched(s, w, 'plain', 0xdcd8cd, y, flat + 0.4, side === 's' ? row(6, 1, L - 1, { y: y + 0.35, w: 3.5, h: 2.5, bars: [3, 1], glass: 0x3b4a50 }) : side === 'e' ? row(2, 3, L - 3, { y: y, w: 1.2, h: 2.2, solid: 0x6b6f6e }) : [])
-  }, 'w')
-  flatRoof(s, facing(rect(f, [-2.3, -12.6, 25, 12.5])), flat, { clad: 'plain', paint: 0xdcd8cd, trim: 0xc9c5ba, roof: roofTone(s.b.id, 0) ?? 0xe0dfdb, parapet: 0.4 })
+    punched(s, w, 'plain', 0xdcd8cd, y, flat + 0.4, south ? row(6, 1, L - 1, { y: y + 0.35, w: 3.5, h: 2.5, bars: [3, 1], glass: 0x3b4a50 }) : L > 20 ? row(2, 3, L - 3, { y, w: 1.2, h: 2.2, solid: 0x6b6f6e }) : [])
+  }
+  flatRoof(s, shop, flat, { clad: 'plain', paint: 0xdcd8cd, trim: 0xc9c5ba, roof: roofTone(s.b.id, 0) ?? 0xe0dfdb, parapet: 0.4 })
   const walk = f.wall(-2.3, 12.5, 24.4, 12.5)
   walk.box(0xd3cfc4, walk.length / 2, y + 3.55, 1, walk.length, 0.5, 2)
   for (let k = 0; k < 7; k++) walk.box(0x8b8880, 0.6 + (k * (walk.length - 1.2)) / 6, y + 1.6, 1.75, 0.16, 3.4, 0.16)
   // The old pub: glass between brick piers below, plaster and timber above.
-  const [, main] = [0, [-14.4, -8.9, -2.3, 12.35]],
-    floor = y + 3.7
-  around(f, main, (w, side) => {
+  const floor = y + 3.7
+  const pub = (w: Face, side: Side) => {
     const L = w.length,
-      n = Math.max(2, Math.round(L / 2.7))
+      n = Math.max(1, Math.round(L / 2.7))
     skin(w, 'plain', 0xd2cec3, 0, L, foot(s, w), y + 0.45)
+    if (L < 1.2) return skin(w, 'plain', plaster, 0, L, y + 0.45, flat)
     punched(s, w, 'plain', timber, y + 0.45, floor, row(n, 0.2, L - 0.2, { y: y + 0.6, w: L / n - 0.75, h: 2.35, bars: [2, 1], glass: 0x2c383c, deep: 0.12, frame: 0x1f2223 }))
     for (let i = 0; i <= n; i++) post(w, 'brick', brick, Math.max(0, 0.2 + ((L - 0.4) * i) / n - 0.24), Math.min(L, 0.2 + ((L - 0.4) * i) / n + 0.24), y - 0.3, floor - 0.35, 0.12)
-    punched(s, w, 'plain', plaster, floor, flat, side === 'w' ? [] : row(Math.max(1, Math.round(L / 6)), 0.6, L - 0.6, { y: floor + 0.25, w: 1.2, h: Math.max(0.6, flat - floor - 0.45), bars: [2, 1] }))
-    w.plate(timber, L / 2, floor, 0.07, L, 0.3)
-  }, 'e')
-  g.cap(facing(rect(f, main)), flat - 0.04, tint(green, 0.7))
-  const over = { clad: 'plain' as const, paint: plaster, trim: timber, roof: green, overhang: 0.7 }
-  for (const w of r!) pitchedRoof(s, w, over)
+    skin(w, 'plain', plaster, 0, L, floor, flat)
+    if (side !== 'w') return void w.plate(timber, L / 2, floor, 0.07, L, 0.3)
+    w.box(timber, L / 2, floor - 0.02, 0.12, L, 0.3, 0.24)
+  }
+  around(f, [-14.5, -3.7, -2.3, 12.35], pub, 'e')
+  around(f, [-11.7, -8.95, -2.3, -3.7], pub, 'es')
+  for (const q of [[-14.5, -3.7, -2.3, 12.35], [-11.7, -8.95, -2.3, -3.7]]) g.cap(facing(rect(f, q)), flat - 0.04, tint(green, 0.7))
+  const over: Look = { clad: 'plain', paint: plaster, trim: timber, roof: green, overhang: 0.7 },
+    [deck, great, small, ridge] = r!
+  pitchedRoof(s, deck, over)
+  pitchedRoof(s, [...great.slice(0, 5), floor + 0.5, great[6], 1], over)
+  pitchedRoof(s, [...small.slice(0, 5), flat, small[6], 1], over)
+  pitchedRoof(s, ridge, { ...over, overhang: 0.4 })
   // The great gable towards Lamar, with its braces and a band of windows.
-  const [x, z, l, w0, , eave, ridge] = r![1]
-  void x, void z
-  const big = f.wall(-14.72, 1.3 - w0, -14.72, 1.3 + w0),
-    m = big.length / 2
-  void l
-  gable(big, plaster, 0, big.length, eave - 0.1, ridge - 0.15, -0.02)
+  const big = f.wall(-14.68, 1.3 - great[3], -14.68, 1.3 + great[3]),
+    m = big.length / 2,
+    peak = great[6]
+  gable(big, plaster, 0, big.length, floor + 0.4, peak - 0.15)
   pane(big, 0x7f8f93, m - 2.3, m + 2.3, floor + 1, floor + 2.6, 0.05, 3, 1, 4790)
-  const bars: [number, number, number, number][] = [[0.3, floor + 0.85, big.length - 0.3, floor + 0.85], [m - 2.4, floor + 2.75, m + 2.4, floor + 2.75], [m, floor + 2.75, m, ridge - 0.5], [m - 1.2, floor + 2.75, m - 1.2, ridge - 1.7], [m + 1.2, floor + 2.75, m + 1.2, ridge - 1.7], [m - 2.4, floor + 0.85, m - 2.4, floor + 2.75], [m + 2.4, floor + 0.85, m + 2.4, floor + 2.75], [m - 1.4, floor + 3.6, m + 1.4, floor + 3.6]]
+  const bars: [number, number, number, number][] = [[0.3, floor + 0.85, big.length - 0.3, floor + 0.85], [m - 2.4, floor + 2.75, m + 2.4, floor + 2.75], [m, floor + 2.75, m, peak - 0.5], [m - 1.2, floor + 2.75, m - 1.2, peak - 1.7], [m + 1.2, floor + 2.75, m + 1.2, peak - 1.7], [m - 2.4, floor + 0.85, m - 2.4, floor + 2.75], [m + 2.4, floor + 0.85, m + 2.4, floor + 2.75], [m - 1.4, floor + 3.6, m + 1.4, floor + 3.6]]
   for (let k = 0; k < 8; k++) {
     const a = 0.4 + (k * (big.length - 0.8)) / 8,
       b = 0.4 + ((k + 1) * (big.length - 0.8)) / 8
     bars.push([a, floor + 0.1, b, floor + 0.8], [a, floor + 0.8, b, floor + 0.1])
   }
   timbers(s, big, timber, bars, 0.16)
+  const little = f.wall(-14.04, 9.3 - small[3], -14.04, 9.3 + small[3])
+  gable(little, plaster, 0, 2 * small[3], flat - 0.1, small[6] - 0.15)
+  timbers(s, little, timber, [[small[3], flat, small[3], small[6] - 0.5], [1.4, flat + 0.9, 2 * small[3] - 1.4, flat + 0.9], [1.7, flat, 1.7, flat + 1.4], [2 * small[3] - 1.7, flat, 2 * small[3] - 1.7, flat + 1.4]], 0.16)
   // The open deck at the north end stands on posts under its own roof.
-  around(f, [-12.5, -16.1, -5.6, -8.9], (w, side) => {
-    const L = w.length
+  around(f, [-12.5, -16.1, -5.6, -8.95], (w, side) => {
+    const L = w.length,
+      up = deck[5]
+    // Under the deck a dark fence closes the yard between the brick piers.
+    skin(w, 'plain', 0x2b2f30, 0, L, foot(s, w), floor, -0.25)
     w.box(0x34383a, L / 2, floor - 0.12, -0.2, L, 0.24, 0.4)
-    for (const t of [0.2, L / 2, L - 0.2]) w.box(t === L / 2 ? timber : brick, t, y + 1.7, -0.2, 0.4, 3.6, 0.4), w.box(timber, t, (floor + eave) / 2 - 0.1, -0.2, 0.2, eave - floor, 0.2)
+    for (const t of [0.2, L / 2, L - 0.2]) {
+      w.box(brick, t, y + 1.6, -0.2, 0.4, 3.8, 0.4)
+      w.box(timber, t, (floor + up) / 2, -0.2, 0.2, up - floor, 0.2)
+    }
+    skin(w, 'plain', plaster, 0, L, floor, up, -3)
+    if (side === 'w') gable(w, 0x8a5138, 0.1, L - 0.1, up - 0.1, deck[6] - 0.3, 0.12)
     if (!near) return
-    for (const h of [0.1, 0.55, 1]) w.plate(timber, L / 2, floor + h, -0.12, L, 0.07)
+    for (const h of [0.1, 1]) w.plate(timber, L / 2, floor + h, -0.12, L, 0.07)
     for (let t = 0.3; t < L; t += 0.3) w.plate(timber, t, floor + 0.55, -0.12, 0.04, 0.95)
-    if (side === 'n') gable(w, 0x8a5138, 0.2, L - 0.2, eave, r![0][6] - 0.3, 0.02)
   }, 's')
-  g.cap(facing(rect(f, [-12.5, -16.1, -5.6, -8.9])), floor, 0x6a5c4a)
+  g.cap(facing(rect(f, [-12.5, -16.1, -5.6, -8.95])), floor, 0x6a5c4a)
   if (near) lettering(big, 'THE TAVERN', m, floor + 0.05, 0.12, 0.36, 0xd9d4c6, undefined, 0.5)
 }
 
@@ -323,7 +380,7 @@ function tavern(s: Stage) {
 /** Saint Elias, the Orthodox church of 1934 on East Eleventh: rough limestone, and a tower with a pale dome. */
 function elias(s: Stage) {
   const { g, near } = s,
-    { y, r } = fits[s.b.id],
+    { y, r, u } = fits[s.b.id],
     f = frame(g, 320.6, 321, 0.3133),
     stone = 0xb9ad94,
     pale = 0xd9cfb6,
@@ -336,15 +393,15 @@ function elias(s: Stage) {
     if (near && (side === 'e' || side === 'w')) for (let k = 1; k < 5; k++) post(w, 'stone', tint(stone, 0.96), 1 + ((L - 2) * k) / 5 - 0.3, 1 + ((L - 2) * k) / 5 + 0.3, y - 0.4, nave[5] - 1.6, 0.4)
   })
   g.cap(facing(rect(f, [-5.55, -11, 5.4, 11.45])), nave[5] - 0.05, 0x6d6a64)
-  pitchedRoof(s, nave, { clad: 'stone', paint: stone, trim: pale, roof: roofTone(s.b.id, 1) ?? 0x55504c, overhang: 0.12 })
+  pitchedRoof(s, nave, { clad: 'stone', paint: stone, trim: pale, roof: 0x524d4a, overhang: 0.12 })
   // The old hall behind, the lean-to on the west and the white annex on the east.
   around(f, [-5.55, -30.1, 5.3, -11], (w, side) => {
     skin(w, 'stone', tint(stone, 0.92), 0, w.length, foot(s, w), y)
     punched(s, w, 'plain', 0xcbc0a8, y, hall[5], side === 'n' ? row(3, 1, w.length - 1, { ...lancet, y: y + 1.2, h: 1.7, head: undefined }) : row(5, 1, w.length - 1, { ...lancet, y: y + 1.2, h: 1.8, head: undefined }))
   }, 's')
   g.cap(facing(rect(f, [-5.55, -30.1, 5.3, -11])), hall[5] - 0.05, 0x6d6a64)
-  pitchedRoof(s, hall, { clad: 'plain', paint: 0xcbc0a8, trim: pale, roof: roofTone(s.b.id, 1) ?? 0x55504c, overhang: 0.3 })
-  for (const [q, h, c] of [[[-8.65, -15, -5.55, -2.6], hall[5] - 0.6, 0xc4bba6], [[5.4, 4.5, 12.8, 7.2], hall[5] - 0.6, 0xdcd9d0]] as [number[], number, number][]) {
+  pitchedRoof(s, hall, { clad: 'plain', paint: 0xcbc0a8, trim: pale, roof: 0x524d4a, overhang: 0.3 })
+  for (const [q, h, c] of [[[-8.65, -15, -5.55, -2.6], hall[5] - 0.05, 0xc4bba6], [[5.4, 4.5, 12.8, 7.2], hall[5] - 0.05, 0xdcd9d0]] as [number[], number, number][]) {
     around(f, q, (w) => {
       skin(w, 'plain', tint(c, 0.9), 0, w.length, foot(s, w), y)
       punched(s, w, 'plain', c, y, h, w.length > 6 ? row(3, 0.6, w.length - 0.6, { y: y + 1, w: 1, h: 1.4, bars: [2, 2] }) : [])
@@ -353,8 +410,8 @@ function elias(s: Stage) {
   }
   // The tower carries the door; a wide stair climbs to it from the street.
   const T = [1.95, 7.2, 6.2, 12.3],
-    Y = nave[6] + 1.6,
-    sill = y + 2.3
+    Y = u![0][0],
+    sill = flights['487353'].top
   around(f, T, (w, side) => {
     const L = w.length,
       m = L / 2
@@ -364,29 +421,27 @@ function elias(s: Stage) {
     if (near) {
       ledge(w, pale, -0.12, L + 0.12, Y - 1.1, Y - 0.85, 0.14)
       ledge(w, pale, -0.18, L + 0.18, Y - 0.25, Y + 0.15, 0.2)
-      if (side === 's') gable(w, pale, m - 1.7, m + 1.7, sill + 3.75, sill + 5.4, 0.12), timbers(s, w, 0xa89c82, [[m, sill + 0.1, m, sill + 3.2]], 0.05)
+      if (side === 's') gable(w, pale, m - 1.7, m + 1.7, sill + 3.75, sill + 5.4, 0.12)
     }
   })
   g.cap(facing(rect(f, T)), Y, pale)
   const [x, z] = f.p(4.08, 9.75)
   g.cyl(pale, x, Y + 0.25, z, 2, 0.5, 0, 0, near ? 14 : 8)
-  dome(g, 0xc9c39b, x, Y + 0.45, z, 1.95, 2.3, near)
+  dome(g, 0xc9c39b, x, Y + 0.45, z, 1.95, 2.35, near)
   block(f, 0xc9a94a, 4.08, 9.75, Y + 2.6, Y + 4.6, 0.12, 0.12)
   block(f, 0xc9a94a, 4.08, 9.75, Y + 3.8, Y + 3.93, 1.1, 0.12)
-  if (near) {
-    const w = f.wall(1.95, 12.35, 6.2, 12.35),
-      out = stairs(s, w, 0xd8d0bd, 2.1, 3, sill, 0.9)
-    w.box(0xd8d0bd, 2.1, sill - 1.2, 0.45, 3, 2.4, 0.9)
-    for (const k of [-1, 1]) w.box(tint(stone, 1.05), 2.1 + k * 1.7, sill - 1.3, 0.6 + out * 0.28, 0.4, 3.4, out * 0.56 + 1.2)
-  }
+  const { f: up, low, m, walls } = climb(s, '487353', 0xd8d0bd)
+  // Low walls of the same stone go down with the steps.
+  for (const { t, T, d } of walls)
+    for (let k = 0; k < 5; k++) up.box(tint(stone, 1.05), m + (t + T) / 2, (low + sill + 0.75 - k * 0.45) / 2, ((k + 0.5) * d) / 5, T - t, sill + 0.75 - k * 0.45 - low, d / 5)
 }
 
 // ----------------------------------------------------------- Buford Tower
 /** Buford Tower: the fire drill tower of 1930, brick with five arched windows a side and an open top. */
 function buford(s: Stage) {
-  const { g, near } = s,
+  const { near } = s,
     { y, r } = fits[s.b.id],
-    f = frame(g, -569.7, 1227.4, 0.2253),
+    f = frame(s.g, -569.7, 1227.4, 0.2253),
     brick = 0xa06f45,
     stone = 0xd8d0bd,
     [w0] = r!,
@@ -412,7 +467,179 @@ function buford(s: Stage) {
     }
   })
   pitchedRoof(s, w0, { clad: 'brick', paint: brick, trim: 0x5b4030, roof: 0xa4573d, tile: true, overhang: 0.45 })
-  void g
+}
+
+// ---------------------------------------------------------- State Library
+/** The Lorenzo de Zavala State Archives and Library: pink granite, eleven tall bays towards Brazos Street and a blank wall towards San Jacinto. */
+function zavala(s: Stage) {
+  const { g, near } = s,
+    y = fits[s.b.id].y,
+    pink = 0xb9a598,
+    red = 0x8f6a5f,
+    floor = flights['502006'].top
+  const bays = (w: Face, lo: number, top: number) => {
+    // Narrow bays of windows one over another, with red panels between the floors.
+    const L = w.length,
+      n = Math.floor((L - 1.6) / 2.7),
+      storeys = 4,
+      step = 3.75
+    if (n < 1) return skin(w, 'stone', pink, 0, L, lo, top)
+    const holes = row(n, 0.8, L - 0.8, { y: lo + 1.7, w: 1.75, h: storeys * step - 1.5, deep: 0.35, solid: red })
+    punched(s, w, 'stone', pink, lo, top, holes)
+    for (const o of holes)
+      for (let k = 0; k < storeys; k++) pane(w, 0x343b3f, o.t - 0.85, o.t + 0.85, o.y + k * step + 0.05, o.y + k * step + 2.1, near ? -0.3 : 0.02, 2, 1, 4840 + ((s.seed + k * 5) % 90))
+  }
+  masses(s, { clad: 'stone', paint: pink, trim: 0xc4b2a6, roof: 0xc9c2b8 }, (w, base, top) => {
+    const L = w.length,
+      [x, , z] = w.at(L / 2, 0, 0),
+      u = (x - 145) * Math.cos(0.2915) + (z - 85) * Math.sin(0.2915)
+    if (base !== null) {
+      skin(w, 'stone', pink, 0, L, base, top)
+      if (near) ledge(w, 0xc4b2a6, 0, L, top - 1.3, top - 1.1, 0.08)
+      return
+    }
+    skin(w, 'stone', red, 0, L, foot(s, w), y + 0.6)
+    if (near) for (const h of [2.1, 1.5]) ledge(w, 0xc4b2a6, 0, L, top - h, top - h + 0.16, 0.08)
+    if (L > 60) return portico(w, top)
+    if (u > 14) {
+      skin(w, 'stone', pink, 0, L, y + 0.6, top)
+      if (L < 30) return
+      // A polished panel, and over it the six emblems left blank.
+      const m = L / 2
+      w.plate(0x9d857c, m, y + 7, 0.03, L * 0.62, 11.6)
+      for (let k = 0; k < 6; k++) {
+        const t = m + (k - 2.5) * L * 0.1
+        disc(w, 0x24272b, t, y + 11.8, 0.09, 1.02)
+        disc(w, [0x9c4038, 0x5f8d99, 0x4d6e6a, 0x5f93a0, 0x5c8f8c, 0x8a4a44][k], t, y + 11.8, 0.12, 0.76, near ? 12 : 8)
+      }
+      return
+    }
+    bays(w, y + 0.6, top)
+  }, 0.6)
+  function portico(w: Face, top: number) {
+    const c = w.length / 2,
+      step = 3.5,
+      head = y + 14
+    const holes: Hole[] = row(11, c - 5.5 * step, c + 5.5 * step, { y: floor, w: 2.45, h: head - floor, deep: 1.6, solid: red })
+    punched(s, w, 'stone', pink, y + 0.6, top, holes)
+    const d = near ? -1.55 : 0
+    for (const [k, { t }] of holes.entries()) {
+      if (Math.abs(k - 5) > 1) {
+        for (const e of [-0.62, 0.62]) for (const h of [3.7, 8.1]) pane(w, 0x2d3438, t + e - 0.32, t + e + 0.32, floor + h, floor + h + 1.9, d, 1, 1, 4880 + k)
+        continue
+      }
+      // Bronze doors in a black frame, a banner above them and a high window.
+      w.plate(0x191b1d, t, floor + 3.2, d, 2.1, 6.4)
+      w.plate(0x9a7d42, t, floor + 1.35, d + 0.03, 1.6, 2.7)
+      w.plate([0x2d4f86, 0xb9b6ac, 0xd0ad3a][k - 4], t, floor + 4.6, d + 0.03, 1.5, 2.6)
+      pane(w, 0x2d3438, t - 1, t + 1, floor + 8.6, floor + 10.2, d, 4, 1, 4890 + k)
+      if (near) for (let i = 1; i < 6; i++) w.plate(0x4a3a20, t, floor + i * 0.45, d + 0.05, 1.5, 0.05)
+    }
+    for (const e of [-1, 1]) disc(w, tint(pink, 0.9), c + e * 22.6, y + 9.6, 0.05, 1.25, 12)
+    if (near) lettering(w, 'LORENZO DE ZAVALA STATE ARCHIVES AND LIBRARY BUILDING', c, y + 14.9, 0.06, 0.62, 0x5d4d46, undefined, 0.42)
+  }
+  // Planters with clipped hedges stand on both sides of the steps, and poles in them.
+  const { f: up, low, m, walls } = climb(s, '502006', 0xb08e82)
+  for (const { t, T, d } of walls) {
+    const c = m + (t + T) / 2,
+      L = T - t
+    up.box(red, c, (low + floor + 0.25) / 2, d / 2, L, floor + 0.25 - low, d)
+    up.box(0x3f5a2f, c, floor + 0.62, d * 0.5, L - 0.7, 0.8, d - 0.8)
+    if (near) for (const e of [-0.3, 0, 0.3]) {
+      const [X, , Z] = up.at(c + e * L, 0, d - 0.35)
+      g.cyl(0xb4b6b5, X, floor + 5, Z, 0.07, 10, 0, 0, 7)
+    }
+  }
+}
+
+// ---------------------------------------------------------- First Baptist
+const buff = 0xb8a184,
+  copper = 0x74503f,
+  white = 0xdcd9cf
+/** First Baptist Church: buff brick walls that fold round a court, brown standing seams above them and a tall fold over the sanctuary. */
+function baptist(s: Stage) {
+  const { g, near } = s,
+    { t } = fits[s.b.id]
+  masses(s, { clad: 'brick', paint: buff, trim: 0x7a6a58, roof: 0x8d8c88 }, (w, base, top, level) => {
+    const L = w.length
+    if (level === 2) {
+      // The upper storey steps back behind a ribbed metal face.
+      skin(w, 'plain', copper, 0, L, base!, top)
+      lines(s, w, 0x4c3329, base!, top, 0.6, 0, L, true)
+      return
+    }
+    if (level === 0) {
+      const [, hi] = slope(s, w),
+        court = L > 20 && L < 34,
+        n = Math.floor(L / 3.4)
+      skin(w, 'brick', tint(buff, 0.9), 0, L, foot(s, w), Math.min(hi, top - 1.9))
+      // The long wall towards the fountain is glass at the foot.
+      punched(s, w, 'brick', buff, Math.min(hi, top - 1.9), top, court ? row(n, 1.2, L - 1.2, { y: Math.min(hi, top - 1.9) + 0.1, w: 2.7, h: 1.75, bars: [2, 1], glass: 0x2f3b40, deep: 0.5 }) : [])
+      return
+    }
+    skin(w, 'plain', white, 0, L, base!, base! + 0.7, 0.05)
+    const holes = L > 7 ? row(Math.max(1, Math.round(L / 9)), 1, L - 1, { y: base! + 1.6, w: 0.6, h: 4.4, solid: 0x33291f, deep: 0.5 }) : []
+    punched(s, w, 'brick', buff, base! + 0.7, top, holes)
+    // The stair towers at the corners carry a glazed bay under the roof.
+    if (L > 3 && L < 5) pane(w, 0x4a565b, 0.5, L - 0.5, top - 3.3, top - 1, 0.06, 2, 1, 4910)
+    if (near) w.plate(copper, L / 2, top - 0.12, 0.05, L, 0.5)
+  }, 0.35, 3)
+  // The fold: a ribbed box that is highest at its north end and leans down to the roof.
+  const [a, d, c, b] = t![3][1]!,
+    from = t![2][0],
+    [hi, lo] = [t![4][0] + 0.5, t![2][0] + 1.6],
+    v = ([x, z]: number[], h: number): [number, number, number] => [x, h, z]
+  g.quad(v(a, hi), v(d, lo), v(c, lo), v(b, hi), 0x6d4a3a)
+  for (const [p, q, P, Q] of [[a, d, hi, lo], [d, c, lo, lo], [c, b, lo, hi], [b, a, hi, hi]] as [number[], number[], number, number][]) {
+    const w = edgeFace(g, [p, q] as [number, number][], 0),
+      n = near ? Math.max(1, Math.round(w.length / 0.75)) : 1,
+      base = q === a ? t![1][0] : from
+    for (let i = 0; i < n; i++) {
+      const k = i / n,
+        K = (i + 1) / n
+      g.quad(w.at(k * w.length, base, 0), w.at(K * w.length, base, 0), w.at(K * w.length, P + (Q - P) * K, 0), w.at(k * w.length, P + (Q - P) * k, 0), tint(copper, i % 2 ? 0.9 : 1.06))
+    }
+  }
+}
+/** Its bell tower at Ninth and Trinity: two brick shafts with a gap between them, a white collar and a brown metal belfry. */
+function belfry(s: Stage) {
+  const { g, near } = s,
+    { y, t } = fits[s.b.id],
+    top = t![0][0],
+    f = frame(g, 183.75, 521.3, 1.0886),
+    brick = 0xc9b388,
+    metal = 0x8a5a43,
+    collar = top - 9.3
+  const prism = (p: number[][], lo: number, hi: number, draw: (w: Face, lo: number, hi: number) => void) => {
+    const q = facing(p.map(([u, v]) => f.p(u, v)))
+    for (let i = 0; i < q.length; i++) draw(edgeFace(g, q, i), lo, hi)
+    return q
+  }
+  const bricks = (w: Face, lo: number, hi: number) => skin(w, 'brick', brick, 0, w.length, lo, hi)
+  for (const p of [
+    [[-3.76, -1.81], [-3.88, 0.3], [-1.19, 3.01], [-0.6, 3.02], [-0.6, -1.81]],
+    [[1.65, -1.81], [1.65, 3.05], [2.25, 3.08], [4.18, 0.86], [4.26, -1.81]],
+  ])
+    prism(p, y - 1.2, collar, bricks)
+  // The shafts meet under the collar, and a dark blade hangs between them.
+  prism([[-0.6, -1.75], [-0.6, 2.95], [1.65, 2.95], [1.65, -1.75]], collar - 1.7, collar, bricks)
+  prism([[0.35, -1.1], [0.35, 1.3], [0.7, 1.3], [0.7, -1.1]], y + 1, collar - 1.7, (w, lo, hi) => skin(w, 'plain', 0x3f3028, 0, w.length, lo, hi))
+  block(f, 0xdcd9cf, 0.52, 2.9, y - 1, y + 2, 2.3, 0.9)
+  block(f, brick, 0.52, -1.5, y - 1, y + 1.7, 2.3, 0.5)
+  if (near) for (const [k, word] of ['FIRST', 'BAPTIST', 'CHURCH'].entries()) lettering(f.wall(-0.65, 3.36, 1.7, 3.36), word, 1.17, y + 1.65 - k * 0.38, 0.02, 0.26, 0x2f3133, undefined, 0.5)
+  const crown = (d: number) => [[-3.76 - d, -1.81 - d], [-3.88 - d, 0.3 + d * 0.4], [-1.19 - d * 0.4, 3.01 + d], [2.25 + d * 0.4, 3.08 + d], [4.18 + d, 0.86 + d * 0.4], [4.26 + d, -1.81 - d]]
+  const ring = prism(crown(0.6), collar, collar + 1, (w, lo, hi) => skin(w, 'plain', white, 0, w.length, lo, hi))
+  g.cap([...ring].reverse(), collar, tint(white, 0.7))
+  const box = prism(crown(0.75), collar + 1, top - 2.2, (w, lo, hi) => {
+    const L = w.length,
+      open = L > 3.6 && L < 4.6
+    skin(w, 'plain', metal, 0, L, lo, hi)
+    lines(s, w, 0x6a4433, lo, hi, 0.45, 0, L, true)
+    // The bell shows through a tall opening on the street side and the garden side.
+    if (open || L > 8) w.plate(0x1d1815, L / 2, (lo + hi) / 2 - 0.3, 0.05, 2.2, hi - lo - 1.6)
+  })
+  g.cap(box, top - 2.2, 0x6f4837)
+  block(f, brick, 1, -0.6, top - 2.2, top, 0.8, 1.4)
 }
 
 export const cityFronts: Record<string, Model> = {
@@ -424,5 +651,7 @@ export const cityFronts: Record<string, Model> = {
   '355062': { exterior: tavern },
   '487353': { exterior: elias },
   '525163': { exterior: buford },
+  '502006': { exterior: zavala },
+  '486246': { exterior: baptist },
+  '463029': { exterior: belfry },
 }
-void ({} as Frame), void ({} as Point), void wingRing

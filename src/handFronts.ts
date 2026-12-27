@@ -1,7 +1,7 @@
 import type { Batch, V } from './mesh'
 import type { Point } from './world'
-import type { Face } from './frontage'
-import { wall } from './frontage'
+import { wall, type Face } from './frontage'
+import { flights, beside } from './frontSteps'
 import { ledge, pane, reveal, skin, tint, type Clad, type Stage } from './uptownKit'
 
 // Parts for buildings whose fronts are drawn one by one: a frame along the
@@ -105,7 +105,10 @@ function opening(s: Stage, f: Face, paint: number, o: Hole, key: number) {
     bar = (l: number, r: number, lo: number, hi: number) => g.quad(f.at(l, lo, 0.03 - deep), f.at(r, lo, 0.03 - deep), f.at(r, hi, 0.03 - deep), f.at(l, hi, 0.03 - deep), c)
   if (o.bars) {
     const [m, n] = o.bars
-    bar(t, t + 0.07, o.y, Y), bar(T - 0.07, T, o.y, Y), bar(t, T, o.y, o.y + 0.07), bar(t, T, Y - 0.07, Y)
+    bar(t, t + 0.07, o.y, Y)
+    bar(T - 0.07, T, o.y, Y)
+    bar(t, T, o.y, o.y + 0.07)
+    bar(t, T, Y - 0.07, Y)
     for (let i = 1; i < m; i++) bar(t + (o.w * i) / m - 0.03, t + (o.w * i) / m + 0.03, o.y, Y)
     for (let i = 1; i < n; i++) bar(t, T, o.y + (o.h * i) / n - 0.03, o.y + (o.h * i) / n + 0.03)
   }
@@ -159,15 +162,31 @@ export function gable(f: Face, c: number, a: number, b: number, y: number, Y: nu
   for (const v of [f.at(a, y, d), f.at(b, y, d), f.at((a + b) / 2, Y, d)]) f.g.vertex(...v, c)
   f.g.idx.push(i, i + 1, i + 2)
 }
-/** Steps down from a door to the ground in front of it. */
-export function stairs(s: Stage, f: Face, c: number, t: number, w: number, top: number, d = 0, going = 0.32) {
-  const [x, , z] = f.at(t, 0, d + 1.2)
-  const n = Math.max(1, Math.min(24, Math.round((top - s.ground(x, z)) / 0.165)))
-  for (let i = 0; i < n; i++) {
-    const y = top - i * 0.165
-    f.box(tint(c, i % 2 ? 0.97 : 1), t, y - 0.4, d + (i + 0.5) * going, w, 0.8, going)
+/** The steps in front of a door that a player can climb, from src/frontSteps.ts, and a face along them for what stands beside. */
+export function climb(s: Stage, id: keyof typeof flights, c: number, nose?: number) {
+  const o = flights[id],
+    p = (t: number): Point => [o.x + t * Math.sin(o.a), o.z - t * Math.cos(o.a)],
+    f = wall(s.g, p(-o.half), p(o.half), 0),
+    m = o.half
+  // The landing and each step are boxes that reach into the ground.
+  const low = o.top - o.count * o.rise - 0.5
+  f.box(c, m, (o.top + low) / 2, o.land / 2, 2 * m, o.top - low, o.land)
+  for (let i = 1; i <= o.count; i++) {
+    const y = o.top - i * o.rise
+    f.box(tint(c, i % 2 ? 0.95 : 1), m, (y + low) / 2, o.land + (i - 0.5) * o.run, 2 * m, y - low, o.run)
+    if (nose && s.near) f.plate(nose, m, y - 0.025, o.land + i * o.run + 0.01, 2 * m, 0.05)
   }
-  return n * going
+  return { f, low, m, walls: beside[id] ?? [] }
+}
+/** An eight-sided plate, for emblems that stay blank. */
+export function disc(f: Face, c: number, t: number, y: number, d: number, r: number, n = 8) {
+  const i = f.g.pos.length / 3
+  f.g.vertex(...f.at(t, y, d), c)
+  for (let k = 0; k <= n; k++) {
+    const a = ((k + 0.5) / n) * Math.PI * 2
+    f.g.vertex(...f.at(t + r * Math.cos(a), y + r * Math.sin(a), d), c)
+  }
+  for (let k = 1; k <= n; k++) f.g.idx.push(i, i + k, i + k + 1)
 }
 /** A dome with its lantern or cross left to the caller. */
 export function dome(g: Batch, c: number, x: number, y: number, z: number, r: number, h: number, near: boolean) {
