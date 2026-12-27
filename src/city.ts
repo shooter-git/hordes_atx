@@ -29,6 +29,7 @@ import {plazaFixtures,plazaRoof} from './justicePlan'
 import {cathedralWalk} from './cathedralSteps'
 import {byFront,frontWalk,frontWalls} from './frontSteps'
 import {museumFloor} from './blantonPlan'
+import {byMonument,monumentSolids} from './monumentPlan'
 import {onPark,parkShut,waterlooDeck} from './waterlooPlan'
 import {streetSheet,updateStreetHeights} from './streetSheets'
 import {byCourts,byPolice,guardedGround,hasGuarded} from './guardedGround'
@@ -256,7 +257,7 @@ export class City {
   if(this.hasLibrary)obstacles.push(lightWell,...piers)
   if(this.campusCourt)obstacles.push(shelter,...porches)
   if(world.buildings.some(b=>b.landmark==='capitol')){
-   for(const b of northCourt)obstacles.push(b)
+   obstacles.push(...northCourt,...monumentSolids)
    const index=obstacles.findIndex(b=>b.id===capitol)
    if(index>=0)obstacles.splice(index,1,facadeWalls(obstacles[index]),...cheeks)
   }
@@ -606,9 +607,9 @@ export class City {
   return this.creeks&&(byStadium(x,z)&&stadiumShut(x,z,y,r)||siteShut(x,z,y,r)||unionShut(x,z,y,r))
  }
  // Whether a building at this place has gone, come or been measured anew, or
- // the substation's wall and frames, the LBJ Library's terrace, Waterloo Park's, the stadium's stands, Barton Springs Pool, the convention center's dig, the railway's bridges, the steps of a front or the new ground at Fifth and West are here.
+ // the substation's wall and frames, the LBJ Library's terrace, Waterloo Park's, the stadium's stands, Barton Springs Pool, the convention center's dig, the railway's bridges, the steps of a front, the Capitol's monuments or the new ground at Fifth and West are here.
  protected rebuilt(x:number,z:number,r=0){
-  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||onTerrace(x,z,1+r)||onPark(x,z)||byStadium(x,z)||bySprings(x,z)||bySite(x,z)||byUnion(x,z)||byFront(x,z)||byFifthWest(x,z)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
+  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||onTerrace(x,z,1+r)||onPark(x,z)||byStadium(x,z)||bySprings(x,z)||bySite(x,z)||byUnion(x,z)||byFront(x,z)||byMonument(x,z)||byFifthWest(x,z)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
  }
  protected recoverWalker(x:number,z:number){
   const aisle=this.recoverTrailer(x,z,.35)
@@ -630,7 +631,7 @@ export class City {
  }
  protected insideNewFixture(x:number,z:number,r:number){
   if(this.strandedVehicle(x,z,r))return true
-  return this.index.get(key(x,z))?.some(({b})=>(b.id===sixth||b.id==='sixth-portal'||b.id===clockFoot.id||b.id===artsBlock||b.id==='eighth-corner-post'||b.id.startsWith('civic-')||b.id==='woodmansee-return'||b.id==='allan-wall'||b.id==='library-retaining-wall'||b.id==='link-pier'||b.id==='capitol-stone'||b.id==='mall-fixture'||b.id==='littlefield-edge'||b.id===catholicCenter||b.id===dobieGarage||b.id==='651841'||b.id==='484073'||b.id==='507047'||((streetSheet(b.id)||isBrazosSixth(b.id)||isBrazosEighth(b.id)||isBrazosTenth(b.id)||isLavacaSixth(b.id)||isLavacaEighth(b.id)||isLavacaTenth(b.id)||b.id.startsWith('sixth-bed-')||isBrazosPair(b.id)||isBrazosNorth(b.id)||isLavacaMid(b.id)||isLavacaEast(b.id)||b.id.startsWith('lavaca-bed-')||isFirstEast(b.id)||isFirstWest(b.id)||b.id.startsWith('first-ramp-')||isSecondWest(b.id)||isSecondEast(b.id)||b.id===frostId||b.id===thirdEastId||isThirdWest(b.id)||b.id===trailerBody.id)&&b.underside===undefined))&&within(x,z,b.p,r))
+  return this.index.get(key(x,z))?.some(({b})=>(b.id===sixth||b.id==='sixth-portal'||b.id===clockFoot.id||b.id===artsBlock||b.id==='eighth-corner-post'||b.id.startsWith('civic-')||b.id==='woodmansee-return'||b.id==='allan-wall'||b.id==='library-retaining-wall'||b.id==='link-pier'||b.id==='capitol-stone'||(b.id.startsWith('monument-')&&b.underside===undefined)||b.id==='mall-fixture'||b.id==='littlefield-edge'||b.id===catholicCenter||b.id===dobieGarage||b.id==='651841'||b.id==='484073'||b.id==='507047'||((streetSheet(b.id)||isBrazosSixth(b.id)||isBrazosEighth(b.id)||isBrazosTenth(b.id)||isLavacaSixth(b.id)||isLavacaEighth(b.id)||isLavacaTenth(b.id)||b.id.startsWith('sixth-bed-')||isBrazosPair(b.id)||isBrazosNorth(b.id)||isLavacaMid(b.id)||isLavacaEast(b.id)||b.id.startsWith('lavaca-bed-')||isFirstEast(b.id)||isFirstWest(b.id)||b.id.startsWith('first-ramp-')||isSecondWest(b.id)||isSecondEast(b.id)||b.id===frostId||b.id===thirdEastId||isThirdWest(b.id)||b.id===trailerBody.id)&&b.underside===undefined))&&within(x,z,b.p,r))
  }
  // Ground-plane continuous collision against wall segments for fast bodies.
  sweep(a:Pos,dx:number,dz:number,r:number){

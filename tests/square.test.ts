@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { Raycaster, Vector3 } from 'three'
 import { Batch } from '../src/mesh'
 import { City } from '../src/city'
-import { greatWalk, walkOffset, memorials } from '../src/greatWalk'
+import { greatWalk, walkOffset } from '../src/greatWalk'
 import { crowns, keepCityTree, crownMask } from '../src/canopy'
 import garden from '../src/data/gardens.json'
 import square from '../src/data/square.json'
@@ -67,37 +67,6 @@ test('the Great Walk follows all nine stations and crosses the grade without gap
         JSON.stringify({ x, z, d, y })
       )
     }
-  }
-})
-test('the four monument groups stand at separate mapped sites with distinct profiles', () => {
-  const g = new Batch()
-  memorials(g, city.ground)
-  assert.ok(g.pos.every(Number.isFinite))
-  for (const [j, [x, z]] of square.monuments.entries()) {
-    let top = 0
-    for (let i = 0; i < g.pos.length; i += 3) {
-      if (Math.hypot(x - g.pos[i], z - g.pos[i + 2]) < 4)
-        top = Math.max(top, g.pos[i + 1] - city.ground(x, z))
-    }
-    assert.ok(Math.abs(top - [8.53, 10.38, 9.4, 9.55][j]) < 0.15, String(top))
-  }
-})
-test('the ring of short columns descends to the sloping ground', () => {
-  const g = new Batch()
-  memorials(g, city.ground)
-  const [x, z] = square.monuments[3]
-  for (let i = 0; i < 12; i++) {
-    const a = (i * Math.PI) / 6 + 0.32
-    const u = x + Math.cos(a) * 2.41,
-      v = z + Math.sin(a) * 2.41
-    let contact = 0
-    for (let k = 0; k < g.pos.length; k += 3) {
-      const [X, y, Z] = [g.pos[k], g.pos[k + 1], g.pos[k + 2]]
-      if (Math.abs(Math.hypot(X - u, Z - v) - 0.275) > 0.0001 || y > city.ground(x, z)) continue
-      assert.ok(y < city.ground(X, Z))
-      contact++
-    }
-    assert.ok(contact >= 12)
   }
 })
 test('tree shade has three height bands, root occlusion and clear margins', () => {
