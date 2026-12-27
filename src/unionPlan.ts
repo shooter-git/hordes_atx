@@ -212,15 +212,35 @@ const beyond: Place[] = [
 ]
 /** On the middle of a bridge, or in line with it. The rails lie lower on its timber than on a tie in the stones. */
 const place = (f: Frame, s: number, y: number): Place => [...f.at(s, centre), y - 0.07]
-/** A bend laid through places, every four metres or so. It comes from one before them and makes for one behind. */
-function bend(p: Place[], before = p[0], after = p[p.length - 1], by = 4): Place[] {
-  const out: Place[] = []
-  for (let i = 0; i + 1 < p.length; i++) {
-    const [a, b, c, d] = [p[i - 1] ?? before, p[i], p[i + 1], p[i + 2] ?? after],
-      n = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / by))
-    for (let k = 0; k < n; k++) {
-      const t = k / n
-      out.push([0, 1, 2].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3)) as Place)
+/**
+ * A bend laid through places, every four metres or so: a natural spline, so that it turns more and
+ * less by degrees and nowhere at once. It comes from a place before them and makes for one behind.
+ */
+function bend(p: Place[], before?: Place, after?: Place, by = 4): Place[] {
+  const q = [...(before ? [before] : []), ...p, ...(after ? [after] : [])],
+    n = q.length,
+    l = q.slice(1).map((b, i) => Math.hypot(b[0] - q[i][0], b[1] - q[i][1])),
+    out: Place[] = [],
+    // How fast it turns at each place, along each axis.
+    turn = [0, 1, 2].map((j) => {
+      const c = [0],
+        d = [0],
+        m = Array<number>(n).fill(0)
+      for (let i = 1; i < n - 1; i++) {
+        const w = 2 * (l[i - 1] + l[i]) - l[i - 1] * c[i - 1]
+        c[i] = l[i] / w
+        d[i] = (6 * ((q[i + 1][j] - q[i][j]) / l[i] - (q[i][j] - q[i - 1][j]) / l[i - 1]) - l[i - 1] * d[i - 1]) / w
+      }
+      for (let i = n - 2; i > 0; i--) m[i] = d[i] - c[i] * m[i + 1]
+      return m
+    }),
+    first = before ? 1 : 0
+  for (let i = first; i < first + p.length - 1; i++) {
+    const k = Math.max(1, Math.round(l[i] / by))
+    for (let e = 0; e < k; e++) {
+      const t = e / k,
+        r = 1 - t
+      out.push([0, 1, 2].map((j) => q[i][j] * r + q[i + 1][j] * t + ((r ** 3 - r) * turn[j][i] + (t ** 3 - t) * turn[j][i + 1]) * l[i] ** 2 / 6) as Place)
     }
   }
   return [...out, p[p.length - 1]]

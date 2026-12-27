@@ -330,7 +330,7 @@ test('the track runs on through every joint without a bend, a step or a gap', ()
       [d, e] = [Math.atan2(b.z - a.z, b.x - a.x), Math.atan2(c.z - b.z, c.x - b.x)],
       turn = Math.abs(Math.atan2(Math.sin(e - d), Math.cos(e - d))),
       radius = (Math.hypot(b.x - a.x, b.z - a.z) + Math.hypot(c.x - b.x, c.z - b.z)) / 2 / turn
-    if (radius < 100 && turn > 0.004) sharp.push(`${b.x.toFixed(1)},${b.z.toFixed(1)}: ${((turn * 180) / Math.PI).toFixed(2)} degrees`)
+    if (radius < 130 && turn > 0.004) sharp.push(`${b.x.toFixed(1)},${b.z.toFixed(1)}: ${((turn * 180) / Math.PI).toFixed(2)} degrees`)
   }
   assert.deepEqual(sharp, [])
 })

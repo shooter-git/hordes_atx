@@ -24,7 +24,7 @@ Before, the track stopped at both ends of a bridge that nobody could walk on, th
 | Track | 12.7 to 13.9 m over the lake, from the scan; its line is one fair curve through the scan's places, 0.6 m off them at most and 0.3 m near the lake |
 | Lake bridge | 407 m between its abutments; twelve spans of 31 m on thirteen piers, hung between two girders 3 m deep; the ties at 14.1 m |
 | Barton Springs Road bridge | 40.7 m on two bents, the ties at 13.1 to 13.35 m, signed 13 feet 7 inches |
-| Joints | The track meets each bridge in the bridge's own direction. It still turns on the first span of the lake bridge, over Walter Seaholm Drive, as in the aerial. No bend is tighter than about 100 m |
+| Joints | The track meets each bridge in the bridge's own direction. It still turns on the first span of the lake bridge, over Walter Seaholm Drive, as in the aerial. No bend has a radius below some 135 m |
 | Lane by the track | 5.5 m wide from North Lamar to Baylor Street, read from the aerial of January 2025; the map drew it 11 m wide, over the edge of the ballast |
 | Folded wall | Sixteen corners 6.6 m apart, the flats 2.35 m back, 5 m high in the middle |
 | Plaza | 11.35 m, on a wall 34 m long over a street at 7.1 to 7.6 m; the stair at its southern end is 11.8 m long and 4.3 m wide, with a landing at 9.95 m |
