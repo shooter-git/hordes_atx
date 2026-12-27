@@ -103,14 +103,18 @@ const table = (): Record<string, Style> => {
     // The Loren: a pale stone grid filled with teal glass, over two storeys of grey stone.
     '432169': { kind: 'office', look: office(0xc2b5a4, { clad: 'stone', pitch: 4.6, floor: 3.9, w: 0.8, h: 0.82, sill: 0.08, deep: 0.35, panes: 2, glass: 0x2f6a70, frame: 0x6a6258, foot: { clad: 'stone', paint: 0x9d978d, h: 7.4 } }) },
     // State offices about the Capitol, most of them in the same red granite.
-    '486339': { kind: 'office', look: office(0xe2d8c2, { clad: 'stone', pitch: 5.6, floor: 4.1, w: 0.8, h: 0.42, sill: 0.3, deep: 0.55, panes: 4, glass: 0x2a333b, foot: { clad: 'stone', paint: 0xb18a70, h: 8.4 }, parapet: 1.2 }) },
+    '486339': steps(
+      '486339',
+      { kind: 'office', look: office(0xe2d8c2, { clad: 'stone', pitch: 5.6, floor: 4.1, w: 0.8, h: 0.42, sill: 0.3, deep: 0.55, panes: 4, glass: 0x2a333b, parapet: 1.2 }) },
+      [8.5, { kind: 'office', look: office(0xb18f79, { clad: 'stone', pitch: 5.6, floor: 4, w: 0.72, h: 0.42, sill: 0.3, deep: 0.55, panes: 4, glass: 0x2a333b }) }]
+    ),
     '570309': { kind: 'office', look: office(0xbd9a68, { clad: 'brick', pitch: 4.6, floor: 5, w: 0.16, h: 0.92, sill: 0.04, deep: 0.2, panes: 1, glass: 0x2a2e30 }) },
     '677012': { kind: 'office', look: office(0xcfc0a4, { clad: 'stone', pitch: 3.3, floor: 4.3, w: 0.7, h: 0.6, sill: 0.2, panes: 3, glass: 0x4b6270, foot: { clad: 'stone', paint: 0xb58f78, h: 5 } }) },
-    '505989': { kind: 'office', look: office(0xa98479, { clad: 'stone', pitch: 1.95, floor: 3.9, w: 0.56, h: 0.42, sill: 0.3, deep: 0.2, panes: 2, frame: 0xd8d2c9, trim: 0xd8d2c9, glass: 0x23282b }) },
-    '732950': { kind: 'office', look: office(0xb7a398, { clad: 'stone', pitch: 3.1, floor: 4.2, w: 0.17, h: 0.88, sill: 0.06, deep: 0.35, panes: 1, trim: 0xcfc5bb, glass: 0x23292c, foot: { clad: 'stone', paint: 0xa67d70, h: 5 } }) },
+    '732950': { kind: 'office', look: office(0xb39f95, { clad: 'stone', pitch: 3.1, floor: 4.2, w: 0.17, h: 0.88, sill: 0.06, deep: 0.35, panes: 1, trim: 0xcfc5bb, glass: 0x23292c, foot: { clad: 'stone', paint: 0x9f8880, h: 5 } }) },
     '698916': { kind: 'office', look: curtain(0x262d31, 0x3a4246, { floor: 3.9, h: 0.86, sill: 0.06, trim: 0xc9c2b4 }) },
     '677882': { kind: 'office', look: office(0x9a6250, { clad: 'brick', pitch: 3.2, floor: 4, w: 0.4, h: 0.5 }) },
-    '683563': { kind: 'office', look: office(0xb48a7a, { clad: 'stone', pitch: 3, floor: 4.1, w: 0.4, h: 0.5 }) },
+    // The insurance annex beside the old Land Office: upright ribs with dark glass between them.
+    '683563': { kind: 'office', look: office(0xb5a398, { clad: 'stone', pitch: 2.3, floor: 4.4, w: 0.42, h: 0.95, sill: 0.02, deep: 0.5, panes: 1, sills: false, glass: 0x23292c }) },
     '485600': { kind: 'office', look: office(0xd5c9b0, { clad: 'stone', pitch: 1.8, floor: 4.6, w: 0.5, h: 0.86, sill: 0.07, deep: 0.6, panes: 1, glass: 0x2b3135 }) },
     '717464': { kind: 'office', look: curtain(0x35566b, white, { floor: 4.3, h: 0.56, sill: 0.24 }) },
     '719933': { kind: 'office', look: office(0xd9d3c3, { pitch: 3.6, floor: 3.7, w: 0.8, h: 0.6, sill: 0.2, deep: 0.9, glass: 0x3a4951 }) },
