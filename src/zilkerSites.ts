@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Batch, hash, random, type V } from './mesh'
 import { sheet } from './parkSheet'
 import { rtin } from './rtin'
+import { lampHeight, mast } from './moonTowers'
 import { bySprings } from './springsWalls'
 import type { Deck, Zilker } from './zilker'
 import type { ParkMaterials } from './zilkerArt'
@@ -13,7 +14,7 @@ import type { ParkMaterials } from './zilkerArt'
 /** The holiday tree's lamps, near and far. */
 export const moonlight = 'holiday tree'
 /** Centre of the tower, and how high its lamps stand above the ground. */
-export const tower = { x: -2999.1, z: 923.2, h: 45.4 }
+export const tower = { x: -2999.1, z: 923.2, h: lampHeight }
 
 const steel = 0x6f7672,
   concrete = 0xaaa498,
@@ -27,7 +28,17 @@ export function* landmarks(park: Zilker, m: ParkMaterials): Generator<void, T.Gr
   const b = new Batch(),
     top = new Batch(),
     lamps = new Batch()
-  mast(park, b, lamps)
+  const near = (a: number, out: number) => [tower.x + Math.sin(a) * out, tower.z + Math.cos(a) * out] as const
+  mast(
+    b,
+    lamps,
+    tower,
+    [0, 1, 2].flatMap((side) => [
+      { at: near(side * 2.0944 + 0.55, 24), side, up: [0.5] },
+      { at: near(side * 2.0944 + 0.55, 33), side, up: [0.93] },
+    ]),
+    (x, z) => park.bare(x, z)
+  )
   for (const d of park.decks) {
     if (d.name.startsWith('MoPac')) highway(park, d, b, top)
     else if (d.name === 'Barton Springs Road') roadBridge(d, b, top)
@@ -101,56 +112,6 @@ function wire(b: Batch, p: V, q: V, w: number, tone: number) {
       [q[0] - o[0], q[1] - o[1], q[2] - o[2]],
       tone
     )
-}
-
-/** One of the 1895 towers: a slender three-sided lattice that stands on a point and is held by wires. */
-function mast(park: Zilker, b: Batch, lamps: Batch) {
-  const { x, z, h } = tower,
-    y = park.bare(x, z),
-    r = 0.62,
-    foot = 4.6
-  b.cyl(concrete, x, y + 0.2, z, 0.75, 0.9)
-  b.cyl(steel, x, y + 1.6, z, 0.14, 2.6, 0, 0, 8)
-  const leg = (k: number, t: number): V => [x + Math.sin(k * 2.094) * t, 0, z + Math.cos(k * 2.094) * t]
-  const at = (k: number, up: number, t = r): V => {
-    const p = leg(k, t)
-    return [p[0], y + up, p[2]]
-  }
-  for (let k = 0; k < 3; k++) {
-    wire(b, [x, y + 2.7, z], at(k, foot), 0.1, steel)
-    wire(b, at(k, foot), at(k, h - 1.2), 0.1, steel)
-    // Bays of about five feet, braced one way and then the other.
-    const bays = 26,
-      rise = (h - 1.2 - foot) / bays
-    for (let j = 0; j < bays; j++) {
-      const lo = foot + j * rise
-      wire(b, at(k, lo), at(k + 1, lo), 0.045, steel)
-      wire(b, at(j % 2 ? k : k + 1, lo), at(j % 2 ? k + 1 : k, lo + rise), 0.035, steel)
-    }
-    for (const [up, out] of [
-      [h * 0.5, 24],
-      [h * 0.93, 33],
-    ]) {
-      const a = k * 2.094 + 0.55,
-        ex = x + Math.sin(a) * out,
-        ez = z + Math.cos(a) * out
-      wire(b, at(k, up), [ex, park.bare(ex, ez) + 0.1, ez], 0.03, dark)
-      b.box(concrete, ex, park.bare(ex, ez) + 0.12, ez, 0.7, 0.5, 0.7, a)
-    }
-  }
-  // The crown: a hoop with six lamps hung round it.
-  for (let k = 0; k < 6; k++) {
-    const a = (k * Math.PI) / 3,
-      c = a + Math.PI / 3,
-      R = 1.75
-    const p: V = [x + Math.sin(a) * R, y + h - 1.1, z + Math.cos(a) * R],
-      q: V = [x + Math.sin(c) * R, y + h - 1.1, z + Math.cos(c) * R]
-    wire(b, p, q, 0.07, steel)
-    wire(b, [x, y + h - 0.2, z], p, 0.06, steel)
-    b.cyl(dark, p[0], p[1] - 0.12, p[2], 0.24, 0.22, 0, 0, 8)
-    lamps.oval(0xe2efff, p[0], p[1] - 0.36, p[2], 0.19, 0.2, 0.19, 0, 0, 0, true)
-  }
-  wire(b, [x, y + h - 1.2, z], [x, y + h, z], 0.07, steel)
 }
 
 const bulbs = [0xff2a1c, 0x18c63a, 0x2a5cff, 0xffc52e, 0xf4f0e2]

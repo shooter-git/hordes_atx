@@ -11,6 +11,7 @@ import { firstRampObstacles } from '../src/firstRampPlan'
 import { City, within } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
 import { profileStreets } from '../src/streetProfiles'
+import bikeRacks from '../src/data/bikeRacks.json'
 import { fixture, placeFurniture, type Fixture } from '../src/furniture'
 import { westGreenhouse, centre } from '../src/westYardPlan'
 import { Batch } from '../src/mesh'
@@ -25,6 +26,9 @@ const group: { fixtures: Fixture[]; trees: (Point | [number, number, number, num
   trees: [],
 }
 placeFurniture(display, () => group)
+// tests/bike-racks.test.ts sees to the City's racks, which follow the measured kerbs.
+const cityRacks = new Set(bikeRacks.map(([x, z]) => x + ',' + z))
+group.fixtures = group.fixtures.filter(({ kind, row }) => kind !== 'rack' || !cityRacks.has(row[0] + ',' + row[1]))
 
 test('Mapped street furniture stays on land, clear of decks, traffic and building walls', () => {
   const ids = new Set<string>()

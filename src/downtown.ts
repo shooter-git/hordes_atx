@@ -100,7 +100,7 @@ import {thirdRefuges,thirdWorks} from "./thirdPaving"
 import { fourthWalk,bicycleDocks } from './fourthWalk'
 import { paving as fittedRoad } from './pavedEdges'
 import { northRoof, westGreenhouse } from './westYardPlan'
-import { fixture,fixtureId,placeFurniture,type Fixture } from './furniture'
+import { besideTrees, fixture,fixtureId,placeFurniture,type Fixture } from './furniture'
 import { fifthWalk } from './fifthWalk'
 import { serviceLanes } from './serviceLanes'
 import {northExterior} from './northExterior'
@@ -200,6 +200,7 @@ import { unionBrush } from './unionArt'
 import { avenueLevel, avenueTerrain, isRefined, refineAvenue } from './eastAvenueLevel'
 import avenueCrowns from './data/eastAvenueTrees.json'
 import { crowns } from './eastAvenuePack'
+import { moonlight, moonPosts } from './moonTowers'
 import { isMall, planterPosts, speedway, uptownWalks } from './uptownGround'
 import { academicHall } from './academicHall'
 import { courts } from './universityPlan'
@@ -1032,7 +1033,7 @@ export class Downtown extends T.Group {
         c.planted = c.planted.filter((t) => !felled(...t) && !under(...t) && !waterlooCleared(t))
       }
       yield
-      const taken = [...this.cells.values()].flatMap((c) => [...c.trees, ...c.signs.map((s) => [s[0], s[1]]), ...c.fixtures.map((f) => [f.row[0], f.row[1]])])
+      const taken = [...this.cells.values()].flatMap((c) => [...c.trees, ...c.signs.map((s) => [s[0], s[1]]), ...c.fixtures.filter((f) => !besideTrees(f)).map((f) => [f.row[0], f.row[1]])])
       for (const t of yield* rooting(w, sim, taken))
         if (!onPlay(t[0], t[1]) && !underTrack(t[0], t[1]) && !siteCleared(t[0], t[1]) && !onConfluence(t[0], t[1], 0.7) && !onTerrace(t[0], t[1], 0.7) && !waterlooCleared(t) && !underSail(t[0], t[1]) && !(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]) || stream(t[0], t[1], 0.35) !== undefined)))
           cell([t[0], t[1]]).trees.push(t)
@@ -1048,7 +1049,7 @@ export class Downtown extends T.Group {
       for (const f of c.fixtures) if (f.kind === 'lamp') posts.push({ x: f.row[0], z: f.row[1], r: 0.15 })
       for (const [x, z] of c.signs) posts.push({ x, z, r: 0.08 })
     }
-    if (w.buildings.some((b) => b.id === '655373')) posts.push(...planterPosts())
+    if (w.buildings.some((b) => b.id === '655373')) posts.push(...planterPosts(), ...moonPosts())
     yield
     for (const b of w.buildings) {
       if (b.id===courtsId) posts.push(...courtsPosts())
@@ -1786,6 +1787,7 @@ export class Downtown extends T.Group {
     g.userData.fixtures = pieces
     if (this.avenue) {
       roadsideWorks(c.x, c.z, mat, lighting, this.ground, near)
+      moonlight(c.x, c.z, size / 2, mat, lighting, this.ground, near)
       playing(c.x, c.z, mat, this.ground, near, this.bank)
       if (near) verge(c.x, c.z, planting, this.ground)
       if (near) creekside(c.x, c.z, planting, this.bank)
