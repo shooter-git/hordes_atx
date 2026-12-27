@@ -8,7 +8,7 @@ import type { Point } from './world'
 
 /** Compass headings of the square's own grid. */
 export const grid = { north: 18.3, east: 108.3, south: 198.3, west: 288.3 }
-export type Site = { x: number; z: number; face: number }
+export type Site = { x: number; z: number; face: number; floor?: number }
 export const sites = {
   firemen: { x: -99.17, z: 168.94, face: grid.east },
   confederate: { x: -75.31, z: 176.91, face: grid.west },
@@ -32,10 +32,14 @@ export const sites = {
   vietnam: { x: 89.5, z: -87.9, face: grid.south },
   history: { x: -141.3, z: 154.8, face: 199 },
   freedom: { x: 154.2, z: 137.9, face: grid.south },
-  jones: { x: 134.4, z: 86.3, face: 287.4 },
-  houston: { x: 136.7, z: 78.9, face: 287.4 },
+  // In the bays beside the State Library's three doors, on their floor.
+  jones: { x: 135.45, z: 89.44, face: 287.4, floor: 36.5 },
+  houston: { x: 139.47, z: 76.03, face: 287.4, floor: 36.5 },
 } satisfies Record<string, Site>
 export type SiteId = keyof typeof sites
+
+/** The height a monument stands at. */
+export const level = ({ x, z, floor }: Site, ground: (x: number, z: number) => number) => floor ?? ground(x, z)
 
 /** A place beside a monument: metres to its own right, and out from its front. */
 export function spot({ x, z, face }: Site, u: number, d: number): Point {
@@ -207,8 +211,6 @@ export const monumentSolids: Solid[] = [
   solid('history', 2.98, circle(0.95, 12).map(([u, d]) => [u, d + 0.35])),
   solid('freedom', 0.9, block(2.35, 1.9)),
   solid('freedom', 2.9, block(1.2, 0.8)),
-  solid('jones', 3, block(0.5, 0.5)),
-  solid('houston', 3, block(0.5, 0.5)),
   ...guns.map((g) => ({ id: 'monument-gun', h: 1.4, p: block(0.95, 0.75).map(([u, d]) => spot(g, u, d)) })),
   ...basins.map(([x, z]) => ({ id: 'monument-basin', h: 0.5, p: circle(2.5, 20, 1.38).map(([u, d]) => spot({ x, z, face: grid.north }, u, d)) })),
 ]

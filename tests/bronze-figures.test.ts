@@ -8,7 +8,7 @@ import { paint } from '../src/mesh'
 import { figureNames, monumentSolids, sites, stances } from '../src/monumentPlan'
 
 await MeshoptDecoder.ready
-const bytes = readFileSync('public/models/monuments.bin')
+const bytes = readFileSync('public/models/monuments/figures.bin')
 const file = readBronzes(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length) as ArrayBuffer, MeshoptDecoder as never)
 const flat = () => 10
 const meshes = (b: T.Object3D) => {
