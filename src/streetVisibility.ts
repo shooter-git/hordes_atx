@@ -14,6 +14,9 @@ const full = Math.PI * 2
 export class StreetVisibility {
   private depth = new Float32Array(slices)
   private slope = new Float32Array(slices)
+  // The steepest wall besides the nearest: a tower behind a low shed still hides.
+  private far = new Float32Array(slices)
+  private steep = new Float32Array(slices)
   private eye = new T.Vector3()
   readonly frustum = new T.Frustum()
   private matrix = new T.Matrix4()
@@ -22,6 +25,8 @@ export class StreetVisibility {
     this.shadow = shadow
     this.depth.fill(Infinity)
     this.slope.fill(-Infinity)
+    this.far.fill(Infinity)
+    this.steep.fill(-Infinity)
     this.eye.copy(camera.position)
     this.frustum.setFromProjectionMatrix(
       this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
@@ -83,6 +88,10 @@ export class StreetVisibility {
         this.depth[i] = d
         this.slope[i] = h / d
       }
+      if (h / d > this.steep[i]) {
+        this.far[i] = d
+        this.steep[i] = h / d
+      }
     }
   }
   covers(x: number, z: number, r: number, top: number) {
@@ -95,7 +104,11 @@ export class StreetVisibility {
     const rise = Math.max(0, top) / (d - r)
     for (let k = start; k < end; k++) {
       const i = k & (slices - 1)
-      if (this.depth[i] + 0.25 >= d - r || this.slope[i] <= rise) return false
+      if (
+        (this.depth[i] + 0.25 >= d - r || this.slope[i] <= rise) &&
+        (this.far[i] + 0.25 >= d - r || this.steep[i] <= rise)
+      )
+        return false
     }
     return true
   }
