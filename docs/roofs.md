@@ -34,7 +34,7 @@ No photograph is in the repository. The aerial is darker and greyer than dayligh
 - **Garages stay whole.** Where a garage can be driven, a court ends above its top deck. The two light courts of 253195 and those of 257277, 486277 and 611055 are closed for that reason.
 - **Older saves** load. Anyone who stood on a roof that is a court today is set down on its floor, once.
 - **No lamps** were added. At night the courts are dark.
-- **Pale roofs stay clean.** On High and Medium, pale level faces wear through in dark flakes. That is right for lane paint, and made white roofs look as if they peeled. Pale tops a storey or more over the street now look like membrane or sheet metal, a little uneven and no more. The canopies at the Blanton Museum are among them. The pale walks of the Capitol, the Texas Mall and the campus do not flake either.
+- **Pale roofs stay clean.** On High and Medium, pale level faces wear through in dark flakes. That is right for lane paint, and made white roofs look as if they peeled. Pale tops a storey or more over the street now look like membrane or sheet metal, a little uneven and no more. The canopies at the Blanton Museum and the bathhouse at Barton Springs are among them. The pale walks of the Capitol, the Texas Mall and the campus do not flake either.
 
 `tests/roofs.test.ts` and `tests/clean-roofs.test.ts` check this.
 
