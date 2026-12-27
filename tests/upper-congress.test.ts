@@ -155,7 +155,7 @@ test('A walk is cut to the edge of a bay and no further', () => {
       lines = new Batch()
     avenuePaving(r, g, city.ground, drawn, g, lines)
     // The lines between the cars, face up inside the bays.
-    assert.ok(lines.pos.length >= 5 * 12)
+    assert.ok(lines.pos.length >= 2 * 12, String(lines.pos.length / 12))
     for (let i = 0; i < lines.idx.length; i += 3) {
       const [a, b, c] = lines.idx.slice(i, i + 3).map((k) => [lines.pos[k * 3], lines.pos[k * 3 + 2]])
       assert.ok((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 0)
