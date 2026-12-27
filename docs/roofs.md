@@ -2,12 +2,12 @@
 
 From a balloon, a Grackle or a tall roof the city shows its roofs more than its walls. Until now most of them had a colour that was guessed, blocks built round a courtyard were filled in, and open parking decks and pools were missing. This piece gives the roofs what an aerial photograph of January 2025 shows on them.
 
-- **Colours:** 3,734 of 4,066 roofs have their measured colour, 1,117 of them level by level. Under the rest there are trees or deep shade, so they keep the old one. Fifty-two flat roofs also carry a second material where the photograph shows one.
+- **Colours:** 3,734 of 4,066 roofs have their measured colour, 1,117 of them level by level. Under the rest there are trees or deep shade, so they keep the old one. Forty-nine flat roofs also carry a second material where the photograph shows one.
 - **Courtyards:** 49 blocks have their light courts and notches. In 25 places the floor of the court is modelled, and a person who jumps in lands on it.
 - **Slopes round a flat middle:** the Blanton Museum, two campus halls north of Dean Keeton Street, a hall of red metal by Lamar and one small blue roof. Before, they were flat boxes or full hips.
 - **Rebuilt by hand:** the flats by the railway (274061) are five-storey bars round a planted court, with a parking deck and a pool. The garage roof at West Sixth (253195) lies open between its houses, and both decks have their painted bays. The chilling plant by Speedway has rows of machines on a flat roof.
 - **Clay tile:** the six halls round the South Mall have courses of tile in the colour of the photograph. The galleries between them have tile on the east side and grey metal on the west.
-- **On top:** pools, lawns, wooden decks and solar panels on 27 roofs, each measured in the photograph, and rows of machines on many more.
+- **On top:** pools, lawns, wooden decks and solar panels on 28 roofs, each measured in the photograph, and rows of machines on many more.
 
 ## Files
 

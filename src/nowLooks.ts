@@ -36,6 +36,10 @@ const table = (): Record<string, Style> => {
     return steps(id, slab, [14, { kind: 'office', look: office(0xa06a50, { clad: 'brick', pitch: 3.6, floor: 4.2, w: 0.6, h: 0.6 }) }], [99, slab], [120, plant])
   }
   return {
+    // Two blocks of flats by the rail plaza on the east side, from street photographs of December 2019:
+    // white plaster, and blue-grey panels over dark brown brick.
+    '528818': { kind: 'tower', look: flats(0xe2dfd8, 0x6f7478, { balcony: 3, w: 0.5, floor: 3.4 }) },
+    '465277': { kind: 'tower', look: tower(0x74808a, 0x3f4448, { balcony: 3, w: 0.52, floor: 3.4, foot: { clad: 'brick', paint: 0x5a4438, h: 7 } }) },
     // Two State offices in red granite and glass: finished outside, not yet moved into.
     'now-1501': steps('now-1501', redOffice(), [28, redOffice({ glass: 0x5f7884 })], [38, redOffice()], [99, plant]),
     'now-1500': steps('now-1500', redOffice({ paint: 0x6b574c, foot: { clad: 'plain', paint: 0x8f8477, h: 5.2 } }), [24, redOffice({ paint: 0x6b574c, foot: { clad: 'plain', paint: 0x8f8477, h: 5.2 } })], [99, plant]),

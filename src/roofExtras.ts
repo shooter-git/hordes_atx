@@ -100,6 +100,8 @@ const sites: Record<string, { at: [number, number, number]; parts: (Box | Shape)
       ['lawn', [[-1398, 817], [-1391.7, 818.4], [-1393.7, 826.4], [-1399.6, 825]]],
     ],
   },
+  // The lawn on the terrace of a tower by Lavaca Street.
+  683590: { at: [0, 0, 0], parts: [['lawn', [[-266, -636], [-283, -642], [-288, -624], [-271, -619]]]] },
   // An oval pool among paving and beds, along the slanted face of a tower on West Fifth.
   1329364: {
     at: [0, 0, 0],

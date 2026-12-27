@@ -33,6 +33,8 @@ def lab(rgb):
 
 # Roofs as dark as shade, told apart by eye in the same photograph.
 HAND = {'526807': 'k', '624111': 'k', '624236': 'k'}
+# What looks like a second material here is the shadow of a canopy, a lawn and a bank of machines.
+WHOLE = {'506704', '683590', '683551'}
 # The kinds that count as one material when a roof has two.
 GROUPS = ['wp', 'lis', 'ght', 'dckb', 'xorm', 'n', 'u', 'y']
 
@@ -177,7 +179,7 @@ def main():
         if row and id not in gone:
             q = parts(p, row)
             if set(q) - {mark(r)} and id not in HAND and id not in plain: levels[id] = q
-        if id not in gone and id not in HAND and id not in decks:
+        if id not in gone and id not in HAND and id not in decks and id not in WHOLE:
             for q in patches(p, row, r): spots.setdefault(id, []).append(q)
     text = ''.join(out)
     print({KINDS[c][0] if c in KINDS else '?': text.count(c) for c in '.' + ''.join(names)}, len(levels), 'with levels')

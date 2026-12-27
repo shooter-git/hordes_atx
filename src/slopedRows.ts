@@ -7,8 +7,8 @@ import type { NowRow } from './nowPlan'
 // photograph of January 2025. now-597 went up after the flight, so its heights
 // are an estimate from its two floors.
 const slate = 0x68666b
-const red = 0x94504a
-const blue = 0x525a94
+const red = 0x8a5850
+const blue = 0x5a608c
 const line = (a: Point, b: Point): Point[] => [a, b, b, a]
 export const slopedRows: Record<string, NowRow> = {
   // Two halls north of Dean Keeton Street, tile round flat roofs with their machines.

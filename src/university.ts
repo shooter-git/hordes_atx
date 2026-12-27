@@ -321,8 +321,8 @@ export function southHall(g: Batch) {
   }
   const front = plan.hall.p[6][1] + 1.77
   const ridge = 18.45
-  g.quad([-23.9, 24.48, front], [21, 24.48, front], [16, 27.16, ridge], [-19, 27.16, ridge], 0x984127)
-  g.quad([-19, 27.16, ridge], [16, 27.16, ridge], [21, 24.48, 14.32], [-23.9, 24.48, 14.32], 0x7a3928)
+  g.quad([-23.9, 24.48, front], [21, 24.48, front], [16, 27.16, ridge], [-19, 27.16, ridge], 0x8d5a49)
+  g.quad([-19, 27.16, ridge], [16, 27.16, ridge], [21, 24.48, 14.32], [-23.9, 24.48, 14.32], 0x7d4f40)
   for (const s of [-1, 1]) {
     // Three transverse openings on each return wall of the court.
     const wall = s < 0 ? -19.98 : 19.09
@@ -344,7 +344,7 @@ export function southHall(g: Batch) {
       [x, 24.48, front],
       [x - 5 * s, 27.16, ridge],
       [x - 5 * s, 27.16, ridge - 0.01],
-      0x843624
+      0x825140
     )
     for (let j = 0; j < 3; j++) {
       const a = center + s * (22.72 + j * 5.05)
@@ -355,7 +355,7 @@ export function southHall(g: Batch) {
       g.box(edge, a, 10.75, 41.88, 2.7, 0.36, 0.54)
     }
     for (const h of [8.8, 18.11, 20.52]) g.box(edge, center + s * 27.61, h, 41.34, 15.64, 0.61, 1.7)
-    g.box(0x853c2c, center + s * 27.61, 21.16, 40.31, 15.88, 0.42, 3.85)
+    g.box(0x84503f, center + s * 27.61, 21.16, 40.31, 15.88, 0.42, 3.85)
   }
   // The wings follow the narrow arms of the City outline. Separate
   // roof runs leave the east observation deck and its landing exposed.
@@ -368,7 +368,7 @@ export function southHall(g: Batch) {
         [x, 21.32, end],
         [u, 21.32 + pitch, end - 4],
         [u, 21.32 + pitch, start + 4],
-        sign === 1 ? 0x994329 : 0x843921
+        sign === 1 ? 0x8f5b49 : 0x825140
       )
       g.box(0xe4cda7, x, 21.13, (start + end) / 2, 0.45, 0.51, end - start)
       const z = sign === 1 ? end : start
@@ -377,14 +377,14 @@ export function southHall(g: Batch) {
         [u + span / 2, 21.32, z],
         [u + 0.014, 21.32 + pitch, z - sign * 4],
         [u - 0.014, 21.32 + pitch, z - sign * 4],
-        0x984226
+        0x8d5a49
       )
       g.box(0xcca888, u, 21.1, z, span, 0.49, 0.43)
       // Narrow bands of weathered tile break up the long sloping surfaces.
       for (let j = 1; j < 15; j++) {
         const t = j / 15
         g.box(
-          j % 3 === 0 ? 0xb75735 : 0x8c3e27,
+          j % 3 === 0 ? 0x9c6552 : 0x84513f,
           x + (u - x) * t,
           21.324 + pitch * t,
           (start + end) / 2,
@@ -394,7 +394,7 @@ export function southHall(g: Batch) {
         )
       }
     }
-    g.box(0xb85b37, u, 21.32 + pitch, (start + end) / 2, 0.3, 0.28, end - start - 7.78)
+    g.box(0x9c6552, u, 21.32 + pitch, (start + end) / 2, 0.3, 0.28, end - start - 7.78)
   }
   tiles(-27.86, -41.27, 41.57, 16.12)
   tiles(27.6, -41.13, -3.5, 16.11)
@@ -408,5 +408,5 @@ export function southHall(g: Batch) {
         g.box(0x96a4a4, u + (i - 2.5) * 1.83, 22.016, -6.48 + sign * 3.42, 1.45, 0.081, 6.48)
     }
   }
-  for (let i = -21; i <= 21; i++) g.box(0xb55235, center + i * 0.91, 24.51, front, 0.32, 0.27, 0.49)
+  for (let i = -21; i <= 21; i++) g.box(0x986150, center + i * 0.91, 24.51, front, 0.32, 0.27, 0.49)
 }

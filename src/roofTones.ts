@@ -11,7 +11,7 @@ import { shade, type Batch } from './mesh'
 // The photograph is darker and greyer than daylight, so each group has a
 // paint of its own here. "." is a roof that trees or shade hide.
 const paints: Record<string, number> = {
-  k: 0x36373d, d: 0x505056, c: 0x5e5955, g: 0x68666b, h: 0x747983, i: 0x868589, l: 0x9f9d9e, p: 0xbab8b4, w: 0xd8d6d0,
+  k: 0x37373a, d: 0x515153, c: 0x5e5955, g: 0x696766, h: 0x757a80, i: 0x888683, l: 0xa19f9b, p: 0xbab8b4, w: 0xd8d6d0,
   t: 0x7a7068, s: 0x988f84, y: 0xcdbda6, b: 0x7c675c, x: 0x7d5a4d, o: 0x8d5c4c, r: 0xa8694f, m: 0xb85e55, n: 0x58746b, u: 0x7390ae,
 }
 const clay = 'xor'

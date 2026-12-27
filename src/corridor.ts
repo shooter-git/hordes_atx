@@ -407,7 +407,7 @@ function halls(b: Building, g: Batch, grade: Grade, near: boolean) {
     shell(g, lots[j * 2], base, height, [0xd6ae7c, 0xd5b586, 0xdcb583][j], grade, floors, 3.16, 0.39)
     // Clay over the galleries of the east group, sheet metal over those of the west.
     if (j < 2)
-      shell(g, lots[j * 2 + 1], base, 11.87, 0xc99e73, grade, 3, 2.85, 0.54, [], false, east ? tint(clay, 0.94) : 0x8a8a8d)
+      shell(g, lots[j * 2 + 1], base, 11.87, 0xc99e73, grade, 3, 2.85, 0.54, [], false, east ? tint(clay, 0.94) : 0x8c8b88)
     const [nw, ne, sw] = corners[j].map((k) => p[k])
     const along = wall(g, nw, ne, base)
     const depth = Math.hypot(sw[0] - nw[0], sw[1] - nw[1])

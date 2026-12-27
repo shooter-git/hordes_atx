@@ -37,7 +37,7 @@ const brick = 0xc99971,
   trim = 0xe3ceb0,
   umber = 0x925e44,
   walnut = 0x543d31,
-  terracotta = 0xa6472c,
+  terracotta = 0x8d5a49,
   patina = 0x594139
 function tri(g: Batch, c: number, a: V, b: V, d: V) {
   const k = g.pos.length / 3
@@ -78,7 +78,7 @@ function pitched(
         mix(B, D, t),
         mix(B, D, T),
         mix(A, C, T),
-        n > 1 ? [terracotta, 0xb35634, 0xa94c2e, 0xb85436][j % 4] : color
+        n > 1 ? [terracotta, 0x9a6350, 0x8f5c4a, 0x9e6753][j % 4] : color
       )
     }
   }
