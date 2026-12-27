@@ -414,6 +414,10 @@
       "license": "own"
     },
     {
+      "path": "public/models/monuments/figures.bin",
+      "license": "own"
+    },
+    {
       "path": "public/models/survivors/survivors-color.ktx2",
       "license": "own"
     },

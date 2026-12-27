@@ -1,4 +1,5 @@
-import { greatWalk, walkOffset, memorials } from './greatWalk'
+import { greatWalk, walkOffset } from './greatWalk'
+import { monuments } from './monuments'
 import { steps, stepDepth } from './universityPlan'
 import campus from './data/university'
 import { gardenPaths } from './mall'
@@ -163,7 +164,11 @@ export function* laying(ground: (x: number, z: number) => number): Generator<voi
         }
       }
     }
-    if (capitol) memorials(path, ground)
+    if (capitol) {
+      yield
+      monuments(path, ground)
+      yield
+    }
     if (ut) {
       // Tie each broad tread to the grade. The previous full stair flight
       // extended a metre above the players and six metres into the plaza.

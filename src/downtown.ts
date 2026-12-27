@@ -124,6 +124,7 @@ import { layMedians } from './medians'
 import { measureStreets, measuringStreets } from './streetWidths'
 import { layPaint, markStreets, paintStreet, sectionAt, streetPaint, surveyedAt } from './streetPaint'
 import { Scenery } from './scenery'
+import { Bronzes } from './bronzeFigures'
 import { bikewayBuilding, bikewayExterior } from './bikeway'
 import {crossesLanding,latticePaving,latticeClearance,replacesLattice} from './lattice'
 import {butlerJoin, riverDisplay} from './riverSurface'
@@ -822,6 +823,7 @@ export class Downtown extends T.Group {
   streamed = 0
   spans!: Scenery
   gardens!: Scenery
+  private bronzes?: Bronzes
   private site?: ConventionSite
   private previousQuality = -1
   land!: T.Group
@@ -1141,7 +1143,7 @@ export class Downtown extends T.Group {
     // Give each its own bounding sphere and keep it outside the lake group.
     if (w.roads.some(isCreekSpan)) this.add(...creekCrossings(), ...shoalCrossings(), lamarUnderpass(asphalt), ...creekStreetBridges((x, z) => inLane(w, x, z), this.bank))
     const { group, fills } = yield* terrain(w, (x, z) => grid(w, x, z))
-    if (w.buildings.some((b) => b.landmark === 'capitol')) this.add(northCourt(this.ground).mesh())
+    if (w.buildings.some((b) => b.landmark === 'capitol')) this.add(northCourt(this.ground).mesh(), (this.bronzes = new Bronzes(this.ground)))
     if (w.terrain.step === 10 && w.buildings.some((b) => b.id === convention)) this.add((this.site = new ConventionSite(cityPaint, cityLamps, this.ground)))
     fills.get(policeId)?.push(...policeBacking())
     this.fill = new ParkingFill(fills)
@@ -1187,6 +1189,7 @@ export class Downtown extends T.Group {
     const colony = this.spans.getObjectByName('Congress Avenue bats')
     if (colony) colony.visible = duskFlight.value > 0
     if (yield* this.gardens.approach(park)) this.revision++
+    if (this.bronzes?.stream(x, z, quality, this.gardens.visible)) this.revision++
     if (this.site && (yield* this.site.stream(x, z, quality))) this.revision++
     yield
     this.water.select(x, z, quality)

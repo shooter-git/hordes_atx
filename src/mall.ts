@@ -7,12 +7,9 @@ import { Batch, type V } from './mesh'
 import type { Point } from './world'
 import data from './data/gardens'
 import { littlefield } from './littlefield'
+import { brickWalks, laidAnew, toRings } from './monumentPlan'
 
 type Ground = (x: number, z: number) => number
-const limestone = 0xe2cdb0,
-  granite = 0xaa8973,
-  metal = 0x395045,
-  water = 0x457c77
 
 // Follow the DEM even through the steep drop south of the main building.
 // Split the long triangles of the mapped plaza before raising the corners.
@@ -42,19 +39,6 @@ function drape(g: Batch, p: Point[], ground: Ground, color: number, h: number, h
     triangle(points[surface.idx[j]], points[surface.idx[j + 1]], points[surface.idx[j + 2]])
 }
 
-function roundPool(g: Batch, ground: Ground, [x, z]: Point) {
-  const y = ground(x, z)
-  g.cyl(granite, x, y + 0.13, z, 3.1, 0.67, 0, 0, 32)
-  g.cyl(limestone, x, y + 0.5, z, 3.19, 0.21, 0, 0, 32)
-  g.cyl(water, x, y + 0.612, z, 2.88, 0.05, 0, 0, 32)
-  g.cyl(0x907969, x, y + 1.14, z, 0.28, 1.18)
-  g.cyl(0xbb9c7d, x, y + 1.78, z, 1.19, 0.19, 0, 0, 24)
-  g.cyl(metal, x, y + 2.12, z, 0.148, 0.62)
-  for (let j = 0; j < 12; j++) {
-    const a = (Math.PI * j) / 6
-    g.cyl(0xb9d0c5, x + Math.cos(a) * 1.14, y + 1.17, z + Math.sin(a) * 1.14, 0.035, 1.18, 0, 0, 6)
-  }
-}
 export function gardenPaths(g: Batch, grass: Batch, ground: Ground) {
   drape(
     g,
@@ -127,8 +111,10 @@ export function gardenPaths(g: Batch, grass: Batch, ground: Ground) {
   for (const [i, path] of data.paths.entries()) {
     if (joined.has(i)) continue
     // The Great Walk has its own checkerboard surface and borders.
-    if (path.id === 25795452) continue
-    const p = path.paving ?? path.p
+    if (path.id === 25795452 || laidAnew(path)) continue
+    const brick = brickWalks.has(path.id),
+      tone = brick ? 0x965c49 : path.p[0][1] < -800 ? 0xddc09e : 0xb5a990
+    const p = brick ? toRings(path.p as Point[]) : path.paving ?? path.p
     for (let i = 1; i < p.length; i++) {
       const [x, z] = p[i - 1],
         [X, Z] = p[i],
@@ -149,7 +135,7 @@ export function gardenPaths(g: Batch, grass: Batch, ground: Ground) {
         const a = (j * l) / n - 0.03,
           b = ((j + 1) * l) / n + 0.03,
           w = path.w / 2
-        g.quad(at(a, -w), at(b, -w), at(b, w), at(a, w), z < -800 ? 0xddc09e : 0xb5a990)
+        g.quad(at(a, -w), at(b, -w), at(b, w), at(a, w), tone)
         if (path.w > 3)
           for (const side of [-1, 1])
             g.quad(
@@ -166,5 +152,4 @@ export function gardenPaths(g: Batch, grass: Batch, ground: Ground) {
   for (const id of ['1512783792', '1512783793'] as const)
     drape(grass, data.approach[id].p.slice(0, -1) as Point[], ground, 0x657a3d, 0.044)
   littlefield(g, ground)
-  for (const p of data.fountains) roundPool(g, ground, p as Point)
 }
