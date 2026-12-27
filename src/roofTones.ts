@@ -112,18 +112,20 @@ export function cleanTops(g: Batch, from: number, street: number) {
     count = g.pos.length / 3 - from
   // 1 for a corner that may be part of a pale top.
   const may = new Uint8Array(count)
-  let any = 0
+  let any = false
   for (let i = 0, v = from * 3, w = from * 2; i < count; i++, v += 3, w += 2)
-    if (pos[v + 1] >= street + 2.6 && 0.3 * rgb[v] + 0.6 * rgb[v + 1] + 0.1 * rgb[v + 2] > 0.3 && plainUv(uv[w])) any += may[i] = 1
+    if (pos[v + 1] >= street + 2.6 && 0.3 * rgb[v] + 0.6 * rgb[v + 1] + 0.1 * rgb[v + 2] > 0.3 && plainUv(uv[w])) {
+      may[i] = 1
+      any = true
+    }
   if (!any) return
-  const marked = new Uint8Array(count),
-    joined: number[] = []
-  let found = false
-  for (let t = end - 3; t >= 0; t -= 3) {
+  const marked = new Uint8Array(count)
+  let t = end - 3,
+    found = false
+  for (; t >= 0; t -= 3) {
     const a = idx[t] - from, b = idx[t + 1] - from, c = idx[t + 2] - from
     if (a < 0 || b < 0 || c < 0) break
-    if (!may[a] && !may[b] && !may[c]) continue
-    joined.push(a, b, c)
+    if (!(may[a] | may[b] | may[c])) continue
     const i = idx[t] * 3, j = idx[t + 1] * 3, k = idx[t + 2] * 3
     const ax = pos[j] - pos[i], ay = pos[j + 1] - pos[i + 1], az = pos[j + 2] - pos[i + 2],
       bx = pos[k] - pos[i], by = pos[k + 1] - pos[i + 1], bz = pos[k + 2] - pos[i + 2]
@@ -132,11 +134,14 @@ export function cleanTops(g: Batch, from: number, street: number) {
     marked[a] = marked[b] = marked[c] = 1
     found = true
   }
-  // Faces that share a corner take one finish: between two the marks would run through all the others.
-  while (found) {
+  if (!found) return
+  // Faces that share a corner take one finish: between two the marks would run
+  // through all the others. Up and down the list, as a long roof is drawn in one direction.
+  const start = t + 3
+  for (let up = true; found; up = !up) {
     found = false
-    for (let t = 0; t < joined.length; t += 3) {
-      const a = joined[t], b = joined[t + 1], c = joined[t + 2],
+    for (let k = up ? start : end - 3; k >= start && k < end; k += up ? 3 : -3) {
+      const a = idx[k] - from, b = idx[k + 1] - from, c = idx[k + 2] - from,
         n = marked[a] + marked[b] + marked[c]
       if (n === 0 || n === 3) continue
       marked[a] = marked[b] = marked[c] = 1
