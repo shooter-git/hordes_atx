@@ -33,6 +33,8 @@ weights = {
 }
 WIDE, HIGH, STEP, LEFT, NORTH = 3488, 4096, 1.05, -2096.8, -1680
 OVER = 4  # samples across a pixel
+# Paving of this survey that has gone since: west, north, east and south. The Blanton Museum's patio is a lawn there.
+lifted = [(199, -729, 212, -711)]
 
 
 def read(path=picture):
@@ -136,9 +138,17 @@ def beside_freeway():
     return draw([(sheet, 1)]) > 0
 
 
+def clear(surface):
+    """Take away the paving that has gone."""
+    for west, north, east, south in lifted:
+        rows = slice(round((north - NORTH) / STEP), round((south - NORTH) / STEP))
+        surface[rows, round((west - LEFT) / STEP) : round((east - LEFT) / STEP)] = 0
+
+
 if __name__ == "__main__":
     features = survey()
     before = read()
     surface = np.where(beside_freeway(), before, pavement(features))
+    clear(surface)
     write(surface)
     print(len(features), "survey features,", np.count_nonzero(surface), "pixels,", picture.stat().st_size, "bytes")

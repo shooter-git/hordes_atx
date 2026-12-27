@@ -27,7 +27,9 @@ test('measured streets keep their order, their names and the points where they m
   for (const [a, b] of moved) {
     assert.equal(a.name, b.name)
     // East Second stops short of Waller Creek: a hotel's drive leaves Red River further south.
-    if (a !== profiled.roads[1285]) assert.deepEqual(b.p[0], a.p[0])
+    // The two halves of the boulevard at the Blanton Museum meet in its middle, not at the map's point.
+    if ([414, 456].includes(profiled.roads.indexOf(a))) assert.deepEqual(b.p[0], [179.6, -659.8])
+    else if (a !== profiled.roads[1285]) assert.deepEqual(b.p[0], a.p[0])
     else assert.ok(Math.hypot(b.p[0][0] - a.p[0][0], b.p[0][1] - a.p[0][1]) < 21)
     // West Fifteenth's two carriageways reach the viaduct side by side, and the
     // lane by the railway ends short of the track.

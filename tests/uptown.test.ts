@@ -12,7 +12,11 @@ import { uptownDisplays, uptownExterior } from '../src/uptown'
 import { styleOf } from '../src/uptownLooks'
 import { cutOf, survey, uptownPlates, wallTop, within } from '../src/uptownPlan'
 import { isNow } from '../src/nowPlan'
-import { arcades, blanton, inPlaza, museumColumns, petals } from '../src/uptownSites'
+import {
+  along, blanton, court, frame, gravel, inPlaza, mulch, museumCore, museumGround, museumPosts, museumWall, openArches, petal, petals, sideOf, slabs, stage,
+} from '../src/blantonPlan'
+import { plants } from '../src/blantonArt'
+import { holes, panels, reach } from '../src/blantonShell'
 import { uptownTrees } from '../src/uptownTrees'
 import { parkingPoint, parkingSites } from '../src/parkingSites'
 import { parkingKey } from '../src/parkingPlan'
@@ -34,8 +38,8 @@ test('the roof survey covers known buildings north of 15th Street and nothing el
     const row = survey[b.id]
     if (row.r) assert.ok(wallTop(row) > row.y + 2 && row.r.every((w) => w[6] >= w[5] - 0.05), b.id)
     for (const [p, base, top] of uptownPlates(b)) {
-      // The floor of a court lies on the ground of its own spot.
-      const low = cutOf(p)?.floor ? Math.min(...p.map((q) => city.ground(...q))) - 1 : row.y
+      // The floor of a court lies on the ground of its own spot, and a garden wall stands on it.
+      const low = cutOf(p)?.floor ? Math.min(...p.map((q) => city.ground(...q))) - 1 : top < row.y + 1 ? Math.max(...p.map((q) => city.ground(...q))) + 0.2 : row.y
       assert.ok(p.length > 2 && top > (base ?? low) && top < row.y + 110, b.id)
     }
   }
@@ -70,20 +74,61 @@ test('styles are stable and named landmarks keep their kind', () => {
   assert.ok(blocks.filter((b) => styleOf(b).kind === 'house').length > 200)
 })
 
-test('the museum arcades and plaza stay walkable around their columns', () => {
-  const smith = by(blanton.smith),
-    michener = by(blanton.michener)
-  assert.equal(arcades(smith).filter(Boolean).length, 2)
-  assert.equal(arcades(michener).filter(Boolean).length, 2)
-  for (const b of [smith, michener]) for (const [x, z] of museumColumns(b)) assert.ok(city.blocked(x, z, 0.35), b.id)
+const hall = (id: string) => city.world.buildings.find((b) => b.id === id)!
+test('the museum arcades and patio stay walkable around their columns', () => {
+  for (const id of [blanton.smith, blanton.michener]) {
+    const b = hall(id),
+      wall = museumWall(b),
+      i = wall.findIndex((_, k) => sideOf(b, k) === 'patio'),
+      [p, q] = [wall[i], wall[(i + 1) % wall.length]],
+      at = frame(p, q),
+      L = Math.hypot(q[0] - p[0], q[1] - p[1])
+    for (const { middle } of museumPosts(b)) assert.ok(city.blocked(...middle, 0.35), id)
+    // Every arch lets a person through to the walk behind it, and the walk runs on from arch to arch.
+    for (const t of openArches(b, 'patio')) for (const d of [1, -0.5, -2.6]) if (id === blanton.smith || t < stage.t - 1 || t > stage.T + 1 || d < 0) assert.ok(!city.blocked(...at(along(b, 'patio', L, t), d), 0.35), [id, t, d].join())
+    const [corner] = openArches(b, 'street'),
+      k = wall.findIndex((_, k) => sideOf(b, k) === 'street'),
+      out = frame(wall[k], wall[(k + 1) % wall.length]),
+      S = Math.hypot(wall[(k + 1) % wall.length][0] - wall[k][0], wall[(k + 1) % wall.length][1] - wall[k][1])
+    for (const d of [0.9, -0.5, -2]) assert.ok(!city.blocked(...out(along(b, 'street', S, corner), d), 0.35), [id, 'corner', d].join())
+  }
+  assert.equal(petals.length, 12)
   for (const [x, z] of petals) {
     assert.ok(inPlaza(x, z))
     assert.ok(city.blocked(x, z, 0.35))
   }
   // A clear way from the boulevard to the lawn.
   let free = 0
-  for (let z = -676; z > -742; z -= 2) if ([197, 199.6, 201.5, 205, 208].some((x) => !city.blocked(x, z, 0.4))) free++
-  assert.ok(free >= 32)
+  for (let z = -668; z > -742; z -= 2) if ([183, 186.5, 187.8, 193, 197, 199.6, 201.5, 205, 208].some((x) => !city.blocked(x, z, 0.4))) free++
+  assert.ok(free >= 36, String(free))
+})
+
+test('the beds and paving of the patio lie clear of the halls, and nothing older is laid there', () => {
+  for (const p of [...slabs, court, gravel, ...mulch.map((m) => m.p)]) {
+    const mid = [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length] as const
+    for (const id of [blanton.smith, blanton.michener]) assert.ok(!within(...mid, museumCore(hall(id))), mid.join())
+  }
+  for (const [x, z] of uptownTrees) assert.ok(!museumGround(x, z), [x, z].join())
+  for (const { x, z } of plants()) assert.ok(!city.blocked(x, z, 0.05) || petals.some(([a, b]) => Math.hypot(a - x, b - z) < 1), [x, z].join())
+})
+
+test('the canopies are pierced from below the rim into the funnel, and no hole meets the next', () => {
+  const all = holes(),
+    rim = reach[reach.length - 1]
+  assert.ok(all.length * panels > 1500 && all.length * panels < 3200, String(all.length * panels))
+  assert.ok(all.some(([, s]) => s < rim * 0.25) && all.some(([, s]) => s > rim * 0.93))
+  const wide = (s: number) => {
+    const i = Math.max(1, reach.findIndex((v) => v >= s)),
+      k = (s - reach[i - 1]) / (reach[i] - reach[i - 1])
+    return petal.profile[i - 1][0] + (petal.profile[i][0] - petal.profile[i - 1][0]) * k
+  }
+  for (const [i, [u, s, r]] of all.entries()) {
+    assert.ok(u > 0 && u < 1 && s + r < rim)
+    for (const [U, S, R] of all.slice(i + 1)) {
+      const across = (Math.abs(u - U) * 2 * Math.PI * wide((s + S) / 2)) / panels
+      assert.ok(Math.hypot(across, s - S) > r + R + 0.01, [u, s, U, S].join())
+    }
+  }
 })
 
 test('campus trees and paths are clear of walls, plaza and each other', () => {

@@ -22,6 +22,7 @@ import { slabRow } from './slabRow'
 import { byLamar, straddles } from './lamarPlan'
 import { byTrack, cutAtTerrace } from './unionPlan'
 import { isGone } from './nowPlan'
+import { museumGround } from './blantonPlan'
 import { ShapeUtils, Vector2 } from 'three'
 import { lines } from './eastAvenuePack'
 import sheets from './data/eastAvenueLots.json'
@@ -160,8 +161,8 @@ function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, 
           // The skate bowl was taken for a pool, and its slab lies too steep to cover old paving.
           const at = [middle(r, 0), middle(r, 1)] as const
           if (straddles(r) || ((kind === 3 || inBed(...at)) && onPlay(...at))) continue
-          // The LBJ Library's plaza, court and fountain have paving of their own, and so has Waterloo Park.
-          if (r.some((p) => onTerrace(...p, 0.05)) || paved(...at) || waterlooCleared(at) || siteCleared(...at) || byCorner(...at) || onStones(...at)) continue
+          // The LBJ Library's plaza, court and fountain have paving of their own, and so have Waterloo Park and the Blanton Museum.
+          if (r.some((p) => onTerrace(...p, 0.05)) || paved(...at) || waterlooCleared(at) || siteCleared(...at) || byCorner(...at) || onStones(...at) || museumGround(...at)) continue
           // The railway's gravel lies on its bed: unionArt.ts.
           if (kind === 2 && byTrack(...at)) continue
           // So have the plazas round the stadium.
@@ -209,7 +210,7 @@ function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, 
         const t = (k + 0.5) / n,
           u = a + (c - a) * t,
           v = b + (d - b) * t
-        if (onTerrace(u, v, 0.6) || waterlooCleared([u, v]) || siteCleared(u, v)) continue
+        if (onTerrace(u, v, 0.6) || waterlooCleared([u, v]) || siteCleared(u, v) || museumGround(u, v)) continue
         const y0 = ground(a + ((c - a) * k) / n, b + ((d - b) * k) / n),
           y1 = ground(a + ((c - a) * (k + 1)) / n, b + ((d - b) * (k + 1)) / n)
         paint.box(0xb9b4a7, u, (y0 + y1) / 2 + 0.06, v, l / n + 0.02, 0.24, 0.15, -Math.atan2(d - b, c - a), 0, Math.atan2(y1 - y0, l / n))

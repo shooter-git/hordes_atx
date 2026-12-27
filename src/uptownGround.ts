@@ -88,22 +88,3 @@ export const planters: [number, number, number][] = (() => {
 })()
 export const planterPosts = () =>
   planters.flatMap(([x, z, turn]) => [-1.1, 0, 1.1].map((k) => ({ x: x + k * Math.sin(turn), z: z + k * Math.cos(turn), r: 0.72 })))
-
-/** Pale paving between the museum's two buildings, up to their back walls. */
-export function museumPlaza(g: Batch, ground: Ground) {
-  const n = 26,
-    m = 8
-  const at = (i: number, j: number): [number, number, number] => {
-    const z = -671 - (72 * i) / n,
-      l = z > -687 ? 180 - (z + 687) * 0.1 : 180 + (-687 - z) * 0.27,
-      r = z > -678 ? 211 : 211 + (-678 - z) * 0.1,
-      x = l + ((r - l) * j) / m
-    return [x, ground(x, z) + 0.07, z]
-  }
-  for (let i = 0; i < n; i++)
-    for (let j = 0; j < m; j++) {
-      const q = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)] as const
-      g.quad(...q, [0xaba594, 0xb3ad9c, 0xa49e8d][(i * 5 + j * 3) % 3])
-      g.uv.splice(-8, 8, ...q.flatMap(([x, , z]) => [11000 + (x - 170), z + 760]))
-    }
-}
