@@ -14,7 +14,7 @@ From a balloon, a Grackle or a tall roof the city shows its roofs more than its 
 
 - `src/data/roofColours.json`, 25 KB: a letter for each roof and level, by `pipeline/roof_colours.py`.
 - `src/data/courts.json`, 42 KB: the courts, by `pipeline/courts.py`. Those measured by hand stand at its top.
-- `src/roofTones.ts` turns letters into paint. `src/roofDecks.ts` and `src/roofExtras.ts` draw what lies on a roof. `src/skirts.ts` draws slopes, and `src/slopedRows.ts` lists the roofs that have them.
+- `src/roofTones.ts` turns letters into paint, and gives pale roofs a finish that does not wear (`cleanTops`). `src/roofDecks.ts` and `src/roofExtras.ts` draw what lies on a roof. `src/skirts.ts` draws slopes, and `src/slopedRows.ts` lists the roofs that have them.
 
 ## Where it comes from
 
@@ -34,8 +34,9 @@ No photograph is in the repository. The aerial is darker and greyer than dayligh
 - **Garages stay whole.** Where a garage can be driven, a court ends above its top deck. The two light courts of 253195 and those of 257277, 486277 and 611055 are closed for that reason.
 - **Older saves** load. Anyone who stood on a roof that is a court today is set down on its floor, once.
 - **No lamps** were added. At night the courts are dark.
+- **Pale roofs stay clean.** On High and Medium, pale level faces wear through in dark flakes. That is right for lane paint, and made white roofs look as if they peeled. Pale tops a storey or more over the street now look like membrane or sheet metal, a little uneven and no more. The canopies at the Blanton Museum are among them. The pale walks of the Capitol, the Texas Mall and the campus do not flake either.
 
-`tests/roofs.test.ts` checks this.
+`tests/roofs.test.ts` and `tests/clean-roofs.test.ts` check this.
 
 ## Not exact
 

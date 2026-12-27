@@ -225,6 +225,10 @@ function park(paved: number) {
  #include <color_fragment>
  if(paved>.5){
  ${ageGlsl}
+ #ifdef FINE_DETAIL
+ // No lane paint lies on these walks, and pale stone does not flake.
+ ageWorn=0.;
+ #endif
  ${ageColor}
  // The painted posts and rails in this batch are part metal.
  diffuseColor.rgb*=.83+.17*masonry;
