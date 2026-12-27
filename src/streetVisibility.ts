@@ -1,4 +1,5 @@
 import type { FacadeCuts } from './parkingCuts'
+import { parkingLocal, parkingPoint, type ParkingSite } from './parkingSites'
 import * as T from 'three'
 import { free } from './free'
 import { isLent, lend } from './lent'
@@ -31,7 +32,8 @@ export class StreetVisibility {
       const p = m.geometry.getAttribute('position')
       const cuts: FacadeCuts | undefined = m.geometry.userData.facadeCuts
       for (let i = 0; i < (cuts?.count ?? p.count); i += 4) {
-        if (cuts?.open.has(i)) continue
+        const behind = cuts?.open.get(i)
+        if (behind && !behind.length) continue
         const ax = p.getX(i) - this.eye.x,
           az = p.getZ(i) - this.eye.z
         const bx = p.getX(i + 1) - this.eye.x,
@@ -40,9 +42,31 @@ export class StreetVisibility {
         if (y < 1 || p.getY(i) > this.eye.y) continue
         const d = Math.max(ax * ax + az * az, bx * bx + bz * bz)
         if (d > 250 * 250) continue
-        this.wall(ax, az, bx, bz, Math.sqrt(d), y)
+        let reach = Math.sqrt(d)
+        if (behind) {
+          const back = this.back(behind)
+          if (!back) continue
+          reach = Math.max(reach, back)
+        }
+        this.wall(ax, az, bx, bz, reach, y)
       }
     }
+  }
+  // How far off these garages end. What stands in one can be seen through its
+  // gate, but nothing beyond. From inside, a gate shows the whole street.
+  private back(sites: ParkingSite[]) {
+    let far = 0
+    for (const p of sites) {
+      const [u, v] = parkingLocal(p, this.eye.x, this.eye.z),
+        w = p.width / 2
+      if (Math.abs(u) < w + 1 && v > -1.2 && v < p.length + 1) return 0
+      for (const a of [-w, w])
+        for (const b of [0, p.length]) {
+          const [x, z] = parkingPoint(p, a, b)
+          far = Math.max(far, Math.hypot(x - this.eye.x, z - this.eye.z))
+        }
+    }
+    return far
   }
   wall(ax: number, az: number, bx: number, bz: number, d: number, h: number) {
     let a = Math.atan2(ax, az),

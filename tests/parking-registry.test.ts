@@ -94,7 +94,7 @@ test('Saw cuts preserve material channels, skip occlusion only on intersected wa
     g.quad(point(a, -1), point(b, -1), point(b, 5), point(a, 5), 0x965555)
   const parcel = g.uv.map((_, i) => (i % 2 ? 23 : 64))
   const cuts = openParking(g, [p], () => p.base, parcel, true)
-  assert.deepEqual(cuts, { count: 8, open: new Set([0]) })
+  assert.deepEqual(cuts, { count: 8, open: new Map([[0, [p]]]) })
   assert.equal(g.uv.length, parcel.length)
   assert.equal(g.pos.length, g.rgb.length)
   assert.ok(parcel.every((s, i) => s === (i % 2 ? 23 : 64)))
