@@ -10,7 +10,8 @@ Places where the city looked wrong because of how it is drawn, not because the s
 | Trees in the lanes of I-35 and through the decks of MoPac and Barton Springs Road | Crowns were planted from the park's survey without a look at the roads above | 68 crowns left out |
 | A straight bar of land across the lake at the western seam, and a smaller one in the east | The first map's outermost ground posts were never asked whether they lie in the lake, and stood 0.3 m above it | 27 posts and 422 cells of the park's sheet laid on the bed (`pipeline/lake_seam.py`) |
 | A stray kerb on the lawn of the Sandra Muraida roundabout | A street's kerb was drawn across the ring | Left out |
-| Thin dark slits in the pavement beside garage ramps | The paving was cut out for the ramp and left without a face, so where the ground slopes one looked under it, at 130 of 134 gates | Both sides of the cut have a face now. `bench/ramp-edges.mjs` still finds a step at 17 gates, mostly at planters and door posts |
+| Thin dark slits in the pavement beside garage ramps | The paving was cut out for the ramp and left without a face, so where the ground slopes one looked under it, at 130 of 134 gates | Both sides of the cut have a face now. `bench/ramp-edges.mjs` still finds a step at 16 gates, mostly at planters and door posts |
+| Dark lines across the pavement in front of garages | The drive ran 1.15 m past the place where the paving was cut for it, and ended there in an upright face on whole slabs. The faces along its sides stood a few millimetres out of the ground | At 125 gates the drive now dips under the slabs and ends in one clean line. The faces beside it slope, so that they catch the light as the slabs do |
 
 ## I-35 after the change
 
