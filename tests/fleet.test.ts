@@ -12,7 +12,7 @@ import { bodyFinish, finish, newWear, type Wear } from '../src/fleetShade'
 import { dressKits } from '../src/kitArt'
 import { vehiclePose, wheelSpans } from '../src/settle'
 import { hulls, kits, type Kit, type Vehicle } from '../src/sim'
-import { drawLettering, slab } from '../src/fleetSheet'
+import { drawLettering, drawn as badge, slab } from '../src/fleetSheet'
 import { drawn, nobodys } from './drawn'
 
 const folder = 'public/models/fleet/'
@@ -413,6 +413,25 @@ test("the city car's badge is 31 cm high and clear of the lettering on both fron
     // Between the door's front gap and the P of POLICE.
     assert.ok(front > -0.86 && rear < -0.595, `${front} ${rear}`)
   }
+})
+
+test("the city car's badge is black, grey and white, and dark enough to tell from the door", () => {
+  const light = (hex: string) => {
+    const { r, g, b } = new T.Color(hex)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+  for (const hex of Object.values(badge)) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+    assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 12, hex)
+  }
+  // The white of the door, as src/fleetShade.ts has it under POLICE.
+  const door = 0.589
+  // From a few steps away rays and field are one tone, half of each.
+  assert.ok(contrast((light(badge.face) + light(badge.field)) / 2, door) > 1.7)
+  assert.ok(contrast(light(badge.line), door) > 6 && contrast(light(badge.ink), door) > 10)
+  for (const white of [badge.gold, badge.first]) assert.ok(contrast(light(white), light(badge.field)) > 5)
+  assert.ok(contrast(light(badge.words), light(badge.gold)) > 15)
 })
 
 test("the driver's view leaves the road clear and its needles read", () => {

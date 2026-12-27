@@ -70,6 +70,16 @@ test('invite by link, walk together, step away and come back, take a friend out'
   await expect(host.page.locator('#panel')).toContainText('2 of 4 players')
   await shoot(guest.page, 'waiting')
   expect(guest.page.url()).not.toContain('join')
+  // With how many are in it beside the longest row, the menu keeps within a phone.
+  const size = host.page.viewportSize()!
+  await host.page.keyboard.press('Escape')
+  await expect(host.page.locator('#menu #friends')).toContainText('2 of 4')
+  for (const [width, height] of [[320, 568], [412, 915]]) {
+    await host.page.setViewportSize({ width, height })
+    expect(await host.page.locator('#menu button').evaluateAll((rows) => Math.max(...rows.map((e) => e.getBoundingClientRect().right)))).toBeLessThan(width)
+  }
+  await host.page.setViewportSize(size)
+  await host.page.locator('#menu #friends').click()
   await host.page.locator('#play').click()
   await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
   await calm(host.page)
@@ -521,13 +531,22 @@ test('a class is picked with a gamepad', async ({ browser }) => {
       }, [n, down] as const)
     }
   }
-  const to = async (selector: string) => {
-    for (let i = 0; i < 12 && !(await page.locator(selector).evaluate((e) => e === document.activeElement)); i++) await press(13)
-    await press(0)
+  const to = async (selector: string, way = 13) => {
+    for (let i = 0; i < 12 && !(await page.locator(selector).evaluate((e) => e === document.activeElement)); i++) await press(way)
+    await expect(page.locator(selector)).toBeFocused()
   }
-  await to('#menu #roles')
+  // The menu stands in two columns here: down to the row, and across.
+  await to('#menu #friends')
+  await to('#menu #roles', 15)
+  await press(0)
   await expect(page.locator('#panel [data-role]')).toHaveCount(6)
-  await to('[data-role=demolitionist]')
+  // The page opens on the class they are. The cards stand in rows of three:
+  // down to the one under it, then along.
+  await expect(page.locator('[data-role=runner]')).toBeFocused()
+  await press(13)
+  await expect(page.locator('[data-role=medic]')).toBeFocused()
+  await to('[data-role=demolitionist]', 15)
+  await press(0)
   await expect(page.locator('#menu #roles')).toContainText('demolitionist')
   expect(errors).toEqual([])
   await context.close()

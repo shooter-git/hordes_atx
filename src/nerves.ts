@@ -4,7 +4,7 @@
 // the id and the clock, never from the shared random numbers, so nothing else
 // in a run is disturbed and every page agrees.
 import { seeds } from './attacks'
-import type { Zombie } from './sim'
+import type { State, Zombie } from './sim'
 
 /**
  * What one is held by. notice: it has just seen you. stare: it stops and looks.
@@ -15,6 +15,18 @@ export type Act = 'notice' | 'stare' | 'coil' | 'burst' | 'knee'
 
 /** How far off one that has let its senses go notices anyone, against the rest. */
 export const dullness = 0.4
+/** The ticks after a quiet start (State.truce) by which all of them have their wits about them again. */
+export const wary = 1500
+/**
+ * How much of their reach they have at this distance. All of it, except on
+ * someone's very first run (State.truce): at first only those they walk into
+ * notice them, and then those nearest do.
+ */
+export function mercy(s: Pick<State, 'tick' | 'truce'>, distance: number) {
+  if (!s.truce) return 1
+  const part = (ticks: number) => Math.min(1, Math.max(0, (s.tick - s.truce!) / ticks))
+  return distance > 3.5 + 5.5 * part(600) ? part(wary) : 1
+}
 /** How fast a burst is, against the usual pace. A sprint gets away from it. */
 export const burstPace = 2.9
 /** One that gets up speed runs on for a moment at an angle, not straight at you (radians). */

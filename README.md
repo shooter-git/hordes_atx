@@ -14,9 +14,9 @@ Solo or up to four friends · First-person survival · Free to play · No accoun
 
 ## Your first run
 
-1. **Pick a loadout.** Choose **Runner** for speed, **Marksman** for rooftops, **Clearer** for tight spaces, **Medic** to heal, **Mechanic** to keep vehicles going or **Demolitionist** for bigger blasts. Hit **New game**.
-2. **Start with one district.** Open **Map**, select a numbered marker or district name, then follow the bearing and distance on your HUD. Look for orange entrance canopies. Inside, the far end leads to the roof where available.
-3. **Watch the wave count.** Infected follow noise. Nine waves can bring them back through the creeks, drains, lakeshore and underpasses. The gaps between waves get shorter at night.
+1. **Pick a class.** Choose **Runner** for speed, **Marksman** for rooftops, **Clearer** for tight spaces, **Medic** to heal, **Mechanic** to keep vehicles going or **Demolitionist** for bigger blasts. Hit **New game**.
+2. **Start with one district.** Open **Map**, select a numbered marker or district name, then follow the bearing and distance on your screen. Look for orange entrance canopies. Inside, the far end leads to the roof where available.
+3. **Watch for breaches.** Infected follow noise. Nine waves can bring them back through the creeks, drains, lakeshore and underpasses. The gaps between waves get shorter at night.
 4. **Hold the whole city.** A clear district is progress. The 24-hour streak starts when the citywide count hits zero.
 
 **Hunt inside garages.** Zoom the district map to 2× or closer. Pick a blue **P** to set a waypoint at the driveway. Walk between the striped posts and check behind the columns. Infected can follow you up the ramps and back into the street.
@@ -68,14 +68,17 @@ There’s no chat, and names come from a list. If whoever is running the game le
 | Turn right around | T | B | Double-tap the view |
 | Horn, while driving (hold) | H | B | Horn |
 | Map / pause | M / Escape | View / Start | Map / Ⅱ |
+| Show everything (hold) | Tab | D-pad left | Full, in Settings |
 
 A horn draws the infected within earshot to the vehicle for as long as you hold it: gather a herd, lead one away, or pull them off a friend. A car reaches about 140 m, a bus or the fire truck about 220 m.
 
+The screen stays clear until something matters: health when you are hurt, rounds when you shoot. Choose **Settings → Interface → Full** to keep everything on it.
+
 Remap keys under **Controls**. Adjust sensitivity, gamepad deadzone, effects and music volume, and graphics in **Settings**, and invert up and down there for the gamepad, the mouse or both. While driving, steer with the movement controls and push forward or back to accelerate or reverse.
 
-### Start location and outbreak size
+### Where to start and how many
 
-Pick **Start** on the main menu to choose where the run begins. Each start trades the classic opening for one advantage:
+Pick **Where** on the main menu to choose where the run begins. Each start trades the classic opening for one advantage:
 
 | Start | Advantage |
 | --- | --- |
@@ -85,7 +88,7 @@ Pick **Start** on the main menu to choose where the run begins. Each start trade
 | Fire Station 1 | A fire truck at Fifth and Trinity, plus a fire axe and Molotovs |
 | Dell Seton Medical Center | A field medic's kit: health returns three times faster |
 
-Pick **Outbreak** to set how many infected fill the city: **Heavy** (about 1,500, lightest on older phones), **Outbreak** (about 5,500, the default) or **Apocalypse** (about 8,200, best on recent phones and computers). Waves grow with it. Infected beyond your view range wait where they stand and cost nothing until you come near or noise reaches them, so the larger outbreaks stay playable on phones.
+Pick **How many** to set the size of the outbreak: **Heavy** (about 1,700 infected, easiest on older phones), **Outbreak** (about 6,300, the default) or **Apocalypse** (about 9,400, for recent phones and computers). Waves grow with it. Infected beyond your view range wait where they stand and cost nothing until you come near or noise reaches them, so the larger outbreaks stay playable on phones.
 
 ### Grackle
 

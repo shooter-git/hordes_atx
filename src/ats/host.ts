@@ -138,7 +138,8 @@ export async function join() {
     // The app asks for 44 px touch targets; the sideways phone menu rows are 41.
     '#panel button,#menu button{min-height:44px}' +
     // Its menu button sits in the top-left 56 px.
-    '#top{left:max(3vw,64px)!important}' +
+    '#top,#hud.quiet:has(#touch) #heading{left:max(3vw,64px)!important}' +
+    '@media(max-height:500px) and (orientation:landscape){#panel:is(.map,.classes)>:is(.eyebrow,h2){margin-left:30px}}' +
     '#credits-panel{box-sizing:border-box;margin:auto;width:min(620px,92vw);max-height:84vh;padding:20px 22px;color:#eeeade;background:#101718;border:none;border-top:3px solid #ff622a}' +
     '#credits-panel::backdrop{background:#050909cf}' +
     '#credits-panel pre{white-space:pre-wrap;font:13px/1.45 "IBM Plex Mono",monospace;max-height:62vh;overflow:auto;margin:0 0 16px}' +
@@ -176,7 +177,8 @@ export async function join() {
 
   // How far the city has come, on the button of a run waiting for it.
   const report = (text: string) => {
-    const button = document.querySelector<HTMLElement>('#play:disabled, #load:disabled')
+    api.said = text
+    const button = document.querySelector<HTMLElement>('.awaited')
     if (button) button.textContent = text
   }
   let downloads: (() => void) | undefined
@@ -189,6 +191,8 @@ export async function join() {
     /** Drawing on the processor: city() has made the shaders its own way. */
     cpu,
     notes,
+    /** What was last said there, for a menu drawn again. */
+    said: '',
     together: undefined as Together | undefined,
     /** Lifts the app's veil over the menu; resolves once it can load behind it. */
     shown() {

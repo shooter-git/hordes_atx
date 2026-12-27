@@ -344,12 +344,8 @@ if (force > 0 && !campus) {
       float word = vRest.z > 0. ? smoothstep(.06, .30, light) : 0.;
       own = mix(vec3(.30, .37, .66) * min(light, .029), vec3(light), word);
     } else if (force == 3 && vRest.y > 1.6) own = vDye.rgb * (.50 + light);
-    else if (force == 3 && vRest.y > 1.) {
-      own = diffuseColor.rgb * vec3(.24, 1.05, .78);
-      // One small silver tack.
-      metal = smoothstep(grain, -grain, length(vRest.xy - vec2(.009, 1.235)) - .0036);
-      own = mix(own, vec3(.36), metal);
-    } else if (force == 3 && light > .1) {
+    else if (force == 3 && vRest.y > 1.) own = diffuseColor.rgb * vec3(.24, 1.05, .78);
+    else if (force == 3 && light > .1) {
       own = vec3(.9 * light);
       metal = 1.;
     }
@@ -716,7 +712,7 @@ export class ActorLight {
   /** `plain` leaves out the finest marks, for a phone. */
   sculpt(mat: T.MeshStandardMaterial, plain = false) {
     if (plain) mat.defines = { ...mat.defines, PLAIN: '' }
-    mat.customProgramCacheKey = () => 'infected-dead-v8'
+    mat.customProgramCacheKey = () => 'infected-dead-v9'
     mat.onBeforeCompile = (s) => {
       s.uniforms.actorLamps = this.lamps
       s.uniforms.actorNight = this.night

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
-import { Triangle, Vector3, type BufferGeometry } from 'three'
+import { Matrix4, MeshBasicMaterial, Ray, Triangle, Vector3, type BufferGeometry } from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { materials, TURNS } from '../pipeline/infected/gear.mjs'
 import { coil, dyeTexel, hookTexel, parts } from '../src/actorLight'
-import { bodyOf, gesture, readBodies, sculptedBones, sculptedLooks } from '../src/infected'
+import { bodyOf, furnish, gesture, readBodies, sculpted, sculptedBones, sculptedLooks, type Bodies } from '../src/infected'
 import { styles } from '../src/horde'
 import { campus, deputy, officer, trooper } from '../src/posts'
 
@@ -292,4 +292,135 @@ test('the sculpted skeleton keeps the bones the poses and contacts use, where th
   bones[0].updateMatrixWorld(true)
   const chin = new Vector3(0, -0.09, -0.085).applyMatrix4(bones[13].matrixWorld)
   assert.ok(chin.y < 1.5, 'an open jaw drops the chin')
+})
+
+type Face = { corners: number[]; part: string; p: Vector3[] }
+/** Every face of a body, its corners where these turns of its bones (about x, in radians) take them. */
+function posed(b: NonNullable<ReturnType<Bodies['get']>>, turns: Record<number, number>): Face[] {
+  const { position, skinIndex, skinWeight } = b.geometry.attributes,
+    index = b.geometry.index!,
+    bones = sculptedBones(b.shoulder)
+  bones[0].updateMatrixWorld(true)
+  const rest = bones.map((bone) => bone.matrixWorld.clone().invert())
+  for (const [i, turn] of Object.entries(turns)) bones[+i].rotation.x += turn
+  bones[0].updateMatrixWorld(true)
+  const moved = bones.map((bone, i) => new Matrix4().multiplyMatrices(bone.matrixWorld, rest[i]))
+  const places = Array.from({ length: b.bare }, (_, i) => {
+    const p = new Vector3().fromBufferAttribute(position, i),
+      sum = new Vector3()
+    for (let a = 0; a < 4; a++) if (skinWeight.getComponent(i, a)) sum.addScaledVector(p.clone().applyMatrix4(moved[skinIndex.getComponent(i, a)]), skinWeight.getComponent(i, a))
+    return sum
+  })
+  const out: Face[] = []
+  for (let i = 0; i < index.count; i += 3) {
+    const corners = [0, 1, 2].map((k) => index.getX(i + k))
+    if (corners[0] < b.bare) out.push({ corners, part: b.parts[b.part[corners[0]]], p: corners.map((k) => places[k]) })
+  }
+  return out
+}
+/** How much of a corner hangs from these bones, of 1. */
+const held = (b: { geometry: BufferGeometry }, i: number, bones: number[]) =>
+  [0, 1, 2, 3].reduce((sum, a) => sum + (bones.includes(b.geometry.attributes.skinIndex.getComponent(i, a)) ? b.geometry.attributes.skinWeight.getComponent(i, a) : 0), 0)
+
+const limbs = { 'left leg': [5, 6, 11], 'right leg': [9, 10, 12], 'left arm': [3, 4, 14, 16], 'right arm': [7, 8, 15, 17] }
+/** The upper ends of the arms and legs: rings of edges with a face of the skin, or of what shuts it, on their lower side alone. */
+function ends(b: NonNullable<ReturnType<Bodies['get']>>) {
+  const { position } = b.geometry.attributes,
+    place = (i: number) => [0, 1, 2].map((a) => Math.round(position.getComponent(i, a) * 16000)).join(),
+    edges = new Map<string, number[] | null>()
+  for (const { corners, part } of posed(b, {}))
+    if (part === 'skin' || part === 'inside')
+      for (const [i, j, k] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]].map((o) => o.map((n) => corners[n]))) {
+        const key = [place(i), place(j)].sort().join('|')
+        edges.set(key, edges.has(key) ? null : [i, j, k])
+      }
+  const next = new Map([...edges.values()].flatMap((e) => (e ? [[place(e[0]), e] as const] : []))),
+    out: { limb: keyof typeof limbs; edges: number[][] }[] = []
+  while (next.size) {
+    const ring: number[][] = []
+    for (let e = next.values().next().value; e; e = next.get(place(e[1]))) {
+      next.delete(place(e[0]))
+      ring.push(e)
+    }
+    const y = (n: number) => ring.reduce((sum, e) => sum + position.getY(e[n]), 0) / ring.length,
+      limb = (Object.keys(limbs) as (keyof typeof limbs)[]).find((l) => ring.every((e) => held(b, e[0], limbs[l]) > 0.6))
+    // The lower ends have their faces above them, and a tear at a knee has some on either side.
+    if (limb && ring.length > 6 && y(2) < y(0) - 0.002) out.push({ limb, edges: ring })
+  }
+  return out
+}
+test('no arm or leg ends below the hem of what covers it, straight or bent', () => {
+  for (const small of [false, true])
+    for (const [name, b] of readBodies(bytes, small, MeshoptDecoder))
+      // Standing, and in a step with the elbows bent.
+      for (const turns of [{}, { 5: 0.5, 6: -1, 9: 0.2, 10: -0.6, 4: 0.7, 8: 0.7 }] as Record<number, number>[]) {
+        const faces = posed(b, turns),
+          at = new Map(faces.flatMap((f) => f.corners.map((i, k) => [i, f.p[k]] as const)))
+        for (const { limb, edges } of ends(b)) {
+          // A wide sleeve hangs from the chest too; the other trouser leg covers nothing.
+          const cloth = faces.filter((f) => (limb.endsWith('arm') ? f.part === 'top' : f.part === 'bottom' && f.corners.every((i) => held(b, i, limbs[limb]) > 0.2)))
+          const places = edges.map(([i, j]) => at.get(i)!.clone().add(at.get(j)!).multiplyScalar(0.5)),
+            middle = places.reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(places.length),
+            ray = new Ray(),
+            hit = new Vector3(),
+            // Under a T-shirt an arm ends at the shoulder, with the whole shirt round it.
+            reach = Math.abs(middle.x) < 0.17 && limb.endsWith('arm') ? 0.3 : 0.09
+          const covered = places.filter((p) => {
+            const r = p.distanceTo(middle)
+            ray.set(middle, p.clone().sub(middle).normalize())
+            return cloth.some((f) => ray.intersectTriangle(f.p[0], f.p[1], f.p[2], false, hit) && hit.distanceTo(middle) > r - 0.006 && hit.distanceTo(middle) < r + reach)
+          }).length
+          const where = [name, small ? 'on phones' : 'in full', limb, middle.y.toFixed(3), covered, 'of', places.length].join(' ')
+          // Shorts are wide and hems are torn, so an edge here and there has nothing right beside it.
+          assert.ok(covered >= places.length * (name === 'polo' ? 1 : 0.6), where)
+        }
+      }
+})
+
+test('nobody can be seen through between shirt and trousers', () => {
+  const arms = [3, 4, 7, 8, 14, 15, 16, 17],
+    ray = new Ray(),
+    hit = new Vector3(),
+    way = new Vector3(),
+    across = new Triangle(),
+    n = new Vector3()
+  for (const small of [false, true])
+    for (const [name, b] of readBodies(bytes, small, MeshoptDecoder))
+      for (const stoop of [0, -0.3]) {
+        const trunk = posed(b, { 1: stoop }).filter((f) => f.corners.every((i) => held(b, i, arms) < 0.5) && f.p.some((p) => p.y > 0.8) && f.p.some((p) => p.y < 1.2))
+        let through = 0
+        for (let k = 0; k < 24; k++)
+          for (let y = 0.92; y < 1.09; y += 0.01) {
+            way.set(Math.sin((k * Math.PI) / 12), 0, Math.cos((k * Math.PI) / 12))
+            ray.set(new Vector3(0, y, 0.005).addScaledVector(way, -1), way)
+            let behind = false,
+              before = false
+            for (const f of trunk) {
+              if (!ray.intersectTriangle(f.p[0], f.p[1], f.p[2], false, hit)) continue
+              if (across.set(f.p[0], f.p[1], f.p[2]).getNormal(n).dot(way) > 0) behind = true
+              else before = true
+            }
+            if (behind && !before) through++
+          }
+        // The runner's top and the hoodie have a slit or two at the back.
+        assert.ok(through <= (name === 'runner' || name === 'hoodie' ? 4 : 0), [name, small ? 'on phones' : 'in full', stoop, through].join(' '))
+      }
+})
+
+test('what shuts a limb or a waist from inside is black in every look', () => {
+  const all = readBodies(bytes, true, MeshoptDecoder)
+  furnish([...all].map(([name, b]) => [name, { ...b, material: new MeshBasicMaterial() as never }]))
+  let some = 0
+  for (let look = 0; look < sculptedLooks; look++) {
+    const b = all.get(bodyOf(look))!,
+      i = b.parts.indexOf('inside')
+    if (i < 0) continue
+    some++
+    const [r, g, blue, kind] = (sculpted(look)!.userData.dyes as number[]).slice(i * 4, i * 4 + 4)
+    // Dark enough for the shader to leave blood off it too, which is wet and shines.
+    assert.ok(r + g < 0.004 && blue < 0.002, 'look ' + look)
+    assert.equal(Math.floor(kind), parts.gear)
+    assert.ok((kind % 1) * 2 > 0.9, 'dull')
+  }
+  assert.ok(some > 8, 'looks ' + some)
 })
