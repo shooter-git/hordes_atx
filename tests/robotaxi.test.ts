@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Vector3 } from 'three'
 import config from '../src/data/districts.json'
+import bayCars from '../src/data/bayCars.json'
 import { City } from '../src/city'
 import { cockpit, seats } from '../src/fleet'
 import { createSim, electric, fitted, hulls, vehicles, type Simulation, type Vehicle } from '../src/sim'
@@ -42,7 +43,7 @@ test('each new car has its catalog entry, hull, seat and wheels, and drives', as
 
 test('cars with fixed places leave the numbered roster as it was and stand apart on the street', async () => {
   const sim = await createSim(world, ['one'])
-  const rows = [...config.patrol, ...config.robotaxis] as [string, string, number, number, number][]
+  const rows = [...config.patrol, ...config.robotaxis, ...bayCars] as [string, string, number, number, number][]
   const city = new City(world)
   for (const [id, name, x, z] of rows) {
     const v = sim.state.vehicles.find((a) => a.id === id)!
@@ -77,7 +78,7 @@ test('an older save gains the troopers once and nothing else changes', async () 
   const sim = await createSim(world, ['one'])
   const save = JSON.parse(sim.save())
   delete save.patrolRevision
-  save.state.vehicles = save.state.vehicles.filter((v: Vehicle) => !/^(dps|cab)-/.test(v.id))
+  save.state.vehicles = save.state.vehicles.filter((v: Vehicle) => !/^(dps|cab|bay)-/.test(v.id))
   const before = structuredClone(save.state.vehicles)
   sim.load(JSON.stringify(save))
   assert.deepEqual(sim.state.vehicles.slice(0, before.length).map((v) => [v.id, v.name, v.x, v.z]), before.map((v: Vehicle) => [v.id, v.name, v.x, v.z]))

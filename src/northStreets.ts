@@ -1,6 +1,6 @@
 import { peaseTrees } from './peaseTrees'
 import {westChord,sideIndex,sideRoads,sidePaint,countyPaint,busLane,busStencil} from './sideStreets'
-import { avenue, inAvenue, eighthTree, fourthTree, thirdTree, secondTree, gatewayTree,oldGatewayTree,sideTree,retiredTree } from './avenuePlan'
+import { avenue, inAvenue, bayTree, fourthTree, thirdTree, secondTree, gatewayTree,oldGatewayTree,sideTree,retiredTree } from './avenuePlan'
 import { paving as fittedRoad } from './pavedEdges'
 import { inLane } from './clearance'
 import type { Batch, V } from './mesh'
@@ -154,7 +154,7 @@ export function northStreets(w: World, source: World) {
     // Restore rejected stations seated in sidewalk openings. Apply offsets before sign, lamp and
     // furniture clearance so they all see the same tree positions.
     for (const p of source.trees)
-      if (!kept.has(p) && (eighthTree(p) || fourthTree(p) || thirdTree(p) || secondTree(p)||gatewayTree(p)||sideTree(p))) {
+      if (!kept.has(p) && (bayTree(p) || fourthTree(p) || thirdTree(p) || secondTree(p)||gatewayTree(p)||sideTree(p))) {
         kept.add(p)
         trees.push(p)
       }
@@ -182,7 +182,7 @@ export function northStreets(w: World, source: World) {
     // Seat the W 11th tree beside the curb cut of lot 640276.
     // Two pairs of duplicate stem records along Rio Grande, one coincident.
     const stem = trees.find(p=>same(p,[-710,-84.7]))
-    result.trees = trees.filter(p=>!same(p,[-714,-69.4]) && (!same(p,[-710,-84.7]) || p===stem)).map((p) => same(p,[-585,56.1]) ? avenue(-538.64,228.66) : sideTree(p) ?? eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? gatewayTree(p) ?? p)
+    result.trees = trees.filter(p=>!same(p,[-714,-69.4]) && (!same(p,[-710,-84.7]) || p===stem)).map((p) => same(p,[-585,56.1]) ? avenue(-538.64,228.66) : sideTree(p) ?? bayTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? gatewayTree(p) ?? p)
     if (w.buildings.some(b=>b.id==='622559')) result.trees = peaseTrees(result.trees,result)
   }
   // Only trim walks against the changed sections. Shorten perpendicular

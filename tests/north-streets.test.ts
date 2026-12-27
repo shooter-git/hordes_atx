@@ -1,4 +1,4 @@
-import {sideRoads} from '../src/sideStreets'
+import { sideRoads } from '../src/sideStreets'
 import { paving, studioApron, studioWidth } from '../src/pavedEdges'
 import { DoubleSide, Mesh, MeshBasicMaterial, Vector3, Raycaster } from 'three'
 import { congressWalk, cornerBase } from '../src/congressWalk'
@@ -12,8 +12,9 @@ import { profileStreets } from '../src/streetProfiles'
 import { crossPaint, crossStreet, direction, surveyNode } from '../src/northStreets'
 import { registerPedestrians, approaches } from '../src/junction'
 import { avenueGrade } from '../src/avenueGrade'
-import { avenue, eighthTree } from '../src/avenuePlan'
-import { avenueFrame, avenuePaint, treeGrate } from '../src/congressStreet'
+import { avenue, bayTree, inAvenue } from '../src/avenuePlan'
+import { inBay } from '../src/avenueBays'
+import { avenueFrame } from '../src/congressStreet'
 import { brazosColumns } from '../src/brazosPlan'
 import { Batch } from '../src/mesh'
 import { signsFor, roadside } from '../src/streetSigns'
@@ -35,20 +36,52 @@ test('The cross streets preserve mapped nodes and draw the correct directions an
   for (const road of roads) {
     const index = w.roads.indexOf(road),
       n = crossStreet(road)
-    assert.deepEqual(road.p.map(surveyNode), [352,1213,1214].includes(index) ? [src.roads[index].p[0],src.roads[index].p.at(-1)] : src.roads[index].p)
-    assert.equal(road.w, n>=16 ? sideRoads[n-16].width*2 : n===15 ? 16 : n>=12 ? 11 : n <= 8 ? 16 : n === 9 ? 15 : n === 10 || index === 161 ? 15.8 : 20.5)
+    assert.deepEqual(
+      road.p.map(surveyNode),
+      [352, 1213, 1214].includes(index)
+        ? [src.roads[index].p[0], src.roads[index].p.at(-1)]
+        : src.roads[index].p
+    )
+    assert.equal(
+      road.w,
+      n >= 16
+        ? sideRoads[n - 16].width * 2
+        : n === 15
+          ? 16
+          : n >= 12
+            ? 11
+            : n <= 8
+              ? 16
+              : n === 9
+                ? 15
+                : n === 10 || index === 161
+                  ? 15.8
+                  : 20.5
+    )
     const dir = direction(road)
-    if(n>=16){
-      const dirExpected = [527,648,658,1039,692,927,550,551,321,900,890,295,546,649,1040,483,802,871,475].includes(index) ? 1
-        : [1045,487,601,869,350,698,659,538,480,1042,694,677,329,870,697,39,97,239,479,693,800,847,972,352,1213,1214].includes(index) ? -1
-        : road.name==='LAVACA ST'||road.name==='TRINITY ST'?1:road.name==='GUADALUPE ST'||road.name==='SAN JACINTO BLVD'||index===684?-1:0
-      assert.equal(dir,dirExpected, String(index))
+    if (n >= 16) {
+      const dirExpected = [
+        527, 648, 658, 1039, 692, 927, 550, 551, 321, 900, 890, 295, 546, 649, 1040, 483, 802, 871, 475,
+      ].includes(index)
+        ? 1
+        : [
+              1045, 487, 601, 869, 350, 698, 659, 538, 480, 1042, 694, 677, 329, 870, 697, 39, 97, 239,
+              479, 693, 800, 847, 972, 352, 1213, 1214,
+            ].includes(index)
+          ? -1
+          : road.name === 'LAVACA ST' || road.name === 'TRINITY ST'
+            ? 1
+            : road.name === 'GUADALUPE ST' || road.name === 'SAN JACINTO BLVD' || index === 684
+              ? -1
+              : 0
+      assert.equal(dir, dirExpected, String(index))
     } else if (n === 1) assert.equal(dir, 1)
     else if (n <= 4) assert.equal(dir, 0)
     else assert.equal(dir * Math.sign(road.p[1][0] - road.p[0][0]) || 0, n >= 11 ? 0 : n % 2 ? 1 : -1)
     const bounds = approaches(w, road, 1)
     // Stop-controlled Ninth Street approaches use the marked stop line.
-    if (road.name === 'W 9TH ST') assert.equal(!!bounds.start, index !== 734 && index !== 962 && index !== 466)
+    if (road.name === 'W 9TH ST')
+      assert.equal(!!bounds.start, index !== 734 && index !== 962 && index !== 466)
     const g = new Batch()
     crossPaint(road, g, city.ground, bounds.from, bounds.to)
     // Single eastbound lanes share the paint on the merged section.
@@ -87,9 +120,10 @@ test('Local grade correction follows the survey and fades out at the perimeter',
 
 test('Restored City trees stay off the road and the covered walk clears the portico supports', () => {
   for (const id of [8653, 8654, 8656, 8657, 8664, 8665, 8666, 8667, 8668]) {
-    const p = src.trees![id]
-    assert.ok(!before.trees!.includes(p) && w.trees!.includes(p))
-    assert.ok(!inLane(w, ...p))
+    const p = src.trees![id],
+      [x, z] = bayTree(p) ?? p
+    assert.ok(!before.trees!.includes(p) && w.trees!.some((q) => q[0] === x && q[1] === z), String(id))
+    assert.ok(!inLane(w, x, z))
   }
   for (const p of brazosColumns) {
     assert.ok(!inLane(w, ...p))
@@ -234,24 +268,6 @@ test('Seventh and Eighth preserve their City widths and paint one-way lanes up t
   }
 })
 
-test('Seventh to Eighth separators sit inside each hatched strip and clear both crossings', () => {
-  const r = w.roads[801]
-  const { from, to } = approaches(w, r, 1)
-  const { local } = avenueFrame(r)
-  const g = new Batch()
-  avenuePaint(r, g, city.ground, from, to)
-  const posts = [new Set<number>(), new Set<number>()]
-  for (let i = 0; i < g.pos.length; i += 3) {
-    const [x, y, z] = g.pos.slice(i, i + 3)
-    if (y - city.ground(x, z) < 0.8) continue
-    const [s, d] = local(x, z)
-    assert.ok(Math.abs(Math.abs(d) - 6.76) < 0.07)
-    assert.ok(s > from + 2 && s < to - 2 && !inLane(w, x, z, r))
-    posts[Number(d > 0)].add(Math.floor(s * 0.5))
-  }
-  assert.ok(posts.every((p) => p.size >= 12))
-})
-
 test('Service paving covers the four alleys and the passage at 816 without crossing Seventh through Ninth', () => {
   const slab = new Batch()
   for (const id of ['733229', '655370', '697547', '651841'])
@@ -285,20 +301,25 @@ test('Service paving covers the four alleys and the passage at 816 without cross
   mesh.material.dispose()
 })
 
-test('Four west-side tree wells at 800 Congress clear lamp and sign poles and stay outside the bike lane', () => {
-  const frame = avenueFrame(w.roads[472])
-  const positions = src.trees!.map(eighthTree).filter((p) => p !== undefined)
-  assert.equal(positions.length, 4)
+test('The street trees of upper Congress stand in their brick corners, clear of poles, bays and bicycles', () => {
+  const positions = w.trees!.filter(([x, z]) => {
+    const [u, v] = inAvenue(x, z)
+    return v > 262 && v < 768 && ((u > -47 && u < -42) || (u > -28 && u < -19))
+  })
+  assert.ok(positions.length > 40, String(positions.length))
+  assert.equal(
+    src.trees!.map(bayTree).filter((p) => p && positions.some(([x, z]) => x === p[0] && z === p[1]))
+      .length,
+    10
+  )
   const signs = signsFor(w, city, occupied)
   for (const [x, z] of positions) {
-    assert.equal(w.trees!.filter(([X, Z]) => x === X && z === Z).length, 1)
-    assert.ok(Math.abs(frame.local(x, z)[1] + 11.97) < 0.012)
-    const g = new Batch()
-    treeGrate(g, x, z, city.ground, w)
-    assert.ok(g.pos.length)
-    for (let j = 0; j < g.pos.length; j += 3)
-      assert.ok(!inLane(w, g.pos[j], g.pos[j + 2]) && !city.blocked(g.pos[j], g.pos[j + 2], 0.02))
-    for (const [u, v] of [...occupied, ...signs]) assert.ok(Math.hypot(x - u, z - v) > 1.2)
+    const at = inAvenue(x, z)
+      .map((n) => n.toFixed(1))
+      .join()
+    assert.ok(!inBay(...inAvenue(x, z), -0.8), at)
+    assert.ok(!inLane(w, x, z) && !city.blocked(x, z, 0.3), at)
+    for (const [u, v] of [...occupied, ...signs]) assert.ok(Math.hypot(x - u, z - v) > 1.2, at)
   }
 })
 
@@ -352,7 +373,12 @@ test('East Tenth follows the studio bay and both measured sidewalks into Brazos'
 })
 
 test('The courthouse survey joins the streets without a step on either approach', () => {
-  for (const [x, z] of [[-456, 215.16], [-456, 217.23], [-456, 190.57], [-499.93, 330]]) {
+  for (const [x, z] of [
+    [-456, 215.16],
+    [-456, 217.23],
+    [-456, 190.57],
+    [-499.93, 330],
+  ]) {
     assert.ok(Math.abs(city.ground(x + 0.08, z + 0.08) - city.ground(x - 0.08, z - 0.08)) < 0.04)
   }
 })
@@ -363,5 +389,6 @@ test('West Fourth and Guadalupe follow the road surface beside Republic Square a
     [-638.543, 843.909, 14.82],
     [-663.318, 810.568, 15.31],
     [-482.843, 250.361, 32.9],
-  ]) assert.ok(Math.abs(city.ground(x, z) - y) < 0.17)
+  ])
+    assert.ok(Math.abs(city.ground(x, z) - y) < 0.17)
 })

@@ -16,7 +16,7 @@ import { fifthWalk, fifthSites } from '../src/fifthWalk'
 import { signsFor, roadside } from '../src/streetSigns'
 import { registerPedestrians } from '../src/junction'
 import { streetTrees } from '../src/trees'
-import { avenuePaint, congressBlock } from '../src/congressStreet'
+import { congressBlock } from '../src/congressStreet'
 import { direction, crossSection, crossStreet, crossPaint } from '../src/northStreets'
 
 const source: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -75,11 +75,8 @@ test('Fifth approaches keep both pavement edges through loading bays and the Bra
 })
 
 test('Congress gains opposing turn pockets, Fifth runs east and both side streets carry two-way traffic', () => {
-  const r = w.roads[849],
-    g = new Batch()
+  const r = w.roads[849]
   assert.equal(congressBlock(r), 500)
-  avenuePaint(r, g, city.ground, 13, 96)
-  assert.ok(g.pos.length > 1500 && g.pos.every(Number.isFinite))
   for (const [id, lanes, dir] of [
     [1272, 4, -1],
     [668, 3, 1],

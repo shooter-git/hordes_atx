@@ -88,6 +88,7 @@ node bench/showroom.mjs dist out High vehicles fleet kits cockpits pace
 
 - Seven of the eighteen sedans a new game used to park are now a Model 3, Model Y, Waymo or Cybercab, at the same place with the same ID (`fleetSwaps` and the sector rows in `src/data/districts.json`, and two rows of `parking.json`).
 - Eight more stand downtown, on East Sixth, Rainey, Congress and South Congress (`robotaxis`), and three state trooper SUVs on the streets beside the Capitol grounds (`patrol`). They have fixed IDs, so nothing else is renumbered and the random stream is untouched.
+- Seventeen ordinary cars wait in the angled bays of [Congress Avenue](congress-lanes.md) from Third to Eleventh (`src/data/bayCars.json`), also with fixed IDs and also only in new games.
 - A vehicle this build has never heard of, sent by another player's newer one or found in a save, becomes a sedan, a Grackle, a paramotor or a balloon (`known` in `src/sim.ts`).
 - A save from before keeps its cars as they were and gains only the three SUVs.
 - Electric cars hum and whine instead of rumbling ([every vehicle has its own sound](vehicle-recordings.md)). The infected hear one from 52 m, an engine from 89 m, and a cart with the quiet motor kit from 31 m.

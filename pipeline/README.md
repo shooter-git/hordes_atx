@@ -244,6 +244,10 @@ The freeway keeps its own surveyed surfaces beside the terrain grid. [The study]
 
 `python pipeline/union_scan.py --raw raw` bins the ground of the 2017 flight along the railway into `raw/union/ground.f32`; `node --import tsx pipeline/union-ground.mjs` writes the bank into `src/data/unionBank.json`. Run the second again after any change to `src/unionPlan.ts`, then the map below. [The study](../docs/union-pacific.md) names the sources.
 
+## Upper Congress Avenue
+
+`python pipeline/upper_congress.py` writes `src/data/upperCongress.json`: the kerbs from Sixth to Eleventh, the parking bays with their brick corners, and the green marks over the crossings. It reads the City's impervious cover and markings inventory under `raw/real-austin`. `--check` compares without writing. [The study](../docs/congress-lanes.md) lists the sources.
+
 ## What is underfoot
 
 `node bench/paving-map.mjs .cache/kinds --kinds`, then `npx tsx pipeline/footing.ts`, writes `public/data/ground.bin`: hard, grass, brush or gravel for every metre of the city, for the sound of a step. Run it after anything that lays paving, or changes `public/surfaces/pavement.webp` or `zilker.bin`. [How it is used](../docs/sound.md#underfoot).
