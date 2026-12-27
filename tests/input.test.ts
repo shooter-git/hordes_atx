@@ -320,6 +320,198 @@ test('in an open craft the burner is a control of its own on touch and gamepad',
   void win
 })
 
+test('inverting the controller or the mouse turns only its own up and down', async (t) => {
+  const { input, p, cfg, win } = await controls(t)
+  const { Input } = await import('../src/input')
+  const pads = Input.gamepads
+  t.after(() => {
+    Input.gamepads = pads
+    cfg.invertPad = cfg.invertMouse = false
+  })
+  const pad = { connected: true, axes: [0, 0, 0, 0], buttons: [] }
+  Input.gamepads = () => [pad as unknown as Gamepad]
+  // How far each moves the view right and up, pulled right and back.
+  const turned = (move: () => void) => {
+    const { yaw, pitch } = input
+    move()
+    return [input.yaw - yaw, input.pitch - pitch].map(Math.sign)
+  }
+  const stick = () =>
+    turned(() => {
+      pad.axes = [0, 0, 0.6, 0.6]
+      input.axes = input.poll()
+      input.command(p)
+      pad.axes = [0, 0, 0, 0]
+      input.axes = input.poll()
+    })
+  const mouse = () =>
+    turned(() => win.dispatchEvent(Object.assign(new Event('mousemove'), { movementX: 9, movementY: 9, buttons: 1 })))
+  const finger = () =>
+    turned(() => {
+      const touch = document.querySelector('#touch') as HTMLElement
+      input['drag'] = 7
+      input['dragX'] = input['dragY'] = 0
+      touch.onpointermove?.({ pointerId: 7, clientX: 9, clientY: 9, target: touch } as unknown as PointerEvent)
+      input['drag'] = -1
+    })
+  const down = [1, -1],
+    up = [1, 1]
+  assert.deepEqual([stick(), mouse(), finger()], [down, down, down])
+  cfg.invertPad = true
+  assert.deepEqual([stick(), mouse(), finger()], [up, down, down])
+  cfg.invertMouse = true
+  assert.deepEqual([stick(), mouse(), finger()], [up, up, down])
+  cfg.invertPad = false
+  assert.deepEqual([stick(), mouse(), finger()], [down, up, down])
+})
+
+test('a quick turn goes right around from a key, B or two taps, and only on foot', async (t) => {
+  const { input, p, key, win, cfg } = await controls(t)
+  const { Input } = await import('../src/input')
+  const pads = Input.gamepads
+  t.after(() => (Input.gamepads = pads))
+  const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }))
+  // How far the view has gone round, and how many steps it took.
+  const go = () => {
+    const from = input.yaw
+    let steps = 0
+    for (let was = NaN; input.yaw !== was && steps < 60; steps++) {
+      was = input.yaw
+      input.command(p)
+    }
+    return [Number(((input.yaw - from) / Math.PI).toFixed(6)), steps] as const
+  }
+  assert.equal(go()[0], 0)
+  key('KeyT')
+  key('KeyT', false)
+  const [round, steps] = go()
+  assert.equal(round, 1, 'half a circle to the right')
+  assert.ok(steps > 8 && steps < 20, 'in about a quarter of a second')
+  assert.equal(cfg.learnt.turn, true)
+  // To the side they are moving, and pressing again on the way adds nothing.
+  key('KeyA')
+  key('KeyT')
+  input.command(p)
+  key('KeyT', false)
+  key('KeyT')
+  assert.ok(Math.abs(go()[0] + 1) < 0.02)
+  key('KeyT', false)
+  key('KeyA', false)
+  const pad = { connected: true, axes: [0, 0, 0, 0], buttons }
+  Input.gamepads = () => [pad as unknown as Gamepad]
+  buttons[1].pressed = true
+  input.poll()
+  assert.equal(go()[0], 1, 'B')
+  assert.equal(input.active, true, 'and it does not pause')
+  buttons[1].pressed = false
+  input.poll()
+  Input.gamepads = pads
+  // Two taps in one place; not one, not two swipes, not two far apart.
+  const touch = document.querySelector('#touch') as HTMLElement
+  const tap = (x: number, slide = 0) => {
+    touch.onpointerdown?.({ target: touch, pointerType: 'touch', pointerId: 8, clientX: x, clientY: 90, preventDefault() {} } as unknown as PointerEvent)
+    win.dispatchEvent(Object.assign(new Event('pointerup'), { pointerId: 8, clientX: x + slide, clientY: 90 }))
+  }
+  Object.assign(touch, { dataset: {}, setPointerCapture() {} })
+  tap(400)
+  assert.equal(go()[0], 0, 'one tap')
+  tap(410)
+  assert.equal(go()[0], 1, 'two taps')
+  tap(400)
+  assert.equal(go()[0], 0, 'a third is the first of the next two')
+  tap(400, 60)
+  tap(400, 60)
+  assert.equal(go()[0], 0, 'swipes')
+  tap(100)
+  tap(400)
+  assert.equal(go()[0], 0, 'far apart')
+  // At the wheel the view is the car's; let go of the controls and it stops.
+  Object.assign(p, { vehicle: 'sedan' })
+  input.command(p)
+  key('KeyT')
+  assert.equal(go()[0], 0, 'driving')
+  key('KeyT', false)
+  Object.assign(p, { vehicle: '' })
+  input.command(p)
+  key('KeyT')
+  input.command(p)
+  input.command(p)
+  win.dispatchEvent(new Event('blur'))
+  assert.equal(go()[0], 0, 'cut short')
+})
+
+test('the horn is held on a key, B or its button, and only at the wheel', async (t) => {
+  const { input, p, key, press, release } = await controls(t)
+  const { Input } = await import('../src/input')
+  const pads = Input.gamepads
+  t.after(() => (Input.gamepads = pads))
+  key('KeyH')
+  assert.equal(input.command(p).horn, false, 'on foot')
+  key('KeyH', false)
+  Object.assign(p, { vehicle: 'sedan' })
+  input.command(p)
+  key('KeyH')
+  assert.deepEqual([input.command(p).horn, input.command(p).horn], [true, true])
+  key('KeyH', false)
+  assert.equal(input.command(p).horn, false)
+  press('horn', 6)
+  assert.equal(input.command(p).horn, true)
+  release(6)
+  assert.equal(input.command(p).horn, false)
+  const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }))
+  Input.gamepads = () => [{ connected: true, axes: [0, 0, 0, 0], buttons } as unknown as Gamepad]
+  buttons[1].pressed = true
+  input.poll()
+  assert.equal(input.command(p).horn, true)
+  buttons[1].pressed = false
+  input.poll()
+  assert.equal(input.command(p).horn, false)
+  // The B that closes a menu is not a call to every herd in earshot.
+  input.active = false
+  buttons[1].pressed = true
+  input.poll()
+  input.active = true
+  input.poll()
+  assert.equal(input.command(p).horn, false)
+})
+
+test('a thumb steers a car gently, and as far as ever at the edge', async (t) => {
+  const { input, p, key } = await controls(t)
+  const thumb = input as unknown as { sx: number; sz: number }
+  const settle = () => {
+    let c = input.command(p)
+    for (let i = 0; i < 30; i++) c = input.command(p)
+    return c
+  }
+  thumb.sx = 0.25
+  assert.equal(settle().right, 0.25, 'on foot it goes straight through')
+  Object.assign(p, { vehicle: 'sedan' })
+  input.command(p)
+  thumb.sx = 0.08
+  thumb.sz = 0.08
+  assert.deepEqual([settle().right, settle().forward], [0, 0], 'a thumb at rest')
+  const at = (x: number) => ((thumb.sx = x), settle().right!)
+  assert.ok(at(0.25) > 0 && at(0.25) < 0.1, 'a slip of the thumb hardly turns it')
+  assert.ok(at(0.5) < 0.35 && at(0.75) > 0.5)
+  assert.equal(at(-0.25), -at(0.25))
+  assert.deepEqual([at(1), at(-1)], [1, -1], 'full lock is still there')
+  // It comes round over a fifth of a second, and is back as soon.
+  at(0)
+  thumb.sx = 1
+  assert.ok(input.command(p).right! < 0.1)
+  let steps = 1
+  while (input.command(p).right! < 1) steps++
+  assert.ok(steps > 8 && steps < 16, String(steps))
+  thumb.sz = 1
+  assert.equal(settle().forward, 1)
+  // Keys are as they were.
+  thumb.sx = thumb.sz = 0
+  settle()
+  key('KeyD')
+  assert.equal(input.command(p).right, 1)
+  key('KeyD', false)
+})
+
 test('the view from an open craft stops at the shoulder and holds its target through a turn', async (t) => {
   const { input, p } = await controls(t)
   Object.assign(p, { vehicle: 'paramotor' })
