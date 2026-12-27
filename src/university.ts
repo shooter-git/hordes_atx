@@ -355,10 +355,14 @@ export function southHall(g: Batch) {
       g.box(edge, a, 10.75, 41.88, 2.7, 0.36, 0.54)
     }
     for (const h of [8.8, 18.11, 20.52]) g.box(edge, center + s * 27.61, h, 41.34, 15.64, 0.61, 1.7)
-    g.box(0x84503f, center + s * 27.61, 21.16, 40.31, 15.88, 0.42, 3.85)
+    // The wings end in flat terraces behind a coping, front and sides.
+    g.box(edge, center + s * 27.61, 21.16, 41.3, 15.88, 0.42, 1.87)
+    for (const u of [20.1, 35.5]) g.box(edge, center + s * u, 21.2, 33.4, 0.5, 0.5, 14.4)
+    g.box(0xa79d8e, center + s * 27.8, 21, 33.3, 14.9, 0.12, 14.1)
+    g.box(edge, s < 0 ? -34.9 : 34.3, 21.2, 14.9, 0.5, 0.5, 22.4)
   }
   // The wings follow the narrow arms of the City outline. Separate
-  // roof runs leave the east observation deck and its landing exposed.
+  // roof runs leave the terraces and the landing on the east side open.
   const tiles = (u: number, start: number, end: number, span: number) => {
     const pitch = 2.31
     for (const sign of [-1, 1]) {
@@ -396,9 +400,11 @@ export function southHall(g: Batch) {
     }
     g.box(0x9c6552, u, 21.32 + pitch, (start + end) / 2, 0.3, 0.28, end - start - 7.78)
   }
-  tiles(-27.86, -41.27, 41.57, 16.12)
-  tiles(27.6, -41.13, -3.5, 16.11)
-  tiles(27.3, 13.9, 41.69, 15.87)
+  tiles(-27.86, -41.27, 3.9, 16.12)
+  tiles(27.6, -41.13, 0.5, 16.11)
+  // Between tile and terrace: a white membrane in the west, a garden in the east.
+  g.box(0xd8d6d0, -27.2, 21, 14.3, 6, 0.12, 18.4)
+  for (const [z, d] of [[14.3, 7.8], [21.3, 3.3]]) g.box(0x55643f, 25.5, 21, z, 3.8, 0.12, d)
   // Low curbs and skylight ribs over the inner roof.
   for (const u of [-9.1, 8.14]) {
     g.box(0xbca485, u, 21.43, -6.48, 11.91, 0.88, 14.34)

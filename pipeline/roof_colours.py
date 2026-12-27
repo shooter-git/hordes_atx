@@ -31,8 +31,9 @@ def lab(rgb):
     f = np.where(m > .008856, np.cbrt(m), 7.787 * m + 16 / 116)
     return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
 
-# Roofs as dark as shade, told apart by eye in the same photograph.
-HAND = {'526807': 'k', '624111': 'k', '624236': 'k'}
+# Roofs as dark as shade, told apart by eye in the same photograph, and the flat
+# roof of the Main Building, whose tile is drawn apart.
+HAND = {'526807': 'k', '624111': 'k', '624236': 'k', '720180': 'l'}
 # What looks like a second material here is the shadow of a canopy, a lawn and a bank of machines.
 WHOLE = {'506704', '683590', '683551'}
 # The kinds that count as one material when a roof has two.

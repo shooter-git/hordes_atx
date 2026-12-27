@@ -280,7 +280,7 @@ def main():
                     continue
             hit = False
             for n, (h, q) in enumerate(levels):
-                if h - f < 3 or shapes[n] is None or shapes[n].intersection(g).area < 0.3 * g.area:
+                if h - f < 3 or shapes[n] is None or shapes[n].intersection(g).area < min(20, 0.3 * g.area):
                     continue
                 if q is None and open_:
                     continue  # The outline itself keeps its edges, which the fronts count.

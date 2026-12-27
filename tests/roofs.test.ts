@@ -9,6 +9,7 @@ import { Batch } from '../src/mesh'
 import { northExterior } from '../src/northExterior'
 import { isAdded, isGone, isNow } from '../src/nowPlan'
 import { parkingSites } from '../src/parkingSites'
+import { inCourt, openings } from '../src/courtyards'
 import { patchesOf, roofTone } from '../src/roofTones'
 import { createSim, sky } from '../src/sim'
 import { slopedRows } from '../src/slopedRows'
@@ -128,4 +129,41 @@ test('a game saved on a roof that is a court today wakes up on its floor', async
   const saved = sim.save()
   sim.load(saved)
   assert.equal(sim.save(), saved)
+})
+
+test('whoever comes down in a closed court can walk there and leave through the building', async () => {
+  const sim = await createSim(world, ['guest']),
+    p = sim.state.players.guest
+  sim.state.vehicles.length = 0
+  let tried = 0
+  for (const ring of openings) {
+    const [x, z] = heart(ring)
+    if (!within(x, z, sim.boundary) || !inCourt(x, z)) continue
+    const floor = sim.support(x, z, 600).y,
+      rig = { phase: 'canopy' as const, t: 1, vx: 0, vz: 0, heading: 0, speed: 0, left: 1, right: 1, bank: 0, stall: 0 }
+    Object.assign(p, { x, z, y: floor + 0.5, hp: 100, roof: '', inside: '', vy: -1, yaw: 0, rig })
+    for (let i = 0; i < 900 && p.rig?.phase === 'canopy'; i++) sim.step({ guest: { brake: true } })
+    const at = [x.toFixed(), z.toFixed()].join()
+    assert.equal(p.roof, sky, at + ' stands on nothing')
+    delete p.rig
+    let far = 0
+    for (const yaw of [0, 1.57, 3.14, 4.71]) {
+      const [a, b] = [p.x, p.z]
+      for (let i = 0; i < 30; i++) sim.step({ guest: { yaw, forward: 1 } })
+      far = Math.max(far, Math.hypot(p.x - a, p.z - b))
+    }
+    assert.ok(far > 0.8 && inCourt(p.x, p.z), at + ' walks ' + far.toFixed(1))
+    // Beside a deeper part of the court Use offers the jump down first: turn away from it.
+    const turned = [0, 1.57, 3.14, 4.71].some((yaw) => {
+      sim.step({ guest: { yaw } })
+      return sim.prompt('guest') === 'Leave through the building'
+    })
+    assert.ok(turned, at + ' offers ' + sim.prompt('guest'))
+    sim.step({ guest: { use: true } })
+    sim.step({ guest: {} })
+    assert.ok(!p.roof && !inCourt(p.x, p.z) && !sim.blocked(p.x, p.z, 0.35) && within(p.x, p.z, sim.boundary), at + ' left to ' + [p.x, p.z])
+    assert.ok(Math.hypot(p.x - x, p.z - z) < 90, at + ' came out far away')
+    tried++
+  }
+  assert.ok(tried > 20, String(tried))
 })
