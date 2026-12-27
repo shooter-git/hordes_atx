@@ -11,7 +11,8 @@ const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
 test('four moonlight towers stand clear of streets and walls, and their wires come down clear of both', async () => {
   const sim = await createSim(world, ['visitor'])
   sim.plant(moonPosts())
-  const solid = (x: number, z: number) => sim.blocked(x, z, 0.35) || sim.snag(x, z, 0.35, sim.ground(x, z)) > 0
+  const solid = (x: number, z: number) =>
+    sim.blocked(x, z, 0.35) || sim.snag(x, z, 0.35, sim.ground(x, z)) > 0
   const edge = (x: number, z: number) => {
     let best = Infinity
     for (const r of world.roads)
@@ -30,7 +31,8 @@ test('four moonlight towers stand clear of streets and walls, and their wires co
     assert.ok(edge(t.x, t.z) > 1, `${t.name} ${edge(t.x, t.z)}`)
     assert.equal(sim.blocked(t.x, t.z, 0.8), false, t.name)
     assert.equal(solid(t.x + 0.9, t.z), true, t.name)
-    for (let a = 0; a < 6.28; a += 0.5) assert.equal(solid(t.x + Math.sin(a) * 1.3, t.z + Math.cos(a) * 1.3), false, t.name)
+    for (let a = 0; a < 6.28; a += 0.5)
+      assert.equal(solid(t.x + Math.sin(a) * 1.3, t.z + Math.cos(a) * 1.3), false, t.name)
     for (const [x, z] of t.stays) {
       assert.ok(edge(x, z) > 1, `${t.name} ${x},${z} ${edge(x, z)}`)
       assert.equal(sim.blocked(x, z, 0.8), false, `${t.name} ${x},${z}`)
@@ -39,7 +41,9 @@ test('four moonlight towers stand clear of streets and walls, and their wires co
       assert.ok(far > 20 && far < 36, `${t.name} ${far}`)
     }
     // Its three sides are each held.
-    const sides = t.stays.map(([x, z]) => ((Math.round(Math.atan2(x - t.x, z - t.z) / 2.0944) % 3) + 3) % 3)
+    const sides = t.stays.map(
+      ([x, z]) => ((Math.round(Math.atan2(x - t.x, z - t.z) / 2.0944) % 3) + 3) % 3
+    )
     assert.equal(new Set(sides).size, 3, t.name)
   }
   assert.ok(byMoonTower(moonTowers[0].x + 1, moonTowers[0].z, 0.35))
@@ -53,7 +57,8 @@ test('a tower is drawn once, in the square it stands in, and more simply far awa
   ] as const) {
     const b = new Batch(),
       lamps = new Batch()
-    for (let x = -960; x <= 960; x += 240) for (let z = -960; z <= 960; z += 240) moonlight(x, z, 120, b, lamps, () => 10, near)
+    for (let x = -960; x <= 960; x += 240)
+      for (let z = -960; z <= 960; z += 240) moonlight(x, z, 120, b, lamps, () => 10, near)
     const each = b.idx.length / 3 / moonTowers.length
     assert.ok(each > 100 && each < most, `${near} ${each}`)
     const top = Math.max(...b.pos.filter((_, i) => i % 3 === 1))
