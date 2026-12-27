@@ -19,6 +19,8 @@ The survey is nearly two years old. Where the City's permits show a site torn do
 
 Many blocks already have paving fitted by hand. `bench/paving-map.mjs` builds every cell of the city without a browser and draws what it paves from above, half a metre to a dot. The pipeline lays the survey only where that map has nothing but streets and mapped walks, clear of buildings, water and the strip along Interstate 35, which has sheets of its own (`pipeline/east_avenue.py`). The map leaves these sheets out of itself, so both steps can be run again.
 
+The sidewalks' material draws joints between slabs up to a mark in its texture coordinate and grass past it (`src/slabRow.ts`). Paving that is told by its place on the map has to stay under that mark. Until December 2026 it did not: south of the middle of the Capitol 24 hectares of surveyed paving had the grain of a lawn.
+
     python pipeline/street_sources.py
     node bench/paving-map.mjs
     python pipeline/ground_cover.py [--check]
