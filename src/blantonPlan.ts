@@ -277,7 +277,7 @@ export function museum(b: Building): Plates {
     m = along(b, 'patio', L, t)
   if (foot !== undefined) {
     plates.push([block(at, m - half, m + half, 0, out), foot, high])
-    for (const [x, z] of petals) plates.push([round(x, z, 0.3, 8), null, 40.8])
+    for (const [x, z] of petals) plates.push([round(x, z, petal.profile[0][0], 8), null, 40.8])
     for (const line of combs) for (let k = 1; k < line.length; k++) plates.push([stretch(line[k - 1], line[k]), null, (line[k - 1][2] + line[k][2]) / 2])
   } else {
     // The standing arch holds the doors, before a lobby that crosses the walk.

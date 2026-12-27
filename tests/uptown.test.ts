@@ -98,6 +98,8 @@ test('the museum arcades and patio stay walkable around their columns', () => {
   for (const [x, z] of petals) {
     assert.ok(inPlaza(x, z))
     assert.ok(city.blocked(x, z, 0.35))
+    // The post is no wider than the stem that is drawn, or it would hide more than one sees of it.
+    assert.ok(!city.blocked(x + petal.profile[0][0] + 0.02, z, 0))
   }
   // A clear way from the boulevard to the lawn.
   let free = 0
