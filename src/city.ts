@@ -66,7 +66,7 @@ import { northPlan,northVolumes,type Volume } from './northPlan'
 import { rioVillaWalk } from './rioVillasPlan'
 import { rioNorthWalk } from './rioNorthPlan'
 import {nuecesStoops} from './nuecesEastPlan'
-import {avenueGrade} from './avenueGrade'
+import {avenueGrade,byFifthWest} from './avenueGrade'
 import {ninthPlates,ninthWest} from './ninthPlan'
 import {bakery,offices,tenthObstacles} from './tenthPlan'
 import {resolveBikeway} from './bikeway'
@@ -534,7 +534,7 @@ export class City {
    const weight=clamp(Math.min((x+610)/8,(-456-x)/8,(z-130)/8,(330-z)/8,(119-east)/4,(east-16)/3,(161-south)/3,Math.abs(south-57)/3-2),0,1)
    return garageGrade(x,z,civicGrade(x,z,street+(surface-street)*weight))
   }
-  if(this.hasCapitol&&deck===undefined&&(z>68||x< -400&&z>4||x> -922&&x< -263&&z> -192)&&z<1416&&x> -1064&&x<276)return avenueGrade(x,z,surface)
+  if(this.hasCapitol&&deck===undefined&&(z>68||x< -400&&z>4||x> -922&&x< -263&&z> -192)&&z<1416&&x> -1134&&x<276)return avenueGrade(x,z,surface)
   if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
   if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)
   if(this.campusCourt&&atCourt(x,z))return courtyard(x,z,surface)
@@ -605,9 +605,9 @@ export class City {
   return this.creeks&&(byStadium(x,z)&&stadiumShut(x,z,y,r)||siteShut(x,z,y,r)||unionShut(x,z,y,r))
  }
  // Whether a building at this place has gone, come or been measured anew, or
- // the substation's wall and frames, the LBJ Library's terrace, Waterloo Park's, the stadium's stands, Barton Springs Pool, the convention center's dig, the railway's bridges or the steps of a front are here.
+ // the substation's wall and frames, the LBJ Library's terrace, Waterloo Park's, the stadium's stands, Barton Springs Pool, the convention center's dig, the railway's bridges, the steps of a front or the new ground at Fifth and West are here.
  protected rebuilt(x:number,z:number,r=0){
-  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||onTerrace(x,z,1+r)||onPark(x,z)||byStadium(x,z)||bySprings(x,z)||bySite(x,z)||byUnion(x,z)||byFront(x,z)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
+  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||onTerrace(x,z,1+r)||onPark(x,z)||byStadium(x,z)||bySprings(x,z)||bySite(x,z)||byUnion(x,z)||byFront(x,z)||byFifthWest(x,z)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
  }
  protected recoverWalker(x:number,z:number){
   const aisle=this.recoverTrailer(x,z,.35)

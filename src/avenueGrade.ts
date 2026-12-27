@@ -7,6 +7,9 @@ import { inAvenue } from './avenuePlan'
 import { approachBase } from './cathedralSteps'
 import fit from './data/avenueGrade'
 
+/** The block between Fifth, Sixth, Rio Grande and Shoal Creek, whose ground came anew with the garages at Fifth and West. */
+export const byFifthWest = (x: number, z: number) => x > -1106 && x < -926 && z > 438 && z < 638
+
 // Smoothed class 2 correction, in centimetres. The outer samples are
 // zero so the local mesh blends continuously into the 10 m grid.
 function correction(x: number, z: number) {
@@ -91,14 +94,16 @@ function terraceGrade(u:number, v:number, base:number) {
 }
 
 function eighthBlock(u:number,v:number,y:number){
-  const sixth = sample(twelfth[11],u,v,y,10)
+  const approach = sample(twelfth[13],u,v,y,10)
+  const fifth = sample(twelfth[12],u,v,approach,10)
+  const sixth = sample(twelfth[11],u,v,fifth,10)
   return sample(twelfth[10],u,v,westEighthGrade(u,v,sample(twelfth[9],u,v,sixth,10)),10)
 }
 
 export function avenueGrade(x: number, z: number, y: number) {
   if (x > 12 && x < 78 && z > 238 && z < 273) return eleventh(...inAvenue(x, z), y + correction(x, z))
   const prior=approachBase(x, z, seventhGrade(x, z, rioGrade(x, z, y + correction(x, z))))
-  const base = x > -1064 && x < -789 && z > 140 && z < 570 ? eighthBlock(...inAvenue(x,z),prior) : prior
+  const base = x > -1104 && x < -789 && z > 140 && z < 680 ? eighthBlock(...inAvenue(x,z),prior) : prior
   if (x > -944 && x < -263 && z > -192 && z < 274) {
     const [u, v] = inAvenue(x, z)
     // The far west corner reaches the old x = -944 grade perimeter.
@@ -136,7 +141,7 @@ export function upperSoil(x: number, z: number, margin = 0) {
   if (u > -850 - margin && u < -244 + margin && v > 72 - margin && v < 247 + margin) return true
   // Rio Grande to Nueces and West Sixth. Keep the full 10 m grid
   // along the patch boundaries at both viewing distances.
-  if (x > -1060 - margin && x < -944 + margin && z > 330 - margin && z < 580 + margin) return true
+  if (x > -1100 - margin && x < -944 + margin && z > 330 - margin && z < 680 + margin) return true
   if (x > -1020 - margin && x < -944 + margin && z > 240 - margin && z < 330 + margin) return true
   if (x > -990 - margin && x < -944 + margin && z > 175 - margin && z < 360 + margin) return true
   if (x > -950 - margin && x < -520 + margin && z > 170 - margin && z < 680 + margin) return true

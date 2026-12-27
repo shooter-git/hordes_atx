@@ -3,6 +3,7 @@ import type { Batch, V } from './mesh'
 import { raw } from './column'
 import { parkingSites, type ParkingSite } from './parkingSites'
 import type { Ground } from './lavacaDetails'
+import { openBays } from './parkingInterior'
 import {
   approachLength,
   taperWidth,
@@ -69,7 +70,12 @@ function runsOf(g: Batch, from = 0, runs: Runs = { ends: [], boxes: [] }) {
 
 // Retain the four-vertex layout of untouched walls for software occlusion.
 // Interpolated fragments contribute to the depth buffer and BVH only.
-export type FacadeCuts = { count: number; open: Set<number> }
+// `open` names each cut wall by its first vertex, with the garages behind its
+// holes. Their walls are solid, so such a wall still hides what lies beyond
+// them. An empty list is a hole one sees the city through.
+export type FacadeCuts = { count: number; open: Map<number, ParkingSite[]> }
+/** Closed all round but for its gate. */
+export const sealed = (p: ParkingSite) => p.id !== openBays && !returnGate(p)
 export function openParking(
   g: Batch,
   sites: ParkingSite[],
@@ -80,7 +86,17 @@ export function openParking(
   if (!sites.length || !g.idx.length) return
   const limit = g.pos.length / 3
   let runs = runsOf(g)
-  const open = facade ? new Set<number>() : undefined
+  const open = facade ? new Map<number, ParkingSite[]>() : undefined
+  // Which wall a new corner belongs to.
+  const walls: number[] = []
+  const wallOf = (i: number) => (i < limit ? i - (i % 4) : walls[i - limit])
+  function pierce(i: number, p: ParkingSite, shut: boolean) {
+    const wall = wallOf(i),
+      behind = open!.get(wall)
+    if (!shut || (behind && !behind.length)) open!.set(wall, [])
+    else if (!behind) open!.set(wall, [p])
+    else if (!behind.includes(p)) behind.push(p)
+  }
   for (const p of sites) {
     const sill = gateFloor(p, ground),
       h = p.rise - slabThickness
@@ -193,6 +209,19 @@ export function openParking(
         (h <= y ? 16 : h >= Y + slope * v ? 32 : 0)
       )
     }
+    // Through a hole in the front one looks into the garage. A fin that
+    // stands out from it can be looked past.
+    const fronts = (i: number) => {
+      const at = (q: number) => {
+        const x = pos[q * 3] - px,
+          z = pos[q * 3 + 2] - pz
+        return [dz * x - dx * z, dx * x + dz * z]
+      }
+      const [u, v] = at(i),
+        [U, V] = at(i + 1)
+      if (Math.abs(U - u) < Math.abs(V - v)) return false
+      return [l, r].every((e) => v + ((V - v) * (Math.max(Math.min(u, U), Math.min(Math.max(u, U), e)) - u)) / (U - u) > -1)
+    }
     function cross(i: number, j: number, t: number) {
       if (t < 1e-8) return i
       if (t > 1 - 1e-8) return j
@@ -201,6 +230,7 @@ export function openParking(
         const a = raw(list)
         for (let k = 0; k < d; k++) list.push(a[i * d + k] + t * (a[j * d + k] - a[i * d + k]))
       }
+      if (open) walls.push(wallOf(i))
       pos = raw(g.pos)
       return n
     }
@@ -237,7 +267,7 @@ export function openParking(
           idx[at++] = c
           continue
         }
-        if (open) for (const i of [a, b, c]) if (i < limit) open.add(i - (i % 4))
+        if (open) pierce(a, p, sealed(p) && (f > 0 || fronts(wallOf(a))))
         let poly = [a, b, c]
         for (let s = 0; s < 6 && poly.length >= 3; s++) {
           const outside: number[] = [],
