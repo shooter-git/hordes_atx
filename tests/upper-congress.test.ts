@@ -161,6 +161,11 @@ test('A walk is cut to the edge of a bay and no further', () => {
       assert.ok((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 0)
       assert.ok(inBay(...inAvenue(a[0], a[1])))
     }
+    // Rims, floors and bricks lie face up, or stand.
+    for (let i = 0; i < g.idx.length; i += 3) {
+      const [a, b, c] = g.idx.slice(i, i + 3).map((k) => [g.pos[k * 3], g.pos[k * 3 + 2]])
+      assert.ok((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 1e-4)
+    }
     // The kerb and the strip behind it leave the bays open.
     const rim = new Batch()
     curbLine(rim, r, drawn, city.ground)

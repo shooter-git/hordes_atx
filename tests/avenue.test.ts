@@ -25,6 +25,7 @@ import {
 } from '../src/avenuePlan'
 import { Batch } from '../src/mesh'
 import { corridor } from '../src/corridor'
+import { grassFrom } from '../src/slabRow'
 import { TowerTime } from '../src/towerTime'
 import { groundLots } from '../src/theatrePlan'
 import type { Point, World } from '../src/world'
@@ -225,8 +226,10 @@ test('ten Congress blocks keep their sloped paving clear of intersections, and t
     const { len } = avenueFrame(r)
     const markings = new Batch(),
       walks = new Batch()
-    avenuePaving(r, walks, city.ground, display)
+    avenuePaving(r, walks, city.ground, display, new Batch(), new Batch())
     assert.ok(walks.idx.length > 500 && len > 90)
+    // Past that mark the bricks would wear the grain of a lawn.
+    for (let i = 1; i < walks.uv.length; i += 2) assert.ok(walks.uv[i] < grassFrom)
     assert.ok(paving(r))
     if (ownMarkings(r)) {
       avenuePaint(r, markings, city.ground)

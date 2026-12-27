@@ -7,6 +7,7 @@ import { avenueBays, clearOfBays } from './avenueBays'
 import { avenue, inAvenue } from './avenuePlan'
 import upper from './data/upperCongress.json'
 import type { Batch, V } from './mesh'
+import { inside } from './siteFrame'
 import type { Road, World, Point } from './world'
 
 type Ground = (x: number, z: number) => number
@@ -119,7 +120,13 @@ function slab(g: Batch, ground: Ground, corners: Corner[], tint: number) {
       const [x, z] = avenue(u, v)
       g.vertex(x, ground(x, z) + lift, z, tint, s, t)
     }
-    for (let i = 2; i < piece.length; i++) g.idx.push(start, start + i - 1, start + i)
+    // Face up on both sides of the street.
+    const turn = piece.reduce((n, [u, v], i) => {
+      const [U, V] = piece[(i + 1) % piece.length]
+      return n + u * V - v * U
+    }, 0)
+    const up = turn < 0 ? 1 : 0
+    for (let i = 2; i < piece.length; i++) g.idx.push(start, start + i - up, start + i - 1 + up)
   }
 }
 
@@ -186,12 +193,31 @@ function upperWalk(r: Road, block: number, g: Batch, ground: Ground, world: Worl
           ground,
           corners.map(({ x, z, s, d }) => {
             const lift = block === 800 ? 0.127 - 0.006 * (d - 10.27) : 0.053
-            return [x, z, lift, s * scale, (d - 10.27) * scale]
+            return [x, z, lift, s * scale, (10.27 - d) * scale]
           }),
           tint
         )
       }
   }
+}
+
+/** The outlines beside a block that its walk may run up to. */
+const shopsBy = (r: Road, world: World) => {
+  const [[x, z], [X, Z]] = r.p
+  const by = ([a, b]: Point) =>
+    a > Math.min(x, X) - 60 &&
+    a < Math.max(x, X) + 60 &&
+    b > Math.min(z, Z) - 60 &&
+    b < Math.max(z, Z) + 60
+  return world.buildings.filter((b) => b.p.some(by)).map((b) => b.p)
+}
+/** How far out the walk goes to meet a wall that stands up to 1.8 m behind its edge. */
+function toShops(shops: Point[][], at: (d: number) => Point, edge: number) {
+  for (let d = edge; d < edge + 1.8; d += 0.1) {
+    const [x, z] = at(d)
+    if (shops.some((p) => inside(x, z, p))) return d === edge ? edge : d + 0.05
+  }
+  return edge
 }
 
 export function avenuePaving(r: Road, g: Batch, ground: Ground, world: World, lot = g, paint = g) {
@@ -219,16 +245,26 @@ export function avenuePaving(r: Road, g: Batch, ground: Ground, world: World, lo
     const base = (s: number, d: number) =>
       Math.max(0.04, 0.142 - 0.0098 * (d - 10.9) - 0.059 * Math.max(0, 1 - Math.min(s, len - s) / 13))
     const n = Math.ceil(len / 1.39)
+    const last = widths[widths.length - 1]
+    const shops = block >= 600 ? shopsBy(r, world) : []
+    const back = Array.from({ length: n + 1 }, (_, j) =>
+      toShops(shops, (d) => at((len * j) / n, side * d), last)
+    )
+    if (block >= 600) widths.push(last)
     for (let j = 0; j < n; j++) {
       const a = (len * j) / n,
         b = (len * (j + 1)) / n
       for (let k = 1; k < widths.length; k++) {
         const l = widths[k - 1],
-          h = widths[k]
+          h = widths[k],
+          whole = h > l
+        // The last bricks end at the wall.
+        const [p, q] = whole ? [h, h] : [back[j], back[j + 1]]
+        if (!whole && p === l && q === l) continue
         const corners = [
           [a, l],
-          [a, h],
-          [b, h],
+          [a, p],
+          [b, q],
           [b, l],
         ]
         if (corners.some(([s, d]) => inLane(world, ...at(s, side * d), r))) continue
@@ -246,7 +282,7 @@ export function avenuePaving(r: Road, g: Batch, ground: Ground, world: World, lo
         slab(
           g,
           ground,
-          corners.map(([s, d]) => [...at(s, d * side), base(s, d), s * scale, (d - 10.88) * scale]),
+          corners.map(([s, d]) => [...at(s, d * side), base(s, d), s * scale, (10.88 - d) * scale]),
           c
         )
       }

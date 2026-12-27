@@ -2,6 +2,7 @@ import { avenue, inAvenue } from './avenuePlan'
 import { inLane } from './clearance'
 import upper from './data/upperCongress.json'
 import type { Batch, V } from './mesh'
+import { slabRow } from './slabRow'
 import type { Point, World } from './world'
 
 // Parking on Congress between Sixth and Eleventh. The cars stand nose in, in
@@ -156,7 +157,7 @@ export function avenueBays(
     if (mouth[0] < north || mouth[1] > south) continue
     const at = (u: number, v: number, rise: number, color: number) => {
       const [x, z] = avenue(u, v)
-      g.vertex(x, ground(x, z) + rise, z, color, u, v - 500)
+      g.vertex(x, ground(x, z) + rise, z, color, u, slabRow(v))
     }
     // In strips across the slope, so that the floor follows the street.
     const n = Math.ceil((box[3] - box[1]) / 2.4)
@@ -228,18 +229,22 @@ export function avenueBays(
         ])
         // Lower where it meets the kerb of the street.
         const rise = ([u]: Spot) => 0.09 + 0.055 * Math.min(1, Math.abs(u - kerb) / 1.2)
-        const k = g.pos.length / 3
-        for (const [e, out, h] of [
-          [p, 0, 0.05],
-          [q, 0, 0.05],
-          [q, 0, rise(q)],
-          [p, 0, rise(p)],
-          [q, 0.16, rise(q)],
-          [p, 0.16, rise(p)],
-        ] as [Spot, number, number][])
-          at(e[0] + nu * out, e[1] + nv * out, h, 0xb8b3a6)
-        g.idx.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 3, k + 2, k + 4, k + 3, k + 4, k + 5)
-        g.idx.push(k, k + 2, k + 1, k, k + 3, k + 2, k + 3, k + 4, k + 2, k + 3, k + 5, k + 4)
+        // The face toward the bay, and the top.
+        const [m, o] = (b[0] - a[0]) * nv < (b[1] - a[1]) * nu ? [p, q] : [q, p]
+        for (const [low, far] of [
+          [0.05, 0],
+          [0, 0.16],
+        ]) {
+          const k = g.pos.length / 3
+          for (const [e, out, h] of [
+            [m, 0, low || rise(m)],
+            [o, 0, low || rise(o)],
+            [o, far, rise(o)],
+            [m, far, rise(m)],
+          ] as [Spot, number, number][])
+            at(e[0] + nu * out, e[1] + nv * out, h, 0xb8b3a6)
+          g.idx.push(k, k + 1, k + 2, k, k + 2, k + 3)
+        }
       }
     })
   }
