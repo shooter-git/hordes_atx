@@ -4,7 +4,9 @@ import { westEighthBounds } from './westEighthRoad'
 import { westTenthBounds } from './westTenthRoad'
 import {sideIndex,sideRoads,sideEntrances,westRoad} from './sideStreets'
 import { upperSoil } from './avenueGrade'
-import { avenue } from './avenuePlan'
+import { bayMouths } from './avenueBays'
+import { avenue, inAvenue } from './avenuePlan'
+import { congressBlock } from './congressStreet'
 import { brazosCorner, studioApron, studioStreet, studioWidth, paving as fittedRoad } from './pavedEdges'
 import { westSeventh, seventhWalk } from './seventhStreet'
 import { socoBreaks, socoCurb } from './southStreet'
@@ -48,6 +50,13 @@ function entrances(r: Road, side: number): [number, number][] {
   if (r.name === 'COLORADO ST' && r.p[0][1] === 1111.2 && side < 0) return [[70.08, 80.27]]
   if (r.name === 'BRAZOS ST' && r.p[0][1] === 1192.8) return side > 0 ? [[58.29, 75.9]] : [[53.65, 60.16]]
   if (r.name === 'CONGRESS AVE' && r.p[0][1] === 1049.2 && side > 0) return [[29.79, 39.37]]
+  if (congressBlock(r) >= 600) {
+    const [south, north] = r.p.map((p) => inAvenue(...p)[1])
+    const open = bayMouths(south, north, side > 0)
+    // The drive of the lot at Eleventh.
+    if (r.p[1][1] < 220 && side < 0) open.push([south - 299.2, south - 288.4])
+    return open.sort((a, b) => a[0] - b[0])
+  }
   if (r.name === 'BRAZOS ST' && r.p[0][1] === 1089.5)
     return side > 0
       ? [

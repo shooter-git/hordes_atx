@@ -18,7 +18,7 @@ import { fourthDocks, fourthWalk, fourthSites } from '../src/fourthWalk'
 import { signsFor, wayfinding, roadside, fourthGuide } from '../src/streetSigns'
 import { registerPedestrians } from '../src/junction'
 import { streetTrees } from '../src/trees'
-import { avenuePaint, congressBlock } from '../src/congressStreet'
+import { congressBlock } from '../src/congressStreet'
 import { fourthPocket, direction, crossSection, crossStreet, crossPaint } from '../src/northStreets'
 
 const source: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -77,11 +77,8 @@ test('Fourth Street curb lines follow the bike bay and both approaches to Congre
 })
 
 test('Fourth narrows from three lanes to two on both flanks of Congress', () => {
-  const r = w.roads[514],
-    g = new Batch()
+  const r = w.roads[514]
   assert.equal(congressBlock(r), 400)
-  avenuePaint(r, g, city.ground, 13, 96)
-  assert.ok(g.pos.length > 1500 && g.pos.every(Number.isFinite))
   for (const id of [608, 917, 670, 542]) {
     const r = w.roads[id],
       n = crossStreet(r)

@@ -217,7 +217,7 @@ import { loadRoadReflections, vehicleNight } from './vehicleGlass'
 import { campusTower, westgate, union24 } from './campusTowers'
 import { StreamRange } from './streamRange'
 import { approaches, paintBounds, mast, registeringPedestrians } from './junction'
-import { congressBlock, avenuePaint, avenuePaving, treeGrate } from './congressStreet'
+import { congressBlock, ownMarkings, avenueCrossing, avenuePaint, avenuePaving, treeGrate } from './congressStreet'
 import { ZilkerArt } from './zilkerArt'
 import { windowPaint, probeWindows } from './windowGrid'
 import { bevel, cut } from './roadJoin'
@@ -1916,17 +1916,18 @@ export class Downtown extends T.Group {
       const refineAcross = westJoin || ninthJoin || (segment && westRoad(segment)) || segment === 390 || segment === 420 || segment === 473 || segment === 762 || segment === 109 || segment === 165 || segment === 946 || segment === 49 || segment === 734 || segment === 972
       const bus = crossing && busLane(crossing, stripeStart, to)
       if(crossing)crossPaint(r,extra,this.ground,stripeStart,to)
-      const avenueStripes=mark&&congressBlock(r)
+      const avenueStripes=mark&&ownMarkings(r)
       const soco=mark&&socoRoad(r)
       const quiet=mark&&quietStreet(r)
       // Track the painted carriageway only. No wheel bands in the
       // protected cycle lanes, curb parking or across stop lines.
-      const section = soco ? {lanes:5,span:3.05}:sixthExit ? {lanes:3,span:3.2}:avenueStripes===100 ? {lanes:4,span:3.05}:avenueStripes===500 ? {lanes:5,span:2.8}:(avenueStripes===200||avenueStripes===300||avenueStripes===400) ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing >= 12) ? crossSection(crossing, r) : undefined
+      const section = soco ? {lanes:5,span:3.05}:sixthExit ? {lanes:3,span:3.2}:avenueStripes===100 ? {lanes:4,span:3.05}:avenueStripes===200 ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing >= 12) ? crossSection(crossing, r) : undefined
       const lane = section ? section.span : avenueStripes ? 3.2 : 3.4
       const offset = section && section.lanes % 2 ? 0.5 : 0
       const shoulder = section ? section.lanes * lane * 0.5 : w
       const traffic = mark && !r.foot && !customPaint && (w >= 7 || crossing && crossing>=12 || w >= 4 && r.paint) && r.bridge == null
-      if(avenueStripes)avenuePaint(r,extra,this.ground,stripeStart,to)
+      if(avenueStripes)avenuePaint(r,extra,this.ground)
+      if(mark)avenueCrossing(r,extra,this.ground)
       const join = cut(r, i)
       const parkLines = meet && mark && meet.meet.lanes !== undefined
       // Streets with no fitted plan take the City's survey of their paint.

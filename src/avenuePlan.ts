@@ -1,5 +1,6 @@
 import sideTreeSites from './data/sideTrees.json'
 import gatewayTreeSites from './data/gatewayTrees.json'
+import upper from './data/upperCongress.json'
 import type { Point } from './world'
 
 const c = Math.cos(0.306),
@@ -116,13 +117,11 @@ export function stonePiers() {
     }
   })
 }
-// Retain the along-street stations of the four west-side City trees.
-// Align their grates to the furnishing strip on the 800 block.
-export function eighthTree([x, z]: Point): Point | undefined {
-  if (x === -195.6 && z === 471.8) return [-196.96, 471.36]
-  if (x === -199.1 && z === 485.1) return [-201.24, 484.4]
-  if (x === -202.8 && z === 496) return [-204.83, 495.33]
-  if (x === -205.7 && z === 507.2) return [-208.43, 506.3]
+// The City's list has six trees up to 3.5 m from the wells its paving survey
+// shows between the cars. pipeline/upper_congress.py pairs them.
+const bayWells = new Map(upper.trees.map(([x, z, u, v]) => [x + ',' + z, avenue(u, v)]))
+export function bayTree([x, z]: Point): Point | undefined {
+  if (z > 320 && z < 460) return bayWells.get(x + ',' + z)
 }
 
 // Keep the source inventory intact. Move four trees into the furnishing strip
@@ -242,7 +241,7 @@ export function oldGatewayTree([x,z]:Point){
 }
 export function treeByShop(p: Point): Point {
   const [x, z] = p
-  const planter = sideTree(p) ?? eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? gatewayTree(p)
+  const planter = sideTree(p) ?? bayTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? gatewayTree(p)
   if (planter) return planter
   if (x === -228.8 && z === 573) return [-230.47, 572.45]
   if (x === -248 && z === 614.7) return [-245.2, 615.6]

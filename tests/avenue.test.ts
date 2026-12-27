@@ -3,7 +3,8 @@ import {along} from '../src/secondStreet'
 import layout from '../src/data/secondStreet.json'
 import { paving } from '../src/pavedEdges'
 import { approaches } from '../src/junction'
-import { congressBlock, avenueFrame, avenuePaint, avenuePaving, treeGrate } from '../src/congressStreet'
+import { inBay } from '../src/avenueBays'
+import { congressBlock, ownMarkings, avenueFrame, avenuePaint, avenuePaving, treeGrate } from '../src/congressStreet'
 import { probeWindows, windowBand } from '../src/windowGrid'
 import { clearRoads, inLane } from '../src/clearance'
 import { profileStreets } from '../src/streetProfiles'
@@ -214,7 +215,7 @@ test('Congress pavements turn around the clock, marquee and hotel columns', () =
   }
   assert.ok(checked > 2000)
 })
-test('nine Congress blocks keep paired cycling lanes and sloped paving clear of intersections', () => {
+test('ten Congress blocks keep their sloped paving clear of intersections, and two of them markings of their own', () => {
   const display = profileStreets(clearRoads(w), w)
   const selected = display.roads.filter((r) => congressBlock(r))
   assert.deepEqual(
@@ -222,17 +223,19 @@ test('nine Congress blocks keep paired cycling lanes and sloped paving clear of 
     [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
   )
   for (const r of selected) {
-    const { local, len } = avenueFrame(r)
+    const { len } = avenueFrame(r)
     const markings = new Batch(),
       walks = new Batch()
-    avenuePaint(r, markings, city.ground, 12, len - 12)
     avenuePaving(r, walks, city.ground, display)
-    assert.ok(walks.idx.length > 500 && markings.idx.length > 600)
-    const fit = paving(r)
+    assert.ok(walks.idx.length > 500 && len > 90)
+    assert.ok(paving(r))
+    if (ownMarkings(r)) {
+      avenuePaint(r, markings, city.ground)
+      assert.ok(markings.idx.length > 600)
+    }
     const lines = new Set<number>()
     for (let i = 0; i < markings.pos.length; i += 3) {
       const [x, y, z] = markings.pos.slice(i, i + 3)
-      const [s, d] = local(x, z)
       if(congressBlock(r)===100){
         const [u,v]=inAvenue(x,z),h=y-city.ground(x,z)
         assert.ok(v>1229.99&&v<1314.01&&u> -52&&u< -25,[u,v].join())
@@ -240,41 +243,22 @@ test('nine Congress blocks keep paired cycling lanes and sloped paving clear of 
         if(Math.abs(h-.112)<1e-4)lines.add(Math.round((u-along(gateway.yellow,v))*1000))
         continue
       }
-      if(congressBlock(r)===200){
-        // This block is registered against the two crosswalks. The raised
-        // bypass extends beyond the old curb, behind the loading island.
-        const [u,v]=inAvenue(x,z)
-        assert.ok(v>1122.02&&v<1210.89&&u>-52.92&&u< -22.54)
-        const h=y-city.ground(x,z)
-        assert.ok(h>.058&&h<.3)
-        if(Math.abs(h-.115)<1e-4)lines.add(Math.round((u-along(layout.yellow,v))*1000))
-        continue
-      }
-      assert.ok(s >= 11.84 && s <= len - 11.84)
-      if (fit)
-        assert.ok(
-          -d > fit.offset(s, -10) && -d < fit.offset(s, 10),
-          JSON.stringify([s, d, fit.offset(s, -10), fit.offset(s, 10)])
-        )
-      else assert.ok(Math.abs(d) < 9.5)
-      assert.ok(y - city.ground(x, z) > 0.103)
-      // Invert the fitted shoulder when checking separation stripes.
-      // The edge of Fourth follows a different lane group than Fifth.
-      let offset=d+(fit?.offset(s,0)??0)
-      if(fit && congressBlock(r)<=400 && Math.abs(offset)>6.4){
-        const side=Math.sign(offset)
-        const reach=side*(fit.offset(s,0)-fit.offset(s,-side*10))
-        offset=side*(6.4+(Math.abs(offset)-6.4)*3.6/(reach-6.4))
-      }
-      lines.add(Math.round(offset*100))
+      // This block is registered against the two crosswalks. The raised
+      // bypass extends beyond the old curb, behind the loading island.
+      const [u,v]=inAvenue(x,z)
+      assert.ok(v>1122.02&&v<1210.89&&u>-52.92&&u< -22.54)
+      const h=y-city.ground(x,z)
+      assert.ok(h>.058&&h<.3)
+      if(Math.abs(h-.115)<1e-4)lines.add(Math.round((u-along(layout.yellow,v))*1000))
     }
     if(congressBlock(r)===100){
       for(const edge of [2874,2986,-2944,-3056,-5894,-6006,-8854,-8966])assert.ok(lines.has(edge),String(edge))
-    }else for (const side of [-1, 1])
-      for (const x of congressBlock(r)===200?[2984,3112,6344,6456]:congressBlock(r)===500 ? [414, 426, 694] : [314, 326, 634, 646, 706, 718, 922, 934])
-        assert.ok(lines.has(side * x))
+    }else if(congressBlock(r)===200)for (const side of [-1, 1])
+      for (const x of [2984,3112,6344,6456]) assert.ok(lines.has(side * x))
     for (let i = 0; i < walks.pos.length; i += 3) {
       const [x, y, z] = walks.pos.slice(i, i + 3)
+      // The floor of a parking bay meets the street under the lowered kerb.
+      if (inBay(...inAvenue(x, z), 0.3)) continue
       assert.ok(!inLane(display, x, z))
       const h = y - city.ground(x, z)
       assert.ok(h > 0.02 && h < 0.15)
@@ -336,30 +320,19 @@ test('upper Congress separators stay in the buffers and both walk edges meet eac
     assert.equal(selected.length, 3)
     for (const r of selected) {
       const { local, len } = avenueFrame(r)
-      const { from, to } = approaches(display, r, 1)
-      const paint = new Batch(),
-        walk = new Batch()
-      avenuePaint(r, paint, city.ground, from, to)
+      const walk = new Batch()
       avenuePaving(r, walk, city.ground, display)
-      const sides = [-1, 1]
-      const stations = [new Set<number>(), new Set<number>()]
-      for (let i = 0; i < paint.pos.length; i += 3) {
-        const [x, y, z] = paint.pos.slice(i, i + 3)
-        if (y - city.ground(x, z) < 0.8) continue
-        const [s, d] = local(x, z)
-        assert.ok(Math.abs(Math.abs(d) - 6.76) < 0.07)
-        assert.ok(s > from + 2 && s < to - 2 && !inLane(display, x, z, r))
-        stations[Number(d > 0)].add(Math.round(s))
-      }
-      for (const side of sides) {
-        assert.ok(stations[Number(side > 0)].size >= 12)
+      const fit = paving(r)
+      for (const side of [-1, 1]) {
         let first = len,
           last = 0
         for (let i = 0; i < walk.pos.length; i += 3) {
           const [x, y, z] = walk.pos.slice(i, i + 3)
+          if (inBay(...inAvenue(x, z), 0.3)) continue
           assert.ok(!inLane(display, x, z) && y > city.ground(x, z))
           const [s, d] = local(x, z)
-          if (Math.abs(d * side - 10.27) > 0.001) continue
+          const edge = fit ? -side * fit.offset(s, -side * 10.27) : 10.27
+          if (Math.abs(d * side - edge) > 0.02) continue
           first = Math.min(first, s)
           last = Math.max(last, s)
         }
