@@ -11,7 +11,7 @@ Nine City outlines from West Avenue to Lamar are modelled in `src/seaholmWestPla
 | 125426 | 111 Sandra Muraida | 69.8 | Curved glass lens and cream balconies over brick parking |
 | 187309 | 311 Bowie | 141 | Pale framed tower over screened parking |
 | 392971 | 300 block, West Avenue | 28.9 | Brick and stucco flats |
-| 274061 | Flats by the railway | 32.5 | Long bar that follows the track |
+| 274061 | Flats by the railway | 32.5 | Bars round a planted court, a parking deck and a pool ([roofs](roofs.md)) |
 | 334134 | Bowie Street garage | 30.6 | Open concrete decks |
 
 ## What is inferred
