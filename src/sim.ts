@@ -3008,8 +3008,9 @@ export class Simulation extends City{
     if(valid(a.x+sx,a.z+sz)){a.x+=sx;a.z+=sz}
    }
    // Against a rack, bench or bin: along its outline, round the nearer end.
+   // A bench is too long to carry a player along; they steer round it.
    if(Math.hypot(a.x-x0,a.z-z0)<step*.5)for(const b of this.propsNear(a.x,a.z,walker+.25)){
-    if(Math.abs(b.y-a.y)>2)continue
+    if(Math.abs(b.y-a.y)>2||'gear' in a&&b.hu>.5)continue
     const ex=a.x-b.x,ez=a.z-b.z,u=ex*b.ux+ez*b.uz,v=ex*b.vx+ez*b.vz
     const nu=u-clamp(u,-b.hu,b.hu),nv=v-clamp(v,-b.hv,b.hv),off=Math.hypot(nu,nv)
     if(!off||off>walker+.25)continue
