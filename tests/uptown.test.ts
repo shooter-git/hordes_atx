@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import * as T from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
+import { congressWalls } from '../src/congressWalls'
 import { Batch } from '../src/mesh'
+import { StreetVisibility } from '../src/streetVisibility'
 import { parkingInterior } from '../src/parkingInterior'
 import { City } from '../src/city'
 import type { World } from '../src/world'
@@ -101,6 +103,32 @@ test('the museum arcades and patio stay walkable around their columns', () => {
   let free = 0
   for (let z = -668; z > -742; z -= 2) if ([183, 186.5, 187.8, 193, 197, 199.6, 201.5, 205, 208].some((x) => !city.blocked(x, z, 0.4))) free++
   assert.ok(free >= 36, String(free))
+})
+
+test('the halls hide the city behind them up to their eaves, and a shot meets the wall it is aimed at', () => {
+  const view = new StreetVisibility(),
+    eye = new T.PerspectiveCamera(60, 16 / 9, 0.1, 5000)
+  for (const id of [blanton.smith, blanton.michener]) {
+    const g = new Batch()
+    congressWalls(hall(id), g)
+    const m = g.mesh(new T.MeshBasicMaterial({ side: T.DoubleSide }))
+    eye.position.set(197.5, 32.2, -705.5)
+    const way = new T.Vector3(id === blanton.smith ? -1 : 1, 0, id === blanton.smith ? 0.1 : -0.1).normalize()
+    eye.lookAt(eye.position.clone().add(way))
+    eye.updateMatrixWorld()
+    view.begin(eye, [m])
+    // A block as high as the hall some 120 m behind it is hidden, and a tower is not.
+    const box = (top: number) => new T.Box3().setFromCenterAndSize(eye.position.clone().addScaledVector(way, 150).setY(20 + top / 2), new T.Vector3(20, top - 20, 20))
+    assert.ok(!view.open(box(60)), id)
+    assert.ok(view.open(box(220)), id)
+    // Above the arcade the outer wall stands nearer than the core.
+    const up = new T.Vector3(way.x, 0.5, way.z).normalize(),
+      hit = new T.Raycaster(eye.position, up).intersectObject(m)[0]
+    assert.ok(hit.point.y > blanton.head && hit.point.y < blanton.eave, id)
+    const face = museumWall(hall(id)),
+      off = Math.min(...face.map(([x, z], i) => { const [X, Z] = face[(i + 1) % face.length]; return Math.abs((X - x) * (hit.point.z - z) - (Z - z) * (hit.point.x - x)) / Math.hypot(X - x, Z - z) }))
+    assert.ok(off < 0.05, [id, off].join())
+  }
 })
 
 test('the beds and paving of the patio lie clear of the halls, and nothing older is laid there', () => {
