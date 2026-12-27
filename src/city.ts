@@ -27,6 +27,7 @@ import {westWalk} from './bremondPlan'
 import {plazaGrade as countyPlazaGrade} from './plazaGrade'
 import {plazaFixtures,plazaRoof} from './justicePlan'
 import {cathedralWalk} from './cathedralSteps'
+import {byFront,frontWalk,frontWalls} from './frontSteps'
 import {onPark,parkShut,waterlooDeck} from './waterlooPlan'
 import {streetSheet,updateStreetHeights} from './streetSheets'
 import {byCourts,byPolice,guardedGround,hasGuarded} from './guardedGround'
@@ -250,6 +251,7 @@ export class City {
    obstacles.push(...civicObstacles)
   }
   if(this.hasGarage)obstacles.push(...bedWalls)
+  if(world.terrain.step===10&&world.buildings.some(b=>b.id==='487353'))obstacles.push(...frontWalls)
   if(this.hasLibrary)obstacles.push(lightWell,...piers)
   if(this.campusCourt)obstacles.push(shelter,...porches)
   if(world.buildings.some(b=>b.landmark==='capitol')){
@@ -416,7 +418,8 @@ export class City {
   // The creeks' beds, which the terrain smooths over.
   const y=this.creeks&&inBed(x,z)&&this.bridge(x,z,level)===undefined?h+bedCut(x,z):h
   // Beside the convention center's dig the ground came down with the old hall.
-  return this.creeks&&byCorner(x,z)&&this.bridge(x,z,level)===undefined?corner(x,z,y):y
+  if(this.creeks&&byCorner(x,z)&&this.bridge(x,z,level)===undefined)return corner(x,z,y)
+  return this.creeks?frontWalk(x,z,y):y
  }
  private landHeight(x:number,z:number,level?:number){
   // I-35's own surveyed sheet, its bridges and the streets beneath them.
@@ -602,9 +605,9 @@ export class City {
   return this.creeks&&(byStadium(x,z)&&stadiumShut(x,z,y,r)||siteShut(x,z,y,r)||unionShut(x,z,y,r))
  }
  // Whether a building at this place has gone, come or been measured anew, or
- // the substation's wall and frames, the LBJ Library's terrace, Waterloo Park's, the stadium's stands, Barton Springs Pool, the convention center's dig or the railway's bridges are here.
+ // the substation's wall and frames, the LBJ Library's terrace, Waterloo Park's, the stadium's stands, Barton Springs Pool, the convention center's dig, the railway's bridges or the steps of a front are here.
  protected rebuilt(x:number,z:number,r=0){
-  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||onTerrace(x,z,1+r)||onPark(x,z)||byStadium(x,z)||bySprings(x,z)||bySite(x,z)||byUnion(x,z)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
+  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||onTerrace(x,z,1+r)||onPark(x,z)||byStadium(x,z)||bySprings(x,z)||bySite(x,z)||byUnion(x,z)||byFront(x,z)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
  }
  protected recoverWalker(x:number,z:number){
   const aisle=this.recoverTrailer(x,z,.35)
