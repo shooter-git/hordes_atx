@@ -6,6 +6,7 @@ import { builtIn } from './graphics'
 import { beginAt, usualHour } from './opening'
 import { createSim, wrap, type Simulation, type Role, type Sfx } from './sim'
 import { Sound } from './audio'
+import * as saves from './saves'
 import * as ui from './ui'
 import { mates, plain } from './mates'
 import { apostrophe, dots } from './glyphs'
@@ -87,14 +88,18 @@ const friends =
         role: () => role,
         showing: () => screen === 'friends',
         open: () => menu('friends'),
-        enter: () => void start(false, true),
-        idle: () => !paused && ['home', 'friends', 'roles', 'starts', 'outbreak', 'settings', 'controls'].includes(screen),
+        enter: () => void start('', true),
+        idle: () => !paused && ['home', 'friends', 'saves', 'roles', 'starts', 'outbreak', 'settings', 'controls'].includes(screen),
         busy: () => loading,
         offer: () => void offer(),
+        hands: () => (input.touch ? 'touch' : input.pad ? 'pad' : 'keys'),
+        binding: () => !!input.remap,
+        booth: { context: () => sound.context, voices: () => sound.booth, giveWay: (share) => sound.giveWay(share) },
       })
     : undefined
 const party = () => spaces?.together ?? friends?.together
 mates.name = (id) => party()?.name(id) ?? ''
+mates.talks = (id) => !!friends?.voice.speaks(id)
 installation.keepUp(() => screen === 'home' && !paused && !loading && !party(), ui.toast)
 // Where keys and a pad can go on the page that is up, in order.
 const places = () =>
@@ -104,13 +109,13 @@ const places = () =>
         ...document.querySelectorAll<HTMLElement>('.tools button:not([hidden])'),
       ]
     : Array.from(document.querySelectorAll<HTMLElement>('#panel :is(button, input, select, summary, details[open] p):not([disabled])'))
-/** Shows whoever goes by keys or a pad where they are: at the way to the page they came `from`, on what is chosen, or on the first of a page of choices. */
+/** Shows whoever goes by keys or a pad where they are: at the way to the page they came `from`, on what is chosen, or on the first of a page of choices. Where a save would be written over, on the way back. */
 function settle(from?: string) {
   if (!document.body.classList.contains('steered')) return
   const list = places()
   // The page itself has made its sound.
   pressed = performance.now()
-  ;(list.find((a) => a.id === from) ?? list.find((a) => a.matches('.active')) ?? (choosing.includes(screen) ? list[0] : undefined))?.focus()
+  ;(list.find((a) => a.id === from) ?? list.find((a) => a.matches('.active')) ?? (screen === 'replace' ? list.at(-1) : careful.includes(screen) ? list[0] : undefined))?.focus()
 }
 /** Moves the focus, or presses what has it. False for a key the browser is to act on itself. */
 function navigate(code: string, keys = false) {
@@ -136,7 +141,7 @@ function navigate(code: string, keys = false) {
   // The browser shows where a pad has gone only until the first click.
   document.body.classList.add('steered')
   // Nothing is chosen, and no key changed, that they can't see they are on.
-  if (i < 0 && choosing.includes(screen)) return settle()
+  if (i < 0 && careful.includes(screen)) return settle()
   if (press) {
     // A list goes on to its next, as a switch does.
     if (el instanceof HTMLSelectElement) turnTo(el, (el.selectedIndex + 1) % el.length)
@@ -145,7 +150,7 @@ function navigate(code: string, keys = false) {
   }
   // Rows may stand side by side: sideways to the next, up and down to the one
   // over or under it, and past the last of them to what follows.
-  const block = i < 0 ? undefined : el.closest('nav, .cards, .paused')
+  const block = i < 0 ? undefined : el.closest('nav, .cards, .paused, .saves')
   if (block) {
     const rows = list.filter((a) => block.contains(a)),
       next = side
@@ -205,21 +210,91 @@ function kept() {
   const together = party()
   if (!together?.shared) return ''
   const { owner } = together,
-    name = friends ? ' under the same name' : ''
+    name = friends && !friends.known ? ' under the same name' : ''
   if (owner)
-    return `${plain(owner)} is running the game, so only they can save it. Your health, gear and kills are kept in their save, and here if you leave and come back${name}.`
+    return p().hp > 0
+      ? `${plain(owner)} is running the game. Saving keeps a copy of it on your side too, so any of you can bring it back. Your health, gear and kills are also here if you leave and come back${name}.`
+      : `You can${apostrophe}t save while you${apostrophe}re down.`
   return p().hp > 0
-    ? `Saving keeps your friends${apostrophe} health, gear and kills too, for when they join you again${name}.`
+    ? `Saving keeps your friends${apostrophe} health, gear and kills too, for when they join you again${name}. Each of them gets a copy.`
     : `You can${apostrophe}t save while you${apostrophe}re down.`
 }
+// The save to go back to from this run: its own, or else the latest like it.
+function lastSave() {
+  const { saved, guests } = sim.state,
+    crew = saves.list('crew')
+  return (
+    [...crew, ...saves.list('solo')].find((e) => e.run === saved) ??
+    (party()?.shared || guests?.length ? crew : saves.kept('solo'))[0]
+  )
+}
+let saving = false
+/**
+ * Puts the run away. Whoever is in a friend's keeps the whole of it too, so any
+ * of them can bring it back. `over`: in place of that one. `copy`: it was the
+ * one running it who saved, and this is the others' share, which asks nothing.
+ */
+async function save(over?: string, copy = false) {
+  const together = party(),
+    run = sim,
+    s = together && run.puppet ? together.entire(run) : run.state
+  if (saving) return
+  if (!s) return ui.toast('Still fetching the run. Try again in a few seconds.')
+  const others = together?.shared ? Object.keys(s.players).filter((id) => id !== local) : [],
+    place = saves.home(s, others.length > 0),
+    key = place.key ?? over
+  if (copy) {
+    // Never over one that is further along, played on without them.
+    const own = saves.list('crew').find((e) => e.run === place.run)
+    if (own && own.hours > s.hours) return
+    if (!key) return ui.toast('Your friends saved. For a copy of your own, pause and choose Save game.')
+  }
+  if (!key) return menu('replace')
+  saving = true
+  try {
+    // Whoever has played in it, those here first.
+    const before = saves.list(place.where).find((e) => e.run === place.run)?.who ?? [],
+      who = [...others.map((id) => together?.name(id) ?? ''), ...(s.guests ?? []).map((g) => g.name ?? (friends ? g.who : '')), ...before]
+    const whole = () => {
+      const live = run.state
+      run.state = s
+      try {
+        return together?.save(run, local) ?? run.save()
+      } finally {
+        run.state = live
+      }
+    }
+    await saves.put(key, s, whole, {
+      run: place.run,
+      at: Date.now(),
+      hours: s.hours,
+      left: s.remaining,
+      kills: s.players[local]?.kills ?? 0,
+      who: [...new Set(who.filter(Boolean))].slice(0, 3),
+    })
+    together?.put(run)
+    ui.toast(copy ? 'Saved. You have a copy too.' : spaces ? 'Progress saved' : 'Progress saved on this device')
+  } catch (e) {
+    const full = e instanceof DOMException && /quota/i.test(e.name)
+    ui.toast(full ? 'No room left to save. Delete a saved game from the main menu.' : 'No storage available')
+  }
+  saving = false
+  if (screen === 'replace' && !copy) menu('back')
+  else if (screen === 'pause') pausePanel()
+}
+// Whose run the pause menu was drawn for: a friend may take it over meanwhile.
+let runner = ''
 function pausePanel() {
-  ui.pause(friends?.label, kept(), p().hp > 0, ui.standing(sim, p()))
+  runner = party()?.owner ?? ''
+  ui.pause(friends?.label, kept(), p().hp > 0, ui.standing(sim, p()), lastSave())
   ui.behind(!!party()?.shared, p())
   if (blind) ui.reload($('panel'))
   profile?.button($('panel'))
 }
 // The rows that go on working while a run waits for the city.
-const choosing = ['roles', 'starts', 'outbreak', 'settings', 'controls']
+const choosing = ['roles', 'starts', 'outbreak', 'settings', 'controls'],
+  // Where a press does nothing until it can be seen what is pressed.
+  careful = [...choosing, 'saves', 'replace']
 function menu(s: string) {
   if (installation.guide.open) {
     if (s === 'back' || s === 'pause') installation.guide.close()
@@ -279,6 +354,12 @@ function menu(s: string) {
     case 'outbreak':
       ui.outbreakPicker(cfg.horde)
       break
+    case 'saves':
+      ui.saves()
+      break
+    case 'replace':
+      ui.replace(saves.home(sim.state, !!party()?.shared).where)
+      break
     case 'friends':
       // Its own way into a run stands in for the menu's.
       if (!paused) $('menu').innerHTML = ''
@@ -286,7 +367,7 @@ function menu(s: string) {
       break
     case 'result':
       victory = sim.state.won
-      ui.result(sim, p(), victory)
+      ui.result(sim, p(), victory, lastSave())
       if (party()?.shared && !sim.state.won) {
         $('play').lastChild!.textContent = 'Back to your friends'
         $('play').insertAdjacentHTML('afterend', `<p class="friends-keep">You${apostrophe}ll start again beside them, with new gear.</p>`)
@@ -323,6 +404,7 @@ let bright = cfg.brightness
 function frame(now: number) {
   requestAnimationFrame(frame)
   input.axes = input.poll()
+  friends?.voice.hold('pad', input.talk)
   if (screen === 'home' && input.pad !== padded) {
     padded = input.pad
     ui.hints(input)
@@ -332,6 +414,8 @@ function frame(now: number) {
   if (!input.active) {
     const { hp } = p() ?? { hp: 0 }
     party()?.idle(sim, local, now)
+    if (party()?.due(local)) void save(undefined, true)
+    if (screen === 'pause' && (party()?.owner ?? '') !== runner) pausePanel()
     if (paused && p()) {
       if (screen === 'pause') ui.behind(!!party()?.shared, p())
       if (party()?.shared && p().hp < hp) sound.struck()
@@ -379,6 +463,7 @@ function frame(now: number) {
     debt -= step
   }
   party()?.frame(sim, local, events, dt)
+  if (party()?.due(local)) void save(undefined, true)
   carry()
   view.draw(sim, p(), dt, events, input.zoomStep)
   input.zoomStep = 0
@@ -479,10 +564,11 @@ const city = () => Promise.all([land(), import('./render')])
 // How far it has come, on the button of a run waiting for it (`awaited`) and
 // across the foot of the menu.
 const wait = new Loading(mobile)
-let awaited = 'play'
+const way = (save: string) => (save ? `[data-save="${save}"]` : '#play')
+let awaited = way('')
 function hold() {
-  for (const id of ['play', 'load', 'friends']) document.getElementById(id)?.setAttribute('disabled', '')
-  const button = document.getElementById(awaited)
+  for (const b of document.querySelectorAll('#play, #saves, #friends, .saves #back, [data-save], [data-drop]')) b.setAttribute('disabled', '')
+  const button = document.querySelector(awaited)
   button?.classList.add('awaited')
   // The menu was drawn again: the words are back at once.
   if (button) button.textContent = spaces?.said || 'Loading downtown' + dots
@@ -607,6 +693,16 @@ const ready = (spaces ? spaces.shown().then(city) : city())
     window.dispatchEvent(new CustomEvent('atx-load-failed', { detail: graphics }))
     return null
   })
+// The one save from before there were lists, moved onto its own once the city
+// is in and there is time for it.
+const adopted = ready.then(async (world) => {
+  const moved = world ? await saves.adopt(!spaces) : undefined
+  if (moved && !loading) {
+    if (screen === 'home') ui.home(role, input, friends?.label)
+    else if (screen === 'saves') ui.saves()
+  }
+  return moved
+})
 // The browser took the graphics card away, usually for memory. The run itself
 // is unharmed, so it can still be saved from the pause menu; only a new page
 // can draw again, since a phone has let go of the city's own copies.
@@ -631,15 +727,17 @@ async function offer() {
 // `entering`: only into a friend's run, never one of your own instead.
 // Each run has its own order of skies. Under test it stays a clear day.
 const newSkies = () => (debug || navigator.webdriver ? undefined : Math.floor(Math.random() * 1e6))
-async function start(load: boolean, entering = false) {
+async function start(load = '', entering = false) {
   if (loading) return
   if (load && friends?.together?.open()) return ui.toast('Leave the room first to play your own save')
   loading = true
   if (!prepared) {
-    awaited = load ? 'load' : 'play'
+    awaited = way(load)
     hold()
   }
-  const world = await ready
+  const world = await ready,
+    moved = await adopted
+  if (load === saves.former && moved) awaited = way((load = moved))
   // Someone still choosing begins once they are back on the menu.
   if (world && !entering && choosing.includes(screen)) wait.ready('Downtown is ready. Go back to begin.')
   while (world && !entering && choosing.includes(screen)) await new Promise((done) => setTimeout(done, 80))
@@ -647,7 +745,8 @@ async function start(load: boolean, entering = false) {
   loading = false
   $('toast').hidden = true
   if (!world) {
-    ui.home(role, input, friends?.label)
+    if (screen === 'saves') ui.saves()
+    else ui.home(role, input, friends?.label)
     return
   }
   // A run someone else is playing is joined, not started, and after a death in
@@ -685,7 +784,7 @@ async function start(load: boolean, entering = false) {
   }
   if (load) {
     try {
-      const snapshot = store.getItem(ui.slot)
+      const snapshot = await saves.take(load)
       if (!snapshot) throw new Error()
       const next = await createSim(world, team, role)
       const id = friends ? team[0] : local
@@ -703,6 +802,7 @@ async function start(load: boolean, entering = false) {
     } catch {
       // The menu as it was before the wait.
       if (screen === 'home') ui.home(role, input, friends?.label)
+      else if (screen === 'saves') ui.saves()
       ui.toast('Could not read this save')
       return
     }
@@ -735,12 +835,36 @@ async function start(load: boolean, entering = false) {
 document.addEventListener('click', (e) => {
   const at = e.target as Element,
     // The whole row of a key is there to be pressed.
-    b = at.closest('button') ?? at.closest('.row')?.querySelector<HTMLButtonElement>('.bound')
-  if (!b || b.closest('#touch')) return
+    b = at.closest('button') ?? at.closest('.row')?.querySelector<HTMLButtonElement>('[data-bind]')
+  if (!b || b.closest('#touch') || b.dataset.talk !== undefined) return
   sound.start()
-  sound.ui(b.id === 'back' ? 'back' : b.id === 'play' || b.id === 'load' ? 'start' : 'select')
+  sound.ui(b.id === 'back' ? 'back' : b.id === 'play' || b.dataset.save ? 'start' : 'select')
   if (b.dataset.friends) {
     if (!loading) friends?.act(b.dataset.friends, b.dataset.id)
+    return
+  }
+  if (b.dataset.save) {
+    void start(b.dataset.save)
+    return
+  }
+  if (loading && (b.dataset.over || b.dataset.drop)) return
+  if (b.dataset.over) {
+    void save(b.dataset.over)
+    return
+  }
+  if (b.dataset.drop) {
+    // Once to ask, and again to do it.
+    if (b.dataset.sure === undefined) {
+      b.dataset.sure = ''
+      b.textContent = 'Sure?'
+      return
+    }
+    try {
+      saves.drop(b.dataset.drop)
+    } catch {
+      ui.toast('No storage available')
+    }
+    ui.saves()
     return
   }
   if (b.dataset.role) {
@@ -790,21 +914,14 @@ document.addEventListener('click', (e) => {
         document.documentElement.requestFullscreen().catch(() => ui.toast('Fullscreen unavailable'))
       else ui.toast('Fullscreen unavailable')
       break
-    case 'load':
     case 'play':
-      void start(b.id === 'load')
+      void start()
       break
     case 'resume':
       play()
       break
     case 'save':
-      try {
-        store.setItem(ui.slot, party()?.save(sim, local) ?? sim.save())
-        pausePanel()
-        ui.toast(spaces ? 'Progress saved' : 'Progress saved on this device')
-      } catch {
-        ui.toast('No storage available')
-      }
+      void save()
       break
     case 'reset':
       cfg.keys = { ...defaults }
@@ -842,7 +959,7 @@ spaces?.wire({
   role: () => role,
   // Someone arriving while others play goes straight into their run.
   joinable: () => {
-    if (screen === 'home' && prepared && !loading) void start(false)
+    if (screen === 'home' && prepared && !loading) void start()
   },
 })
 requestAnimationFrame(frame)

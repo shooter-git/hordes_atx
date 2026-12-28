@@ -7,7 +7,7 @@ import WebSocket from 'ws'
 import { relay, type Options } from '../relay/server'
 import gear from '../src/data/gear.json'
 import {
-  buildNumber, isMessage, isRun, newCode, plain, protocol, readCode, sayName, showCode, type FromRelay, type Room,
+  buildNumber, isDevice, isMessage, isRun, isSpeech, newCode, plain, protocol, readCode, sayName, showCode, type FromRelay, type Room,
 } from '../src/friends/protocol'
 
 const page = 'https://game.example'
@@ -59,6 +59,9 @@ class Player {
   }
   heard(kind: string) {
     return this.got.filter((m) => m.t === 'm' && m.k === kind) as Extract<FromRelay, { t: 'm' }>[]
+  }
+  said() {
+    return this.got.filter((m) => m.t === 'say') as Extract<FromRelay, { t: 'say' }>[]
   }
   run() {
     return this.got.filter((m) => m.t === 'set' && m.k === 'run').at(-1) as Extract<FromRelay, { t: 'set' }> | undefined
@@ -237,4 +240,92 @@ test('a flood is dropped, then cut off', async (t) => {
   await until(() => guest.closed, 'the cut')
   assert.ok(host.heard('in').length < 200, host.heard('in').length + ' got through')
   assert.ok(!host.closed)
+})
+
+const speech = (letter = 'A') => letter.repeat(648)
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+test('what is said reaches those in the room who turned voice chat on, and nobody else', async (t) => {
+  const { url } = await serve(t)
+  const host = await Player.enter(url, { t: 'open' })
+  const code = host.in.room.code
+  const [talks, listens, off] = [await Player.enter(url, { t: 'join', code }), await Player.enter(url, { t: 'join', code }), await Player.enter(url, { t: 'join', code })]
+  const stranger = await Player.enter(url, { t: 'open' })
+  stranger.say({ t: 'voice', on: true })
+  assert.deepEqual(off.in.room.friends.map((f) => f.voice), [false, false, false, false], 'off until they turn it on')
+  // Not before they have turned it on themselves.
+  listens.say({ t: 'voice', on: true })
+  talks.say({ t: 'say', b: speech('B') })
+  talks.say({ t: 'voice', on: true })
+  await until(() => off.room.friends.filter((f) => f.voice).length === 2, 'the room to be told')
+  // Only speech, all of one length, and in the relay's own words.
+  for (const b of ['hello', speech('<'), speech() + 'A', speech().slice(1), 7, null, [speech()]]) talks.say({ t: 'say', b })
+  talks.say({ t: 'say', b: speech('C'), from: 'p1', note: 'hello' })
+  await until(() => listens.said().length, 'the voice')
+  assert.deepEqual(listens.said(), [{ t: 'say', b: speech('C'), from: 'p2' }])
+  // Someone who looks away hears nothing: their page is silent too. Nor once it is off.
+  listens.say({ t: 'away', on: true })
+  await until(() => talks.room.friends[2].away, 'the news')
+  talks.say({ t: 'say', b: speech('D') })
+  listens.say({ t: 'away', on: false })
+  await until(() => !talks.room.friends[2].away, 'the return')
+  listens.say({ t: 'voice', on: false })
+  await until(() => !talks.room.friends[2].voice, 'the switch')
+  talks.say({ t: 'say', b: speech('E') })
+  host.say({ t: 'voice', on: true })
+  await until(() => talks.room.friends[0].voice, 'the host')
+  talks.say({ t: 'say', b: speech('F') })
+  await until(() => host.said().length, 'the host to hear')
+  assert.deepEqual([host, talks, listens, off, stranger].map((p) => p.said().map((m) => m.b[0]).join('')), ['F', '', 'C', '', ''])
+  assert.ok(isSpeech(speech('+')) && !isSpeech(speech('-')))
+})
+
+test('a voice keeps its own pace, beside the game and through a drop, and starts afresh with the page', async (t) => {
+  const { url } = await serve(t)
+  const host = await Player.enter(url, { t: 'open' })
+  const guest = await Player.enter(url, { t: 'join', code: host.in.room.code })
+  for (const p of [host, guest]) p.say({ t: 'voice', on: true })
+  host.say({ t: 'set', k: 'run', b: run('p1') })
+  await until(() => guest.run() && host.room.friends[1].voice, 'the run and the voices')
+  // Two seconds of play and speech from a friend: seventeen pieces a second
+  // beside twenty commands, and all of it gets through.
+  for (let i = 0; i < 34; i++) {
+    guest.say({ t: 'say', b: speech() })
+    guest.say({ t: 'm', k: 'in', b: { s: i, c: [[1, 0]] }, to: 'p1' })
+    await pause(10)
+  }
+  await until(() => host.heard('in').length === 34, 'the commands')
+  assert.equal(host.said().length, 34)
+  // Far more than anyone can say: most of it goes no further, and the game's own still does.
+  for (let i = 0; i < 60; i++) guest.say({ t: 'say', b: speech() })
+  guest.say({ t: 'm', k: 'in', b: { s: 99, c: [] }, to: 'p1' })
+  await until(() => host.heard('in').length === 35, 'the next command')
+  assert.ok(host.said().length < 65, host.said().length + ' got through')
+  assert.ok(!guest.closed)
+  // Back after a drop it is on as it was. A page loaded again has it off.
+  guest.socket.terminate()
+  const back = await Player.enter(url, { t: 'back', token: guest.in.token })
+  assert.equal(back.in.room.friends[1].voice, true)
+  const again = await Player.enter(url, { t: 'back', token: guest.in.token, fresh: true })
+  assert.equal(again.in.room.friends[1].voice, false)
+})
+
+test('a friend’s browser is known again another day, by a mark that gives nothing away', async (t) => {
+  const { url } = await serve(t)
+  const device = 'q83vEjRWeJq83vEjRWeJqw',
+    other = 'AAAAAAAAAAAAAAAAAAAAAA'
+  assert.ok(isDevice(device) && !isDevice(device + 'A') && !isDevice('Red Grackle') && !isDevice(7))
+  const host = await Player.enter(url, { t: 'open', device })
+  const guest = await Player.enter(url, { t: 'join', code: host.in.room.code, device: other })
+  // A game from before this says nothing of itself.
+  const older = await Player.enter(url, { t: 'join', code: host.in.room.code })
+  const [a, b, c] = older.in.room.friends.map((f) => f.who)
+  assert.match(a!, /^[\w-]{16}$/)
+  assert.notEqual(a, b)
+  assert.equal(c, undefined)
+  assert.ok(![host, guest, older].some((p) => JSON.stringify(p.got).includes(device)), 'what they were told is the relay’s alone')
+  const later = await Player.enter(url, { t: 'open', device, name: [3, 3] })
+  assert.equal(later.in.room.friends[0].who, a)
+  const odd = await Player.enter(url, { t: 'open', device: 'Anything I like' })
+  assert.ok(odd.closed && !odd.in)
 })

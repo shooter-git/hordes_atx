@@ -1,7 +1,8 @@
 // What the game and the relay (relay/server.ts) agree on for playing with
 // friends from the public page. Players never type anything another player
 // reads: a room has a code, a player has a name picked from the two lists
-// here, and the only messages are the game's own (src/ats/together.ts).
+// here, and the only messages are the game's own (src/ats/together.ts). Those
+// who turn voice chat on can also hear one another (src/friends/voice.ts).
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json }
 
 /** Bumped when either side would misread the other. */
@@ -43,6 +44,16 @@ export const newName = (random: (below: number) => number): Name => [random(firs
 
 const within = (v: unknown, end: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < end
 const isObject = (v: unknown): v is { [key: string]: unknown } => !!v && typeof v === 'object' && !Array.isArray(v)
+
+// Made once by each browser and told to the relay alone, which gives the others
+// a mark made from it: the same browser has the same mark another day, and
+// nobody can take a friend's from what they are shown.
+const devicePattern = /^[\w-]{22}$/
+export const isDevice = (v: unknown): v is string => typeof v === 'string' && devicePattern.test(v)
+
+/** A piece of speech (src/friends/speech.ts), always the same length. */
+const speechPattern = /^[A-Za-z0-9+/]{648}$/
+export const isSpeech = (v: unknown): v is string => typeof v === 'string' && speechPattern.test(v)
 
 /** The most one message may weigh (characters of JSON), by what it carries. */
 export const sizes = { in: 8_000, join: 100, leave: 100, snap: 16_000, run: 400, broken: 48_000 } as const
@@ -91,7 +102,11 @@ export const isRun = (v: unknown): v is RunValue =>
 export const isBroken = (v: unknown): v is string[] =>
   Array.isArray(v) && v.length <= 2000 && v.every((a) => typeof a === 'string' && a.length <= 40)
 
-export type Friend = { id: string; name: Name; away: boolean; present: boolean }
+/**
+ * `who`: the mark of their browser. `voice`: voice chat is on, so they hear and
+ * can be heard. A relay from before voice chat says neither.
+ */
+export type Friend = { id: string; name: Name; away: boolean; present: boolean; who?: string; voice?: boolean }
 export type Room = { code: string; host: string; locked: boolean; friends: Friend[] }
 
 /** Why the relay turned someone away or closed their place. */
@@ -99,13 +114,15 @@ export type Refusal =
   | 'code' | 'full' | 'locked' | 'older' | 'newer' | 'tries' | 'busy' | 'removed' | 'gone' | 'elsewhere' | 'protocol'
 
 export type ToRelay =
-  | { t: 'open'; v: number; build: string; name: Name }
-  | { t: 'join'; v: number; build: string; name: Name; code: string }
+  | { t: 'open'; v: number; build: string; name: Name; device?: string }
+  | { t: 'join'; v: number; build: string; name: Name; device?: string; code: string }
   // Back after a drop; `fresh` when the page was loaded again and holds no run.
   | { t: 'back'; v: number; build: string; token: string; fresh: boolean }
   | { t: 'set'; k: 'run' | 'broken'; b: Json }
   | { t: 'm'; k: string; b: Json; to: string }
   | { t: 'away'; on: boolean }
+  | { t: 'voice'; on: boolean }
+  | { t: 'say'; b: string }
   | { t: 'lock'; on: boolean }
   | { t: 'remove'; id: string }
   | { t: 'bye' }
@@ -115,6 +132,7 @@ export type FromRelay =
   | { t: 'room'; room: Room }
   | { t: 'set'; k: string; b: Json; by: string }
   | { t: 'm'; k: string; b: Json; from: string }
+  | { t: 'say'; b: string; from: string }
   | { t: 'no'; why: Refusal }
   | { t: 'p' }
 

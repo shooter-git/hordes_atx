@@ -226,14 +226,36 @@ test('a friend who comes back has what they left with, wherever they sit and who
   // Somebody else in their place starts with their own.
   const other = await room.enter('p2', 'Loud Crane')
   plainly(other.p, 'a newcomer')
-  // The run changes hands: what is kept goes with it.
+  // The run changes hands: what is kept goes with it, and which run it is.
+  room.at('p1').s.saved = 'evening'
   await room.go(400)
   await room.quit('p1')
   assert.notEqual(room.owner, 'p1')
+  assert.equal(room.at(room.owner).s.saved, 'evening')
   const back = await room.enter('p1', 'Brave Otter')
   has(back.p, 'on their own screen')
   has(room.at(room.owner).s.players.p1, 'where the game runs')
   assert.ok(!room.at(room.owner).s.guests?.some((g) => g.who === 'Brave Otter'), 'once')
+})
+
+test('a friend is known by their browser, whatever name they go by', async () => {
+  const room = new Room()
+  const { s, sim, together } = await room.enter('p1', 'Quick Heron', undefined, 'runner', 'mark-heron')
+  calm(sim)
+  await room.enter('p2', 'Brave Otter', undefined, 'runner', 'mark-otter')
+  rich(s.players.p2)
+  const saved = together.save(sim, 'p1')
+  assert.deepEqual(JSON.parse(saved).state.guests.map((g: { who: string; name: string }) => [g.who, g.name]), [['mark-otter', 'Brave Otter']])
+  await room.quit('p2')
+  // The name alone opens nothing.
+  plainly((await room.enter('p2', 'Brave Otter', undefined, 'runner', 'mark-crane')).p, 'another of that name')
+  has((await room.enter('p3', 'Calm Fox', undefined, 'runner', 'mark-otter')).p, 'the same friend under a new one')
+  // What was put away before browsers were told apart goes by the name it was kept under.
+  const old = JSON.parse(saved)
+  old.state.guests = old.state.guests.map(({ name, ...g }: { name: string }) => ({ ...g, who: name }))
+  const later = new Room()
+  await later.enter('p1', 'Quick Heron', JSON.stringify(old), 'runner', 'mark-heron')
+  has((await later.enter('p2', 'Brave Otter', undefined, 'runner', 'mark-otter')).p, 'from an older save')
 })
 
 test('leaving is no way out of being down', async () => {

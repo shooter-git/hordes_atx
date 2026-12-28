@@ -1854,9 +1854,8 @@ footer {
 }
 #hud .warn {color:#ff8a6a}
 
-/* Playing with friends (src/friends). A guest's copy of a run holds only what
-   is near them, so only the one running it can save it. */
-html.atx-guest #panel :is(#save,#load) {display:none}
+/* Playing with friends (src/friends). A friend's run is left before another is loaded. */
+html.atx-guest #panel #load {display:none}
 .friends-invite {display:grid;grid-template-columns:minmax(120px,42%) 1fr;gap:18px;align-items:center;margin-bottom:14px}
 .friends-invite p {margin:0 0 6px;font-size:13px;line-height:1.45}
 .friends-invite strong {display:block;font:500 clamp(21px,3.4vh,30px) var(--mono);letter-spacing:.04em;white-space:nowrap;user-select:text}
@@ -1865,7 +1864,22 @@ html.atx-guest #panel :is(#save,#load) {display:none}
 .friends-note {color:#ffb08c}
 .friends-code input {flex:1;min-width:0;max-width:12em;min-height:44px;padding:0 .6em;background:#ffffff0f;font:500 16px var(--mono);text-transform:uppercase;text-align:right;user-select:text}
 .friends-code input:focus-visible {outline:2px solid var(--ember)}
-nav #friends {text-align:left;white-space:nowrap;letter-spacing:.05em}
+/* Runs put away (src/saves.ts): when in the run, and under it what is known of it. */
+.runs {margin:16px 0 2px;font:500 13px var(--mono);color:var(--dim)}
+.runs:first-of-type {margin-top:4px}
+div.run {padding:0}
+.run > button:first-child, button.run, .over {
+  display:grid;justify-content:start;align-content:center;gap:3px;
+  flex:1;min-width:0;min-height:58px;padding:.4em .55em;
+  font-size:19px;text-align:left;text-transform:uppercase;letter-spacing:.05em;
+}
+.run small, .over small {text-align:left;text-transform:none;letter-spacing:0;font-size:13px;line-height:1.35;color:var(--dim)}
+.run > button:first-child:is(:hover,:focus-visible) {color:var(--ember);background:#ebeee411}
+.run .bound {flex:none;align-self:stretch;min-width:5.6em;min-height:44px;margin-right:.4em;justify-content:center;border-block:4px solid transparent;background-clip:padding-box}
+#panel .run > button.awaited:disabled {opacity:1;color:var(--milk)}
+.run [data-sure] {color:#1b0d06;background:var(--ember)}
+#load .end, #load small {color:inherit;opacity:.82;white-space:nowrap}
+nav :is(#friends,#saves) {text-align:left;white-space:nowrap;letter-spacing:.05em}
 @media (max-width:480px) and (orientation:portrait) {
   .friends-invite {grid-template-columns:1fr;gap:10px;text-align:center}
   .friends-qr {width:min(230px,64%);margin:auto}
@@ -1877,13 +1891,25 @@ nav #friends {text-align:left;white-space:nowrap;letter-spacing:.05em}
 }
 /* One more row in the menu than the sizes above were drawn for. */
 @media (min-height:681px) and (orientation:landscape) {
-  #home nav:has(#friends) {margin-top:3.6vh}
-  #home nav:has(#friends) button:not(.primary) {min-height:max(38px,5.2vh)}
+  #home nav:has(#friends,#saves) {margin-top:3.6vh}
+  #home nav:has(#friends,#saves) button:not(.primary) {min-height:max(38px,5.2vh)}
 }
 @media (max-height:680px) and (orientation:landscape) {
-  #home nav:has(#friends) {grid-template-columns:1fr 1fr;column-gap:18px;width:min(560px,86vw)}
-  #home nav:has(#friends) button.primary {margin-bottom:0}
+  #home nav:has(#friends,#saves) {grid-template-columns:1fr 1fr;column-gap:18px;width:min(560px,86vw)}
+  #home nav:has(#friends,#saves) button.primary {margin-bottom:0}
   #home nav:not(:has(#load)) #play {grid-column:1/-1}
+}
+/* The row of saved games takes no room from the title or the foot of the page: the last two share one. */
+@media (min-height:681px), (orientation:portrait) {
+  #home nav:has(#saves) {display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+  #home nav:has(#saves) > :not(#settings,#controls) {grid-column:1/-1}
+  #home nav:has(#saves) > :is(#settings,#controls) {gap:.7em;padding-right:0;letter-spacing:.03em}
+  #home nav:has(#saves) > #controls {padding-left:.3em}
+}
+/* Upright, the row to go on with a save takes its room from the gaps, so that the line over the title stays clear of the buttons beside it. */
+@media (max-aspect-ratio:4/5) and (min-height:701px) {
+  #home:has(#load) #main {padding-bottom:10vh}
+  #home nav:has(#load) {margin-top:2.4vh}
 }
 
 /* Friends (src/mates.ts): a name over each, at the edge of the view for one
@@ -1905,6 +1931,42 @@ nav #friends {text-align:left;white-space:nowrap;letter-spacing:.05em}
 .mate.dead {color:#bdb8ab;border-color:#6d6a5c}
 .mate.west {transform:translate(calc(var(--safe-l) + 8px), -100%)}
 .mate.east {transform:translate(calc(-100% - var(--safe-r) - 8px), -100%)}
+/* Voice chat (src/friends): who is heard, and the button to be heard oneself. */
+.mate.talking {color:#fff;border-color:#fff;box-shadow:0 0 0 2px #28ccb9}
+#speaking {
+  position:var(--screen-layer, fixed);z-index:19;
+  left:50%;top:calc(var(--safe-t) + 46px);transform:translateX(-50%);
+  display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center;
+  width:max-content;max-width:min(560px, 88vw);pointer-events:none;
+}
+#speaking span {
+  display:flex;align-items:center;gap:.45em;padding:3px 9px 4px 6px;
+  font:600 14px/1.25 var(--bar);letter-spacing:.02em;color:#7ff0e2;
+  background:#071010c4;border-left:2px solid #28ccb9;
+}
+#speaking svg {width:15px;height:15px;flex:none}
+#touch .talk {left:max(6%, 24px);bottom:calc(max(19%, 5vh + 62px) + 124px)}
+#touch .talk.on, #panel .talk:active {background:#28ccb9;color:#06110f;text-shadow:none}
+#panel .talk {
+  width:100%;min-height:54px;margin:4px 0 6px;justify-content:center;
+  font-size:19px;letter-spacing:.05em;text-transform:uppercase;
+  color:#7ff0e2;background:#28ccb924;border:1px solid #28ccb9;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+/* A friend to the left, out of view: their name is over the button (src/mates.ts has it at 40% of the height). */
+@media (orientation: landscape) {
+  #hud:has(#touch:not([hidden]) .talk) .mate.west {margin-top:min(0px, 60vh - max(19vh, 5vh + 62px) - 174px)}
+}
+@media (orientation: portrait) {
+  #speaking {top:calc(var(--safe-t) + 96px)}
+  #touch .talk {left:calc(4% + 27px);bottom:calc(23% + 122px)}
+  /* The burner has that place. */
+  #touch[data-driving=bag] .talk {left:calc(4% + 116px);bottom:calc(23% + 142px)}
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  /* And here the compass, below it. */
+  #touch:not([data-driving=bag]) .talk {bottom:calc(23% + 146px)}
+}
 #fallen {
   position:var(--screen-layer, fixed);
   left:50%;top:60%;transform:translate(-50%, 0);

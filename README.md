@@ -47,11 +47,13 @@ Up to four people can share a run, with no account.
 
 **Help each other up.** Fall with friends around and you go down instead of dying. A friend has 40 seconds to reach you and hold **Use** for four. If everyone is down, the run is over.
 
-**Keep your gear.** Leave and come back under the same name, and your health, gear and kills are waiting. Whoever is running the game can save it, with everyone’s things in it. If you die, you start again with new gear.
+**Talk to each other.** Open **Friends** from the pause menu, or the room before you start, and turn **Voice chat** on. It’s off until you do, and only friends in your room who have it on too can hear you, only while you hold the button. Your browser asks for the microphone the first time. You can mute anyone, set how loud voices are, and hear your friends without a microphone of your own. The game turns itself down while someone speaks. Nothing is recorded. Bluetooth headphones often sound thinner while their microphone is in use, so wired ones or the phone’s own are better for this.
+
+**Keep your gear.** Leave and come back in the same browser, and your health, gear and kills are waiting, whatever name you go by. When whoever is running the game saves it, everyone gets a copy with everyone’s things in it, and you can save your own from the pause menu. To go on another day, any of you can open a room and pick the game under **Start the game**. If you die, you start again with new gear.
 
 The city pushes back a little harder with more of you, and eases off when friends leave.
 
-There’s no chat, and names come from a list. If whoever is running the game leaves, someone else carries it on. Whoever invited you can lock the room or remove a player.
+There’s no text chat, and names come from a list. If whoever is running the game leaves, someone else carries it on. Whoever invited you can lock the room or remove a player.
 
 ## Controls
 
@@ -67,6 +69,7 @@ There’s no chat, and names come from a list. If whoever is running the game le
 | Change zoom | Wheel or + / − | D-pad up / down | Zoom |
 | Turn right around | T | B | Double-tap the view |
 | Horn, while driving (hold) | H | B | Horn |
+| Talk to friends, with voice chat on (hold) | B | D-pad down | Talk |
 | Map / pause | M / Escape | View / Start | Map / Ⅱ |
 | Show everything (hold) | Tab | D-pad left | Full, in Settings |
 
@@ -195,7 +198,7 @@ Launch the new icon while online. Wait for **Offline ready** on the main menu be
 
 **Prefer a sharper view?** In **Settings**, choose **Resolution → Fixed**. If movement feels less smooth, switch back to **Adaptive**.
 
-**Save before you leave.** Choose **Pause → Save game**, then **Continue** on your next visit. There’s one local save slot. Saving replaces it. Use the same browser or installed app each time. Clearing site storage deletes your progress.
+**Save before you leave.** Choose **Pause → Save game**, then **Continue** on your next visit. Three games on your own and three with friends are kept apart, so an evening together never replaces your own run. **Saved games** on the main menu lists them all. A game you save again keeps its place. With all three places taken, you choose which one to replace. Use the same browser or installed app each time. Clearing site storage deletes your progress.
 
 **Connection dropped during launch?** The game tries once more when you’re online. If you see **Try again**, tap it after reconnecting. Your saved game stays in place.
 

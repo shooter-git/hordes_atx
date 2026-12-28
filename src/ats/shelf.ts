@@ -2,9 +2,11 @@
 // instead: the app's frame has no storage of its own. Everything is read once
 // before the game asks for it, and written a moment after it changes.
 import { best } from '../epitaph'
+import { former, places } from '../saves'
 
 const prefs = 'atx-prefs'
-const slot = 'atx-save-1'
+// Runs put away. All but the one from before the lists come packed already.
+const runs = [former, ...places.solo, ...places.crew]
 // Small things under names of their own. Whatever is not here is written, and
 // never read back.
 const small = [best]
@@ -33,14 +35,15 @@ export function shelf(saved: Saved, handheld: boolean, failed: (e: Error) => voi
     const value = cache.get(key)
     if (value === undefined) return
     try {
-      if (key !== slot) return void (await saved.update(key === prefs ? ownPrefs : key, () => value))
-      const packed = await pack(value)
+      if (!runs.includes(key)) return void (await saved.update(key === prefs ? ownPrefs : key, () => value))
+      // Let go of: nothing to read back, and its parts are written over in time.
+      const packed = value && (await pack(value))
       const count = Math.ceil(packed.length / part)
       for (let i = 0; i < count; i++) {
         const text = packed.slice(i * part, (i + 1) * part)
-        await saved.update(slot + '.' + i, () => text)
+        await saved.update(key + '.' + i, () => text)
       }
-      await saved.update(slot, () => ({ parts: count }))
+      await saved.update(key, () => ({ parts: count }))
     } catch (e) {
       failed(e as Error)
     }
@@ -61,16 +64,21 @@ export function shelf(saved: Saved, handheld: boolean, failed: (e: Error) => voi
         const value = await saved.get(key)
         if (typeof value === 'string') cache.set(key, value)
       }
-      const head = await saved.get<{ parts: number }>(slot)
-      if (!head?.parts) return
-      const parts = await Promise.all(Array.from({ length: head.parts }, (_, i) => saved.get<string>(slot + '.' + i)))
-      if (parts.every((p) => typeof p === 'string')) cache.set(slot, await unpack(parts.join('')))
+      // One that can't be read takes none of the others with it.
+      await Promise.allSettled(
+        runs.map(async (key) => {
+          const head = await saved.get<{ parts: number }>(key)
+          if (!head?.parts) return
+          const parts = await Promise.all(Array.from({ length: head.parts }, (_, i) => saved.get<string>(key + '.' + i)))
+          if (parts.every((p) => typeof p === 'string')) cache.set(key, await unpack(parts.join('')))
+        })
+      )
     },
     getItem: (key: string) => cache.get(key) ?? null,
     setItem(key: string, value: string) {
       cache.set(key, value)
       clearTimeout(pending.get(key))
-      pending.set(key, setTimeout(() => void write(key), key === slot ? 0 : settle))
+      pending.set(key, setTimeout(() => void write(key), runs.includes(key) ? 0 : settle))
     },
     /** Writes what is still waiting, as the page goes. */
     leave: () =>

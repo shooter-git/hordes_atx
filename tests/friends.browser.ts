@@ -1,9 +1,10 @@
-import { expect, test, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
+import { expect, test, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from '@playwright/test'
 import { sayName } from '../src/friends/protocol'
 import { unseen } from './unseen'
 
 type Pos = { x: number; y: number; z: number }
 declare const atx: {
+  sound: { context: AudioContext; booth: AudioNode }
   local: string
   bind(id: string): void
   sim: { puppet: boolean; spawn(at: Pos, inside: string, kind: string): { id: string; hp: number; alert: number; tx: number; tz: number }; free(x: number, z: number): Pos; state: { tick: number; hours: number; zombies: (Pos & { id: string; kind: string; hp: number })[]; infiltration: boolean; remaining: number; waves: number; streak: number; won: boolean; players: { [id: string]: Pos & { role: string; hp: number; down?: number; help?: number; helping?: string; yaw: number; kills: number; vehicle: string; seat?: string; berth?: number; inside: string; roof: string; slot: number; gear: { name: string; ammo: number; reserve: number }[] } }; vehicles: (Pos & { id: string; name: string; yaw: number; hp: number; speed: number; driver: string })[] } }
@@ -11,9 +12,10 @@ declare const atx: {
 const shots = process.env.ATX_SHOTS
 const shoot = (page: Page, name: string) => (shots ? page.screenshot({ path: `${shots}/${name}.png` }) : undefined)
 
-async function visit(browser: Browser, hash = '', options: BrowserContextOptions = {}) {
+async function visit(browser: Browser, hash = '', options: BrowserContextOptions = {}, before?: (context: BrowserContext) => Promise<unknown>) {
   const context = await browser.newContext({ viewport: { width: 640, height: 480 }, ...options })
   if (!shots) await unseen(context)
+  await before?.(context)
   const page = await context.newPage()
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(String(e)))
@@ -156,7 +158,9 @@ test('invite by link, walk together, step away and come back, take a friend out'
   await guest.page.evaluate(() => (atx.sim.state.players.p1.hp = 61))
   // It comes back from there by itself, so any number short of a hundred is theirs.
   await expect(host.page.locator('#behind')).toContainText(/Your health is \d\d\./)
-  await expect(host.page.locator('#panel #save')).toBeHidden()
+  // They can put a copy of it away themselves.
+  await expect(host.page.locator('#panel #save')).toBeVisible()
+  await expect(host.page.locator('#panel')).toContainText('is running the game')
   await shoot(host.page, 'paused')
   await host.page.locator('#panel #friends').click()
   await shoot(host.page, 'room')
@@ -203,6 +207,254 @@ test('open a run under way to a friend on a phone, who types the code', async ({
   await shoot(phone.page, 'phone-room')
   await phone.page.locator('#play').tap()
   await expect(phone.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  expect([...host.errors, ...phone.errors]).toEqual([])
+  await Promise.all([host.context.close(), phone.context.close()])
+})
+
+test('go on another day: a run with friends is kept apart from one alone, and carries on from the room', async ({ browser }) => {
+  const kept = (page: Page) => page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k, v]) => /^atx-(solo|crew)/.test(k) && v)) as Record<string, string>)
+  const host = await visit(browser)
+  await host.page.locator('#play').click()
+  await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await calm(host.page)
+  await host.page.keyboard.press('Escape')
+  await host.page.locator('#panel #save').click()
+  await expect.poll(async () => Object.keys(await kept(host.page))).toEqual(['atx-solo-1'])
+  const alone = (await kept(host.page))['atx-solo-1']
+
+  // The same run, opened to a friend and saved with them in it.
+  await host.page.locator('#panel #friends').click()
+  await host.page.locator('[data-friends=invite]').click()
+  const code = (await host.page.locator('.friends-invite strong').textContent())!.replace('-', '')
+  const guest = await visit(browser, '#join=' + code)
+  await guest.page.locator('[data-friends=join]').click()
+  await expect(guest.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await host.page.waitForFunction(() => Object.keys(atx.sim.state.players).length === 2)
+  await calm(host.page)
+  await host.page.evaluate(() => {
+    atx.sim.state.players.p1.kills = 7
+    atx.sim.state.players.p2.kills = 5
+  })
+  await host.page.locator('#panel #back').click()
+  await host.page.locator('#panel #save').click()
+  await expect.poll(async () => Object.keys(await kept(host.page)).sort()).toEqual(['atx-crew-1', 'atx-solo-1'])
+  expect((await kept(host.page))['atx-solo-1'], 'the run alone is as it was').toBe(alone)
+  // The friend is given a copy, once the whole of it has come.
+  await expect.poll(async () => Object.keys(await kept(guest.page)), { timeout: 60_000 }).toEqual(['atx-crew-1'])
+  await host.page.locator('#quit').click()
+  // With every row there can be, the menu still fits a phone held either way.
+  for (const [width, height] of [[844, 390], [667, 375], [375, 667], [640, 480]]) {
+    await host.page.setViewportSize({ width, height })
+    await shoot(host.page, `menu-${width}`)
+    const cut = await host.page.evaluate(() =>
+      [...document.querySelectorAll('#home nav button')].filter((b) => {
+        const r = b.getBoundingClientRect()
+        return r.height < 38 || r.top < 0 || r.left < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1
+      }).map((b) => b.id))
+    expect(cut, `${width} by ${height}`).toEqual([])
+  }
+  await host.page.locator('#friends').click()
+  await host.page.locator('[data-friends=leave]').click()
+  // The friend closes their tab, and with it goes the room it was in.
+  await guest.page.evaluate(() => sessionStorage.clear())
+  await guest.page.goto('about:blank')
+
+  // Another evening: a new room, and the run from its list.
+  await host.page.reload()
+  await host.page.locator('#friends').click()
+  await host.page.locator('[data-friends=invite]').click()
+  const next = (await host.page.locator('.friends-invite strong').textContent())!.replace('-', '')
+  await guest.page.goto('/?debug&quality=Low#join=' + next)
+  await guest.page.locator('[data-friends=join]').click()
+  await expect(host.page.locator('#panel')).toContainText('2 of 4 players')
+  const again = host.page.locator('#panel [data-save="atx-crew-1"]')
+  const name = await guest.page.evaluate(() => JSON.parse(localStorage.getItem('atx-name')!))
+  await expect(again).toContainText('With ' + sayName(name))
+  await shoot(host.page, 'carry-on')
+  await again.click()
+  await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await expect(guest.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await host.page.waitForFunction(() => atx.sim.state.players.p1?.kills === 7 && atx.sim.state.players.p2?.kills === 5)
+  // Saved again, it goes over itself and nothing else.
+  await calm(host.page)
+  const before = await kept(host.page)
+  await host.page.keyboard.press('Escape')
+  await host.page.locator('#panel #save').click()
+  await expect.poll(async () => (await kept(host.page))['atx-crew-1'] !== before['atx-crew-1']).toBe(true)
+  expect(Object.keys(await kept(host.page)).sort()).toEqual(['atx-crew-1', 'atx-solo-1'])
+  expect((await kept(host.page))['atx-solo-1']).toBe(alone)
+  expect([...host.errors, ...guest.errors]).toEqual([])
+
+  // And without the host: the friend brings it back, and the host joins them.
+  for (const { page } of [host, guest]) {
+    await page.evaluate(() => sessionStorage.clear())
+    await page.goto('about:blank')
+  }
+  await guest.page.goto('/?debug&quality=Low')
+  await guest.page.locator('#friends').click()
+  await guest.page.locator('[data-friends=invite]').click()
+  const third = (await guest.page.locator('.friends-invite strong').textContent())!.replace('-', '')
+  await host.page.goto('/?debug&quality=Low#join=' + third)
+  await host.page.locator('[data-friends=join]').click()
+  await expect(guest.page.locator('#panel')).toContainText('2 of 4 players')
+  await guest.page.locator('#panel [data-save="atx-crew-1"]').click()
+  await expect(guest.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await guest.page.waitForFunction(() => atx.sim.state.players.p1?.kills === 5 && atx.sim.state.players.p2?.kills === 7)
+  expect([...host.errors, ...guest.errors]).toEqual([])
+  await Promise.all([host.context.close(), guest.context.close()])
+})
+
+/** A steady tone in place of a microphone, and what became of it. */
+const microphone = (context: BrowserContext, hz: number) => context.addInitScript((hz) => {
+  const tracks: MediaStreamTrack[] = []
+  Object.assign(window, { microphones: tracks })
+  // Voices are heard with the game's own sound off.
+  localStorage.setItem('atx-prefs', localStorage.getItem('atx-prefs') ?? JSON.stringify({ quality: 0, horde: 'heavy', volume: false }))
+  navigator.mediaDevices.getUserMedia = async () => {
+    const c = new AudioContext(), tone = c.createOscillator(), level = c.createGain(), out = c.createMediaStreamDestination()
+    tone.frequency.value = hz
+    level.gain.value = 0.3
+    tone.connect(level).connect(out)
+    tone.start()
+    tracks.push(...out.stream.getAudioTracks())
+    return out.stream
+  }
+}, hz)
+/** The loudest tone among what this page plays, over a moment, and how loud it is. */
+const hears = (page: Page) => page.evaluate(async () => {
+  const c = atx.sound.context, scope = c.createAnalyser()
+  scope.fftSize = 4096
+  scope.smoothingTimeConstant = 0
+  atx.sound.booth.connect(scope)
+  await new Promise((r) => setTimeout(r, 250))
+  const bins = new Float32Array(scope.frequencyBinCount)
+  scope.getFloatFrequencyData(bins)
+  atx.sound.booth.disconnect(scope)
+  const top = bins.indexOf(Math.max(...bins))
+  return { hz: (top * c.sampleRate) / scope.fftSize, db: bins[top] }
+})
+
+test('voice chat: off until turned on, heard while the button is held, and muted for one alone', async ({ browser }) => {
+  const host = await visit(browser, '', {}, (c) => microphone(c, 700))
+  await host.page.locator('#friends').click()
+  await host.page.locator('[data-friends=invite]').click()
+  const code = (await host.page.locator('.friends-invite strong').textContent())!.replace('-', '')
+  const phone = await visit(browser, '#join=' + code, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }, (c) => microphone(c, 1100))
+  await phone.page.locator('[data-friends=join]').tap()
+  await Promise.all([loaded(host.page), loaded(phone.page)])
+  const [mine, theirs] = await Promise.all([host, phone].map(({ page }) => page.evaluate(() => JSON.parse(localStorage.getItem('atx-name')!) as [number, number]))).then((all) => all.map(sayName))
+  const said = (page: Page) => page.locator('#speaking')
+  // Nobody is asked for a microphone who hasn't turned it on.
+  expect(await host.page.evaluate(() => (window as unknown as { microphones: unknown[] }).microphones.length)).toBe(0)
+  await expect(host.page.locator('[data-talk]')).toHaveCount(0)
+  await host.page.locator('[data-friends=voice]').click()
+  await expect(phone.page.locator('#toast')).toHaveText(mine + ' turned on voice chat')
+  await phone.page.locator('[data-friends=voice]').tap()
+  await expect(host.page.locator('#panel')).toContainText('voice on')
+  await shoot(host.page, 'voice-room')
+  await shoot(phone.page, 'voice-room-phone')
+
+  // While they wait in the room, with the button in the panel.
+  expect((await hears(phone.page)).db).toBeLessThan(-80)
+  await host.page.locator('#panel [data-talk]').hover()
+  await host.page.mouse.down()
+  await expect(said(phone.page)).toHaveText(mine)
+  await expect(said(host.page)).toHaveText('You')
+  await expect.poll(async () => Math.abs((await hears(phone.page)).hz - 700)).toBeLessThan(15)
+  expect((await hears(phone.page)).db).toBeGreaterThan(-40)
+  await shoot(phone.page, 'voice-heard')
+  await host.page.mouse.up()
+  await expect(said(phone.page)).toHaveText('')
+  expect((await hears(phone.page)).db).toBeLessThan(-60)
+
+  // A call stops a phone's sound. The next word brings it back.
+  const sound = (page: Page) => page.evaluate(() => (atx.sound as unknown as { context: AudioContext }).context.state)
+  await host.page.evaluate(() => (atx.sound as unknown as { context: AudioContext }).context.suspend())
+  expect(await sound(host.page)).toBe('suspended')
+  await host.page.locator('#panel [data-talk]').hover()
+  await host.page.mouse.down()
+  await expect(said(phone.page)).toHaveText(mine)
+  expect(await sound(host.page)).toBe('running')
+  await host.page.mouse.up()
+  await expect(said(phone.page)).toHaveText('')
+
+  // In the run: the key, a name over a head, and a thumb's button clear of the rest.
+  await host.page.locator('#play').click()
+  await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await calm(host.page)
+  await expect(phone.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await host.page.waitForFunction(() => Object.keys(atx.sim.state.players).length === 2)
+  await host.page.keyboard.down('b')
+  await expect(phone.page.locator('.mate.talking')).toHaveCount(1)
+  await expect.poll(async () => Math.abs((await hears(phone.page)).hz - 700)).toBeLessThan(15)
+  await shoot(host.page, 'voice-play')
+  const talk = phone.page.locator('#touch .talk')
+  for (const [width, height] of [[844, 390], [667, 375], [390, 844], [360, 640]]) {
+    await phone.page.setViewportSize({ width, height })
+    await expect(talk).toBeVisible()
+    await shoot(phone.page, `voice-touch-${width}`)
+    // The button, and the name of the friend who is heard: on foot, at the
+    // wheel of something with a horn and a kit, and under a balloon.
+    const clash = await phone.page.evaluate(() => {
+      const at = (e: Element) => e.getBoundingClientRect(),
+        touch = document.querySelector<HTMLElement>('#touch')!,
+        prompt = document.querySelector<HTMLElement>('#prompt')!,
+        was = { ...touch.dataset },
+        said = prompt.innerHTML,
+        hidden = prompt.hidden,
+        // Their name, as it is with them out of view to the left.
+        mate = document.querySelector<HTMLElement>('.mate')!
+      mate.className = 'mate west'
+      Object.assign(mate.style, { left: '0', top: innerHeight * 0.4 + 'px' })
+      prompt.innerHTML = 'Use: get into the police cruiser'
+      prompt.hidden = false
+      const found = [{}, { driving: 'true', horn: 'true', kit: 'foam' }, { driving: 'bag' }].flatMap((way) => {
+        Object.assign(touch.dataset, { driving: 'false', horn: 'false', kit: '' }, way)
+        const rest = [...document.querySelectorAll('#touch > *, #top, #health, #ammo, #heading, #bearing, #prompt, .mate')]
+        return ['#touch .talk', '#speaking span'].flatMap((which) => {
+          const own = document.querySelector(which)!,
+            t = at(own)
+          return [
+            ...(t.width < 44 || t.left < 0 || t.top < 0 || t.right > innerWidth || t.bottom > innerHeight ? ['the edge'] : []),
+            ...rest
+              .filter((e) => e !== own && at(e).width && at(e).left < t.right && at(e).right > t.left && at(e).top < t.bottom && at(e).bottom > t.top)
+              .map((e) => which + ' and ' + (e.id || e.className)),
+          ].map((what) => what + ('driving' in way ? ', driving ' + way.driving : ''))
+        })
+      })
+      for (const k of ['driving', 'horn', 'kit']) if (was[k] === undefined) delete touch.dataset[k]
+      Object.assign(touch.dataset, was)
+      prompt.innerHTML = said
+      prompt.hidden = hidden
+      return found
+    })
+    expect(clash, `${width} by ${height}`).toEqual([])
+  }
+  await host.page.keyboard.up('b')
+  await expect(phone.page.locator('.mate.talking')).toHaveCount(0)
+  // Muted, they are not heard here, and are not told so.
+  await host.page.keyboard.press('Escape')
+  await host.page.locator('#panel #friends').click()
+  await host.page.locator('[data-friends=mute]').click()
+  await expect(host.page.locator('[data-friends=mute]')).toHaveText('Unmute')
+  const touch = async (type: string) => talk.dispatchEvent(type, { pointerId: 5, pointerType: 'touch', isPrimary: true, bubbles: true })
+  await touch('pointerdown')
+  await expect(said(phone.page)).toHaveText('You')
+  await expect(talk).toHaveClass(/on/)
+  await host.page.waitForTimeout(500)
+  await expect(said(host.page)).toHaveText('')
+  await host.page.locator('[data-friends=mute]').click()
+  await expect(said(host.page)).toHaveText(theirs)
+  await expect.poll(async () => Math.abs((await hears(host.page)).hz - 1100)).toBeLessThan(15)
+  await shoot(host.page, 'voice-friend')
+  // Out of the room, the microphone is given back.
+  await touch('pointerup')
+  await phone.page.locator('#touch .pause').tap()
+  await phone.page.locator('#panel #friends').tap()
+  await phone.page.locator('[data-friends=leave]').tap()
+  await expect(phone.page.locator('#touch .talk')).toHaveCount(0)
+  expect(await phone.page.evaluate(() => (window as unknown as { microphones: MediaStreamTrack[] }).microphones.map((t) => t.readyState))).toEqual(['ended'])
   expect([...host.errors, ...phone.errors]).toEqual([])
   await Promise.all([host.context.close(), phone.context.close()])
 })

@@ -1,6 +1,6 @@
-// This player's name and the invitation link.
+// This player's name, what the relay knows this browser by, and the invitation link.
 import { store } from '../store'
-import { isName, newName, readCode, type Name } from './protocol'
+import { isDevice, isName, newName, readCode, type Name } from './protocol'
 
 const slot = 'atx-name'
 const random = (below: number) => crypto.getRandomValues(new Uint32Array(1))[0] % below
@@ -23,6 +23,20 @@ export function otherName(): Name {
     /* no storage: a name for this visit */
   }
   return name
+}
+
+const mark = 'atx-device'
+/** A number this browser drew once: whoever has it comes back to the same things. For the relay only. */
+export function myDevice(): string {
+  const made = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).slice(0, 22).replaceAll('+', '-').replaceAll('/', '_')
+  try {
+    const kept = store.getItem(mark)
+    if (isDevice(kept)) return kept
+    store.setItem(mark, made)
+  } catch {
+    /* no storage: one for this visit */
+  }
+  return made
 }
 
 /** The code in an invitation's address (…/#join=ABCD2345). */

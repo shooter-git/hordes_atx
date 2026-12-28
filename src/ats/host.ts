@@ -81,8 +81,6 @@ export async function join() {
   const style = document.createElement('style')
   style.textContent =
     '#install,#full,#starts{display:none!important}' +
-    // Only the run's owner saves it: everyone else's copy holds only what's near them.
-    'html.atx-guest #save{display:none!important}' +
     // The app asks for 44 px touch targets; the sideways phone menu rows are 41.
     '#panel button,#menu button{min-height:44px}' +
     // Its menu button sits in the top-left 56 px.

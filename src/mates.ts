@@ -7,8 +7,8 @@ import { apostrophe, left, right } from './glyphs'
 import { $ } from './input'
 import { hulls, rescue, type Player, type Pos, type Simulation } from './sim'
 
-/** Set by main.ts: what to call a player, '' if nobody has said. */
-export const mates = { name: (_: string) => '' }
+/** Set by main.ts: what to call a player, '' if nobody has said, and whether their voice is heard. */
+export const mates = { name: (_: string) => '', talks: (_: string) => false }
 const called = (id: string) => mates.name(id) || 'Player ' + id.replace(/^p(?=\d+$)/, '')
 /** The app's own names can hold anything. */
 export const plain = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -82,7 +82,7 @@ export function follow(sim: Simulation, p: Player, camera: Camera, clear: boolea
       t.y = h * 0.4
     }
     put(t.note, [word, metric].filter(Boolean).join(' · ') + (way && ' ' + way))
-    el.className = 'mate ' + how + (seen ? '' : turnOf(t.x))
+    el.className = 'mate ' + how + (seen ? '' : turnOf(t.x)) + (mates.talks(q.id) ? ' talking' : '')
     // Out of the way of the sights.
     const near = Math.hypot(t.x - w / 2, t.y - h / 2) / Math.min(w, h)
     el.style.opacity = seen && near < 0.16 && !how ? (p.aim ? '0.15' : '0.7') : ''

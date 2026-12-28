@@ -27,6 +27,8 @@ export const defaults: Record<string, string> = {
   arm: 'KeyX',
   // Held: everything the quiet interface leaves out.
   status: 'Tab',
+  // Held, with voice chat on (src/friends).
+  talk: 'KeyB',
 }
 export const mobile = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0
 export const qualityNames = ['Low', 'Medium', 'High', 'Ultra']
@@ -42,6 +44,7 @@ export const cfg = {
   volume: true,
   sfx: 0.8,
   music: 0.6,
+  voices: 0.8,
   // Songs one after another, and sound for loudspeakers (Sound.prefer).
   steady: false,
   speakers: false,
@@ -172,6 +175,8 @@ export class Input {
   moved = (_action: string) => {}
   private held = new Set<string>()
   private edges: Command = {}
+  /** The pad's own button to talk to friends: down on its D-pad, when that isn't the zoom. */
+  talk = false
   private btn: boolean[] = []
   private sx = 0
   private sz = 0
@@ -602,7 +607,7 @@ export class Input {
   poll() {
     const gp = Array.from(Input.gamepads()).find((g) => g?.connected)
     if (!gp) {
-      this.pad = this.blow = false
+      this.pad = this.blow = this.talk = false
       this.btn = []
       return [0, 0, 0, 0]
     }
@@ -619,6 +624,7 @@ export class Input {
     }
     const press = (i: number) => buttons[i] && !this.btn[i]
     this.blow = buttons[1] && (this.blow || (this.active && press(1)))
+    this.talk = !!buttons[13] && (this.talk || (this.active && !this.canZoom && press(13)))
     // B goes back in a menu. In play it turns a player around and is a driver's
     // horn, and Start alone pauses.
     if (press(9) || (press(1) && !this.active)) this.menu('pause')

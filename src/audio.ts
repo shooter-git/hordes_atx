@@ -121,6 +121,9 @@ export class Sound {
  private paused=false
  private away=false
  private outlet?:GainNode
+ // What is left of the game while a friend speaks.
+ private give?:GainNode
+ private given=1
  private levels={sfx:.8,music:.6}
  private readonly voices:{from:number,end:number}[]=[]
  private readonly groups=new WeakMap<Bus,Group>()
@@ -194,7 +197,8 @@ export class Sound {
    safety.oversample='2x'
    safety.connect(Sound.host?.output??c.destination)
    this.outlet=this.gain(outletGain,safety)
-   limit.connect(this.outlet)
+   this.give=this.gain(1,this.outlet)
+   limit.connect(this.give)
    this.master=this.gain(this.muted||this.paused?0:runGain,limit)
    this.ears=c.createBiquadFilter()
    this.ears.type='highshelf';this.ears.frequency.value=700;this.ears.gain.value=0
@@ -228,7 +232,8 @@ export class Sound {
    if(!handheld)c.createPanner().panningModel='HRTF'
    this.loaded=this.load(c)
   }
-  if(this.context.state==='suspended'&&!this.away)void this.context.resume().catch(()=>{})
+  // Not started yet, or on an iPhone stopped by a call: there it says "interrupted".
+  if(this.context.state!=='running'&&!this.away)void this.context.resume().catch(()=>{})
  }
  private locate(){
   const probe=globalThis.Audio?new Audio():undefined
@@ -305,6 +310,15 @@ export class Sound {
   if(!hidden)void c.resume().catch(()=>{})
   out.setTargetAtTime(hidden?0:outletGain,c.currentTime,.04)
   if(hidden)setTimeout(()=>{if(this.away)void c.suspend().catch(()=>{})},220)
+ }
+ /** Where friends' voices go in (src/friends/voice.ts): heard with the game paused, or its sound off. */
+ get booth(){return this.outlet}
+ /** How much of the game is to be heard, 0 to 1, while someone speaks: down at once, and back in its own time. */
+ giveWay(share:number){
+  const c=this.context
+  if(!c||!this.give||share===this.given)return
+  this.give.gain.setTargetAtTime(share,c.currentTime,share<this.given?.05:.3)
+  this.given=share
  }
  mute(muted:boolean){this.muted=muted;this.level()}
  pause(paused:boolean){this.paused=paused;this.level()}

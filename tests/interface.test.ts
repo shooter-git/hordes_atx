@@ -518,6 +518,9 @@ test('the words are for what is in hand, and with no key for it they say where t
   assert.equal(wording(words, 'touch', () => false), words.touch)
   // The page of controls has both for each, and says more about them below.
   for (const device of ['keys', 'pad', 'touch'] as const) for (const what of ['Turn around', 'Horn']) assert.ok(how(device, (a) => a).includes('<dt>' + what + '</dt>'), device + ' ' + what)
+  // Talking is spoken of only where there is someone to talk to.
+  for (const device of ['keys', 'pad', 'touch'] as const)
+    for (const voice of [false, true]) assert.equal(how(device, (a) => a, voice).includes('Talk to friends'), voice, device)
   // With the player's own keys, there where it explains them.
   const keys: Record<string, string> = { shove: 'V', turn: 'G' },
     page = how('keys', (a) => keys[a])
