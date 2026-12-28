@@ -1,7 +1,7 @@
 import { isGone } from './nowPlan'
 import type { Batch, V } from './mesh'
 import { raw } from './column'
-import { parkingSites, type ParkingSite } from './parkingSites'
+import { parkingPoint, parkingSites, type ParkingSite } from './parkingSites'
 import type { Ground } from './lavacaDetails'
 import { openBays } from './parkingInterior'
 import {
@@ -17,6 +17,10 @@ import {
 // Use the same boundary for the cut and its replacement slab. Even a
 // centimetre of overlap can flicker as the drive pitches toward the street.
 const streetCut = 2.2
+/** Drives surveyed one by one, whose paving was cut to their own edges. */
+const fitted = (p: ParkingSite) => !!returnGate(p) || p.id === '484770'
+/** How far the closing slopes along a drive run out for each metre they go down. */
+const flare = 1.5
 const returnCut = (side: boolean) => (side ? 1.8 : 2)
 const byId = new Map<string, ParkingSite[]>()
 for (const site of parkingSites) {
@@ -296,7 +300,8 @@ export function openParking(
       }
     }
     // Paving beside the drive can lie a hand higher than the drive does. Where
-    // a level piece was sawn off, what is left of it gets a face to the ground.
+    // a level piece was sawn off, what is left of it slopes down into the
+    // drive: an upright face would stay in shade and draw a dark line.
     function kerb(poly: number[]) {
       const [a, b, c] = poly.map((i) => i * 3),
         area =
@@ -305,12 +310,19 @@ export function openParking(
       if (area < 1e-6 || rise > 0.6) return
       poly.forEach((i, k) => {
         const j = poly[(k + 1) % poly.length]
-        if (![0, 1, 2].some((side) => Math.abs(distance(i, side)) < 1e-4 && Math.abs(distance(j, side)) < 1e-4)) return
+        const side = [0, 1, 2].find((side) => Math.abs(distance(i, side)) < 1e-4 && Math.abs(distance(j, side)) < 1e-4)
+        if (side === undefined) return
+        // The end towards the street faces the garage, and keeps upright, as
+        // do a ledge on the wall over the pavement and the paving at a drive
+        // that was fitted to it.
+        const paved = !fitted(p) && Math.abs(pos[i * 3 + 1] - ground(pos[i * 3], pos[i * 3 + 2])) < 0.2
+        const out = paved ? [flare, -flare, 0][side] : 0,
+          shade = out ? 1 : 0.82
         const n = g.pos.length / 3
         for (const [q, drop] of [[i, 0], [j, 0], [j, 0.3], [i, 0.3]]) {
-          g.pos.push(pos[q * 3], pos[q * 3 + 1] - drop, pos[q * 3 + 2])
+          g.pos.push(pos[q * 3] + dz * drop * out, pos[q * 3 + 1] - drop, pos[q * 3 + 2] - dx * drop * out)
           uv.push(uv[q * 2], uv[q * 2 + 1])
-          rgb.push(rgb[q * 3] * 0.82, rgb[q * 3 + 1] * 0.82, rgb[q * 3 + 2] * 0.82)
+          rgb.push(rgb[q * 3] * shade, rgb[q * 3 + 1] * shade, rgb[q * 3 + 2] * shade)
         }
         pos = raw(g.pos)
         // Turned to the drive, as the piece that was taken away looks up.
@@ -355,7 +367,7 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
       box(0xeac55d, p.gate + j * p.span * 0.206, -0.486, h + 0.15, p.span * 0.099, 0.081, 0.015)
   }
   const e = returnGate(p)
-  const surveyedDrive = e || p.id === '484770'
+  const surveyedDrive = fitted(p)
   // The fitted Nueces drives already receive the approach blend through City.ground.
   // Match the sidewalk lift at the street and the interior slab at the gate.
   const lift = (d: number) => 0.009 + 0.045 * Math.min(d, 1)
@@ -375,16 +387,23 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
   }
   // Crossfall leaves millimetres of daylight between independently
   // triangulated surfaces. Give the three street edges a concrete face
-  // down to the bedding. Either side can be higher on the slope: the paving
-  // has a face of its own where it was cut.
-  function joint(a: V, b: V, c: number) {
-    const top = ([x, y, z]: V): V => [x, Math.max(y, ground(x, z) + 0.057), z]
+  // down to the bedding. Either side can be higher on the slope.
+  function joint(a: V, b: V, c: number, proud = true) {
+    const top = ([x, y, z]: V): V => [x, proud ? Math.max(y, ground(x, z) + 0.057) : y, z]
     const A = top(a),
       B = top(b),
       C: V = [b[0], b[1] - 0.34, b[2]],
       D: V = [a[0], a[1] - 0.34, a[2]]
     g.quad(A, B, C, D, c)
     g.quad(B, A, D, C, c)
+  }
+  // In front of a gate the paving has a slope of its own where it was cut.
+  // This one starts at the drive and runs out sideways under the paving. Any
+  // higher, or upright, and it shows as a dark line.
+  function shoulder(a: V, b: V, side: number, c: number) {
+    const out = side * 0.34 * flare
+    const foot = ([x, y, z]: V): V => [x + p.dz * out, y - 0.34, z - p.dx * out]
+    g.quad(a, b, foot(b), foot(a), c)
   }
   if (e) {
     const step = returnCut(e.side) / 8
@@ -413,20 +432,37 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
         else g.quad(A, D, C, B, 0x938d81)
       }
   }
-  const reach = surveyedDrive ? streetCut : 3.35
+  // Beyond the cut a fitted drive has still to meet the street. Its last row
+  // dips under the slabs, which lie whole there, and ends in one clean line.
+  // On the one bank steeper than any street the lawn lies over most of it, and
+  // it runs on until it shows.
+  const bank =
+    !surveyedDrive &&
+    [-0.5, 0.5].some((k) => Math.abs(ground(...parkingPoint(p, p.gate + k * p.span, -3)) - y) > 1.2)
+  const rows = surveyedDrive || bank ? 4 : 3,
+    reach = bank ? 3.35 : streetCut,
+    toe = reach + 0.75
   for (let i = 0; i < 8; i++) {
     const l = p.gate + p.span * (i / 8 - 0.5),
       r = l + p.span / 8
-    for (let k = 0; k < 4; k++) {
-      const a = -reach * (1 - k / 4),
-        b = -reach * (1 - (k + 1) / 4)
+    if (!surveyedDrive) {
+      const under = (u: number): V => {
+        const [x, , z] = at(u, -toe)
+        return [x, ground(x, z) - 0.08, z]
+      }
+      g.quad(under(l), at(l, -reach), at(r, -reach), under(r), 0x99958b)
+    }
+    for (let k = 0; k < rows; k++) {
+      const a = -reach * (1 - k / rows),
+        b = -reach * (1 - (k + 1) / rows)
       const A = at(l, a),
         B = at(l, b),
         C = at(r, b),
         D = at(r, a)
-      if (i === 0) joint(A, B, 0x99958b)
-      if (i === 7) joint(C, D, 0x99958b)
-      if (k === 0) joint(D, A, 0x99958b)
+      if (i === 0) shoulder(B, A, -1, 0x99958b)
+      if (i === 7) shoulder(D, C, 1, 0x99958b)
+      // Here the paving was cut to the drive's own end: nothing may lie under it.
+      if (k === 0 && surveyedDrive) joint(D, A, 0x99958b, false)
       g.quad(A, B, C, D, 0x99958b)
     }
   }
