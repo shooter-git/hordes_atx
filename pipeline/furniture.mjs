@@ -5,8 +5,9 @@ import { gatewayCanopy, gatewaySites, gatewayDocks } from '../src/gatewayWalk.ts
 import { secondSites, secondCanopy } from '../src/secondWalk.ts'
 import { thirdSites } from '../src/thirdWalk.ts'
 import { fourthSites } from '../src/fourthWalk.ts'
-// node --import tsx pipeline/furniture.mjs [--check]
+// node --import tsx pipeline/furniture.mjs [--check] [--turn]
 // Reduce the dated extracts to anonymous public fixtures at their mapped points.
+// With --turn the seats and stands stay where they are and only face anew.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
@@ -38,39 +39,75 @@ const deck = {
 }
 const walks = { roads: paths.map((r) => ({ ...r, foot: false })) }
 const route = { roads: paths.map((r) => ({ ...r, foot: false, w: 0.46 })) }
-const lines = [...paths, ...world.roads.filter((r) => !r.foot)]
+// The game draws the walks of the Capitol, the campus and the parks apart from
+// the street network. A seat looks at the drawn walk it stands by, or else at the
+// nearest one mapped.
+const drawn = [...paths, ...JSON.parse(readFileSync('src/data/gardens.json')).paths]
+const lines = [...drawn, ...world.roads.filter((r) => !r.foot)]
 const fixed = new Set([
   3218108790, 3218108789, 3218108788, 11601239003, 11724873095,
   // Omit a post in the Seventh parking entrance (City 603171) and
   // a tree intersecting Trinity driveway 584742 at the east return.
   13036454272, 14403785988,
 ])
-const nodes = new Map()
+const nodes = new Map(),
+  spots = new Map(),
+  ways = new Map()
+const plan = ({ lat, lon }) => [
+  Math.round((lon + 97.74) * 962000) / 10,
+  Math.round((30.2747 - lat) * 1109800) / 10,
+]
 for (const name of ['train', 'west-sixth', 'east-sixth', 'towers', 'north']) {
   const data = readFileSync('raw/' + name + '.json')
   assert.equal(createHash('sha256').update(data).digest('hex'), sources[name + '.json'].sha256)
   for (const item of JSON.parse(data).elements) {
+    if (item.type === 'node') spots.set(item.id, plan(item))
+    if (item.type === 'way' && (ways.get(item.id)?.version ?? 0) < item.version) ways.set(item.id, item)
     if (item.type !== 'node' || !item.tags || fixed.has(item.id)) continue
     if ((nodes.get(item.id)?.version ?? 0) < item.version) nodes.set(item.id, item)
   }
 }
-function facing(x, z, t) {
-  if (/^\d{1,3}$/.test(t.direction)) return (+t.direction * Math.PI) / 180
-  let best = Infinity,
-    angle = 0
-  for (const r of lines) {
+for (const { tags: t = {}, nodes: ids } of ways.values()) {
+  if (!['footway', 'path', 'pedestrian', 'cycleway', 'steps'].includes(t.highway)) continue
+  if (t.footway === 'crossing' || t.area === 'yes' || t.indoor === 'yes' || t.tunnel || (t.level && t.level !== '0') || t.layer < 0) continue
+  const p = ids.map((id) => spots.get(id)).filter(Boolean)
+  if (p.length > 1) lines.push({ p })
+}
+function nearest(lines, x, z) {
+  let best = { d: Infinity, angle: 0 }
+  for (const r of lines)
     for (let j = 1; j < r.p.length; j++) {
       const [a, b] = r.p[j - 1],
         u = r.p[j][0] - a,
         v = r.p[j][1] - b
-      const f = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1)))
+      if (!u && !v) continue
+      const f = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v)))
       const d = Math.hypot(x - a - f * u, z - b - f * v)
-      if (d >= best) continue
-      best = d
-      angle = Math.atan2(v, u) + (u * (z - b) > v * (x - a) ? 0 : Math.PI)
+      if (d < best.d) best = { d, angle: Math.atan2(v, u) + (u * (z - b) > v * (x - a) ? 0 : Math.PI) }
     }
+  return best
+}
+// Four seats stand in a row along the plaza on Fifth. A walk crosses beside the
+// second, which looks the same way as the others.
+const row = new Map([['-759.2,745.4', [-763.5, 758.3]]])
+function facing(x, z, t) {
+  if (/^\d{1,3}$/.test(t.direction)) return (+t.direction * Math.PI) / 180
+  ;[x, z] = row.get(x + ',' + z) ?? [x, z]
+  const by = nearest(drawn, x, z)
+  return (by.d < 3 ? by : nearest(lines, x, z)).angle
+}
+const file = 'src/data/furniture.json'
+if (process.argv.includes('--turn')) {
+  const kept = JSON.parse(readFileSync(file)),
+    tags = new Map([...nodes.values()].map((n) => [plan(n).join(), n.tags]))
+  for (const item of [...kept.bench, ...kept.rack]) {
+    const at = item[0] + ',' + item[1]
+    item[2] = Math.round(facing(item[0], item[1], tags.get(at) ?? {}) * 1000) / 1000
   }
-  return angle
+  const data = JSON.stringify(kept) + '\n'
+  if (process.argv.includes('--check')) assert.equal(readFileSync(file, 'utf8'), data)
+  else writeFileSync(file, data)
+  process.exit()
 }
 // Clearance radii include pole bases. Reserve real seats first, then bins,
 // stands, pedestrian lamps and additional trees, in a deterministic order.
@@ -150,8 +187,7 @@ for (const kind of Object.keys(out)) {
       continue
     if (kind === 'rack' && t.bicycle_parking && !['rack', 'stands'].includes(t.bicycle_parking)) continue
     if (kind === 'lamp' && t.support && t.support !== 'pole') continue
-    const x = Math.round((lon + 97.74) * 962000) / 10,
-      z = Math.round((30.2747 - lat) * 1109800) / 10
+    const [x, z] = plan({ lat, lon })
     // The post office plaza at West Sixth has its own garden and stone seating.
     const [east, south] = inAvenue(x,z)
     if (east > -272 && east < -211 && south > 675 && south < 746) continue
@@ -226,7 +262,6 @@ for (const kind of Object.keys(out)) {
   }
   console.log(kind, out[kind].length)
 }
-const file = 'src/data/furniture.json',
-  data = JSON.stringify(out) + '\n'
+const data = JSON.stringify(out) + '\n'
 if (process.argv.includes('--check')) assert.equal(readFileSync(file, 'utf8'), data)
 else writeFileSync(file, data)

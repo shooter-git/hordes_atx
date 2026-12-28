@@ -25,7 +25,8 @@ test('the trees in the distance share a few draws and make way for the street in
     ],
     trees = new FarTrees(
       [
-        { x: 20, z: 20, rows: [[100, 100, 8, 3, 0]] },
+        // One measured, and one of which only the place is known.
+        { x: 20, z: 20, rows: [[100, 100, 8, 3, 0], [90, 60]] },
         { x: 120, z: 120, rows, near: () => near },
         ...countryside(),
       ],
@@ -45,7 +46,7 @@ test('the trees in the distance share a few draws and make way for the street in
       return [sprays, trunks]
     }
   trees.update(0, 0, 1e5, 1e5, true)
-  const all = country.length + 3
+  const all = country.length + 4
   assert.deepEqual(shown(), [3 * all, all])
   assert.ok(trees.group.children.length < 90, `${trees.group.children.length} draws`)
   near = true

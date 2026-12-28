@@ -72,6 +72,7 @@ export class Background {
       ...camera.position.toArray(),
       ...camera.quaternion.toArray(),
       camera.fov.toFixed(2),
+      camera.near,
       camera.aspect,
       camera.zoom,
       quality,
