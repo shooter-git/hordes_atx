@@ -4,7 +4,7 @@
 // closes the connection whenever the player looks at a message.
 import type { Company, Mate } from '../ats/together'
 import {
-  isBroken, isMessage, isRun, plain, protocol, sayName, type FromRelay, type Json, type Refusal, type Room, type ToRelay,
+  isBroken, isMessage, isRun, isSpeech, plain, protocol, sayName, type FromRelay, type Json, type Refusal, type Room, type ToRelay,
 } from './protocol'
 
 export type Trouble = Refusal | 'offline'
@@ -16,8 +16,10 @@ export type Watch = {
   lost(lost: boolean): void
   /** The place in the room is gone. */
   ended(why: Trouble): void
+  /** A piece of what a friend says (src/friends/speech.ts). */
+  said(piece: string, from: string): void
 }
-type Way = Pick<Extract<ToRelay, { t: 'open' }>, 'build' | 'name'> & { code?: string }
+type Way = Pick<Extract<ToRelay, { t: 'open' }>, 'build' | 'name' | 'device'> & { code?: string }
 
 // Kept for this tab only, so a page the phone closed finds its room again.
 const shelf = 'atx-room'
@@ -85,9 +87,9 @@ export class Link implements Company {
 
   /** Opens a room, or enters the one with this code. */
   static enter(address: string, way: Way, watch: Watch): Promise<Link> {
-    const { code, build, name } = way
+    const { code, build, name, device } = way
     return new Link(address, build, watch).start(
-      code ? { t: 'join', v: protocol, build, name, code } : { t: 'open', v: protocol, build, name }
+      code ? { t: 'join', v: protocol, build, name, device, code } : { t: 'open', v: protocol, build, name, device }
     )
   }
   /** Back to the room this tab was in before the page was loaded again. */
@@ -157,6 +159,9 @@ export class Link implements Company {
         return this.gather(m.room)
       case 'set':
         return this.change(m.k, m.b, m.by)
+      case 'say':
+        if (isSpeech(m.b)) this.watch.said(m.b, m.from)
+        return
       case 'm':
         if (isMessage(m.k, m.b)) for (const ear of this.ears.get(m.k) ?? []) ear(m.b, m.from)
     }
@@ -167,9 +172,10 @@ export class Link implements Company {
     this.watch.room(room)
   }
   // A place in the room goes to whoever comes next, so what is kept for a
-  // friend is kept under their name.
+  // friend is kept by their browser, or by their name where the relay doesn't
+  // tell browsers apart.
   private mates(): Mate[] {
-    return this.room.friends.filter((f) => f.present).map(({ id, name, away }) => ({ id, away, name: sayName(name), who: sayName(name) }))
+    return this.room.friends.filter((f) => f.present).map(({ id, name, away, who }) => ({ id, away, name: sayName(name), who: who ?? sayName(name) }))
   }
   private change(key: string, value: Json, by: string | null) {
     if (key === 'run' ? !isRun(value) : key !== 'broken' || !isBroken(value)) return
@@ -240,6 +246,17 @@ export class Link implements Company {
 
   get hosting() {
     return this.room.host === this.me.id
+  }
+  /** Whether this relay carries what friends say. */
+  get speaks() {
+    return this.room.friends.some((f) => f.voice !== undefined)
+  }
+  voice(on: boolean) {
+    this.send({ t: 'voice', on })
+  }
+  /** Unless the line is busy with what came before: a voice that comes late is no use. */
+  say(b: string) {
+    if ((this.socket?.bufferedAmount ?? 0) < 24_000) this.send({ t: 'say', b })
   }
   lock(on: boolean) {
     this.send({ t: 'lock', on })

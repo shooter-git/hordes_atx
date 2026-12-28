@@ -16,6 +16,7 @@
 import { dist } from '../city'
 import { wary } from '../instinct'
 import { hands } from '../openCraft'
+import { home } from '../saves'
 import { known, rescue, type Command, type Guest, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
 import {
   extraKeys,
@@ -57,7 +58,7 @@ type Input = { s: number; c: Packed[] }
 type Part = [copy: number, at: number, of: number, text: string]
 type Snapshot = {
   a: number
-  hd: { t: number; h: number; sp: number; st: number; w: boolean; r: number; wv: number; nw: number; inf: boolean; sk?: number; out?: number; tr?: number; sec: [number, number][]; si: NonNullable<Simulation['state']['sightings']>; b?: Part }
+  hd: { t: number; h: number; sp: number; st: number; w: boolean; r: number; wv: number; nw: number; inf: boolean; sk?: number; out?: number; tr?: number; id?: string; kp?: number; sec: [number, number][]; si: NonNullable<Simulation['state']['sightings']>; b?: Part }
   c: [number, number, number]
   p: Player[]
   z: string
@@ -143,7 +144,12 @@ export class Together {
   private given = new Map<string, { copy: number; at: number }>()
   // Everyone else: the last copy of it that arrived complete, and the one arriving.
   private stored = ''
+  private storedAt = -1
   private arriving: { copy: number; parts: string[]; count: number } = { copy: 0, parts: [], count: 0 }
+  // The owner's tick when the run was last put away, and the last such one this
+  // player has a copy from. None yet: they have only just come in.
+  private kept?: number
+  private had?: number
   // What the last snapshot covered.
   private covered?: { x: number; z: number; radius: number; vehicles: Set<string> }
   // The owner stepped aside while out of sight; or left for good, as the next one hears it.
@@ -188,6 +194,8 @@ export class Together {
       const p = sim.state.players[from]
       if (p && (p.hp > 0 || p.down)) return
       sim.join(from, body?.role ?? 'runner', this.me)
+      // From here on it goes by one name wherever it is kept (src/saves.ts).
+      home(sim.state, true)
       // Whoever died starts over. Whoever left has what they left with.
       const was = p ? undefined : this.unpack(sim, from)
       if (was) sim.restore(from, was)
@@ -571,6 +579,9 @@ export class Together {
         inf: s.infiltration,
         sk: s.skies,
         ...(s.outage === undefined ? {} : { out: s.outage }),
+        // Which run it is among those kept (src/saves.ts), whoever has it next.
+        ...(s.saved ? { id: s.saved } : {}),
+        ...(this.kept === undefined ? {} : { kp: this.kept }),
         // A quiet start, for as long as it keeps anyone calm.
         ...(s.truce && s.tick < s.truce + wary ? { tr: s.truce } : {}),
         si: s.sightings ?? {},
@@ -655,11 +666,16 @@ export class Together {
   }
   private guest(p: Player): Guest {
     const { id, role, hp, gear, slot, kills, perk, carry } = p
-    return structuredClone({ who: this.who(id), id, role, hp: hp > 0 ? hp : rescue.hp, gear, slot, kills, perk, carry })
+    const name = this.name(id)
+    return structuredClone({ who: this.who(id), ...(name && { name }), id, role, hp: hp > 0 ? hp : rescue.hp, gear, slot, kills, perk, carry })
   }
-  // And back out again, once: their own place first, then any under their name.
+  // Before the relay told browsers apart, friends were kept by their names alone.
+  private theirs(g: Guest, id: string) {
+    return g.who === this.who(id) || (g.who === this.name(id) && (g.name ?? g.who) === g.who)
+  }
+  // And back out again, once: their own place first, then any of theirs.
   private unpack(sim: Simulation, id: string) {
-    const list = sim.state.guests?.filter((g) => g.who === this.who(id)) ?? [],
+    const list = sim.state.guests?.filter((g) => this.theirs(g, id)) ?? [],
       was = list.find((g) => g.id === id) ?? list[0]
     if (was) sim.state.guests = sim.state.guests!.filter((g) => g !== was)
     if (!sim.state.guests?.length) delete sim.state.guests
@@ -700,7 +716,15 @@ export class Together {
   // from the last whole copy the owner sent.
   private takeOver(sim: Simulation) {
     if (this.latest) this.apply(sim, this.me, this.latest, [])
-    const s = sim.state,
+    const s = Object.assign(sim.state, this.joined(sim.state))
+    for (const v of s.vehicles) if (v.driver && !s.players[v.driver]) v.driver = ''
+    sim.puppet = false
+    this.reset()
+  }
+  // What this copy shows near the player and the last whole copy of the rest,
+  // as one state. The one given stays as it is.
+  private joined(now: Simulation['state']) {
+    const s = { ...now },
       near = this.covered
     if (near && this.stored) {
       const { zombies, zx, vehicles, pickups, caches, ...rest } = JSON.parse(this.stored.replaceAll('~', '"')) as Omit<typeof s, 'zombies'> & {
@@ -725,14 +749,31 @@ export class Together {
       ])
       for (const [k, v] of Object.entries(rest)) if (!newer.has(k)) (s as unknown as { [key: string]: unknown })[k] = v
       // The copy is a few seconds old: some of them may be back by now.
-      const back = (g: Guest) => !!s.players[g.id] && this.who(g.id) === g.who
+      const back = (g: Guest) => !!s.players[g.id] && this.theirs(g, g.id)
       if (s.guests) s.guests = s.guests.filter((g) => !back(g))
     }
     // Nothing made from now on may have the number of something made since.
     s.serial = [...s.zombies, ...s.vehicles, ...s.pickups].reduce((n, a) => (/^e\d+$/.test(a.id) ? Math.max(n, serial(a.id) + 1) : n), s.serial) + 1000
-    for (const v of s.vehicles) if (v.driver && !s.players[v.driver]) v.driver = ''
-    sim.puppet = false
-    this.reset()
+    return s
+  }
+
+  /** The whole run as this player has it, to put away; none until all of it has come. */
+  entire(sim: Simulation) {
+    if (!sim.puppet) return sim.state
+    return this.stored && this.covered ? this.joined(sim.state) : undefined
+  }
+  /** It has just been put away here, by whoever is running it: the others may keep a copy. */
+  put(sim: Simulation) {
+    if (this.owns() && sim === this.sim) this.kept = sim.state.tick
+  }
+  /** Whether the run was put away and the whole of it has come since: once each time. */
+  due(local: string) {
+    const { kept, had, sim } = this
+    if (!sim?.puppet || kept === undefined || had === undefined || kept === had || this.storedAt < kept) return false
+    // Not from the ground: up again, or beside the others with new gear.
+    if (!(sim.state.players[local]?.hp > 0)) return false
+    this.had = kept
+    return true
   }
 
   // ---- Everyone else -----------------------------------------------------------
@@ -753,7 +794,9 @@ export class Together {
     const { parts } = this.arriving
     if (!text || parts[at]) return
     parts[at] = text
-    if (++this.arriving.count === of) this.stored = parts.join('')
+    if (++this.arriving.count < of) return
+    this.stored = parts.join('')
+    this.storedAt = copy
   }
 
   private apply(sim: Simulation, local: string, snap: Snapshot, events: Sfx[]) {
@@ -772,6 +815,10 @@ export class Together {
     })
     s.outage = hd.out
     s.truce = hd.tr
+    if (hd.id) s.saved = hd.id
+    else delete s.saved
+    this.kept = hd.kp
+    this.had ??= hd.kp ?? -1
     s.sightings = hd.si
     // Some of what the owner sends is counted in its ticks. A few either way don't matter.
     if (Math.abs(s.tick - hd.t) > 30) s.tick = hd.t
@@ -1008,6 +1055,8 @@ export class Together {
     this.latest = undefined
     this.covered = this.grip = undefined
     this.stored = ''
+    this.storedAt = -1
+    this.kept = this.had = undefined
     this.arriving = { copy: 0, parts: [], count: 0 }
     this.whole = { copy: 0, text: '' }
     this.given.clear()

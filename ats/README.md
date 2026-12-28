@@ -11,7 +11,7 @@ defines `import.meta.env.ATX_STANDALONE`, so `src/main.ts` loads `src/ats/host.t
 All the Spaces build. The host module connects to the app through its SDK
 (`vendor/allthespaces-portal`, MIT) and points a few hooks at it:
 
-- **Storage:** preferences and the save slot go through `src/store.ts`. Inside the app they are kept
+- **Storage:** preferences and the saves (three alone, three with others, `src/saves.ts`) go through `src/store.ts`. Inside the app they are kept
   in the player's saved data; a saved run is gzipped and split in parts below the app's 256 KB a
   value.
 - **Sound:** the mix ends in the app's sound group (`Sound.host`), not the speakers.
@@ -64,7 +64,7 @@ others while the run goes on.
 - The infected and the other players are eased toward the owner's; any the owner didn't send within
   the radius it sent are gone. Broken street fixtures are one shared list.
 - If the owner leaves the session, the first of the others still in the run carries it on from
-  their copy. Only the owner can save the run; behind a menu the run goes on for everyone.
+  their copy. Anyone in the run can save it, and when the owner does the others get a copy; behind a menu the run goes on for everyone.
 
 The sealed frame runs no inline scripts and has no service worker, web app manifest or
 `eval`-style code. `pack.mjs` therefore leaves the inline recovery script and the manifest out of

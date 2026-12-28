@@ -27,12 +27,12 @@ export class Room {
   private tell() {
     for (const { crowd } of this.pages.values()) for (const f of crowd) f([...this.here.values()])
   }
-  /** A page of someone's: `who` is their name, on the relay. */
-  async enter(id: string, who?: string, saved?: string, role: Role = 'runner') {
+  /** A page of someone's: `who` is their name, on the relay, and `mark` what it knows their browser by. */
+  async enter(id: string, who?: string, saved?: string, role: Role = 'runner', mark = who) {
     const ears = new Map<string, Hear>(),
       crowd: Page['crowd'] = [],
       here = this.here
-    here.set(id, who ? { id, who, name: who } : { id })
+    here.set(id, who ? { id, who: mark, name: who } : { id })
     const company = {
       me: { id },
       session: {

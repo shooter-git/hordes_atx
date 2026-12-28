@@ -2,6 +2,8 @@
 
 The effects bus plays [CC0 recordings](effect-sources.md). Music has its own bus. Players set **Effects volume** and **Music volume** separately in **Settings**, and **All sound** mutes both. **Music plays** chooses between songs at moments and songs all the time. **Listening on**, on computers only, chooses headphones or speakers. The settings are saved with the other preferences.
 
+Friends' voices ([voice chat](coop.md#voice-chat)) come in at the output trim, past the mutes and the limiter. While someone speaks, everything of the game's own is turned down just before it.
+
 ## Runtime
 
 `src/audio.ts` builds this graph:

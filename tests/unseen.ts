@@ -9,6 +9,8 @@ import type { BrowserContext } from '@playwright/test'
 /** `prefs`: settings of the game to start with, over the ones here. */
 export async function unseen(context: BrowserContext, prefs: object = {}) {
   await context.addInitScript((prefs) => {
+    // An empty page between two visits has no storage.
+    if (location.protocol === 'about:') return
     // The smallest outbreak, a quarter of the usual one: moving them all costs the most after drawing.
     localStorage.setItem('atx-prefs', localStorage.getItem('atx-prefs') ?? JSON.stringify({ quality: 0, horde: 'heavy', volume: false, ...prefs }))
 

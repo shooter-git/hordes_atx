@@ -152,7 +152,8 @@ test('deploy, route input and HUD by ID, inspect map, save and restore', async (
   expect(await page.evaluate(() => atx.sim.state.hours)).toBe(pausedAt)
   expect(await page.evaluate(() => atx.sim.state.secondsPerHour)).toBe(1800)
   await page.locator('#save').click()
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('atx-save-1'))).toBeTruthy()
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('atx-solo-1'))).toBeTruthy()
+  await expect(page.locator('#load')).toBeVisible()
   const snapshot = await page.evaluate(() => {
     const original = Object.values(atx.sim.state.players).map(p => p.x)
     for (const p of Object.values(atx.sim.state.players)) p.x += 9
@@ -173,7 +174,7 @@ test('a save brings its own clock, and gives the player theirs back when it is l
   await page.evaluate(() => { atx.sim.state.secondsPerHour = 1800 })
   await page.keyboard.press('Escape')
   await page.locator('#save').click()
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('atx-save-1') ?? '{}').state?.secondsPerHour)).toBe(1800)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('atx-solo-1'))).toBeTruthy()
   await page.reload()
   await page.waitForFunction(() => typeof atx !== 'undefined' && atx.sim?.state.players.p1, undefined, {timeout: 60_000})
   const clock = () => page.locator('#hour').evaluate((e: HTMLSelectElement) => e.selectedOptions[0].text),

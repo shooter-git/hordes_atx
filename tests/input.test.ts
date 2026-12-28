@@ -670,8 +670,8 @@ test('no key does two things to begin with, and whoever had one of the new ones 
   await controls(t)
   const { bound, cfg, defaults, key: named, loadPrefs } = await import('../src/input')
   assert.equal(new Set(Object.values(defaults)).size, Object.keys(defaults).length)
-  const { turn: _, horn: __, status: ___, ...older }: Record<string, string> = defaults
-  for (const [action, code, newcomer] of [['reload', 'KeyT', 'turn'], ['map', 'KeyH', 'horn'], ['cycle', 'Tab', 'status']]) {
+  const { turn: _, horn: __, status: ___, talk: ____, ...older }: Record<string, string> = defaults
+  for (const [action, code, newcomer] of [['reload', 'KeyT', 'turn'], ['map', 'KeyH', 'horn'], ['cycle', 'Tab', 'status'], ['use', 'KeyB', 'talk']]) {
     localStorage.getItem = () => JSON.stringify({ keys: { ...older, [action]: code } })
     loadPrefs()
     assert.equal(cfg.keys[action], code)

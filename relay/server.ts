@@ -1,8 +1,9 @@
 // The relay for playing Hordes ATX with friends from the public page. It
 // introduces up to four players by a room code and passes the game's own
-// messages between them. It runs none of the game, keeps rooms in memory only,
-// writes nothing down about the people in them, and refuses anything that
-// isn't one of the few messages the game sends (src/friends/protocol.ts).
+// messages between them, and what they say to those in the room who turned
+// voice chat on. It runs none of the game, keeps rooms in memory only, records
+// nothing, writes nothing down about the people in them, and refuses anything
+// that isn't one of the few messages the game sends (src/friends/protocol.ts).
 //
 // Settings, all from the environment:
 //   PORT       (8787)       HOST (127.0.0.1)
@@ -10,11 +11,11 @@
 //   IP_HEADER  the header a proxy in front puts each person's address in
 //   ROOMS      (25)         rooms open at once
 import { createServer, type IncomingMessage } from 'node:http'
-import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { WebSocketServer, type WebSocket } from 'ws'
 import {
-  buildNumber, isBroken, isMessage, isName, isRun, largest, newCode, plain, protocol, readCode, seats, sizes,
+  buildNumber, isBroken, isDevice, isMessage, isName, isRun, isSpeech, largest, newCode, plain, protocol, readCode, seats, sizes,
   type FromRelay, type Json, type Name, type Refusal, type Room as RoomView, type RunValue,
 } from '../src/friends/protocol'
 
@@ -32,6 +33,10 @@ export type Options = {
 type Seat = {
   id: string
   name: Name
+  /** What the others know their browser by. */
+  who?: string
+  /** Voice chat is on: they hear, and can be heard. */
+  voice: boolean
   token: Buffer
   joined: number
   socket?: WebSocket
@@ -53,11 +58,15 @@ type Room = {
   /** The run's owner is back with nothing: the others may carry the run on. */
   vacant: boolean
 }
-type Person = { ip: string; room?: Room; seat?: Seat; heard: number; budget: Budget; over: number }
+type Person = { ip: string; room?: Room; seat?: Seat; heard: number; budget: Budget; speech: Budget; over: number }
 
 // How much one connection may send: messages and characters a second, with
 // room for a burst. The run's owner sends each of the others ten snapshots a
-// second of at most 16 KB; everyone else about twenty short messages.
+// second of at most 16 KB; everyone else about twenty short messages. Whoever
+// speaks adds seventeen a second, which have a budget of their own as well: each
+// goes out again to everyone who listens.
+type Flow = readonly [rate: number, flow: number]
+const flows = { owner: [80, 535_000], friend: [60, 75_000], speech: [20, 14_000] } as const satisfies Record<string, Flow>
 class Budget {
   private messages = 120
   private characters = 1_000_000
@@ -65,10 +74,9 @@ class Budget {
   constructor(now: number) {
     this.at = now
   }
-  spend(now: number, size: number, owner: boolean) {
+  spend(now: number, size: number, [rate, flow]: Flow) {
     const s = Math.min(5, (now - this.at) / 1000)
     this.at = now
-    const [rate, flow] = owner ? [60, 520_000] : [40, 60_000]
     this.messages = Math.min(rate * 2, this.messages + s * rate)
     this.characters = Math.min(flow * 2, this.characters + s * flow)
     if (this.messages < 1 || this.characters < size) return false
@@ -105,6 +113,8 @@ const perAddress = 16
 // A picture of the world is out of date as soon as the next one is made: to
 // someone whose connection can't keep up, skip some.
 const backlog = 256_000
+// What was said two seconds ago is of no more use to anyone.
+const stale = 24_000
 const stuck = 2_000_000
 
 export function relay(options: Options) {
@@ -150,7 +160,7 @@ export function relay(options: Options) {
     code: room.code,
     host: room.host,
     locked: room.locked,
-    friends: [...room.seats.values()].map(({ id, name, away, present }) => ({ id, name, away, present })),
+    friends: [...room.seats.values()].map(({ id, name, away, present, who, voice }) => ({ id, name, away, present, who, voice })),
   })
   const tell = (room: Room) => {
     const text = JSON.stringify({ t: 'room', room: view(room) } satisfies FromRelay)
@@ -158,7 +168,7 @@ export function relay(options: Options) {
   }
 
   function welcome(ws: WebSocket, ip: string) {
-    const person: Person = { ip, heard: now(), budget: new Budget(now()), over: 0 }
+    const person: Person = { ip, heard: now(), budget: new Budget(now()), speech: new Budget(now()), over: 0 }
     people.set(ws, person)
     const late = setTimeout(() => person.seat || ws.terminate(), 10_000)
     ws.on('error', () => ws.terminate())
@@ -177,7 +187,7 @@ export function relay(options: Options) {
       const size = (data as Buffer).length
       person.heard = now()
       const owner = !!person.seat && person.room?.run?.owner === person.seat.id
-      if (binary || !person.budget.spend(now(), size, owner)) {
+      if (binary || !person.budget.spend(now(), size, flows[owner ? 'owner' : 'friend'])) {
         // Now and then is a stall catching up. All the time is something else.
         if (binary || ++person.over > 600) ws.terminate()
         return
@@ -191,7 +201,9 @@ export function relay(options: Options) {
         return ws.terminate()
       }
       if (!m || typeof m !== 'object') return ws.terminate()
-      if (person.room && person.seat) inside(ws, person.room, person.seat, m, size)
+      if (person.room && person.seat && m.t === 'say') {
+        if (isSpeech(m.b) && person.speech.spend(now(), size, flows.speech)) speak(person.room, person.seat, m.b)
+      } else if (person.room && person.seat) inside(ws, person.room, person.seat, m, size)
       else enter(ws, person, m)
     })
   }
@@ -209,6 +221,8 @@ export function relay(options: Options) {
       // Loaded again as another version of the game: not the same room any more.
       if (!room || !seat || room.build !== m.build) return refuse(ws, 'gone')
       const old = seat.socket
+      // Voice chat is off until they turn it on, and a page loaded again starts afresh.
+      if (m.fresh === true) seat.voice = false
       take(ws, person, room, seat)
       if (old && old !== ws) refuse(old, 'elsewhere')
       clearTimeout(seat.expiry)
@@ -226,15 +240,17 @@ export function relay(options: Options) {
       } else here(room, seat)
       return
     }
-    const { build, name } = m
+    const { build, name, device } = m
     if (typeof build !== 'string' || build.length > 40 || !isName(name)) return ws.terminate()
+    if (device !== undefined && !isDevice(device)) return ws.terminate()
+    const who = device && createHash('sha256').update(device).digest('base64url').slice(0, 16)
     if (m.t === 'open') {
       if (opened.over(person.ip, t)) return refuse(ws, 'tries')
       if (rooms.size >= most) return refuse(ws, 'busy')
       opened.add(person.ip, t)
       const room: Room = { code: unused(), build, host: '', locked: false, seats: new Map(), vacant: false }
       rooms.set(room.code, room)
-      return sit(ws, person, room, name)
+      return sit(ws, person, room, name, who)
     }
     if (m.t !== 'join') return ws.terminate()
     if (guessed.over(person.ip, t)) return refuse(ws, 'tries')
@@ -247,7 +263,7 @@ export function relay(options: Options) {
     if (room.build !== build) return refuse(ws, buildNumber(build) > buildNumber(room.build) ? 'newer' : 'older')
     if (room.locked) return refuse(ws, 'locked')
     if (room.seats.size >= seats) return refuse(ws, 'full')
-    sit(ws, person, room, name)
+    sit(ws, person, room, name, who)
   }
 
   function unused() {
@@ -257,10 +273,10 @@ export function relay(options: Options) {
     return code
   }
 
-  function sit(ws: WebSocket, person: Person, room: Room, name: Name) {
+  function sit(ws: WebSocket, person: Person, room: Room, name: Name, who?: string) {
     let n = 1
     while (room.seats.has('p' + n)) n++
-    const seat: Seat = { id: 'p' + n, name, token: randomBytes(18), joined: now(), away: false, present: true }
+    const seat: Seat = { id: 'p' + n, name, who, voice: false, token: randomBytes(18), joined: now(), away: false, present: true }
     room.seats.set(seat.id, seat)
     room.host ||= seat.id
     take(ws, person, room, seat)
@@ -313,6 +329,10 @@ export function relay(options: Options) {
         if (m.on === true) absent(room, seat)
         else here(room, seat)
         return
+      case 'voice':
+        if (seat.voice === (m.on === true)) return
+        seat.voice = m.on === true
+        return tell(room)
       case 'lock':
         if (!host) return
         room.locked = m.on === true
@@ -333,6 +353,16 @@ export function relay(options: Options) {
         vacate(room, seat)
         return ws.close(1000)
     }
+  }
+
+  // To those who turned it on and are looking at the game; their page is silent
+  // when they aren't.
+  function speak(room: Room, seat: Seat, b: string) {
+    if (!seat.voice) return
+    const text = JSON.stringify({ t: 'say', b, from: seat.id } satisfies FromRelay)
+    for (const other of room.seats.values())
+      if (other !== seat && other.voice && !other.away && other.socket?.readyState === 1 && other.socket.bufferedAmount < stale)
+        other.socket.send(text)
   }
 
   // Out of sight: the others hear at once, and the game goes on without them
