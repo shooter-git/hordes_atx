@@ -4,7 +4,7 @@
 
 **[▶ Play now](https://shooter-git.github.io/hordes_atx/)** · [First run](#your-first-run) · [Controls](#controls) · [Play with friends](#play-with-friends) · [Play on your phone](#play-on-your-phone)
 
-It’s 10 AM on Congress Avenue. The Capitol is straight ahead, the streets are full, and you’ve got **22 districts** to clear. Get the last infected off the map and keep Austin clear for **24 straight game hours**. One new arrival resets the clock.
+It’s 5:40 PM on Congress Avenue and the light is going. The Capitol is straight ahead, the streets are full, and you’ve got **22 districts** to clear. Get the last infected off the map and keep Austin clear for **24 straight game hours**. One new arrival resets the clock.
 
 Solo or up to four friends · First-person survival · Free to play · No account required
 
@@ -31,7 +31,7 @@ Solo or up to four friends · First-person survival · Free to play · No accoun
 
 **Watch the traffic lights.** Red signals flash once a second until 10 AM on day two. When the grid goes down, streetlights, shop windows and the Capitol go dark. Your headlamp still works. Saving and resuming preserves the outage.
 
-> **Playing tonight?** Choose **Settings → Game clock → 30×**. Each game hour takes two real minutes, so the final hold takes 48 minutes. At the default 2× it takes 12 hours. Pausing stops the clock.
+> **Playing tonight?** Choose **Settings → Game clock → 30×**. Each game hour takes two real minutes, so the final hold takes 48 minutes. At the default 15× it takes 1 hour 36 minutes. Pausing stops the clock.
 
 ## Play with friends
 
@@ -107,7 +107,7 @@ Its M249 sits on a powered, stabilised mount under the nose. Let go of aim and i
 | Board / exit after landing | E | X | Use / Exit |
 | Bail out on the BASE rig (60 m and up) | E | X | Use |
 
-Supply crates sit on a flat roof in most districts, beside the Roost's pad, and on the Long Center's lawn and roof. Hover within about 3 m of one to load 600 rounds, swap in a charged battery and patch the airframe. Each crate restocks three game hours after you take it. The rotors are loud and draw the infected from about 75 m away. Fly low and they walk into the props.
+Supply crates sit on a flat roof in most districts, beside the Roost's pad, and on the Long Center's lawn and roof. Hover within about 3 m of one to load 600 rounds, swap in a charged battery and patch the airframe. Each crate restocks 90 minutes of play after you take it. The rotors are loud and draw the infected from about 75 m away. Fly low and they walk into the props.
 
 **Payloads.** Fire works whichever payload is selected; the HUD shows which and how much is left.
 
@@ -163,13 +163,13 @@ Supply crates sit on a flat roof in most districts, beside the Roost's pad, and 
 
 **Drawing the horde without firing.** Noise brings the infected, and three real sources make plenty:
 
-- **Fire alarms:** Austin Fire Station 1 (East Fifth) and Station 2 (West Martin Luther King Jr. Boulevard) have alarm pull stations outside. A pull rings the station's bell for 90 seconds with strobes flashing. It draws the crowd within about 220 m, and the station can sound again 20 minutes later.
-- **Church bells:** ring the bells of St. Mary Cathedral or St. David's Episcopal Church from beside the church. A peal carries about 500 m for a minute, and the bells can ring again after half an hour.
+- **Fire alarms:** Austin Fire Station 1 (East Fifth) and Station 2 (West Martin Luther King Jr. Boulevard) have alarm pull stations outside. A pull rings the station's bell for 90 seconds with strobes flashing. It draws the crowd within about 220 m, and the station can sound again 10 minutes later.
+- **Church bells:** ring the bells of St. Mary Cathedral or St. David's Episcopal Church from beside the church. A peal carries about 500 m for a minute, and the bells can ring again after a quarter of an hour.
 - **Car alarms:** a parked sedan, pickup, Tesla or robotaxi goes off the first time it's struck: shoot it, ram it, or hit it with anything thrown from a roof. It sounds for 45 seconds, flashes its hazard lights and draws the crowd within about 120 m.
 
 All of them wake sleeping infected within earshot, and all show on the map: fire stations in red, bell towers in violet.
 
-**Getting the Grackle back.** Stand on any charging pad and press Use to call it. It climbs above the tallest roof, flies itself over at 22 m/s and lands on the pad, if its battery covers the trip. If it was shot down, its ballistic parachute lowers it to the surface below. Field-repair it where it lies (40 s of work), or send a recovery crew from any pad, and a rebuilt Grackle waits on the Roost 30 game minutes later. The Roost's pad runs on its own generator, so it charges after the city's power fails.
+**Getting the Grackle back.** Stand on any charging pad and press Use to call it. It climbs above the tallest roof, flies itself over at 22 m/s and lands on the pad, if its battery covers the trip. If it was shot down, its ballistic parachute lowers it to the surface below. Field-repair it where it lies (40 s of work), or send a recovery crew from any pad, and a rebuilt Grackle waits on the Roost 15 minutes later. The Roost's pad runs on its own generator, so it charges after the city's power fails.
 
 ### BASE jumping
 
@@ -211,7 +211,7 @@ This is a **playable development build**. The map uses public survey data alongs
 
 ## Credits
 
-**Music:** the soundtrack was composed and mixed in **[HO[LO] Desk](https://github.com/shooter-git/holo-desk)**, a free, open-source music studio that runs in the browser. The songs follow the story from the menu and the first morning to the blackout, the hordes and both endings. The piano in “Curfew” and “Hold the City” is the bitKlavier Grand, a Steinway D sampled at Princeton University by Matthew Wang, Andrés Villalta, Jeffrey Gordon, Katie Chou, Christien Ayers and Daniel Trueman ([samples](https://doi.org/10.34770/csaa-6a71), [more samples](https://doi.org/10.34770/r75s-9j74), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), with its notes trimmed.
+**Music:** the soundtrack was composed and mixed in **[HO[LO] Desk](https://github.com/shooter-git/holo-desk)**, a free, open-source music studio that runs in the browser. The songs follow the story from the menu and the first evening to the blackout, the hordes and both endings. The piano in “Curfew” and “Hold the City” is the bitKlavier Grand, a Steinway D sampled at Princeton University by Matthew Wang, Andrés Villalta, Jeffrey Gordon, Katie Chou, Christien Ayers and Daniel Trueman ([samples](https://doi.org/10.34770/csaa-6a71), [more samples](https://doi.org/10.34770/r75s-9j74), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), with its notes trimmed.
 
 **Everything else:** the map data, sound recordings, artwork and software behind the game are credited in [CREDITS.md](CREDITS.md).
 

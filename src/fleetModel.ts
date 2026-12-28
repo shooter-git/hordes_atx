@@ -586,7 +586,7 @@ export function modelledFrame(group: T.Object3D): T.Group | undefined {
 }
 
 // Head lamps, tail lamps and how far their light reaches down the road.
-const lampsAt: Record<string, { head?: number[]; tail?: number[] }> = {
+export const lampsAt: Record<string, { head?: number[]; tail?: number[] }> = {
   Sedan: { head: [0.66, 0.64, -2.2], tail: [0.7, 0.86, 2.2] },
   'Police cruiser': { head: [0.66, 0.64, -2.2], tail: [0.7, 0.86, 2.2] },
   Pickup: { head: [0.76, 0.86, -2.6], tail: [0.93, 0.9, 2.62] },

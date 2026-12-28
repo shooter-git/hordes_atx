@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { before, test } from 'node:test'
+import { Sound } from '../src/audio'
 import { cues } from '../src/creatures/cues'
 import '../src/creatures/drownedMind'
 import { City, within } from '../src/city'
@@ -298,6 +299,20 @@ test('What falls sounds of what it falls on', () => {
   assert.deepEqual(grounded(city, 'glass', lake), ['glass', 1, 1])
   // A Drowned dragging itself over land drips. It does not wade.
   assert.ok(!cues['drowned-haul'].sounds.some(([key]) => key === 'step-water'))
+})
+test('The infected are heard on the ground they walk on, as everyone is', () => {
+  const heard = (place: { x: number; y: number; z: number }) => {
+    const sound = new Sound(),
+      played: string[] = [],
+      group = { speaker: { connect() {}, disconnect() {} }, pending: 1 }
+    Object.assign(sound, { place: () => ({ tone: {}, group }), play: (key: string, _: object, __: number, gain: number) => gain > 0 && played.push(key) })
+    const call = { what: 'step', at: { ...place, id: 'm' }, id: 'm', layers: [['body-fall', 0.2, 0.6], ['step', 0.4, 0.7]], after: 0, hz: 3400, ref: 5 }
+    ;(sound as unknown as { say(sim: object, p: object, c: object, t: number): void }).say(city, { ...place, x: place.x + 2 }, call, 1)
+    return played
+  }
+  assert.deepEqual(heard(at(-10, 700)), ['body-fall', 'step'])
+  assert.deepEqual(heard(at(-2610, 770)), ['body-fall', 'step-grass'])
+  assert.deepEqual(heard({ ...at(-2610, 770), inside: 'room' } as ReturnType<typeof at>), ['body-fall', 'step'])
 })
 test('Every kind of ground has takes enough not to repeat', () => {
   for (const s of ['step', 'step-grass', 'step-brush', 'step-gravel', 'step-wood', 'step-wet', 'step-water', 'ambience-creek'] as const) assert.ok(bank[s] >= 3, s)

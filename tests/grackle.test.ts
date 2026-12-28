@@ -486,7 +486,7 @@ test('a destroyed Grackle is rebuilt on the Roost when a crew is sent from any p
   Object.assign(p, { x: pad.x, y: pad.y, z: pad.z + 1, inside: '', roof: '' })
   assert.equal(sim.prompt('p'), 'Request Grackle recovery')
   sim.step({ p: { use: true } })
-  assert.match(sim.prompt('p'), /^Grackle rebuild ready in 30 min$/)
+  assert.match(sim.prompt('p'), /^Grackle rebuild ready in 15 min$/)
   s.hours += 0.5
   sim.step({ p: {} })
   const home = sim.chargers[0]

@@ -6,7 +6,7 @@ import { City } from '../src/city'
 import { roomStyle, interior } from '../src/rooms'
 import type { World } from '../src/world'
 
-test('nine room finishes share a texture and program while preserving two static draws', () => {
+test('nine room finishes share a texture and program in three static draws', () => {
   const map: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
   const city = new City(map)
   city.addAccess()
@@ -18,11 +18,12 @@ test('nine room finishes share a texture and program while preserving two static
     if (seen.has(style)) continue
     seen.add(style)
     const shell = interior(r)
-    assert.equal(shell.children.length, 1)
-    const lamps = shell.children[0] as T.Mesh
-    assert.ok(lamps.isMesh)
-    assert.ok(shell.geometry.index!.count + lamps.geometry.index!.count < 28000 * 3)
-    for (const mesh of [shell, lamps]) {
+    // The letters over the doors stay lit when the lamps go out.
+    const [letters, lamps, ...more] = shell.children as T.Mesh[]
+    assert.equal(more.length, 0)
+    assert.ok(letters.isMesh && lamps.isMesh)
+    assert.ok(shell.geometry.index!.count + lamps.geometry.index!.count + letters.geometry.index!.count < 28000 * 3)
+    for (const mesh of [shell, lamps, letters]) {
       for (const attr of Object.values(mesh.geometry.attributes))
         assert.ok(attr.array.every(Number.isFinite))
     }
@@ -43,6 +44,7 @@ test('nine room finishes share a texture and program while preserving two static
     textures.add(data)
     shell.geometry.dispose()
     lamps.geometry.dispose()
+    letters.geometry.dispose()
     mat.dispose()
   }
   assert.equal(seen.size, 9)

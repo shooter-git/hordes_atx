@@ -7,12 +7,14 @@ import { lit, look, turn, type Puff, type Puffs } from './puffs'
 // spray out behind, gone before the body has started to fall, so that the face
 // and the way it goes down are seen.
 // Dark on paper, for the sun lights them hard. After dark there is so little
-// light on them that they would be soot: then the red is held up.
+// light on them that they would be soot: then the red is held up, out of the
+// headlamp's beam. In it they are lit (src/darkness.ts), and would glow.
 const wet = [0x4a0604, 0x3a0403, 0x560705]
 const dark = [0x380503, 0x2c0302, 0x420604]
 const redder = (night: number) => ({ r: 1 + 2.4 * night, g: 1 + 0.5 * night, b: 1 + 0.5 * night })
+const [sunlit, held, hue] = [new T.Color(0x3a0505), new T.Color(0x680805), new T.Color()]
 /** What it leaves on the ground and on walls. */
-export const stain = (night: number) => (night > 0.5 ? 0x680805 : 0x3a0505)
+export const stain = (night: number) => hue.lerpColors(sunlit, held, night).getHex()
 const any = (list: number[]) => list[Math.floor(Math.random() * list.length)]
 const wobble = (k: number) => (Math.random() - 0.5) * k
 export type Wound = {
@@ -21,7 +23,7 @@ export type Wound = {
   // How much of it, whether it was the head or a shell, and the way a blade
   // or a club carries it aside.
   much: number; head: boolean; shell: boolean; kill: boolean; swept: T.Vector3
-  // 0 by day, 1 at night.
+  // 0 by day, 1 at night away from the headlamp.
   night: number
 }
 export function bleed(puffs: Puffs, w: Wound) {

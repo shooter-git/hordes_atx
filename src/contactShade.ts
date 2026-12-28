@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { spilled } from './spatter'
 import { palmX, type Carry } from './carry'
 
 // A single-channel local shadow volume follows a carried object through
@@ -87,6 +88,7 @@ export function movingShade(base: T.MeshStandardMaterial, main: T.Mesh, support?
   material.customProgramCacheKey = () => base.customProgramCacheKey() + '-wrist-contact'
   material.onBeforeCompile = (s, r) => {
     base.onBeforeCompile(s, r)
+    if (s.uniforms.spill) s.uniforms.spill = spilled
     s.uniforms.rightMap = { value: maps[0] }
     s.uniforms.leftMap = { value: maps[1] ?? maps[0] }
     s.uniforms.toRight = { value: inverse[0] }
@@ -124,6 +126,7 @@ export function contactShade(base: T.MeshStandardMaterial, pose: Carry, hands: T
   material.customProgramCacheKey = () => base.customProgramCacheKey() + '-hand-contact'
   material.onBeforeCompile = (s, r) => {
     base.onBeforeCompile(s, r)
+    if (s.uniforms.spill) s.uniforms.spill = spilled
     s.uniforms.handShadow = { value: map }
     s.uniforms.gripCenter = { value: center }
     s.uniforms.gripScale = { value: new T.Vector3(scale / sx, scale / sy, scale / sz) }
@@ -138,5 +141,16 @@ export function contactShade(base: T.MeshStandardMaterial, pose: Carry, hands: T
       )
   }
   material.addEventListener('dispose', () => map.dispose())
+  return material
+}
+// Held as it is, by a hand that has blood of its own to put on it: the same
+// shader, so nothing is compiled for it.
+export function ownShade(base: T.MeshStandardMaterial) {
+  const material = base.clone()
+  material.customProgramCacheKey = base.customProgramCacheKey
+  material.onBeforeCompile = (s, r) => {
+    base.onBeforeCompile(s, r)
+    s.uniforms.spill = spilled
+  }
   return material
 }

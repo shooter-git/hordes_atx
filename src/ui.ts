@@ -9,15 +9,19 @@ import { box, destitute, load, search } from './scavenge'
 import { sightOf } from './sights'
 import { svg, distress } from './symbols'
 import { $, bound, cfg, choose, defaults, key, keyIf, learn, persist, qualityNames, type Input } from './input'
+import { handheld } from './device'
 import { horns } from './horns'
 import { store } from './store'
+import { hurt } from './hurt'
+import { epitaph } from './epitaph'
 import { Goals, outside, supply, wayTo, wording, type Device } from './goals'
 import { breachWords, crowded, crowdWords, herdWords, last as lastFew, lastRounds, noRounds, nothingLeft } from './placeWords'
 import { low, Quiet } from './quiet'
+import { standing as tagAt, type Box } from './tags'
 import { byDistrict, patches } from './stains'
 import * as mates from './mates'
 import { dist } from './city'
-import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, helpUp, patchUp, fitted as kitFitted, vehicleModes, mariachi, weapons } from './sim'
+import { ammoCrate, batteryPack, recall, stretch, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, helpUp, patchUp, fitted as kitFitted, vehicleModes, mariachi, weapons } from './sim'
 import { balloonName, balloonSpec, wind } from './balloon'
 import { drawn, hands, openCraft, sighting, wingMode, wingModes } from './openCraft'
 import { gear as kitGear, kitByName, kits as kitSpecs, modeName } from './upgrades'
@@ -108,7 +112,8 @@ export function panel(title: string, html: string, subtitle = 'Hordes / ATX', cs
 export function pause(friends?: string, note = '', save = true, run?: { where: string; how: string }) {
   panel(
     'Paused',
-    (run?.how ?? '') +
+    '<p id="behind" class="friends-keep" hidden></p>' +
+      (run?.how ?? '') +
       button('resume', 'Resume', 'play', svg('arrows'), 'primary') +
       button('map', 'District map', 'map') +
       (friends === undefined ? '' : button('friends', friends ? 'Friends' : 'Invite friends', 'friends', '<small>' + friends + '</small>')) +
@@ -121,6 +126,17 @@ export function pause(friends?: string, note = '', save = true, run?: { where: s
     run?.where,
     'paused'
   )
+}
+/** The menu a run is paused in, when it isn't: with friends in it the run goes on, and so do the infected. */
+export function behind(shared: boolean, p: Player) {
+  const el = document.getElementById('behind')
+  if (!el) return
+  const title = shared ? 'The run goes on' : 'Paused',
+    head = $('panel').querySelector('h2')!,
+    how = p.hp > 0 ? 'Your health is ' + Math.ceil(p.hp) + '. Your friends play on, and you can be hurt while you read this.' : p.down ? 'You are down. A friend can still help you up.' : 'You died.'
+  if (head.textContent !== title) head.textContent = title
+  el.hidden = !shared
+  if (shared && el.textContent !== how) el.textContent = how
 }
 /** Where and when it is, and the goal with what the quiet interface leaves out: for the menu a run is paused in. */
 export function standing(sim: Simulation, p: Player) {
@@ -152,13 +168,24 @@ export function reload(where: HTMLElement) {
   if (run) where.querySelector('h2')?.after(note, $('save'), again)
   else where.prepend(note, again)
 }
-export function result(p: Player, won: boolean) {
+export function result(sim: Simulation, p: Player, won: boolean) {
+  if (!won) {
+    const { who, tally } = epitaph(sim, p)
+    panel(
+      'Overrun',
+      `<p class="who">${who}</p><p>${tally}</p>` +
+        button('play', 'Try again', 'play', '', 'primary') +
+        (hasSave() ? button('load', 'Load save', 'load') : '') +
+        button('quit', 'Main menu')
+    )
+    return
+  }
   panel(
-    won ? 'Austin is clear' : 'Overrun',
+    'Austin is clear',
     '<p>' +
       p.kills +
       (p.kills === 1 ? ' kill · ' : ' kills · ') +
-      (won ? '24 hours without a single infected.' : 'Your run has ended.') +
+      '24 hours without a single infected.' +
       '</p>' +
       (hasSave() ? button('load', 'Load save', 'load') : '') +
       button('play', 'New game', 'play') +
@@ -255,15 +282,16 @@ const group = (title: string, ...rows: string[]) =>
   '<div class="group" role="group" aria-label="' + title + '"><h3>' + title + '</h3>' + rows.join('') + '</div>'
 const setting = (row: string, id: string, note = '') =>
   '<div class="setting">' + row + (note && '<p id="' + id + '-note">' + note + '</p>') + '</div>'
-const choice = (id: string, title: string, options: string[], at: number, note = '') =>
+/** `off`: it is not theirs to choose now. */
+const choice = (id: string, title: string, options: string[], at: number, note = '', off = false) =>
   setting(
-    '<label class="row">' + title + '<select id="' + id + '"' + (note && ' aria-describedby="' + id + '-note"') + '>' +
+    '<label class="row">' + title + '<select id="' + id + '"' + (note && ' aria-describedby="' + id + '-note"') + (off ? ' disabled' : '') + '>' +
       options.map((a, i) => '<option ' + (i === at ? 'selected' : '') + '>' + a + '</option>').join('') +
       '</select></label>',
     id,
     note
   )
-type Slider = 'sensitivity' | 'deadzone' | 'sfx' | 'music'
+type Slider = 'brightness' | 'sensitivity' | 'deadzone' | 'sfx' | 'music'
 const percent = (id: Slider) => Math.round(cfg[id] * 100) + '%'
 const slider = (id: Slider, title: string, min: number, max: number, step: number) =>
   setting(
@@ -271,7 +299,19 @@ const slider = (id: Slider, title: string, min: number, max: number, step: numbe
       '" aria-valuetext="' + percent(id) + '"><span class="value" aria-hidden="true">' + percent(id) + '</span></label>',
     id
   )
-export function settings() {
+// The menu steps aside while Brightness is moved, and a moment longer where it
+// goes by steps: the street of the run behind it is what to judge by.
+let judging = 0
+function aside() {
+  const { classList } = $('overlay')
+  classList.add('aside')
+  clearTimeout(judging)
+  judging = window.setTimeout(() => classList.remove('aside'), 900)
+}
+// How much of a blow, a crash and the road is seen in the view.
+const shakes = [1, 0.4, 0]
+/** `clock`: seconds of play to a game hour, in this run or for the next one. `hosted`: the run is a friend's, and so is its clock. */
+export function settings(clock: number, hosted = false) {
   const hours = [2, 15, 30, 60, 120, 240, 600, 900, 1800, 3600]
   panel(
     'Settings',
@@ -280,6 +320,8 @@ export function settings() {
         'Picture',
         choice('quality', 'Quality', qualityNames, cfg.quality),
         choice('adaptive', 'Resolution', ['Adaptive', 'Fixed'], cfg.adaptive ? 0 : 1),
+        slider('brightness', 'Brightness', 0.6, 2, 0.05),
+        choice('shake', 'Shake and claw marks', ['Full', 'Reduced', 'Off'], shakes.indexOf(cfg.shake)),
         choice('interface', 'Interface', ['Quiet', 'Full'], cfg.quiet ? 0 : 1, 'Quiet shows health, rounds and news when they matter. Full keeps everything on the screen.')
       ) +
       group(
@@ -295,39 +337,50 @@ export function settings() {
           'hour',
           'Game clock',
           hours.map((n) => 3600 / n + '× · ' + (n < 60 ? n + ' sec' : n / 60 + ' min')),
-          hours.indexOf(cfg.hour),
-          'Each duration is the real time for one game hour. Change it any time while paused.'
+          hours.indexOf(clock),
+          hosted ? 'The host sets the clock for this run.' : 'Each duration is the real time for one game hour. Change it any time while paused.',
+          hosted
         )
       ) +
       group(
         'Sound',
         choice('mute', 'All sound', ['Off', 'On'], +cfg.volume),
         slider('sfx', 'Effects volume', 0, 1, 0.05),
-        slider('music', 'Music volume', 0, 1, 0.05)
+        slider('music', 'Music volume', 0, 1, 0.05),
+        choice('steady', 'Music plays', ['At moments', 'All the time'], +cfg.steady, 'At moments leaves long stretches with only the street to hear.'),
+        // A phone places sound the same way for both.
+        handheld ? '' : choice('speakers', 'Listening on', ['Headphones', 'Speakers'], +cfg.speakers)
       ) +
       '</div><div class="colophon">' + back +
       '<p>Map © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, City of Austin and USGS. <a target="_blank" rel="noopener" href="./credits.txt">Credits</a></p></div>',
     undefined,
     'settings'
   )
-  const chosen = (id: string, set: (i: number) => void) =>
-    ($(id).onchange = (e) => {
-      set((e.target as HTMLSelectElement).selectedIndex)
-      persist()
-    })
+  const chosen = (id: string, set: (i: number) => void) => {
+    const list = document.getElementById(id)
+    if (list)
+      list.onchange = (e) => {
+        set((e.target as HTMLSelectElement).selectedIndex)
+        persist()
+      }
+  }
   chosen('quality', (i) => choose('quality', i))
   chosen('adaptive', (i) => (cfg.adaptive = i === 0))
+  chosen('shake', (i) => (cfg.shake = shakes[i]))
   chosen('interface', (i) => (cfg.quiet = i === 0))
   chosen('invertPad', (i) => (cfg.invertPad = i === 1))
   chosen('invertMouse', (i) => (cfg.invertMouse = i === 1))
   chosen('hour', (i) => choose('hour', hours[i]))
   chosen('mute', (i) => (cfg.volume = i === 1))
-  for (const id of ['sensitivity', 'deadzone', 'sfx', 'music'] as const)
+  chosen('steady', (i) => (cfg.steady = i === 1))
+  chosen('speakers', (i) => (cfg.speakers = i === 1))
+  for (const id of ['brightness', 'sensitivity', 'deadzone', 'sfx', 'music'] as const)
     $(id).oninput = (e) => {
       const at = e.target as HTMLInputElement
       cfg[id] = +at.value
       at.setAttribute('aria-valuetext', percent(id))
       at.nextElementSibling!.textContent = percent(id)
+      if (id === 'brightness' && !at.matches(':active')) aside()
       persist()
     }
 }
@@ -791,6 +844,13 @@ export function setTarget(sim: Simulation, a: Pos | undefined) {
 }
 // ---- The quiet interface ----
 const quiet = new Quiet()
+// Where the buttons of a phone are, looked up twice a second: they come and go.
+let buttons = { at: 0, boxes: [] as Box[] }
+function thumbs() {
+  const now = performance.now()
+  if (now - buttons.at > 500) buttons = { at: now, boxes: [...$('touch').querySelectorAll('button')].map((b) => b.getBoundingClientRect()).filter((b) => b.width) }
+  return buttons.boxes
+}
 /** Which panels show; those that don't fade where they stand. */
 function still(full: boolean, shown: ReturnType<Quiet['step']>, s: Simulation['state']) {
   const hud = $('hud').classList
@@ -806,7 +866,8 @@ function says(p: Player, input: Input) {
     kbd = (k: string) => '<kbd>' + (k in defaults ? key(k) : k) + '</kbd>',
     moment = p.hp > 0 ? goals.moment : undefined
   const text = words && wording(words, deviceOf(input), bound)
-  html('lesson', text && !moment && p.hp > 0 && !p.helping ? text.replace(/\[(.+?)\]/g, (_, k: string) => kbd(k)) : '')
+  // Held fast, a shove does nothing: what tears them free is in the prompt.
+  html('lesson', text && !moment && p.hp > 0 && !p.helping && !p.held ? text.replace(/\[(.+?)\]/g, (_, k: string) => kbd(k)) : '')
   html('moment', moment ? `<strong>${moment.title}</strong><span>${moment.text}</span>` : '')
 }
 // Running out, said once each time: with the way to more, and a mark on it.
@@ -926,7 +987,6 @@ const arrow = ({ x, z, to }: NonNullable<ReturnType<typeof herd>>) =>
   `<path transform="translate(${x.toFixed(0)} ${z.toFixed(0)}) rotate(${((Math.atan2(to.x - x, z - to.z) * 180) / Math.PI).toFixed(0)}) scale(9)" d="${herdShape}" fill="${marks.herd.color}" stroke="#0e191b" stroke-width="1.2"/>`
 const herdShape = 'M0-11L9-1H4V10H-4V-1H-9Z'
 let info = 0,
-  damage = 0,
   last = -10
 const hits = new HitMark()
 function html(id: string, t: string) {
@@ -1309,7 +1369,6 @@ export function hud(
     if (button?.getAttribute('aria-pressed') !== String(p.aim))
       button?.setAttribute('aria-pressed', String(p.aim))
   }
-  if (events.some((e) => e.id === p.id && e.type === 'hurt')) damage = 0.83
   if (events.some((e) => e.id === p.id && e.type === 'pickup' && e.name === ammoCrate)) {
     info = 3.4
     html(
@@ -1385,7 +1444,7 @@ export function hud(
     html('notice', 'The Grackle has landed on the pad')
   } else if (word('Recovery requested')) {
     info = 4
-    html('notice', 'Recovery crew dispatched &nbsp; / &nbsp; a rebuilt Grackle reaches the Sixth and Guadalupe roof in 30 min')
+    html('notice', 'Recovery crew dispatched &nbsp; / &nbsp; a rebuilt Grackle reaches the Sixth and Guadalupe roof in ' + Math.round((recall.rebuild * stretch(sim.state.secondsPerHour) * sim.state.secondsPerHour) / 60) + ' min')
   } else if (word('Grackle rebuilt')) {
     info = 4
     html('notice', 'Rebuilt Grackle waiting on the Sixth and Guadalupe roof')
@@ -1445,9 +1504,8 @@ export function hud(
     info = 3
     html('notice', 'Canopy packed &nbsp; / &nbsp; ready to jump')
   }
-  damage = Math.max(0, damage - dt * 1.5)
   info -= dt
-  $('blood').style.opacity = String(Math.max(damage, (30 - p.hp) / 50))
+  hurt(dt)
   html('hit', hits.update(events, p, dt))
   if (info <= 0) html('notice', '')
   mates.follow(sim, p, camera, zoomed)
@@ -1549,12 +1607,19 @@ export function hud(
   // Room on a phone for one more button, only while there is someone to shove.
   const shove = $('touch').querySelector<HTMLElement>('.shove')
   // As long as the lesson that names it is up, it is there to be pressed.
-  if (shove) shove.hidden = !!p.vehicle || !!p.seat || (!!p.rig && p.rig.phase !== 'spent') || (goals.teacher.showing !== 'shove' && !(sim.active ?? s.zombies).some((m) => atArmsLength(p, m, push.reach + 0.5)))
+  if (shove) shove.hidden = !!p.vehicle || !!p.seat || !!p.held || (!!p.rig && p.rig.phase !== 'spent') || (goals.teacher.showing !== 'shove' && !(sim.active ?? s.zombies).some((m) => atArmsLength(p, m, push.reach + 0.5)))
   let markers = ''
   // From the air a roof's pad and its crate are one spot: one label over the other.
   const placed: [number, number][] = [],
-    // The line at the top left is there to be read: a tag stands under it.
-    said = line && $('heading').getBoundingClientRect()
+    keep: Box[] = []
+  // The line at the top left is there to be read: a tag stands under it, and
+  // over the lesson and the buttons of a phone.
+  if (line) {
+    const { left, right, top, bottom } = $('heading').getBoundingClientRect()
+    keep.push({ left, right, top, bottom, under: true })
+  }
+  if ($('lesson').dataset.last) keep.push($('lesson').getBoundingClientRect())
+  if (input.touch) keep.push(...thumbs())
   const mark = (o: Pos, label: string, range: number, raise: number) => {
     if (dist(o, p) > range) return
     const v = new Vector3(o.x, o.y + raise, o.z).project(camera)
@@ -1566,9 +1631,9 @@ export function hud(
       placed.push([x, y])
     }
     // Its own height, and as wide as its letters.
-    const wide = 7 + label.length * 3.5,
-      at = (x * innerWidth) / 100
-    if (said && at + wide > said.left && at - wide < said.right && (y * innerHeight) / 100 > said.top && (y * innerHeight) / 100 - 25 < said.bottom) y = ((said.bottom + 29) / innerHeight) * 100
+    const at = tagAt((x * innerWidth) / 100, (y * innerHeight) / 100, 7 + label.length * 3.5, keep)
+    if (at === undefined) return
+    y = (at / innerHeight) * 100
     markers +=
       '<span class="pin" style="left:' +
       x.toFixed(2) +

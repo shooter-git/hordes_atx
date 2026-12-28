@@ -12,45 +12,23 @@ import type { GameView } from '../render'
 import { starts, type Player, type Role, type Simulation } from '../sim'
 import { handheld } from '../device'
 import { store } from '../store'
+import { shelf } from './shelf'
 import { Together } from './together'
 import { watchDownloads } from './downloads'
 import { distantShelf, traceSlot } from '../trace'
 
-// What the game kept in localStorage, now in the person's own saved data.
-const prefs = 'atx-prefs'
-const slot = 'atx-save-1'
-// A saved run is about 1.6 MB of JSON: it is stored gzipped, in parts below
-// the app's 256 KB a value (about 500 KB in all, of 2 MB a person).
-const part = 200_000
-// A phone keeps settings of its own: saved data follows the person, and High
-// picked on a computer would come along and end the run for want of memory.
-const ownPrefs = handheld ? prefs + '-phone' : prefs
 // The app's device tiers as the game's quality presets, away from phones: those
 // start at Low as Hordes picks on its own, since the app calls a recent phone
 // 'mid' and Medium holds nearly twice as much there. The rest stay a choice.
 const quality = { low: 0, mid: 1, high: 1 } as const
-// Saves are limited to about two a second; a slider drag writes far more.
-const settle = 1000
 
 export async function join() {
   const portal = await connect({ save: { version: 1 } })
   portal.progress(0.3, 'Opening downtown')
 
   const saved = portal.save.personal
-  const cache = new Map<string, string>()
-  let fresh = true
-  const read = async () => {
-    const own = await saved.get(ownPrefs)
-    fresh = typeof own !== 'string'
-    // A phone's first visit takes the rest of its settings from the person's others.
-    const value = fresh && handheld ? await saved.get(prefs) : own
-    if (typeof value === 'string') cache.set(prefs, value)
-    const head = await saved.get<{ parts: number }>(slot)
-    if (!head?.parts) return
-    const parts = await Promise.all(Array.from({ length: head.parts }, (_, i) => saved.get<string>(slot + '.' + i)))
-    if (parts.every((p) => typeof p === 'string')) cache.set(slot, await unpack(parts.join('')))
-  }
-  await read().catch(() => {
+  const kept = shelf(saved, handheld, (e) => portal.ui.toast(e.message || 'Could not save'))
+  await kept.read().catch(() => {
     /* saved by a newer version, or unreadable: start fresh */
   })
   // The note of how the last run ended (src/trace.ts). The frame has no storage
@@ -58,42 +36,12 @@ export async function join() {
   const notes = distantShelf(await saved.get<string>(traceSlot).catch(() => null), (value) =>
     saved.set(traceSlot, value).catch(() => saved.update(traceSlot, () => value))
   )
-  const pending = new Map<string, number>()
-  const write = async (key: string) => {
-    pending.delete(key)
-    const value = cache.get(key)
-    if (value === undefined) return
-    try {
-      if (key !== slot) return void (await saved.update(ownPrefs, () => value))
-      const packed = await pack(value)
-      const count = Math.ceil(packed.length / part)
-      for (let i = 0; i < count; i++) {
-        const text = packed.slice(i * part, (i + 1) * part)
-        await saved.update(slot + '.' + i, () => text)
-      }
-      await saved.update(slot, () => ({ parts: count }))
-    } catch (e) {
-      portal.ui.toast((e as Error).message || 'Could not save')
-    }
-  }
-  store.getItem = (key) => cache.get(key) ?? null
-  store.setItem = (key, value) => {
-    cache.set(key, value)
-    clearTimeout(pending.get(key))
-    pending.set(key, window.setTimeout(() => void write(key), key === slot ? 0 : settle))
-  }
-  portal.onExit(() =>
-    Promise.all([
-      notes.leave(),
-      ...[...pending.keys()].map((key) => {
-        clearTimeout(pending.get(key))
-        return write(key)
-      }),
-    ]).then(() => {})
-  )
+  store.getItem = kept.getItem
+  store.setItem = kept.setItem
+  portal.onExit(() => Promise.all([notes.leave(), kept.leave()]).then(() => {}))
 
   loadPrefs()
-  if (fresh) cfg.quality = handheld || builtIn() ? 0 : quality[portal.tier]
+  if (kept.fresh) cfg.quality = handheld || builtIn() ? 0 : quality[portal.tier]
   // A browser drawing on its processor (no graphics card) resizes its canvas
   // and makes reflection maps so slowly that the page seems frozen: there,
   // the resolution stays as it starts and held gear goes without reflections.
@@ -269,17 +217,4 @@ async function credits() {
     document.body.append(panel)
   }
   panel.showModal()
-}
-
-async function pack(text: string) {
-  const zipped = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))
-  const bytes = new Uint8Array(await new Response(zipped).arrayBuffer())
-  let binary = ''
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-  return btoa(binary)
-}
-
-async function unpack(base64: string) {
-  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
-  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
 }

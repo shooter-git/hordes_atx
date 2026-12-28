@@ -9,7 +9,7 @@ import { carry, fateOf } from '../src/falls'
 import { tempo } from '../src/gaits'
 import { clamber, rows } from '../src/heap'
 import { closest } from '../src/nearSet'
-import { stands } from '../src/nerves'
+import { stands } from '../src/instinct'
 import { createSim, type Kind, type Player, type Pos, type Zombie } from '../src/sim'
 import type { World } from '../src/world'
 

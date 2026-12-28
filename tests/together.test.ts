@@ -64,6 +64,8 @@ test('the infected survive their compact form closely enough to draw', async () 
   const sim = await createSim(world, ['owner'], 'runner')
   const list: Zombie[] = sim.state.zombies.slice(0, 200)
   Object.assign(list[0], { hp: -5, dead: 3.25, attack: 1.26, climb: 2.2, alert: 30, hit: 0.22, speed: 7.5, yaw: -1 })
+  Object.assign(list[1], { roused: true })
+  Object.assign(list[2], { roused: true, knelt: true })
   const text = packZombies(list)
   assert.ok(text.length < 200 * 44, 'about 43 characters each')
   const back = unpackZombies(text)
@@ -73,6 +75,8 @@ test('the infected survive their compact form closely enough to draw', async () 
     assert.equal(r.id, m.id)
     assert.equal(r.kind, m.kind)
     assert.equal(r.hp, Math.round(m.hp))
+    assert.equal(r.roused, m.roused)
+    assert.equal(r.knelt, m.knelt)
     assert.ok(Math.abs(r.x - m.x) < 1e-3 && Math.abs(r.y - m.y) < 1e-3 && Math.abs(r.z - m.z) < 1e-3)
     assert.ok(Math.abs(Math.atan2(Math.sin(r.yaw - m.yaw), Math.cos(r.yaw - m.yaw))) < 1e-3)
   }
@@ -353,11 +357,20 @@ test('an owner who steps away finds the run carried on, and comes back into it a
     assert.deepEqual(Object.keys(copy.state.players).sort(), ['p1', 'p2'])
     assert.equal(copy.state.skies, 7, 'friends stand under the same sky')
     Object.assign(sim.state.players.p1, { kills: 7, hp: 61 })
+    // Two up the street: one that has seen them, and a Heavy that has been on its knee.
+    const { x, y, z } = sim.state.players.p1
+    const after = sim.spawn({ x, y, z: z - 24 }, '', 'shambler'),
+      big = sim.spawn({ x: x + 3, y, z: z - 28 }, '', 'heavy')
+    after.roused = big.roused = big.knelt = true
     go(30)
     // The owner's phone is put away: the other carries the run on.
     only('p2')
     go(30, [[second, copy, 'p2']])
     assert.ok(second.owns() && !copy.puppet && sim.puppet)
+    const theirs = (id: string) => copy.state.zombies.find((m) => m.id === id)!
+    assert.ok(theirs(after.id).roused && theirs(after.id).act !== 'notice', 'it does not stop to take them in again')
+    assert.ok(theirs(big.id).knelt)
+    copy.state.zombies = []
     assert.equal(copy.state.skies, 7, 'and it stays over the run they carry on')
     assert.deepEqual(Object.keys(copy.state.players), ['p2'])
     // Back: in the other's run now, with what they had.

@@ -1,4 +1,5 @@
 import { gridPower } from './gridPower'
+import { poolGlsl, poolPars, poolUniforms, poolVertex, shopLow } from './poolLight'
 import { paint, type Batch } from './mesh'
 import { ageColor, ageGlsl, ageMetal, agePars, ageRough, ageVertex, finish, weatherUniforms } from './weathering'
 import { shopAtlas } from './shopAtlas'
@@ -27,27 +28,28 @@ export function glassPane(g: Batch, width: number, seed: number) {
 const varying = 'varying vec2 vShop; varying vec3 vShopEye;\n'
 export function shopPaint(night: { value: number }) {
   const m = finish(paint.clone())
-  m.customProgramCacheKey = () => 'street-interiors-v7'
+  m.customProgramCacheKey = () => 'street-interiors-v8'
   m.onBeforeCompile = (s) => {
     s.uniforms.shopAtlas = { value: shopAtlas() }
     s.uniforms.shopNight = night
     s.uniforms.gridPower = gridPower
-    Object.assign(s.uniforms, skyUniforms, streetUniforms, { ...weatherUniforms })
+    Object.assign(s.uniforms, skyUniforms, streetUniforms, poolUniforms, { ...weatherUniforms })
     s.vertexShader =
-      '#ifdef FINE_DETAIL\nvarying vec3 vAge;\n#endif\n' +
+      '#ifdef FINE_DETAIL\nvarying vec3 vAge;\n#endif\nvarying vec3 vPooled;\n' +
       varying +
       s.vertexShader.replace(
         '#include <begin_vertex>',
         `
     #include <begin_vertex>
     vShop=uv;
-    ${ageVertex}
+    ${ageVertex}${poolVertex(shopLow)}
     vShopEye=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;
    `
       )
     s.fragmentShader =
       varying +
       'uniform sampler2D shopAtlas; uniform float shopNight,gridPower;\n' +
+      poolPars +
       agePars +
       skyGlsl +
       townGlass +
@@ -56,6 +58,7 @@ export function shopPaint(night: { value: number }) {
         .replace('#include <color_fragment>', `#include <color_fragment>${ageGlsl}if(vShop.x> -100.){${ageColor}}else masonry=0.;`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + ageRough)
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + ageMetal)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + poolGlsl)
         .replace(
         '#include <opaque_fragment>',
         `

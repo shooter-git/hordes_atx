@@ -2,6 +2,8 @@
 // that is a little harder for more of them, and their things when they return.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { Together } from '../src/ats/together'
+import { mercy, wary } from '../src/instinct'
 import { createSim, helpUp, kits, rescue, type Command, type Player } from '../src/sim'
 import { beside, calm, party, Room, run, spot, world } from './room'
 import { isMessage, plain, sizes, type Json } from '../src/friends/protocol'
@@ -371,4 +373,44 @@ test('four of them, one down and one helping, stay within the relay’s rules', 
     assert.ok(isMessage('snap', JSON.parse(text) as Json))
   }
   assert.ok(room.snaps.some((t) => t.includes('Loud Crane')), 'who has left goes with the run')
+})
+
+test('a friend who comes in during a quiet start is told of it, for as long as it keeps anyone calm', async () => {
+  const room = await Room.of('Ann'),
+    host = room.at('p1')
+  host.s.truce = host.s.tick + 1200
+  const guest = await room.enter('p2', 'Ben')
+  assert.equal(guest.s.truce, host.s.truce)
+  // The page's own test of who hunts agrees with the run's, at every distance.
+  const agree = () => [3, 8, 15, 28].map((d) => mercy(guest.s, d).toFixed(1)).join() === [3, 8, 15, 28].map((d) => mercy(host.s, d).toFixed(1)).join()
+  assert.ok(agree() && mercy(guest.s, 15) === 0)
+  host.s.tick += 1200 + wary
+  await room.go(20)
+  assert.equal(guest.s.truce, undefined)
+  assert.ok(agree() && mercy(guest.s, 15) === 1)
+})
+
+test('whoever joins knows when the first word of the run is in, before they see any of it', async () => {
+  const room = await Room.of('Ann'),
+    host = room.at('p1')
+  host.s.hours = 21.5
+  const first: [boolean, number][] = [],
+    follow = Together.prototype.follow
+  Together.prototype.follow = function (sim, run) {
+    follow.call(this, sim, run)
+    const frame = this.frame.bind(this)
+    this.frame = (...a) => {
+      const { heard } = this
+      frame(...a)
+      first.push([heard, sim.state.hours])
+    }
+  }
+  try {
+    await room.enter('p2', 'Ben')
+  } finally {
+    Together.prototype.follow = follow
+  }
+  const at = first.findIndex(([heard]) => heard)
+  assert.ok(at > 0 && at < 30, 'heard after ' + at)
+  assert.ok(first.slice(0, at).every(([, hours]) => hours < 11) && first[at][1] > 21)
 })

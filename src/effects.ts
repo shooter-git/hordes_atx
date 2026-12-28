@@ -10,6 +10,7 @@ import { headOf } from './headZone'
 import { flareGun, fromHand, type Leaves } from './flight'
 import { caseCaps, chip, chipCaps, Litter, spent } from './litter'
 import { bleed, stain } from './bleed'
+import { lampOn } from './darkness'
 import { fire, glow, look, noise, Puffs, turn, type Puff } from './puffs'
 import { mark, pools, Scars } from './scars'
 import { Openings, type Pane } from './panes'
@@ -77,7 +78,7 @@ export class Effects extends T.Group {
   private height = 1080
   private walls = 0
   private tick = 0
-  private stand: { sim: Simulation; p: Player; city: Downtown } | undefined
+  private stand: { sim: Simulation; p: Player; city: Downtown; camera: T.Camera } | undefined
   ray = new T.Raycaster()
   // The bench asks for one surface after another here.
   kindOf?: Surface
@@ -172,7 +173,7 @@ export class Effects extends T.Group {
   clock = 0
   update(sim: Simulation, p: Player, camera: T.PerspectiveCamera, city: Downtown, dt: number, events: Sfx[], room?: T.Mesh, hands?: Hands, leaves?: Leaves) {
     this.leaves = leaves
-    this.stand = { sim, p, city }
+    this.stand = { sim, p, city, camera }
     if (this.activeRoom !== p.inside) {
       for (const pool of [this.puffs, this.scars, this.chips, this.brass, this.hulls]) pool.empty()
       this.later.length = 0
@@ -438,7 +439,8 @@ export class Effects extends T.Group {
         if (was) this.puffs.line(0xffb050, at.clone().addScaledVector(back, -3.2), at, 0.09, 0.8)
         this.sparks(at.clone().addScaledVector(back, -0.4), 2, 1.6, [0xffd08a, 0xff9a40], 0.7)
         if (b.age > 0.25 && Math.random() < dt * 34) this.puffs.emit(0xb9b2a8, { ...at, vx: wobble(0.4), vy: 0.2, vz: wobble(0.4), size: 0.22, grow: 5, life: 1.3, look: look.smoke, alpha: 0.2, roll: turn(), wind: 1 })
-      } else if (b.name === 'Pipe bomb' || b.name === 'Fireworks') this.sparks(at, 1.6, 1.6, 0xffd08a, 0.35)
+      } else if (b.name === 'Pipe bomb' && b.fuse !== undefined) this.beep(at, b.fuse)
+      else if (b.name === 'Pipe bomb' || b.name === 'Fireworks') this.sparks(at, 1.6, 1.6, 0xffd08a, 0.35)
       else if (w.speed > 250 && b.owner === p.id && w.kind !== 'spread') {
         // The shooter looks along its path, where a streak shrinks to a dot: a
         // bright point going away, after the streak off the barrel (report).
@@ -568,6 +570,10 @@ export class Effects extends T.Group {
   private body(e: Sfx, sim: Simulation): Zombie | undefined {
     return (sim.active ?? sim.state.zombies).find((m) => m.id === e.id)
   }
+  // How dark it is at a place for blood, which is held up where no lamp shows it.
+  private unlit(at: T.Vector3) {
+    return this.night * (1 - 0.75 * lampOn(at, this.stand!.camera))
+  }
   private wound(e: Sfx, sim: Simulation, p: Player, city: Downtown) {
     if (dist(e, p) > 90) return
     const m = this.body(e, sim), low = m?.kind === 'crawler', big = m?.kind === 'gorger' ? 1.7 : m?.kind === 'heavy' ? 1.12 : 1
@@ -600,13 +606,14 @@ export class Effects extends T.Group {
     const much = e.name === 'blast' ? 1.1 : e.name === 'snap' ? 0.25 : club ? 0.5 : spread ? 1.5 : 1
     // A swung blade carries its spray sideways.
     const swept = blade && !saw ? V(-dir.z, 0.1, dir.x).multiplyScalar(Math.random() < 0.5 ? -1.6 : 1.6) : V(0, 0, 0)
-    bleed(this.puffs, { at, dir, floor: e.y, much, head, shell: spread, kill: !!e.kill, swept, night: this.night })
+    const night = this.unlit(at)
+    bleed(this.puffs, { at, dir, floor: e.y, much, head, shell: spread, kill: !!e.kill, swept, night })
     if (saw && Math.random() > 0.25) return
     // It lands behind them, drawn out along the way it flew.
     const reach = 0.5 + Math.random() * (spread || head ? 1.5 : 0.9)
     const sx = e.x + dir.x * reach + swept.x * 0.4 + wobble(0.3), sz = e.z + dir.z * reach + swept.z * 0.4 + wobble(0.3)
     if (Math.random() < 0.75)
-      this.after(0.28 + reach * 0.1, () => this.onGround(stain(this.night), { x: sx, y: e.y, z: sz, size: (0.45 + 0.4 * Math.random()) * much ** 0.5, life: 60, dry: 40, look: club ? mark.drops : mark.smear, alpha: 0.88, lie: dir, turn: wobble(0.5), long: club ? 1 : 1.3 }))
+      this.after(0.28 + reach * 0.1, () => this.onGround(stain(night), { x: sx, y: e.y, z: sz, size: (0.45 + 0.4 * Math.random()) * much ** 0.5, life: 60, dry: 40, look: club ? mark.drops : mark.smear, alpha: 0.88, lie: dir, turn: wobble(0.5), long: club ? 1 : 1.3 }))
     // Close to a wall, it hits the wall.
     if (this.walls++ > 1 || p.inside || (!head && !spread && Math.random() < 0.5)) return
     this.ray.set(at, dir)
@@ -616,14 +623,14 @@ export class Effects extends T.Group {
     const n = wall.face.normal.clone().transformDirection(wall.object.matrixWorld)
     if (n.dot(dir) > 0) n.negate()
     const spot = wall.point.clone().addScaledVector(n, 0.008)
-    this.after(0.05 + wall.distance * 0.06, () => this.scars.stamp(stain(this.night), { x: spot.x, y: spot.y, z: spot.z, n, size: (0.5 + wall.distance * 0.16) * much ** 0.5, life: 90, dry: 50, look: mark.splat, alpha: 0.9, turn: turn() }))
+    this.after(0.05 + wall.distance * 0.06, () => this.scars.stamp(stain(night), { x: spot.x, y: spot.y, z: spot.z, n, size: (0.5 + wall.distance * 0.16) * much ** 0.5, life: 90, dry: 50, look: mark.splat, alpha: 0.9, turn: turn() }))
   }
   private fall(e: Sfx, sim: Simulation) {
     const s = this.stand!
     if (dist(e, s.p) > 70) return
     const m = this.body(e, sim), size = m?.kind === 'gorger' ? 3.2 : m?.kind === 'heavy' ? 1.9 : m?.kind === 'crawler' ? 1.1 : 1.5
     // Where it comes to rest: one thrown high is longer on its way (src/falls.ts).
-    this.after(Math.max(1, 0.7 + 0.2 * (m?.fell?.up ?? 0)), () => this.onGround(stain(this.night), { x: (m?.x ?? e.x) + wobble(0.3), y: m?.y ?? e.y, z: (m?.z ?? e.z) + wobble(0.3), size: size * (0.85 + 0.4 * Math.random()), from: 0.18, spread: 7, life: pools.life, keep: true, dry: pools.dry, look: mark.pool, alpha: 0.95, turn: turn(), long: 0.8 + 0.3 * Math.random() }))
+    this.after(Math.max(1, 0.7 + 0.2 * (m?.fell?.up ?? 0)), () => this.onGround(stain(this.unlit(V(m?.x ?? e.x, m?.y ?? e.y, m?.z ?? e.z))), { x: (m?.x ?? e.x) + wobble(0.3), y: m?.y ?? e.y, z: (m?.z ?? e.z) + wobble(0.3), size: size * (0.85 + 0.4 * Math.random()), from: 0.18, spread: 7, life: pools.life, keep: true, dry: pools.dry, look: mark.pool, alpha: 0.95, turn: turn(), long: 0.8 + 0.3 * Math.random() }))
   }
 
   // ---- Explosions ----

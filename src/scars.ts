@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { beamGlsl, beamUniforms } from './darkness'
 import { cloud, noise, step } from './puffs'
 
 // Marks left on the world: bullet strikes by surface, blood, scorched ground,
@@ -141,9 +142,11 @@ function pictures() {
 
 const vertex = `
 attribute vec4 tint; attribute vec2 kind;
-varying vec2 vUv; varying vec4 vTint; varying float vAdd,vFar;
+varying vec2 vUv; varying vec4 vTint; varying float vAdd,vFar; varying vec3 vBeam;
+${beamGlsl}
 void main(){
   vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.);
+  vBeam=beamOn(mv.xyz);
   vTint=tint; vAdd=kind.y; vFar=length(mv.xyz);
   float n=floor(kind.x+.5);
   vUv=(vec2(mod(n,4.),floor(n/4.))+uv*.984+.008)/4.;
@@ -151,14 +154,14 @@ void main(){
 }`
 const fragment = `
 uniform sampler2D sheet; uniform vec3 ambient,haze; uniform float fog;
-varying vec2 vUv; varying vec4 vTint; varying float vAdd,vFar;
+varying vec2 vUv; varying vec4 vTint; varying float vAdd,vFar; varying vec3 vBeam;
 void main(){
   vec4 t=texture2D(sheet,vUv);
   float a=t.a*vTint.a;
   if(a<.01)discard;
   float clear=exp(-fog*fog*vFar*vFar);
   vec3 c=vTint.rgb*t.rgb;
-  c=vAdd>.5?c*clear:mix(haze,c*ambient,clear);
+  c=vAdd>.5?c*clear:mix(haze,c*(ambient+vBeam),clear);
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -189,7 +192,7 @@ export class Scars extends T.InstancedMesh<T.BufferGeometry, T.ShaderMaterial> {
       vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, side: T.DoubleSide,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6,
       blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
-      uniforms: { sheet: { value: pictures() }, ambient: { value: new T.Color(1, 1, 1) }, haze: { value: new T.Color(1, 1, 1) }, fog: { value: 0 } },
+      uniforms: { sheet: { value: pictures() }, ambient: { value: new T.Color(1, 1, 1) }, haze: { value: new T.Color(1, 1, 1) }, fog: { value: 0 }, ...beamUniforms },
     }), most)
     this.tint = tint
     this.kind = kind

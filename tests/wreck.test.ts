@@ -195,6 +195,12 @@ test('a dark street shows a pair for each body facing you, near or far, at the h
   horde.menagerie.day = 1
   horde.update(sim, viewer, 2, 1 / 60)
   assert.equal(eyes.geometry.instanceCount, 0)
+  // By day in a dark garage the headlamp is on, and they show.
+  const company = { events: [], model: () => undefined, seat: () => undefined }
+  horde.update(sim, viewer, 2, 1 / 60, undefined, 1, undefined, { ...company, lamp: 1 })
+  assert.ok(eyes.geometry.instanceCount > 40)
+  horde.update(sim, viewer, 2, 1 / 60, undefined, 1, undefined, { ...company, lamp: 0 })
+  assert.equal(eyes.geometry.instanceCount, 0)
   horde.menagerie.day = 0
   horde.update(sim, viewer, 2, 1 / 60)
   const n = eyes.geometry.instanceCount

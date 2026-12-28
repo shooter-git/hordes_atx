@@ -2,6 +2,7 @@ import type { ZoomStep } from './focus'
 import { bars } from './glyphs'
 import { stops } from './balloonKits'
 import { arc, openCraft, reachOf } from './openCraft'
+import { slowClock, usualClock } from './opening'
 import type { Command, Player, Vehicle } from './sim'
 import { store } from './store'
 export const $ = (s: string) => document.querySelector<HTMLElement>('#' + s)!
@@ -41,8 +42,19 @@ export const cfg = {
   volume: true,
   sfx: 0.8,
   music: 0.6,
+  // Songs one after another, and sound for loudspeakers (Sound.prefer).
+  steady: false,
+  speakers: false,
   adaptive: true,
-  hour: 1800,
+  // How much light the night and dark rooms keep, and a little of the rest.
+  brightness: 1,
+  // Seconds of play to a game hour (src/opening.ts).
+  hour: usualClock,
+  // Saved by a game with that clock. Without this, half an hour may only be
+  // what everyone had: any choice saved them all.
+  quickened: true,
+  // The camera's own movement: full, reduced or none (src/nerves.ts).
+  shake: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.4 : 1,
   // New-game choices. Sleeping crowds beyond sight keep Outbreak affordable
   // on phones as well.
   start: 'congress',
@@ -68,6 +80,8 @@ export function loadPrefs() {
   try {
     const kept = JSON.parse(store.getItem('atx-prefs') || '{}') as Partial<typeof cfg>
     Object.assign(cfg, kept)
+    // Once: whatever is saved from now on is saved with `quickened`.
+    if (kept.hour === slowClock && !kept.quickened) cfg.hour = usualClock
     // Damaged: the usual ones.
     if (!cfg.keys || typeof cfg.keys !== 'object') cfg.keys = {}
     // A list of names, as a trial of the lessons kept it, comes to the same.

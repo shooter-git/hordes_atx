@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { beamGlsl, beamUniforms } from './darkness'
 
 // Every loose speck in the air: smoke, flame, sparks, grit, blood and spray.
 // One pool with a hard cap, drawn as one instanced mesh, so a street on fire
@@ -157,9 +158,12 @@ function pictures() {
 
 const vertex = `
 attribute vec4 at, tint, along, kind;
-varying vec2 vUv; varying vec4 vTint; varying vec3 vKind; varying float vFar;
+varying vec2 vUv; varying vec4 vTint; varying vec3 vKind; varying float vFar; varying vec3 vBeam;
 uniform float pixel;
+${beamGlsl}
 void main(){
+  // What your headlamp adds, at the middle of it.
+  vBeam=beamOn((modelViewMatrix*vec4(at.xyz,1.)).xyz);
   vec4 mv=modelViewMatrix*vec4(at.xyz,1.);
   float far=max(.01,-mv.z),size=at.w;
   // Never thinner than a pixel or so: it dims instead, and does not crawl.
@@ -184,7 +188,7 @@ void main(){
 }`
 const fragment = `
 uniform sampler2D sheet; uniform vec3 ambient, haze; uniform float fog;
-varying vec2 vUv; varying vec4 vTint; varying vec3 vKind; varying float vFar;
+varying vec2 vUv; varying vec4 vTint; varying vec3 vKind; varying float vFar; varying vec3 vBeam;
 void main(){
   vec2 t=texture2D(sheet,vUv).rg;
   float worn=vKind.y,a,add; vec3 c;
@@ -192,7 +196,7 @@ void main(){
   if(vKind.x<.5){
     // Eaten away from its thin places as it ages.
     a=t.r*smoothstep(worn*.75-.05,worn*.75+.3,t.r)*vTint.a;
-    c=mix(haze,vTint.rgb*ambient*mix(.42,1.2,t.g),clear);
+    c=mix(haze,vTint.rgb*(ambient+vBeam)*mix(.42,1.2,t.g),clear);
     add=0.;
   }else if(vKind.x<1.5){
     float left=smoothstep(worn*.8-.04,worn*.8+.22,t.r);
@@ -255,7 +259,7 @@ export class Puffs extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial> {
       blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
       uniforms: {
         sheet: { value: pictures() }, ambient: { value: new T.Color(1, 1, 1) }, haze: { value: new T.Color(1, 1, 1) },
-        fog: { value: 0 }, pixel: { value: 0.002 },
+        fog: { value: 0 }, pixel: { value: 0.002 }, ...beamUniforms,
       },
     }))
     this.at = at

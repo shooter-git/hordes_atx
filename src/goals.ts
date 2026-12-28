@@ -170,7 +170,7 @@ type Now = {
   horned: boolean
   /** Something else is being said. */
   busy: boolean
-  /** The middle of the screen is taken. */
+  /** The middle of the screen is taken, or their hands are: held fast, or helping a friend up. */
   covered: boolean
 }
 export class Teacher {
@@ -379,7 +379,7 @@ export class Goals {
       calm,
       horned: !!car && car.hp > 0 && !!horns[car.name],
       busy: busy || !!this.news,
-      covered: !!this.moment,
+      covered: !!this.moment || !!p.held || !!p.helping,
     })
     if (this.moment && (this.momentLeft -= dt) <= 0) this.moment = undefined
     this.gone.ago += dt

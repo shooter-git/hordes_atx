@@ -1,7 +1,6 @@
 import { cast, portraits, portraitStrength, faceColor } from './complexion'
 import { outfit } from './garments'
 import { atlasU, atlasV } from './surface'
-import { bodily } from './wornLamp'
 import * as T from 'three'
 import { emblemCells, emblemSheet, emblems } from './emblems'
 import { insignia, insigniaCells, insigniaSheet } from './insignia'
@@ -205,7 +204,8 @@ if (actorNight > .001) {
   float up = clamp(.55+.5*worldN.y, .06,1.);
   float rim = 1. - clamp(dot(normal, normalize(vViewPosition)), 0.,1.);
   float distanceFade = 1.-smoothstep(42.,125.,length(vViewPosition));
-  vec3 cool = vec3(.13,.18,.26) * (.47+.66*up+.94*rim*rim);
+  // Out of the lamps a body is a shape with a pale edge, and no more.
+  vec3 cool = vec3(.13,.18,.26) * (.1+.2*up+.62*rim*rim);
   vec3 lit = vec3(1.18,.76,.39) * lamp * up;
   outgoingLight += actorNight * distanceFade * diffuseColor.rgb * (cool+lit);
 }
@@ -673,34 +673,46 @@ outgoingLight += softRim * softRim * .5 * (reflectedLight.indirectDiffuse + .35 
 
 // A lamp held above the eyes leaves a hanging face black. This much comes back
 // off the ground and the clothes under it, so a face can be read before a fight.
-// No more from a lamp at its nose than from one a metre off, and from the
-// headlamp what src/wornLamp.ts lets a body have of it.
+// No more from a flash at its nose than from one a metre off. The headlamp
+// (src/darkness.ts) has that in its own falloff.
 const faceFill = `
-#if NUM_POINT_LIGHTS > 0
 if (part == ${parts.head} || part == ${parts.eyes} || part == ${parts.mouth}) {
   vec3 bounce = vec3(0.);
+#ifdef WORN_LIGHT
+  bounce = wornLight;
+#endif
+#if NUM_POINT_LIGHTS > 0
   for (int i = 0; i < NUM_POINT_LIGHTS; i++)
-    bounce += pointLights[i].color * min(1., lampFall(length(pointLights[i].position + vViewPosition), pointLights[i].distance, pointLights[i].decay));
+    bounce += pointLights[i].color * min(1., getDistanceAttenuation(length(pointLights[i].position + vViewPosition), pointLights[i].distance, pointLights[i].decay));
+#endif
   outgoingLight += diffuseColor.rgb * bounce * (part == ${parts.head} ? mix(.08, .018, smoothstep(.06, .30, diffuseColor.g)) : .11) * (.35 + .65 * max(0., dot(normalize(vViewPosition), normal)));
 }
-#endif
 // A pale face right at the lamp, or in a muzzle's flash, keeps its features.
 if (part >= ${parts.skin} && part <= ${parts.hands}) {
   float glare = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), over = max(0., glare - .55);
   outgoingLight *= (glare - over + over / (1. + 1.6 * over)) / max(.001, glare);
+}
+// A badge and a name plate throw the lamp back, but what is on them stays to be seen.
+if (metal > 0.) {
+  vec3 plain = min(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, outgoingLight), shine = outgoingLight - plain;
+  outgoingLight = plain + shine / (1. + 5. * metal * max(shine.r, max(shine.g, shine.b)));
 }
 // The headlamp hangs at the brow of anyone in reach, where it burned a black
 // hat's brim white.
 if (campus && part == ${parts.kit} && vRest.y > 1.6) outgoingLight *= min(1., .05 / max(.001, max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b))));
 `
 
+const unlit = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)
+unlit.needsUpdate = true
+
 export class ActorLight {
   private night = { value: 0 }
   private lamps = { value: null as T.Texture | null }
 
+  /** amount: how much of a night it is. Without an atlas no street lamp is lit. */
   set(amount: number, atlas: T.Texture | null) {
-    this.night.value = atlas ? T.MathUtils.clamp(amount, 0, 1) : 0
-    this.lamps.value = atlas
+    this.night.value = T.MathUtils.clamp(amount, 0, 2)
+    this.lamps.value = atlas ?? unlit
   }
 
   /** Hands a shader of its own (src/creatures/flesh.ts) the street lamps `nightLight` reads. */
@@ -712,7 +724,7 @@ export class ActorLight {
   /** `plain` leaves out the finest marks, for a phone. */
   sculpt(mat: T.MeshStandardMaterial, plain = false) {
     if (plain) mat.defines = { ...mat.defines, PLAIN: '' }
-    mat.customProgramCacheKey = () => 'infected-dead-v9'
+    mat.customProgramCacheKey = () => 'infected-dead-v10'
     mat.onBeforeCompile = (s) => {
       s.uniforms.actorLamps = this.lamps
       s.uniforms.actorNight = this.night
@@ -726,7 +738,7 @@ export class ActorLight {
           .replace('#include <begin_vertex>', wasted)
           .replace('#include <skinning_vertex>', severed)
       s.fragmentShader =
-        bodily + 'uniform sampler2D actorLamps,emblems,insignia;uniform float actorNight;\n' +
+        'uniform sampler2D actorLamps,emblems,insignia;uniform float actorNight;\n' +
         deadVaryings +
         s.fragmentShader
           .replace('#include <color_fragment>', deadColour)
@@ -747,12 +759,12 @@ export class ActorLight {
       stumps: number[]
     }
   ) {
-    mat.customProgramCacheKey = () => (animation ? 'infected-crowd-v5' : 'infected-near-v3')
+    mat.customProgramCacheKey = () => (animation ? 'infected-crowd-v6' : 'infected-near-v3')
     mat.onBeforeCompile = (s) => {
       s.uniforms.actorLamps = this.lamps
       s.uniforms.actorNight = this.night
       s.fragmentShader =
-        bodily + 'uniform sampler2D actorLamps;uniform float actorNight;\n' +
+        'uniform sampler2D actorLamps;uniform float actorNight;\n' +
         s.fragmentShader.replace('#include <opaque_fragment>', nightLight)
       s.uniforms.portraits = portraits
       s.uniforms.portraitStrength = portraitStrength

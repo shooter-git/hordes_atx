@@ -110,9 +110,11 @@ test('one switch takes the finest work out of every finished material', () => {
   assert.equal(m.version, version, 'no change of preset, no new shader')
   setFineDetail(false)
   assert.ok(!('FINE_DETAIL' in m.defines!) && m.version > version)
+  // Nor does a friend's lamp light the street there, by the same line in Settings.
+  assert.ok('NO_MATE' in m.defines!)
   assert.ok(!('FINE_DETAIL' in (finish(new T.MeshLambertMaterial()).defines ?? {})))
   setFineDetail(true)
-  assert.ok('FINE_DETAIL' in m.defines!)
+  assert.ok('FINE_DETAIL' in m.defines! && !('NO_MATE' in m.defines!))
 })
 
 test('the cheap haze integral keeps to the exact one', () => {

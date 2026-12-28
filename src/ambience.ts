@@ -33,12 +33,12 @@ export const districts: Record<string, [number, number]> = {
 const unit = (n: number) => Math.max(0, Math.min(1, n))
 
 /**
- * How hard the wind blows just now: its level and its treble, round 1. A steady
+ * How hard the wind blows just now, 0 to 1, and its level and its treble, round 1. A steady
  * rush of leaves is taken for a river. Gusts, brighter as they rise, are wind.
  */
 export function gust(t: number) {
   const v = unit(0.5 + 0.3 * Math.sin(t * 0.67 + 1.6 * Math.sin(t * 0.11)) + 0.2 * Math.sin(t * 0.41 + 2) + 0.12 * Math.sin(t * 1.33))
-  return { level: 0.2 + 1.05 * v ** 1.5, hz: 0.55 + 0.5 * v }
+  return { force: v, level: 0.2 + 1.05 * v ** 1.5, hz: 0.55 + 0.5 * v }
 }
 
 export function soundscape(sim: Simulation, p: Player) {
@@ -67,6 +67,8 @@ export function soundscape(sim: Simulation, p: Player) {
   return {
     wind: ((water.under ? 0.02 : 0.098 + day * 0.062) * shelter * exposure * (1 - 0.55 * still)) / sum,
     cutoff: water.under ? 400 : ((p.inside ? 0.36 : 1) * (0.55 + 0.45 * day) * (1 - 0.35 * still) * brightness) / sum,
+    /** 1 on the lake and at its edge, where no gust comes up. */
+    still,
     creek: 0.2 * shelter * water.creek,
     /** The most treble that comes through from the water. */
     clear: water.under ? 400 : p.inside ? 780 : 6500,
