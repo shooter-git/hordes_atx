@@ -19,4 +19,4 @@ export const heard: Record<string, number> = { 'Pipe bomb': 140, 'Propane tank':
 // So loud that it turns heads even close to somebody, down to this far off.
 const lured = 2.6
 /** Whether something else has this one's attention more than a person at this distance. */
-export const turned = (m: Zombie, distance: number) => !!m.drawn && distance > (m.drawn > 1 ? lured : 12)
+export const turned = (m: Pick<Zombie, 'drawn'>, distance: number) => !!m.drawn && distance > (m.drawn > 1 ? lured : 12)

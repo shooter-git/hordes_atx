@@ -44,14 +44,16 @@ export function fling(m: Zombie, part: string, name: string, from: { x: number; 
   return { x: round((x / r) * v + Math.sin(m.yaw) * own), z: round((z / r) * v - Math.cos(m.yaw) * own), up: round(up), part }
 }
 
+/** Seconds until a body comes down where it was thrown to. */
+export const airborne = (f: Fell) => 0.16 + (f.up * 2) / 9.81
 /** The share of its throw a body still has `t` seconds on: all of it in the air, then it skids to a stop. */
 export function carry(f: Fell, t: number) {
-  const air = 0.16 + (f.up * 2) / 9.81
+  const air = airborne(f)
   const k = t < air ? 1 : Math.exp((air - t) / 0.19)
   return k < 0.02 ? 0 : k
 }
 /** Seconds until carry() is nothing: the body lies where it will stay. */
-export const lands = (f: Fell) => 0.16 + (f.up * 2) / 9.81 + 0.19 * Math.log(50)
+export const lands = (f: Fell) => airborne(f) + 0.19 * Math.log(50)
 
 /** The last blow one lived through: which way it was driven (a heading), how hard from 0 to 1, for how long and where. */
 export type Reel = { a: number; f: number; t: number; part: string }

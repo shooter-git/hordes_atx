@@ -10,7 +10,6 @@
 // them share one shader.
 import * as T from 'three'
 import { nightLight, type ActorLight } from '../actorLight'
-import { bodily } from '../wornLamp'
 import { regions } from './beast'
 
 export type FleshUniforms = {
@@ -222,7 +221,6 @@ export function flesh(sheets: { map: T.Texture | null; normalMap: T.Texture | nu
     light.lend(s.uniforms)
     s.vertexShader = vertexHead + s.vertexShader.replace('#include <begin_vertex>', vertexBody).replace('#include <project_vertex>', '#include <project_vertex>' + hearthVertex)
     s.fragmentShader =
-      bodily +
       fragmentHead +
       s.fragmentShader
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + colour)

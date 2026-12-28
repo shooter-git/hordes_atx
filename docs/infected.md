@@ -100,7 +100,7 @@ A look's dyes and one body's own numbers (seed, eyes, losses, wet blood, how thi
 
 ### Eyes in the dark
 
-`src/eyeshine.ts` draws every pair that faces the headlamp in one call: dull amber, from about 3 m out to 30 m and fainter with distance, none by day or indoors. Milky eyes shine less than black ones, so a body with one of each shows one point brighter than the other. It covers bodies near and far, 24 pairs on Low and up to 64 on High. Low draws without the high-range picture the other levels have, so its eyes are given less light to look the same.
+`src/eyeshine.ts` draws every pair that faces the headlamp in one call: dull amber, from about 3 m out to 30 m and fainter with distance, and only where your headlamp is on: at night, in dark lobbies and in parking decks. Milky eyes shine less than black ones, so a body with one of each shows one point brighter than the other. It covers bodies near and far, 24 pairs on Low and up to 64 on High. Low draws without the high-range picture the other levels have, so its eyes are given less light to look the same.
 
 ## Attacks
 

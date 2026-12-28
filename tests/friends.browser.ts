@@ -80,10 +80,36 @@ test('invite by link, walk together, step away and come back, take a friend out'
   }
   await host.page.setViewportSize(size)
   await host.page.locator('#menu #friends').click()
+  // The hour of the first picture the guest is drawn in the run.
+  await guest.page.evaluate(() => {
+    const seen = window as unknown as { first?: number },
+      watch = new MutationObserver(() => {
+        if (document.getElementById('hud')!.hidden) return
+        watch.disconnect()
+        const { game } = atx as unknown as { game: { draw: (...a: unknown[]) => void } },
+          draw = game.draw.bind(game)
+        game.draw = (...a) => {
+          seen.first ??= atx.sim.state.hours
+          draw(...a)
+        }
+      })
+    watch.observe(document.getElementById('hud')!, { attributes: true })
+  })
+  // Night at the host's as soon as there is a run, before the guest can have heard of it.
+  await host.page.evaluate(() => {
+    const turn = setInterval(() => {
+      if (!('atx' in window)) return
+      if (atx.sim.state.hours < 21) atx.sim.state.hours = 21.5
+      if (!document.getElementById('hud')!.hidden) clearInterval(turn)
+    }, 5)
+  })
   await host.page.locator('#play').click()
   await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
   await calm(host.page)
   await expect(guest.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await guest.page.waitForFunction(() => 'first' in window)
+  // The host's night, not the hour a new city starts at.
+  expect(await guest.page.evaluate(() => (window as unknown as { first: number }).first)).toBeGreaterThan(21)
   await guest.page.waitForFunction(() => Object.keys(atx.sim.state.players).length === 2)
   expect(await guest.page.evaluate(() => [atx.local, atx.sim.puppet])).toEqual(['p2', true])
   await calm(host.page)
@@ -100,6 +126,16 @@ test('invite by link, walk together, step away and come back, take a friend out'
   await expect.poll(() => apart(host.page, guest.page, 'p1')).toBeLessThan(0.6)
   await shoot(guest.page, 'together')
 
+  // The clock is the host's to set: a guest is told so, and the run goes on.
+  await guest.page.keyboard.press('Escape')
+  await expect(guest.page.locator('#panel h2')).toHaveText('The run goes on')
+  await guest.page.locator('#settings').click()
+  await expect(guest.page.locator('#hour')).toBeDisabled()
+  await expect(guest.page.locator('#hour-note')).toHaveText('The host sets the clock for this run.')
+  await guest.page.locator('#back').click()
+  await guest.page.locator('#resume').click()
+  await expect(guest.page.locator('#hud')).toBeVisible()
+
   // The host answers a message: the guest carries the run on.
   await host.page.evaluate(() => (atx.sim.state.players.p1.kills = 5))
   await hide(host.page, true)
@@ -114,7 +150,12 @@ test('invite by link, walk together, step away and come back, take a friend out'
   await calm(guest.page)
 
   // The host still keeps the door.
-  await expect(host.page.locator('#panel h2')).toHaveText('Paused')
+  // Their menu says that the run goes on, and how they are while it does.
+  await expect(host.page.locator('#panel h2')).toHaveText('The run goes on')
+  await expect(host.page.locator('#behind')).toContainText('Your health is 100.')
+  await guest.page.evaluate(() => (atx.sim.state.players.p1.hp = 61))
+  // It comes back from there by itself, so any number short of a hundred is theirs.
+  await expect(host.page.locator('#behind')).toContainText(/Your health is \d\d\./)
   await expect(host.page.locator('#panel #save')).toBeHidden()
   await shoot(host.page, 'paused')
   await host.page.locator('#panel #friends').click()
@@ -409,7 +450,7 @@ test('names over friends and on the map; down, helped up from a phone, and their
   await host.page.evaluate(() => Object.assign(atx.sim.state.players.p2, { kills: 6, hp: 71 }))
   await phone.page.waitForFunction(() => atx.sim.state.players.p2.kills === 6)
   await phone.page.locator('#touch .pause').tap()
-  await expect(phone.page.locator('.friends-keep')).toContainText(names.host + ' is running the game')
+  await expect(phone.page.locator('.friends-keep:not(#behind)')).toContainText(names.host + ' is running the game')
   await shoot(phone.page, 'kept')
   await phone.page.locator('#panel #friends').tap()
   await phone.page.locator('[data-friends=leave]').tap()

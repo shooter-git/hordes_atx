@@ -47,6 +47,8 @@ test('a lighting request lost during startup recovers into playable touch contro
     await expect.poll(() => requests, { timeout: 90000 }).toBe(2)
     await page.locator('#play').tap()
     await expect(page.locator('#stick')).toBeVisible({ timeout: 90000 })
+    // A new run begins at dusk.
+    await expect(page.locator('#top')).toContainText(/17:[45]/)
     expect(await page.evaluate(() => sessionStorage.getItem('atx-retry:' + location.pathname))).toBeNull()
     expect(navigations).toBe(1)
     await expect(page.locator('#reconnect')).toBeHidden()

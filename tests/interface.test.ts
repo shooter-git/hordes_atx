@@ -12,6 +12,7 @@ import { createSim, outbreaks, type Sfx } from '../src/sim'
 import { mendGround } from '../src/shoalSpans'
 import { joinZilker, unpackZilker } from '../src/zilker'
 import type { World } from '../src/world'
+import { standing, tag } from '../src/tags'
 import { patches, byDistrict } from '../src/stains'
 import { Room } from './room'
 
@@ -348,6 +349,32 @@ test('nobody is told how to shoot in the quiet a first run opens with, unless on
   s.truce = 0
   begin(20)
   assert.match(said(), /to fire/)
+})
+
+test('held fast, nobody is told to shove: that does nothing there, and the word waits', async () => {
+  const { sim, s, p } = await setup(),
+    goals = new Goals(),
+    learnt: string[] = [],
+    pass = (seconds: number) => {
+      for (let i = 0; i < seconds * 60; i++) goals.step(sim, p, [], 1 / 60)
+    }
+  goals.teacher.learnt = (id) => learnt.push(id)
+  s.zombies = []
+  sim.spawn({ x: p.x, y: p.y, z: p.z - 1 })
+  goals.teacher.begin(true)
+  p.held = { by: 'g', at: { x: p.x, y: p.y, z: p.z }, grip: 0, until: s.tick + 3 }
+  pass(20)
+  assert.equal(goals.teacher.words, undefined)
+  delete p.held
+  pass(2)
+  assert.match(goals.teacher.words!.keys, /to shove them back/)
+  // Seized while it is up, they are told of it again once they are free.
+  p.held = { by: 'g', at: { x: p.x, y: p.y, z: p.z }, grip: 0, until: s.tick + 3 }
+  pass(20)
+  delete p.held
+  pass(1)
+  assert.match(goals.teacher.words!.keys, /to shove them back/)
+  assert.deepEqual(learnt, [])
 })
 
 test('someone who knew the old screen is told once where everything went', async () => {
@@ -701,4 +728,25 @@ test('the numbers on the menu are the numbers in the city', async () => {
     const said = Number(o.note.match(/[\d,]+/)![0].replace(',', ''))
     assert.ok(Math.abs(sim.state.remaining / said - 1) < 0.04, horde + ' ' + sim.state.remaining)
   }
+})
+
+test('the name of a thing in the street stands over a lesson and a phone\u2019s buttons, under the goal, and goes where there is no room', () => {
+  const lesson = { left: 300, right: 560, top: 240, bottom: 270 },
+    fire = { left: 740, right: 820, top: 280, bottom: 360 },
+    aim = { left: 750, right: 810, top: 215, bottom: 275 },
+    goal = { left: 0, right: 200, top: 10, bottom: 40, under: true },
+    all = [goal, lesson, fire, aim]
+  const free = (x: number, wide: number, y: number) => all.every((b) => x + wide <= b.left || x - wide >= b.right || y <= b.top || y - tag.high >= b.bottom)
+  assert.equal(standing(640, 200, 50, all), 200)
+  assert.equal(standing(560, 262, 56, all), 236)
+  assert.equal(standing(120, 38, 40, all), 69)
+  // Over both of the buttons that stand one above the other.
+  assert.equal(standing(780, 300, 50, all), 211)
+  // So far up that nobody would know what it belongs to.
+  assert.equal(standing(780, 355, 50, all), undefined)
+  for (let x = 0; x < 844; x += 7)
+    for (let y = 10; y < 390; y += 5) {
+      const at = standing(x, y, 45, all)
+      assert.ok(at === undefined || (free(x, 45, at) && Math.abs(at - y) <= tag.far), `${x} ${y} ${at}`)
+    }
 })

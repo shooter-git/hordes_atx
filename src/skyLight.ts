@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { bang, gridCut, gridPower, gridShare } from './gridPower'
 import { moods, type Air } from './skyMood'
 import { finish } from './weathering'
 
@@ -18,8 +19,10 @@ const keys: Key[] = [
   { sun: -0.32, zenith: [0.006, 0.01, 0.026], edge: [0.028, 0.034, 0.052], glow: [0, 0, 0], beam: [0.6, 0.76, 1], fill: [0.62, 0.76, 1], bounce: [0.17, 0.16, 0.15] },
   { sun: -0.17, zenith: [0.013, 0.024, 0.066], edge: [0.055, 0.066, 0.11], glow: [0.12, 0.05, 0.02], beam: [0.6, 0.76, 1], fill: [0.62, 0.76, 1], bounce: [0.17, 0.16, 0.15] },
   { sun: -0.05, zenith: [0.045, 0.085, 0.165], edge: [0.25, 0.21, 0.22], glow: [0.95, 0.4, 0.11], beam: [1, 0.56, 0.3], fill: [0.78, 0.84, 1], bounce: [0.22, 0.19, 0.17] },
-  { sun: 0.03, zenith: [0.085, 0.165, 0.29], edge: [0.47, 0.38, 0.31], glow: [1.15, 0.55, 0.17], beam: [1, 0.56, 0.27], fill: [0.8, 0.86, 1], bounce: [0.3, 0.24, 0.19] },
-  { sun: 0.16, zenith: [0.1, 0.215, 0.46], edge: [0.55, 0.6, 0.65], glow: [0.75, 0.47, 0.2], beam: [1, 0.76, 0.5], fill: [0.84, 0.91, 1], bounce: [0.37, 0.31, 0.24] },
+  { sun: 0.03, zenith: [0.082, 0.15, 0.28], edge: [0.47, 0.35, 0.29], glow: [1.2, 0.54, 0.16], beam: [1, 0.52, 0.24], fill: [0.8, 0.86, 1], bounce: [0.3, 0.24, 0.19] },
+  // An hour before dark, when a run begins: the low gold already, not an afternoon.
+  { sun: 0.1, zenith: [0.092, 0.175, 0.35], edge: [0.58, 0.43, 0.32], glow: [1.2, 0.62, 0.21], beam: [1, 0.6, 0.31], fill: [0.83, 0.86, 1], bounce: [0.35, 0.27, 0.2] },
+  { sun: 0.2, zenith: [0.1, 0.215, 0.46], edge: [0.55, 0.6, 0.65], glow: [0.75, 0.47, 0.2], beam: [1, 0.76, 0.5], fill: [0.84, 0.91, 1], bounce: [0.37, 0.31, 0.24] },
   { sun: 0.4, zenith: [0.085, 0.215, 0.5], edge: [0.58, 0.7, 0.8], glow: [0.46, 0.38, 0.25], beam: [1, 0.87, 0.69], fill: [0.83, 0.91, 1], bounce: [0.4, 0.345, 0.275] },
   { sun: 0.62, zenith: [0.075, 0.2, 0.49], edge: [0.58, 0.71, 0.82], glow: [0.36, 0.32, 0.24], beam: [1, 0.92, 0.79], fill: [0.83, 0.91, 1], bounce: [0.42, 0.365, 0.3] },
 ]
@@ -47,6 +50,8 @@ export const skyUniforms = {
   // A closed deck of cloud, the strength of the sun's disc, how light the clouds
   // are, and how far the sky has left its clear colours.
   skyDeck: share(4),
+  // The failing grid (src/gridPower.ts).
+  gridCut,
 }
 /** What the weather adds to the haze, per metre, for water: it has a haze of its own. */
 export const weatherHaze = { value: 0 }
@@ -55,6 +60,22 @@ export const fogAt = (y: number) => {
   const [low, thin, level] = skyUniforms.hazeLow.value
   return low * Math.exp(-Math.max(0, y - level) * thin)
 }
+
+/** The way to the sun: local solar hour angle, latitude and approximate declination for Dec 13. */
+export function sunlight(hour: number) {
+  const rad = Math.PI / 180,
+    lat = 30.27 * rad,
+    d = -23.18 * rad,
+    a = (hour - 12.42) * 15 * rad
+  const u = Math.cos(d) * Math.cos(a)
+  return new T.Vector3(
+    -Math.cos(d) * Math.sin(a),
+    Math.sin(lat) * Math.sin(d) + Math.cos(lat) * u,
+    Math.sin(lat) * u - Math.cos(lat) * Math.sin(d)
+  )
+}
+/** How far the windows, the signs and the Capitol are lit, by the height of the sun: 0 by day to 1. They come on well before it is dark. */
+export const lamplight = (height: number) => 1 - T.MathUtils.smoothstep(height, -0.1, 0.24)
 
 const bright = (c: T.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
 const noon = bright(new T.Color(...keys[keys.length - 1].edge))
@@ -87,6 +108,17 @@ export function setSky(dir: T.Vector3, air: Air = moods.clear, level = 0) {
   skyUniforms.skyDeck.value[2] = T.MathUtils.lerp(1, 0.86, air.cover)
   skyUniforms.skyDeck.value[3] = air.cover * air.cover
   dir.toArray(skyUniforms.hazeSun.value)
+  if (dir.y < -0.12) {
+    // Street lamps and windows stain the air over a town that has power.
+    skyNow.edge.add(over.setRGB(0.013, 0.007, 0.001).multiplyScalar(gridPower.value * (1 - 0.6 * air.cover)))
+    // A transformer going lights its side of the sky for an instant.
+    if (bang.value > 0) {
+      skyNow.glow.setRGB(0.03, 0.3, 0.27).multiplyScalar(bang.value)
+      skyUniforms.hazeSun.value[0] = bang.x * 0.98
+      skyUniforms.hazeSun.value[1] = -0.2
+      skyUniforms.hazeSun.value[2] = bang.z * 0.98
+    }
+  }
   skyNow.glow.toArray(skyUniforms.hazeGlow.value)
   skyNow.edge.toArray(skyUniforms.hazeEdge.value)
   skyNow.zenith.toArray(skyUniforms.hazeZenith.value)
@@ -132,7 +164,7 @@ vec3 clearSky(vec3 ray){
 // fogDensity (hazeAt).
 const vertexPars = `
 #ifdef USE_FOG
-  varying vec4 vHaze;
+  varying vec4 vHaze;varying vec2 vGridAt;
   uniform vec4 hazeLow;
   #ifdef FOG_EXP2
     uniform float fogDensity;
@@ -143,6 +175,7 @@ const vertexPars = `
 const vertexBody = `
 #ifdef USE_FOG
   vec3 hazeRay=mvPosition.xyz*mat3(viewMatrix);
+  vGridAt=cameraPosition.xz+hazeRay.xz;
   vHaze.w=hazeVeil(hazeRay*inversesqrt(max(1e-6,dot(hazeRay,hazeRay))));
   #ifdef FOG_EXP2
     float hazeRise=clamp(hazeRay.y/420.,-1.2,3.);
@@ -161,7 +194,12 @@ const pars = `
 #ifdef USE_FOG
   uniform vec3 fogColor;
   uniform vec4 hazeLow;
-  varying vec4 vHaze;
+  varying vec4 vHaze;varying vec2 vGridAt;
+  // Every lamp, sign and lit window reads the power of its own block. Only
+  // shaders that name gridPower pay for it, and only while it is failing.
+  ${gridShare}
+  #define gridPower (gridPower*gridShare(vGridAt))
+  #define redLight (redLight*gridShare(vGridAt))
   #ifndef FOG_EXP2
     uniform float fogNear;
     uniform float fogFar;
@@ -197,7 +235,7 @@ export function patchHaze() {
   chunk.fog_pars_fragment = pars
   chunk.fog_fragment = body
   for (const lib of Object.values(T.ShaderLib) as { uniforms?: Record<string, unknown> }[])
-    if (lib.uniforms?.fogColor) Object.assign(lib.uniforms, { hazeSun: skyUniforms.hazeSun, hazeGlow: skyUniforms.hazeGlow, hazeLow: skyUniforms.hazeLow })
+    if (lib.uniforms?.fogColor) Object.assign(lib.uniforms, { hazeSun: skyUniforms.hazeSun, hazeGlow: skyUniforms.hazeGlow, hazeLow: skyUniforms.hazeLow, gridCut })
 }
 
 // The dome: that sky, high streaks and low fair-weather cloud, the disc,
@@ -255,7 +293,7 @@ void main(){
     float thick=smoothstep(edge+.04,edge+.34,puffs);
     // Toward the sun the rims light up; away from it the tops are white.
     float rim=pow(mu,14.);
-    vec3 sunlit=mix(vec3(.05,.06,.085),mix(vec3(.98,.62,.42),vec3(1.02,1.,.97),smoothstep(.03,.3,hazeSun.y)),day)*skyDeck.z;
+    vec3 sunlit=mix(vec3(.05,.06,.085),mix(vec3(.98,.62,.42),vec3(1.02,1.,.97),smoothstep(.09,.34,hazeSun.y)),day)*skyDeck.z;
     // Under smoke the clouds take its colour.
     sunlit=mix(sunlit,hazeEdge*1.45,skyDeck.w);
     // The more of them there are, the deeper and darker they get below.

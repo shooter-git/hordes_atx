@@ -11,17 +11,36 @@ import { feelOf } from './recoil'
 import { follow, layers, takes, voices, type Motor } from './motors'
 import bank from './data/sfx.json'
 import { clipRate, decodeAudio, handheld } from './device'
-import { Ambience, soundscape, gust } from './ambience'
+import { Ambience, soundscape } from './ambience'
+import { nerves } from './nerves'
+import { Pulse } from './pulse'
 import { Fall } from './fall'
-import { grounded, layGround, soft, tread, underfoot, wet, type Footfall } from './footing'
+import { grounded, layGround, soft, tread, underfoot, wet, type Footfall, type Sole } from './footing'
 import { lakeside, waterAt } from './waterside'
 import { Director, Soundtrack, cleared, enabled as soundtrackOn, lakeLeft } from './soundtrack'
+import { behind, dulled, softer } from './bearings'
+import { reachOf } from './hunting'
+import { airAt } from './skyMood'
+import { Throng, type Call, type How } from './throng'
+import { bangs, failing, outageHour } from './gridPower'
+import { airborne } from './falls'
+import { Rain, thunder, transformer, weather, type Cover } from './weatherSound'
 
 type Bus=AudioNode
-type Loop={src:AudioBufferSourceNode,gain:GainNode,speaker:PannerNode,seen:number,key:string,lasts?:number}
+type Loop={src:AudioBufferSourceNode,gain:GainNode,tone:BiquadFilterNode,speaker:PannerNode,seen:number,key:string,lasts?:number}
+// The filter and panner a sound goes through, kept while it plays so that it
+// follows whoever makes it and dulls as the player turns away.
+type Group={speaker:PannerNode,pending:number,until?:number}
+type Heard={at:Pos,x:number,z:number,hz:number,level:number,firm:boolean,back:number,tone:BiquadFilterNode,gain:GainNode,group:Group,ears:boolean}
 // Input trim into the limiter. The two buses below it carry the player's
 // separate effects and music levels.
 const mixGain=2.2
+// What a run is heard through. The quiet sounds between shots count toward the
+// average, so this is a little more: it keeps a fight as loud as it was
+// (docs/sound.md, "Checking the mix").
+const runGain=mixGain*1.12
+// What is left of it before the last stage, which bends only what goes over.
+const outletGain=.875
 // The soundtrack keeps playing under the pause menu, this much quieter (about -10 dB).
 const pauseDuck=.32
 const pitch=(midi:number)=>440*2**((midi-69)/12)
@@ -44,8 +63,14 @@ const motorRange=70
 const growlRange=30
 // Metres within which one attacking is heard, and how many may snarl at once.
 const attackRange=22,chorus=3
+// On a computer this many voices near the player are placed as a head hears them,
+// front from back and not only left from right (HRTF). It comes out louder.
+const headVoices=8,headRange=25,headTrim=.66
 const common=new Set(['shambler','runner','crawler','heavy'])
+// Events the infected make themselves.
+const theirs=new Set(['growl','death','blow','beast','step','howl','brood'])
 const blades=new Set(['Machete','Fire axe','Chainsaw'])
+const rainLevel=.5,thunderLevel=1,gridLevel=.8
 const heavySwings=new Set(['Fire axe','Road sign','Sledgehammer','Shovel'])
 const pedal=new Set(['Bike','Pedicab','E-scooter'])
 const boats=new Set(['Kayak','Pontoon boat'])
@@ -74,6 +99,10 @@ export class Sound {
  private effects!:GainNode
  /** Flat, and so not there, until something shrieks in your face. */
  private ears!:BiquadFilterNode
+ /** The player's own breath and heart, and the ears of someone close to death. */
+ private pulse!:Pulse
+ private hushed=0
+ private nextCry=0
  private music!:GainNode
  private returns!:GainNode
  private clips=new Map<string,AudioBuffer[]>()
@@ -90,9 +119,28 @@ export class Sound {
  private base='./sfx/'
  private muted=false
  private paused=false
+ private away=false
+ private outlet?:GainNode
  private levels={sfx:.8,music:.6}
- private readonly voices:number[]=[]
- private readonly groups=new WeakMap<Bus,{speaker:PannerNode,pending:number}>()
+ private readonly voices:{from:number,end:number}[]=[]
+ private readonly groups=new WeakMap<Bus,Group>()
+ private heard:Heard[]=[]
+ private readonly throng=new Throng()
+ private nextLook=0
+ private streets?:AudioNode
+ // Where the song gives way for a moment under a cry (`dip`).
+ private under?:GainNode
+ private shower?:{rain?:Rain,src?:AudioBufferSourceNode[],gain:GainNode,tone:BiquadFilterNode,dry:number,since:number}
+ private over:Cover=''
+ private nextThunder=0
+ // How far into the failing of the grid it was last looked at (`grid`).
+ private failed?:number
+ // How quiet the music is, 0 to 1, eased over a few seconds: the wind rises into it.
+ private hush=0
+ private me?:Player
+ // The player's own choices in Settings.
+ private steady=false
+ private speakers=false
  private serial=0
  private nextBeat=0
  // When each Gorger may roar again.
@@ -145,11 +193,13 @@ export class Sound {
    safety.curve=curve
    safety.oversample='2x'
    safety.connect(Sound.host?.output??c.destination)
-   limit.connect(this.gain(.875,safety))
-   this.master=this.gain(this.muted||this.paused?0:mixGain,limit)
+   this.outlet=this.gain(outletGain,safety)
+   limit.connect(this.outlet)
+   this.master=this.gain(this.muted||this.paused?0:runGain,limit)
    this.ears=c.createBiquadFilter()
    this.ears.type='highshelf';this.ears.frequency.value=700;this.ears.gain.value=0
-   this.ears.connect(this.master)
+   this.pulse=new Pulse(c,this.master,taper(this.levels.sfx),(from,end)=>this.voices.push({from,end}))
+   this.ears.connect(this.pulse.street)
    this.effects=this.gain(taper(this.levels.sfx),this.ears)
    // Menu sounds bypass the pause mute (the pause menu needs them) but follow
    // the Sound switch and the effects level.
@@ -160,7 +210,8 @@ export class Sound {
    if(soundtrackOn()&&'createMediaElementSource' in c){
     if(!this.prefetched.size)this.locate()
     this.songs=this.gain(this.songLevel(),limit)
-    this.soundtrack=new Soundtrack(c,this.songs,(import.meta.env?.BASE_URL??'./')+'music/',this.ext)
+    this.under=this.gain(1,this.songs)
+    this.soundtrack=new Soundtrack(c,this.under,(import.meta.env?.BASE_URL??'./')+'music/',this.ext)
     this.cue()
    }
    // A few early reflections give gunfire and explosions an outdoor street.
@@ -172,9 +223,12 @@ export class Sound {
     delay.delayTime.value=time;speaker.pan.value=pan
     filter.connect(delay).connect(speaker).connect(this.gain(level,this.effects))
    }
+   // A head's hearing is a table the browser loads when first asked for, and
+   // until it is there such a voice is silent.
+   if(!handheld)c.createPanner().panningModel='HRTF'
    this.loaded=this.load(c)
   }
-  if(this.context.state==='suspended')void this.context.resume().catch(()=>{})
+  if(this.context.state==='suspended'&&!this.away)void this.context.resume().catch(()=>{})
  }
  private locate(){
   const probe=globalThis.Audio?new Audio():undefined
@@ -243,6 +297,15 @@ export class Sound {
   // Out of reach for now: ask again in a while.
   else setTimeout(()=>this.fetching.delete(key),5000)
  }
+ /** A page out of sight is silent, its song too, and works at nothing. A host's sound isn't ours to stop. */
+ hide(hidden:boolean){
+  this.away=hidden
+  const c=this.context,out=this.outlet?.gain
+  if(!c||!out||Sound.host)return
+  if(!hidden)void c.resume().catch(()=>{})
+  out.setTargetAtTime(hidden?0:outletGain,c.currentTime,.04)
+  if(hidden)setTimeout(()=>{if(this.away)void c.suspend().catch(()=>{})},220)
+ }
  mute(muted:boolean){this.muted=muted;this.level()}
  pause(paused:boolean){this.paused=paused;this.level()}
  volumes(sfx:number,music:number){
@@ -250,9 +313,15 @@ export class Sound {
   const c=this.context
   if(!c)return
   this.effects.gain.setTargetAtTime(taper(sfx),c.currentTime,.03)
+  this.pulse.level(taper(sfx))
   if(!this.muted)this.interface.gain.setTargetAtTime(taper(sfx)*mixGain,c.currentTime,.03)
   this.music.gain.setTargetAtTime(taper(music),c.currentTime,.03)
   this.songs?.gain.setTargetAtTime(this.songLevel(),c.currentTime,.03)
+ }
+ /** Songs one after another instead of at moments, and loudspeakers instead of headphones. */
+ prefer(steady:boolean,speakers:boolean){
+  this.steady=this.director.always=steady
+  this.speakers=speakers
  }
  /** Tells the soundtrack where the player is: the home menus, a run, or its result. */
  scene(where:'home'|'play'|'result',won=false){
@@ -262,54 +331,78 @@ export class Sound {
  }
  private cue(){
   // During a run update() picks the cue from the game.
+  if(this.where!=='play'){this.director=new Director();this.director.always=this.steady}
   if(this.where==='home')this.soundtrack?.want('menu')
   if(this.where==='result')this.soundtrack?.want(this.won?'won':'lost')
  }
+ /** How much of a song is to be heard, 0 to 1: none with the music turned down. */
+ private get song(){return (this.soundtrack?.level??0)*Math.min(1,this.levels.music*4)}
  private songLevel(){
-  return this.muted?0:taper(this.levels.music)*mixGain*(this.paused&&this.where==='play'?pauseDuck:1)
+  return this.muted?0:taper(this.levels.music)*mixGain*(this.where!=='play'?1:(this.paused?pauseDuck:1)*(1-this.hushed))
  }
  private level(){
   const c=this.context
   if(!c)return
   const silent=this.muted||this.paused
-  this.master.gain.setTargetAtTime(silent?0:mixGain,c.currentTime,.022)
+  this.master.gain.setTargetAtTime(silent?0:runGain,c.currentTime,.022)
   this.interface.gain.setTargetAtTime(this.muted?0:taper(this.levels.sfx)*mixGain,c.currentTime,.022)
   this.songs?.gain.setTargetAtTime(this.songLevel(),c.currentTime,.15)
   this.wind?.silence(silent)
   this.creek?.silence(silent)
  }
  private ready(key:string){if((key.includes('#')||handheld&&rare.has(key))&&!this.clips.has(key))void this.late(key)}
- private pick(key:string){
+ private pick(key:string,take?:number){
   const set=this.clips.get(key)
   if(!set)this.ready(key)
   if(!set?.length)return
+  if(take!==undefined)return set[take%set.length]
   // Round-robin with a random start so repeats never come back to back.
   const n=((this.last.get(key)??Math.floor(Math.random()*set.length))+1)%set.length
   this.last.set(key,n)
   return set[n]
  }
  /** Plays one clip. Returns false when the clip is missing or the voice budget is spent. */
- private play(key:string,out:Bus,t:number,volume=1,rate=1,important=false){
+ private play(key:string,out:Bus,t:number,volume=1,rate=1,important=false,how?:How){
   // Use the audio clock. A suspended tab can delay onended callbacks,
   // and offline rendering schedules the whole scene before playing it.
   const now=this.context!.currentTime
-  for(let i=this.voices.length-1;i>=0;i--)if(this.voices[i]<=now)this.voices.splice(i,1)
-  if(this.voices.length>=voiceBudget&&!important)return false
-  const buffer=this.pick(key)
+  // One that is only due later takes no voice until then.
+  const start=Math.max(t,now)
+  let busy=0
+  for(let i=this.voices.length-1;i>=0;i--){
+   const {from,end}=this.voices[i]
+   if(end<=now)this.voices.splice(i,1)
+   else if(from<=start&&end>start)busy++
+  }
+  if(busy>=voiceBudget&&!important)return false
+  const buffer=this.pick(key,how?.take)
   if(!buffer)return false
   const c=this.context!,src=c.createBufferSource(),g=c.createGain()
   src.buffer=buffer
   src.playbackRate.value=rate*(.95+Math.random()*.1)
   g.gain.value=volume
   src.connect(g).connect(out)
-  const start=Math.max(t,now),group=this.groups.get(out)
-  if(group)group.pending++
-  this.voices.push(start+buffer.duration/src.playbackRate.value)
+  const group=this.groups.get(out)
+  const from=Math.min(how?.from??0,buffer.duration*.8),part=Math.min(how?.length??Infinity,buffer.duration-from)
+  // A pitch that slides is over a little sooner or later: it averages the two.
+  const speed=src.playbackRate.value,end=start+part/(speed*(1+(how?.bend??1))/2)
+  if(how?.bend){
+   src.playbackRate.setValueAtTime(speed,start)
+   src.playbackRate.linearRampToValueAtTime(speed*how.bend,end)
+  }
+  if(part<buffer.duration){
+   // A stretch out of the middle needs ends of its own.
+   const edge=Math.min(.06,(end-start)/4)
+   g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(volume,start+edge)
+   g.gain.setValueAtTime(volume,end-edge*1.5);g.gain.linearRampToValueAtTime(0,end)
+  }
+  if(group){group.pending++;group.until=Math.max(group.until??0,end)}
+  this.voices.push({from:start,end})
   src.onended=()=>{
    g.disconnect()
    if(group&&--group.pending===0)group.speaker.disconnect()
   }
-  src.start(start)
+  if(part<buffer.duration)src.start(start,from,part);else src.start(start)
   return true
  }
  /** As play(), for what is heard through the ground it falls on (src/footing.ts). */
@@ -369,16 +462,108 @@ export class Sound {
    }
   })
  }
- private speaker(e:Pos,reflect:boolean){
+ /** Struck behind a menu, where the city is not heard: with friends in it a run goes on. */
+ struck(){
+  const c=this.context
+  if(!c||this.muted||c.currentTime<this.nextCry)return
+  this.nextCry=c.currentTime+.45
+  this.play('hit-blunt',this.interface,c.currentTime,.5,.9,true)
+  this.play('player-hurt',this.interface,c.currentTime,.4,1,true)
+ }
+ private speaker(e:Pos,reflect:boolean,ears=false,ref=5){
   const c=this.context!,speaker=c.createPanner()
-  speaker.panningModel='equalpower';speaker.distanceModel='inverse'
-  speaker.refDistance=5;speaker.rolloffFactor=.8
+  speaker.panningModel=ears?'HRTF':'equalpower';speaker.distanceModel='inverse'
+  speaker.refDistance=ref;speaker.rolloffFactor=.8
   speaker.positionX.value=e.x;speaker.positionY.value=e.y+1.25;speaker.positionZ.value=e.z
   speaker.connect(this.effects)
   if(reflect)speaker.connect(this.returns)
   return speaker
  }
+ /**
+  * Somewhere for a sound to play from: a filter, a level and a panner, followed
+  * while it plays. `ears` asks for a head's own hearing, `firm` keeps a warning
+  * as loud from behind as from ahead.
+  */
+ private place(p:Player,e:Pos,hz:number,level:number,o:{reflect?:boolean,ears?:boolean,firm?:boolean,ref?:number}={}){
+  const c=this.context!,ears=!!o.ears&&!handheld&&!this.speakers&&this.heard.reduce((n,h)=>n+ +h.ears,0)<headVoices
+  const speaker=this.speaker(e,!!o.reflect,ears,o.ref),tone=c.createBiquadFilter(),b=behind(p,e)
+  const firm=!!o.firm
+  level*=ears?headTrim:1
+  const gain=this.gain(level*(firm?1:softer(b)),speaker)
+  tone.type='lowpass';tone.frequency.value=dulled(hz,b)
+  tone.connect(gain)
+  // Several staggered layers may share this filter and panner. They are let go
+  // after the last scheduled sample, even across a pause.
+  const group:Group={speaker,pending:0}
+  this.groups.set(tone,group)
+  this.heard.push({at:e,x:e.x,z:e.z,hz,level,firm,back:b,tone,gain,group,ears})
+  return {tone,group}
+ }
+ /** Moves every sound still playing with its maker, and turns it as the player turns. */
+ private follow(p:Player,t:number){
+  this.heard=this.heard.filter(h=>h.group.pending>0&&(h.group.until??0)>t)
+  for(const h of this.heard){
+   const b=behind(p,h.at)
+   if(Math.abs(b-h.back)>.03){
+    h.back=b
+    h.tone.frequency.setTargetAtTime(dulled(h.hz,b),t,.05)
+    if(!h.firm)h.gain.gain.setTargetAtTime(h.level*softer(b),t,.05)
+   }
+   if(Math.abs(h.at.x-h.x)+Math.abs(h.at.z-h.z)>.1){
+    h.x=h.at.x;h.z=h.at.z
+    h.group.speaker.positionX.setTargetAtTime(h.x,t,.05)
+    h.group.speaker.positionZ.setTargetAtTime(h.z,t,.05)
+   }
+  }
+ }
+ /** The song gives way for a moment. */
+ private dip(t:number){
+  const g=this.under?.gain
+  if(!g)return
+  g.cancelScheduledValues(t)
+  g.setTargetAtTime(.56,t,.03)
+  g.setTargetAtTime(1,t+.6,.25)
+ }
+ // What a street gives back of something far off: four long echoes that feed one
+ // another, each duller than the last, until they run together.
+ private distance(){
+  if(this.streets)return this.streets
+  const c=this.context!,input=c.createGain(),into:DelayNode[]=[],back:GainNode[]=[]
+  for(const [i,time] of [.113,.197,.283,.401].entries()){
+   const delay=c.createDelay(1),tone=c.createBiquadFilter(),side=c.createStereoPanner()
+   delay.delayTime.value=time;tone.type='lowpass';tone.frequency.value=1500;side.pan.value=i%2?.7:-.7
+   input.connect(delay).connect(tone)
+   // Half of them upside down: all four come round together a second later, and would be heard as one more shot.
+   tone.connect(side).connect(this.gain(i<2?.5:-.5,this.effects))
+   const g=c.createGain();g.gain.value=.62
+   tone.connect(g);into.push(delay);back.push(g)
+  }
+  back.forEach((g,i)=>g.connect(into[(i+1)%into.length]))
+  return this.streets=input
+ }
+ // One thing one of the infected is heard to do (src/throng.ts).
+ private say(sim:Simulation,p:Player,call:Call,t:number){
+  const e=call.at,d=Math.hypot(dist(p,e),p.y-e.y),door=call.what==='shop'||call.what==='pound'||call.what==='door'
+  const shut=!call.far&&!door&&d>4&&!sim.visible({x:p.x,z:p.z,y:p.y+1.58},{x:e.x,z:e.z,y:e.y+1.25},p.roof)
+  const hz=shut?Math.min(call.hz,650):p.inside&&(call.far||door)?Math.min(call.hz,600):call.hz
+  const {tone,group}=this.place(p,e,hz,(shut?.5:1)*(call.far?.5:1),{ref:call.ref,reflect:call.what==='notice'||call.what==='growl',ears:!door&&!call.far&&d<headRange,firm:call.what==='breath'})
+  if(call.far)group.speaker.connect(this.distance())
+  // Their feet sound of the ground they fall on, as everyone's do.
+  let sole:Sole|undefined
+  if(call.what==='step'){const now=tread(sim,e,this.feet.get(call.id));this.feet.set(call.id,{t,...now});sole=now.sole==='paddle'?'step-water':now.sole}
+  for(const [key,gain,rate,after=0,how] of call.layers){
+   const [on,level,speed]=!sole?[key,1,1]:key==='step'?[sole,1,1]:grounded(sim,key,e)
+   this.play(on,tone,t+call.after+after+d/342,gain*level,rate*speed,!!call.sure,how)
+  }
+  if(!group.pending)group.speaker.disconnect()
+  else if(call.dip)this.dip(t)
+  // Its breath is made of the same recordings as the player's own.
+  if(call.what==='breath')this.pulse.hold(t+1.8)
+ }
  private event(sim:Simulation,p:Player,e:Sfx,mine:boolean){
+  // Which of the common ones growls is chosen by who matters (src/throng.ts),
+  // but one hauling itself over the edge of your roof always does.
+  if(e.type==='growl'&&common.has(e.name)&&!sim.state.zombies.some(m=>m.id===e.id&&m.climb>0))return
   const c=this.context!,d=Math.hypot(dist(p,e),p.y-e.y)
   // Bells carry further than anything else in the city.
   if(d>(e.type==='lure'&&e.name==='bells'?560:e.type==='howl'?320:220)||(e.type==='step'&&d>40)||(e.type==='growl'&&d>growlRange))return
@@ -393,14 +578,8 @@ export class Sound {
    return
   }
   const loud=e.type==='shot'&&!['melee','throw','blast'].includes(arms(e.name)?.kind??'')||e.type==='blast'||e.type==='crash'
-  const speaker=this.speaker(e,loud||e.type==='growl')
-  const b=c.createBiquadFilter()
-  b.type='lowpass';b.frequency.value=occluded?650:Math.max(2200,19000-d*95)
-  b.connect(this.gain(occluded?.4:1,speaker))
-  // Several staggered layers may share this event's filter and panner.
-  // Release it after the last scheduled sample, even across a pause.
-  const group={speaker,pending:0}
-  this.groups.set(b,group)
+  const {tone:b,group}=this.place(p,e,occluded?650:Math.max(2200,19000-d*95),occluded?.4:1,{reflect:loud||e.type==='growl',ears:theirs.has(e.type)&&!mine&&d>1&&d<headRange})
+  const {speaker}=group
   switch(e.type){
    case 'shot':{
     const w=arms(e.name)
@@ -547,7 +726,11 @@ export class Sound {
     if(e.name==='shelter')this.play('glass',b,t+.03,.7)
     break
    case 'crash':
-    if(e.name==='Breach')this.play('breach',b,t,.8,1,true)
+    // The first through a shop's door brings it down; the rest come over what is left of it.
+    if(e.name==='Breach'){
+     if(this.throng.burst(e.id,e,t)){this.play('breach',b,t,1,.9,true);this.play('glass',b,t+.04,.5,.85,true);this.play('debris',b,t+.2,.4)}
+     else{this.play('breach',b,t,.26,1.25);this.play('glass',b,t+.08,.2,1.3)}
+    }
     // Cloth dragged along something, or wicker set down hard.
     else if(e.name==='Cloth'){this.play('swing',b,t,.7,.4);this.play('debris',b,t+.05,.3,.7)}
     else if(e.name===balloonName){this.play('hit-blunt',b,t,.6,.5,true);this.play('debris',b,t+.03,.4,.8)}
@@ -602,12 +785,15 @@ export class Sound {
     }
     const rate=e.name==='heavy'?.8:1
     this.play('zombie-death',b,t,.55,rate,d<25)
-    this.land(sim,'body-fall',at,b,t+.55,.45,rate)
+    // One a bomb has thrown comes down later than one that drops.
+    const fell=sim.state.zombies.find(m=>m.id===e.id)?.fell
+    this.land(sim,'body-fall',at,b,t+Math.max(.55,fell?airborne(fell):0),.45,rate)
     break
    }
    case 'hurt':
     // The player is the target; the attacker is beside them.
-    if(e.id===p.id)this.play('player-hurt',this.effects,c.currentTime,.5,1,true)
+    // In a mauling one cry runs into the next: there is breath for two a second.
+    if(e.id===p.id&&c.currentTime>this.nextCry){this.nextCry=c.currentTime+.45;this.play('player-hurt',this.effects,c.currentTime,.5,nerves.blow&&nerves.blow.power>1.5?.9:1,true)}
     // An ordinary blow is heard as it lands (below), a fall as the ground.
     if(common.has(e.name)||!e.name)break
     if(e.name==='Landing'||e.name==='Wall'||e.name==='Fall'){if(e.name==='Wall')this.play('body-fall',b,t,.6,.9,true);else this.land(sim,'body-fall',at,b,t,.6,.9,true);break}
@@ -678,6 +864,7 @@ export class Sound {
     break
    case 'howl':
     this.play('howl',b,t,1,.92+hash(e.id)%10/100,true)
+    this.throng.rouse(t);this.dip(t)
     break
    case 'enter':
    case 'exit':{
@@ -728,8 +915,7 @@ export class Sound {
   this.snarls=this.snarls.filter(end=>end>t)
   for(const {z,d,warn} of from){
    if(warn&&this.snarls.length>=chorus)continue
-   const out=this.speaker(z,false),group={speaker:out,pending:0}
-   this.groups.set(out,group)
+   const {tone:out,group}=this.place(p,z,19000,1,{ears:true,firm:true})
    // Loudest from where the player isn't looking.
    const ahead=((z.x-p.x)*Math.sin(p.yaw)-(z.z-p.z)*Math.cos(p.yaw))/Math.max(d,.1)
    const near=d<3.5,loud=ahead<.35?1.35:1,own=.93+hash(z.id)%15/100
@@ -741,7 +927,7 @@ export class Sound {
      this.play('zombie-snarl',out,t+.12,.3*loud,.66*own)
     }else this.play('zombie-snarl',out,t,.62*loud,own*(z.mother?1.45:z.kind==='runner'?1.22:z.kind==='crawler'?1.08:.96),near)
    }
-   if(!group.pending)out.disconnect()
+   if(!group.pending)group.speaker.disconnect()
   }
  }
  private drive(sim:Simulation,e:Sfx,occluded:boolean){
@@ -846,15 +1032,20 @@ export class Sound {
   let l=this.loops.get(id)
   if(!l||l.key!==key){
    if(l)this.stop(id)
-   const speaker=this.speaker(e,false),made=this.loop(key,speaker,0,take)
+   const speaker=this.speaker(e,false),tone=c.createBiquadFilter()
+   tone.type='lowpass';tone.frequency.value=19000;tone.connect(speaker)
+   const made=this.loop(key,tone,0,take)
    if(!made){speaker.disconnect();return}
-   l={...made,speaker,seen:0,key}
+   l={...made,tone,speaker,seen:0,key}
    this.loops.set(id,l)
   }
   l.seen=t;l.lasts=take?.3:.5
   l.speaker.positionX.setTargetAtTime(e.x,t,.05)
   l.speaker.positionY.setTargetAtTime(e.y+1,t,.05)
   l.speaker.positionZ.setTargetAtTime(e.z,t,.05)
+  // Not what you sit in yourself: a bus has its engine behind the driver.
+  const own=!!this.me&&'id' in e&&(e.id===this.me.vehicle||e.id===this.me.seat)
+  l.tone.frequency.setTargetAtTime(dulled(19000,this.me&&!own?behind(this.me,e):0),t,.06)
   l.src.playbackRate.setTargetAtTime(rate,t,.12)
   l.gain.gain.setTargetAtTime(volume*(occluded?.45:1),t,.08)
  }
@@ -888,10 +1079,9 @@ export class Sound {
    if(!fall)this.falls.set(id,fall=new Fall())
    const speed=fall.land(a,dt)
    if(!speed)continue
-   const out=this.speaker(a,false),group={speaker:out,pending:0}
-   this.groups.set(out,group)
-   this.touchdown(sim,a,out,t,Math.min(1,speed*.16))
-   if(!group.pending)out.disconnect()
+   const {tone,group}=this.place(p,a,19000,1)
+   this.touchdown(sim,a,tone,t,Math.min(1,speed*.16))
+   if(!group.pending)group.speaker.disconnect()
   }
  }
  private ambient(sim:Simulation,p:Player){
@@ -899,17 +1089,91 @@ export class Sound {
   // Offline combat diagnostics render event sounds and the adaptive score.
   if(t<this.nextAmbient||!('createMediaElementSource' in c)||!globalThis.Audio)return
   this.nextAmbient=t+.2
-  const mix=soundscape(sim,p)
+  const mix=soundscape(sim,p),s=sim.state,air=weather(airAt(s.skies,s.tick,s.hours),t,p.inside?'walls':'')
+  // With no song playing the wind comes up by 10 dB, over a few seconds.
+  this.hush+=((this.soundtrack?.ready?1-this.song:0)-this.hush)*.06
   this.wind??=new Ambience(c,'ambience-wind',this.base,this.ext,this.effects)
-  const blow=gust(c.currentTime)
-  this.wind.update(mix.wind*blow.level,mix.cutoff*blow.hz)
+  // By the lake it stays still, song or none.
+  this.wind.update(mix.wind*air.wind*(1+2.2*this.hush*(1-.7*air.rain)*(1-mix.still)),mix.cutoff*air.bright)
   if(mix.creek>0)this.creek??=new Ambience(c,'ambience-creek',this.base,this.ext,this.effects)
   this.creek?.update(mix.creek,mix.clear)
+ }
+ /** What keeps the rain off a player: nothing, a deck or a roof overhead, a closed car, or walls all round. */
+ private cover(sim:Simulation,p:Player):Cover{
+  if(p.inside)return 'walls'
+  const ride=p.vehicle||p.seat,v=ride?sim.state.vehicles.find(a=>a.id===ride):undefined
+  if(v&&cars.has(v.name)&&v.name!=='Golf cart')return 'cabin'
+  return sim.support(p.x,p.z,Infinity).y>p.y+2?'deck':''
+ }
+ /** Whether they sit over a running motor, or under a burner. */
+ private motored(sim:Simulation,p:Player){
+  const ride=p.vehicle||p.seat,v=ride?sim.state.vehicles.find(a=>a.id===ride):undefined
+  if(!v)return false
+  if(v.bag)return v.bag.flame>.05||(v.bag.fans?.spin??0)>.1
+  if(v.wing)return v.wing.throttle>.1
+  return (!!voices[v.name]||!!v.air)&&!fitted(v,'silencer')
+ }
+ // Rain and far thunder, made when a storm comes and let go some time after it.
+ private skies(sim:Simulation,p:Player,t:number){
+  const c=this.context!,s=sim.state,air=weather(airAt(s.skies,s.tick,s.hours),t,this.over)
+  let w=this.shower
+  if(air.rain<.01&&!w)return
+  if(!w){
+   const tone=c.createBiquadFilter(),gain=this.gain(0,this.effects)
+   tone.type='lowpass';tone.frequency.value=air.cut;tone.connect(gain)
+   this.shower=w={rain:new Rain(handheld?clipRate:32000,!handheld),gain,tone,dry:0,since:0}
+   this.nextThunder=t+8+16*Math.random()
+  }
+  // Coming into a storm that is already on, it is made sooner.
+  for(let i=air.rain>.3?3:1;w.rain&&i>0;i--)if(w.rain.step()){
+   const {channels}=w.rain,b=c.createBuffer(channels.length,channels[0].length,handheld?clipRate:32000),{tone}=w
+   channels.forEach((d,i)=>b.getChannelData(i).set(d))
+   // Twice over at two speeds, so that no ear finds the place where it comes round.
+   w.src=[1,.86].map((rate,i)=>{
+    const src=c.createBufferSource()
+    src.buffer=b;src.loop=true;src.playbackRate.value=rate;src.connect(tone);src.start(t,i*2.3)
+    return src
+   })
+   w.since=t
+   w.rain=undefined
+  }
+  if(w.src)w.gain.gain.setTargetAtTime(air.rain*rainLevel,t,t-w.since<6?2:.8)
+  w.tone.frequency.setTargetAtTime(air.cut,t,.3)
+  if(air.rain>=.01)w.dry=t
+  else if(t-w.dry>12){w.src?.forEach(src=>src.stop(t));w.gain.disconnect();this.shower=undefined;return}
+  if(air.rain<.4){this.nextThunder=t+12+20*Math.random();return}
+  if(t<this.nextThunder)return
+  this.nextThunder=t+28+45*Math.random()
+  // Blocks away and overhead: it comes from no doorway.
+  const shut=this.over==='walls'
+  const from=Math.random()*2*Math.PI,e={x:p.x+Math.sin(from)*300,y:p.y+90,z:p.z-Math.cos(from)*300,yaw:0}
+  const {tone,group}=this.place(p,e,shut?200:420,(shut?.55:1)*thunderLevel*(.6+.4*Math.random()),{ref:300})
+  group.speaker.connect(this.distance())
+  for(const [key,gain,rate,after] of thunder(Math.random))this.play(key,tone,t+after,gain,rate,true)
+  if(!group.pending)group.speaker.disconnect()
+ }
+ // The grid going: transformers out at the edges of the city, from where the sky
+ // flashes, each heard a moment after it is seen. The run's own clock brings
+ // them on, so a pause holds them as it holds the sky.
+ private grid(s:Simulation['state'],p:Player,t:number){
+  const since=(s.hours-(s.outage??outageHour))*s.secondsPerHour,was=this.failed??since-.3
+  this.failed=since>=0&&since<failing.over?Math.max(since,was):undefined
+  if(this.failed===undefined)return
+  const shut=!!p.inside
+  for(const [at,x,z] of bangs){
+   if(at<=was||at>since)continue
+   const e={x:p.x+x*300,y:p.y+20,z:p.z+z*300,yaw:0}
+   const {tone,group}=this.place(p,e,shut?240:900,(shut?.5:1)*gridLevel,{ref:300})
+   group.speaker.connect(this.distance())
+   for(const [key,gain,rate,after] of transformer(Math.random))this.play(key,tone,t+.8+after,gain,rate,true)
+   if(!group.pending)group.speaker.disconnect()
+  }
  }
  update(sim:Simulation,p:Player,events:Sfx[]){
   const c=this.context
   if(!c||this.paused||this.muted||c.state!=='running')return
   const l=c.listener,t=c.currentTime
+  this.me=p
   const fx=Math.sin(p.yaw),fz=-Math.cos(p.yaw)
   if(l.positionX){
    l.positionX.value=p.x;l.positionY.value=p.y+1.57;l.positionZ.value=p.z
@@ -918,6 +1182,8 @@ export class Sound {
    l.setPosition(p.x,p.y+1.57,p.z)
    l.setOrientation(fx,0,fz,0,1,0)
   }
+  // Heard all over the city, however much else is going on.
+  this.grid(sim.state,p,t)
   let count=0
   for(const e of events){
    if(e.type==='spawn')continue
@@ -926,7 +1192,18 @@ export class Sound {
   }
   this.friends(sim,p,t)
   this.menace(sim,p,t)
+  if(t>=this.nextLook){
+   this.nextLook=t+.1
+   const s=sim.state,air=airAt(s.skies,s.tick,s.hours)
+   this.over=p.inside?'walls':air.wet>.01||this.shower?this.cover(sim,p):''
+   // Everybody met on the street has left a footprint here.
+   if(this.feet.size>80)for(const [id,f] of this.feet)if(t-f.t>5)this.feet.delete(id)
+   for(const call of this.throng.look(sim,p,t,{fight:this.director.cue==='horde'||this.director.cue==='gorger',song:this.song,wet:this.over?0:air.wet,motor:this.motored(sim,p)}))this.say(sim,p,call,t)
+   this.skies(sim,p,t)
+  }
+  this.follow(p,t)
   this.traffic(sim,p,t)
+  this.inner(sim,p,t)
   // The motor someone may be about to start, or already sits behind.
   for(const v of sim.state.vehicles)if((v.wing||v.bag?.fans)&&(!p.vehicle||p.vehicle===v.id)&&dist(v,p)<40){this.ready('wing-motor');this.ready('wing-prop')}
   if(p.vehicle==='paramotor'){
@@ -962,14 +1239,28 @@ export class Sound {
   for(const [id,loop] of this.loops)if(t-loop.seen>(loop.lasts??.5))this.stop(id)
   const s=sim.state
   this.ambient(sim,p)
-  if(!this.soundtrack?.ready)this.score(s,p,t)
-  else if(t>=this.nextCue){
+  if(!this.soundtrack?.ready){
+   this.score(s,p,t)
+   // Whether this is a fight still decides who is heard.
+   if(t>=this.nextCue){this.nextCue=t+.25;this.director.pick(s,p,t,Infinity,undefined,undefined,reachOf(p,s))}
+  }else if(t>=this.nextCue){
    // Four looks a second are plenty: a change waits for a bar line anyway.
    this.nextCue=t+.25
    const shore=lakeside(sim,p,lakeLeft)
-   this.soundtrack.want(this.director.pick(s,p,t,shore,this.soundtrack.has))
-   if(this.director.clears(s,p))void this.soundtrack.over(cleared)
+   const {soundtrack,director}=this
+   soundtrack.want(director.pick(s,p,t,shore,soundtrack.has,soundtrack.length,reachOf(p,s)))
+   soundtrack.thin(director.level)
+   soundtrack.prepare(director.soon?'horde':undefined)
+   if(director.clears(s,p)){void soundtrack.over(cleared);director.praise(t,13)}
   }
+ }
+ // What the player's own body adds (src/nerves.ts), and the last of it.
+ private inner(sim:Simulation,p:Player,t:number){
+  this.pulse.update(t,key=>this.clips.get(key))
+  if(nerves.landed){nerves.landed=false;this.land(sim,'body-fall',p,this.effects,t,1,.8,true)}
+  if(nerves.bitten){nerves.bitten=false;this.play('zombie-maul',this.effects,t,1,.8,true);this.play('gorger-crunch',this.effects,t+.06,.8,.9,true)}
+  const hushed=Math.max(nerves.hush,.45*nerves.pound*nerves.weak)
+  if(Math.abs(hushed-this.hushed)>.04||hushed===0&&this.hushed){this.hushed=hushed;this.songs?.gain.setTargetAtTime(this.songLevel(),t,.12)}
  }
  // Generated horde pulse on the music bus while the soundtrack is off.
  private score(s:Simulation['state'],p:Player,t:number){

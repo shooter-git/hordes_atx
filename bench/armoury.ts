@@ -5,6 +5,7 @@ import { weapons, type Player, type Sfx } from '../src/sim'
 import { assemble, openArsenal } from '../src/arsenal'
 import { indoors } from '../src/arsenalShade'
 import { vehicleNight } from '../src/vehicleGlass'
+import { soiled, spilled } from '../src/spatter'
 
 // The page behind bench/armoury.mjs: weapons on a turntable in the game's light.
 export type View = {
@@ -18,6 +19,8 @@ export type View = {
   // In the hands, from the player's eye: `from` and `at` are not used.
   held?: 'hip' | 'aim' | 'fire' | number
   only?: string[]
+  // Blood on the hands and on what they hold: how much, how wet.
+  blood?: [number, number]
   // Draw what a corner carries instead: its normal, or one of its channels.
   show?: 'normal' | 'open' | 'edge' | 'stain' | 'dirt' | 'coat'
   // How far to move a part, in millimetres.
@@ -67,6 +70,8 @@ async function shoot(views: View[], columns: number, w: number, h: number) {
       const by = v.move?.[part.name]
       if (by) part.position.set(...by).multiplyScalar(0.001)
     }
+    soiled.value.set(...(v.blood ?? [0, 0]))
+    spilled.value.set(...(v.blood ?? [0, 0]))
     const scene = new T.Scene(),
       light = v.light ?? 'day'
     scene.background = new T.Color({ day: 0x8c98a0, shade: 0x6d767c, night: 0x0b0d12, room: 0x4a4138 }[light])

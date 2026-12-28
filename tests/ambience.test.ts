@@ -72,6 +72,8 @@ test('Wind comes in gusts, and it is still down by the lake', () => {
   const [lawn, edge, out] = [1370, 1252, 1160].map((z) => sample(-1100, z))
   assert.ok(edge.wind < lawn.wind * 0.6 && edge.cutoff < lawn.cutoff && out.wind < lawn.wind * 0.6)
   assert.ok(sample(-530, 1539, 12, city.ground(-530, 1539)).wind > lawn.wind * 0.8)
+  // So the rise of the wind while no song plays (src/audio.ts) leaves the lake alone too.
+  assert.ok(out.still === 1 && edge.still > 0.8 && lawn.still < 0.2, [out, edge, lawn].map((s) => s.still).join())
 })
 
 test('The ambient recordings have separate cuts from each other and the pilot wind', () => {

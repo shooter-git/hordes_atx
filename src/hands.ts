@@ -3,7 +3,7 @@ import { arsenalReady, type Pivot } from './arsenal'
 import { armoury, cheek } from './arsenalShade'
 import { loads, palmX, type Carry } from './carry'
 import { Coated } from './coatings'
-import { contactShade, movingShade } from './contactShade'
+import { contactShade, movingShade, ownShade } from './contactShade'
 import { supportFits, supportOffset, type Fit, type SupportFit } from './fit'
 import { MuzzleFlash } from './flash'
 import { flexible } from './flex'
@@ -130,6 +130,10 @@ export class Hands extends T.Group {
         }
         for (const m of parts) m.material = shade
       }
+    } else if (!this.afar) {
+      const own = this.shaded.get('own') ?? ownShade(armoury)
+      this.shaded.set('own', own)
+      for (const m of this.held.children) if (m instanceof T.Mesh && m.material === armoury) m.material = own
     }
     this.add(this.held)
     this.nameHeld = name

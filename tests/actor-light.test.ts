@@ -39,8 +39,10 @@ test('near and far actors share night lighting and the original two animation re
   }
   horde.light(0,atlas)
   assert.equal(actor.uniforms.actorNight.value,0)
+  // With the grid down it is still night, and no street lamp is lit.
   horde.light(1,null)
-  assert.equal(batch.uniforms.actorNight.value,0)
+  assert.equal(batch.uniforms.actorNight.value,1)
+  assert.deepEqual([...batch.uniforms.actorLamps.value.image.data],[0,0,0,255])
 
   const image = (batch.uniforms.anim.value as T.DataTexture).image
   assert.ok(image.data instanceof Uint32Array)
@@ -161,6 +163,10 @@ test('the campus police patch and badge are one small sheet, drawn once and read
   // level its size on the screen asks for, which that test hides from the chip.
   assert.equal(bare.fragmentShader.split('if (campus && cloth && vRest.y > 1.2) {')[0].match(/\(emblems/g),null)
   assert.equal(bare.fragmentShader.match(/textureGrad\(emblems/g)?.length,2)
+  // A badge close before the headlamp: less than its own colour is added to it, however hard it shines.
+  const kept = bare.fragmentShader.match(/outgoingLight = plain \+ shine \/ \((1\. \+ [\d.]+ \* metal) \* max\(shine/)!,
+    glint = (shine: number) => shine / (1 + +kept[1].match(/\+ ([\d.]+)/)![1] * shine)
+  assert.ok(glint(5)<.25&&glint(.05)>.035,`${glint(5)} ${glint(.05)}`)
   for(const chunk of ['beginnormal_vertex','begin_vertex','skinning_vertex'])assert.equal(bare.vertexShader.match(new RegExp('#include <'+chunk+'>','g'))?.length,1,chunk)
   assert.match(bare.vertexShader,/transformed = firm;/)
   assert.match(bare.fragmentShader,/unwrinkled/)

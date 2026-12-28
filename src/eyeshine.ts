@@ -14,7 +14,7 @@ const vertex = `
 attribute vec3 corner;
 attribute vec4 middle;
 attribute vec4 across;
-uniform float line;
+uniform float line, bright;
 varying vec2 vAt;
 varying float vGlow;
 void main() {
@@ -30,18 +30,18 @@ void main() {
   float size = max(.0095, 1.42 * dot1);
   c.xy += corner.xy * size;
   vAt = corner.xy;
-  vGlow = middle.w * (corner.z > 0. ? across.w : 1.);
+  // The lamp still shows a face at ten metres: there they have to outdo it.
+  vGlow = middle.w * (corner.z > 0. ? across.w : 1.) * bright * (bright > 1. ? 1. + .6 * smoothstep(6., 11., far) : 1.);
   gl_Position = projectionMatrix * c;
 }
 `
 const fragment = `
-uniform float bright;
 varying vec2 vAt;
 varying float vGlow;
 void main() {
   float r = dot(vAt, vAt);
   if (r > 1.) discard;
-  gl_FragColor = vec4(mix(vec3(.46, .17, .035), vec3(.86, .46, .15), exp(-4. * r)) * vGlow * bright * (1. - r) * (1. - r), 1.);
+  gl_FragColor = vec4(mix(vec3(.46, .17, .035), vec3(.86, .46, .15), exp(-4. * r)) * vGlow * (1. - r) * (1. - r), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -116,7 +116,7 @@ export class Eyeshine extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial
     this.material.uniformsNeedUpdate = true
   }
 
-  /** Starts a frame seen from `p`'s eyes. `dark` is how dark it is, and so how much a headlamp does. */
+  /** Starts a frame seen from `p`'s eyes. `dark` is how much of your headlamp is on. */
   begin(p: { x: number; y: number; z: number; yaw: number; pitch: number }, dark: number, quality: number, dt: number, haze = 0) {
     this.time += dt
     this.dark = dark

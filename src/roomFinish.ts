@@ -1,5 +1,6 @@
 import { dropAfterUpload } from './device'
 import * as T from 'three'
+import { roomUniforms } from './roomLight'
 import { paint, random, type Batch } from './mesh'
 
 // One shared, mipmapped, 256² surface atlas. R is aggregate, G is mineral
@@ -81,9 +82,10 @@ const surface = /* glsl */ `
  }
  float timber=lobbySurface.x, polish=lobbySurface.y, sky=lobbySurface.z;
  vec3 baseTint=diffuseColor.rgb;
- vec3 lamp=lobbyLight;
- vec3 daylight=vec3(.56,.82,1.);
- vec3 bounce=vec3(.19,.2,.23)+lamp*.19;
+ // How much of its light the room has left (src/roomLight.ts).
+ vec3 lamp=lobbyLight*roomLamp;
+ vec3 daylight=roomDay;
+ vec3 bounce=vec3(.19,.2,.23)*roomRest.z+lamp*.19;
  // Contact gradients around architectural joints and the inside of each bay.
  float contact=.36+.64*smoothstep(.0,.44,above);
  if(horizontal)contact=.47+.53*smoothstep(.0,.85,min(edge.x,edge.y));
@@ -101,7 +103,7 @@ const surface = /* glsl */ `
  irradiance+=daylight*sky*(.058+.55*wall);
  vec3 sheen=vec3(0.);
  if(horizontal&&drop<.7){
-   irradiance=vec3(.21,.22,.24)+lamp*(.3+1.24*wash+.38*wall);
+   irradiance=vec3(.21,.22,.24)*roomRest.z+lamp*(.3+1.24*wash+.38*wall);
    irradiance*=.55+.45*smoothstep(.02,.42,bay*.5-bayZ);
  }else if(floorFace){
    // Occlusion at risers and grazing light on the tread lip.
@@ -155,11 +157,17 @@ const surface = /* glsl */ `
    glow*=.41+.59*smoothstep(skyline-.04,skyline+.04,above+V.y*.3);
    float shade=1.-smoothstep(.24,.45,zd);
    float streak=pow(abs(sin(2.4*p.z+.94*p.y+V.z)),12.);
-   sheen+=daylight*(.07+.75*glow+.16*streak)*(.43+.57*shade);
+   sheen+=(roomPane*(.07+.75*glow+.16*streak)+roomStreet*(1.-smoothstep(.5,2.8,above+.5*grit.g)))*(.43+.57*shade);
  }
+ // The sign over each door, on its battery.
+ vec3 toSign=vec3(p.x,p.y-3.1-step(p.z,0.)*1.8,edge.y-.5);
+ irradiance+=vec3(1.,.05,.025)*roomRest.x*1.25/(1.+.62*dot(toSign,toSign));
  float rim=1.-abs(dot(N,V));
  vec3 ambient=baseTint*irradiance*(.78+.22*abs(N.y));
- outgoingLight=(outgoingLight*.25+ambient)*contact*finish+sheen;
+ // What a dark room gives back beyond its due (src/roomLight.ts), it gives
+ // close by: the wall at the far end stays behind whoever stands before it.
+ float gain=mix(roomRest.y,min(roomRest.y,.7),smoothstep(3.5,11.,length(lobbyEye-p)));
+ outgoingLight=(outgoingLight*gain+ambient)*contact*finish+sheen;
  outgoingLight+=lamp*(.019*rim*rim+.023*sconce+.028*wall);
 }
 `
@@ -170,11 +178,12 @@ export function roomFinish(w: number, d: number, h: number, bay: number, light: 
   const polished = /^(tower|rotunda|museum|gallery)$/.test(style)
   const sky = /^(tower|rotunda|workshop|residence)$/.test(style)
   material.roughness = polished ? 0.46 : 0.67
-  material.customProgramCacheKey = () => 'interior-finish-v1'
+  material.customProgramCacheKey = () => 'interior-finish-v4'
   material.onBeforeCompile = (s) => {
     s.uniforms.lobbyBlock = {
       value: style === 'workshop' ? 1.6 : /^(garage|detention)$/.test(style) ? 1 : 0,
     }
+    Object.assign(s.uniforms, roomUniforms)
     s.uniforms.lobbyGrain = { value: grain() }
     s.uniforms.lobbySize = { value: new T.Vector4(w, d, h, bay) }
     s.uniforms.lobbyLight = { value: new T.Color(light) }
@@ -199,7 +208,7 @@ export function roomFinish(w: number, d: number, h: number, bay: number, light: 
       )
     s.fragmentShader =
       varyings +
-      'uniform float lobbyBlock; uniform sampler2D lobbyGrain; uniform vec4 lobbySize, lobbySurface; uniform vec3 lobbyLight;\n' +
+      'uniform float lobbyBlock; uniform sampler2D lobbyGrain; uniform vec4 lobbySize, lobbySurface; uniform vec3 lobbyLight,roomLamp,roomDay,roomPane,roomStreet,roomRest;\n' +
       s.fragmentShader.replace('#include <opaque_fragment>', surface + '\n#include <opaque_fragment>')
   }
   return material

@@ -102,7 +102,7 @@ export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'
 // lived through: which way it was driven, how hard, for how long and where it
 // struck, for the picture. topple: seconds left of going down with its legs shot away.
 // act, left, rests, roused: what holds it, for how long, the tick before which it
-// does nothing sudden again, and that it has noticed someone (src/nerves.ts).
+// does nothing sudden again, and that it has noticed someone (src/instinct.ts).
 // sway: damage a Heavy has just taken; knelt: it has been brought to its knee once.
 export type Zombie=Body & {fell?:Fell,reel?:Reel,topple?:number,act?:Act,left?:number,rests?:number,roused?:boolean,sway?:number,knelt?:boolean,blow?:boolean,beast?:Beast,way?:[number,number],stun?:number,shove?:{x:number,z:number},legs?:number,look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
@@ -165,12 +165,14 @@ export type Guest={who:string,id:string}&Pick<Player,'role'|'hp'|'gear'|'slot'|'
 // guests: friends to come back. crew: how many the city has got used to
 // facing, none for one alone. saver: whose player is the one who saved.
 // skies: which order of skies the run goes through (src/skyMood.ts).
+// outage: the hour the grid fails, 34 where it isn't said.
 // truce: until this tick the infected notice only who shoots or walks into them,
 // and after it only slowly further off again (someone's very first run).
-export type State={truce?:number,skies?:number,guests?:Guest[],crew?:number,saver?:string,slicks?:Slick[],hurled?:Hurled[],fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+export type State={outage?:number,truce?:number,skies?:number,guests?:Guest[],crew?:number,saver?:string,slicks?:Slick[],hurled?:Hurled[],fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
 import { makeBeast, type Beast } from './creatures/beast'
 import type { Arena, Hurled, Slick } from './creatures/arena'
 import { mindOf } from './creatures/minds'
+import { slowClock, usualClock } from './opening'
 import { howlerTune } from './creatures/howlerMind'
 import { spireTune } from './creatures/spireMind'
 import { drift, fallout, pace } from './creatures/fallout'
@@ -186,7 +188,7 @@ import { among, apart, over } from './apart'
 import { clamber, topmost } from './heap'
 import { tempo } from './gaits'
 import { carry, fling, lands, reelOf, settled, type Fell, type Reel } from './falls'
-import { burstPace, calmDown, dull, dullness, facesWalls, held, mercy, nerve, notice, stands, swerve, type Act } from './nerves'
+import { burstPace, calmDown, dull, dullness, facesWalls, held, mercy, nerve, notice, stands, swerve, type Act } from './instinct'
 import { stature } from './wreck'
 import { feelOf, footingOf, kick, legless, roll, scatter, settle, sightLine, stray, type Recoil } from './recoil'
 import { advance, boxHit, breakables, cylinderHit, durability, gravity, lob, throwSpeed, type Breakable } from './ballistics'
@@ -209,6 +211,13 @@ export const weapons:Record<string,Weapon>=Object.fromEntries(Object.entries(cat
 export const thrown=(w:Weapon)=>(w.kind==='throw'||w.kind==='blast')&&!w.reload
 // Game hours before an emptied ammo cache can be used again.
 export const restock=1
+// Waits are set down in game hours, for a clock that gives each of them half an
+// hour of play. A faster one takes more of them, down to the usual clock, so a
+// cache is empty as long by either. Below that they shorten with the clock.
+export const stretch=(seconds:number,most=slowClock/usualClock)=>clamp(slowClock/Math.max(.001,seconds),1,most)
+// Waves come thicker by a faster clock, or the last would be a day's play off,
+// but not so thick that nothing else has room to happen.
+const waveStretch=2
 // Shared runs. A fallen friend can be helped up for this many seconds, from
 // this near (metres), by holding Use this long, and gets up with this much
 // health. For every player past the first the infected hear and see this much
@@ -1441,7 +1450,7 @@ export class Simulation extends City{
   }
   for(let i=0;i<usual+extra;i++)this.spawn(this.free(x+this.random()*8*Math.sqrt(scale),z+this.random()*8*Math.sqrt(scale)))
   s.waves--
-  s.nextWave=s.hours+config.horde.interval*(night?.5:1)*(1+this.random())
+  s.nextWave=s.hours+config.horde.interval*(night?.5:1)*(1+this.random())*stretch(s.secondsPerHour,waveStretch)
  }
  // Pads within reach of a landed aircraft that have power right now.
  chargers:Charger[]=[]
@@ -1452,7 +1461,7 @@ export class Simulation extends City{
  // A grid pad has power until the outage, or while a pickup's generator is
  // parked within cable reach of it.
  powered(c:Charger){
-  if(!c.grid||this.state.hours<outageHour)return true
+  if(!c.grid||this.state.hours<(this.state.outage??outageHour))return true
   return this.state.vehicles.some(v=>v.hp>0&&fitted(v,'generator')&&Math.hypot(v.x-c.x,v.z-c.z)<gear.generator.reach)
  }
  // A downed airframe can be field-repaired anywhere; a damaged one on a pad.
@@ -1682,6 +1691,24 @@ export class Simulation extends City{
   for(const kit of kitIds)if(a.kits?.[kit])this.returnKit(kit)
   this.fx('pickup',v,'Grackle rebuilt')
  }
+ /** The game hour at which a wait of so many hours by the slow clock is over. */
+ after(hours:number){return this.state.hours+hours*stretch(this.state.secondsPerHour)}
+ /** Another clock from here on. What is being waited for stays as far off in play. */
+ setClock(seconds:number){
+  const s=this.state,was=s.secondsPerHour,by=(most?:number)=>stretch(seconds,most)/stretch(was,most)
+  const move=(at:number,by:number)=>at>s.hours?s.hours+(at-s.hours)*by:at
+  for(const c of s.caches)c.ready=move(c.ready,by())
+  for(const r of s.resupply??[])r.at=move(r.at,by())
+  for(const id in s.rung)s.rung[id]=move(s.rung[id],by())
+  for(const v of s.vehicles){
+   if(v.air?.salvage!==undefined)v.air.salvage=move(v.air.salvage,by())
+   if(v.bag?.left!==undefined)v.bag.left=s.hours-(s.hours-v.bag.left)*by()
+  }
+  s.nextWave=move(s.nextWave,by(waveStretch))
+  s.secondsPerHour=seconds
+ }
+ /** Minutes of play until a game hour comes round. */
+ private wait(until:number){return Math.max(1,Math.ceil((until-this.state.hours)*this.state.secondsPerHour/60-1e-6))}
  private restock(){
   const s=this.state
   if(s.tick%60===0&&s.pickups.some(a=>a.until&&a.until<=s.tick))s.pickups=s.pickups.filter(a=>!a.until||a.until>s.tick)
@@ -1812,10 +1839,10 @@ export class Simulation extends City{
   const cache=nearest(p,s.caches.filter(a=>a.inside===p.inside&&sameLevel(p,a)))
   if(cache&&canCollect&&dist(p,cache)<2.55){
    const low=p.gear.filter(g=>weapons[g.name].reload&&g.reserve<weapons[g.name].mag*8)
-   if(low.length&&cache.ready>s.hours)return {label:'Ammo cache restocks in '+Math.ceil((cache.ready-s.hours)*60)+' min',run:()=>{},info:true}
+   if(low.length&&cache.ready>s.hours)return {label:'Ammo cache restocks in '+this.wait(cache.ready)+' min',run:()=>{},info:true}
    if(low.length)return {label:'Restock ammo',run:()=>{
     for(const g of low)g.reserve=weapons[g.name].mag*8
-    cache.ready=s.hours+restock
+    cache.ready=this.after(restock)
     this.fx('reload',p,'Ammo')
    }}
   }
@@ -1840,10 +1867,10 @@ export class Simulation extends City{
    const what=site.kind==='alarm'?'Fire alarm':'Bells'
    if(s.lures?.some(l=>l.id===site.id))return {label:site.kind==='alarm'?'Fire alarm sounding':'Bells ringing',run:()=>{},info:true}
    const ready=s.rung?.[site.id]??0
-   if(ready>s.hours)return {label:what+' ready again in '+Math.ceil((ready-s.hours)*60)+' min',run:()=>{},info:true}
+   if(ready>s.hours)return {label:what+' ready again in '+this.wait(ready)+' min',run:()=>{},info:true}
    return {label:site.kind==='alarm'?'Pull the fire alarm':'Ring the bells',run:()=>{
     this.sound(site.id,site.kind,site.at,site.source)
-    ;(s.rung??={})[site.id]=s.hours+lures[site.kind].rearm
+    ;(s.rung??={})[site.id]=this.after(lures[site.kind].rearm)
    }}
   }
   // At a charging pad, call the aircraft in or send for a rebuilt one.
@@ -1851,9 +1878,9 @@ export class Simulation extends City{
   const bird=pad&&s.vehicles.find(a=>a.air&&!a.driver&&Math.hypot(a.x-pad.x,a.z-pad.z)>=service.padReach)
   const call=bird?.air
   if(pad&&bird&&call){
-   if(call.salvage!==undefined)return {label:'Grackle rebuild ready in '+Math.ceil((call.salvage-s.hours)*60)+' min',run:()=>{},info:true}
+   if(call.salvage!==undefined)return {label:'Grackle rebuild ready in '+this.wait(call.salvage)+' min',run:()=>{},info:true}
    if(bird.hp<=0)return {label:'Request Grackle recovery',run:()=>{
-    call.salvage=s.hours+recall.rebuild
+    call.salvage=this.after(recall.rebuild)
     delete call.mechanic;delete call.repair
     this.fx('pickup',p,'Recovery requested')
    }}
@@ -1911,7 +1938,7 @@ export class Simulation extends City{
    // Every drop carries a packed BASE rig.
    if(p.rig?.phase==='spent')delete p.rig
    s.pickups.splice(s.pickups.indexOf(crate),1)
-   ;(s.resupply??=[]).push({...at(crate),name:crate.name,at:s.hours+config.grackle.respawnHours})
+   ;(s.resupply??=[]).push({...at(crate),name:crate.name,at:this.after(config.grackle.respawnHours)})
    this.fx('pickup',p,ammoCrate)
   }}
   // Long bodies are boarded from anywhere along their sides and ends.
@@ -2556,7 +2583,7 @@ export class Simulation extends City{
    v.hp=Math.min(100,v.hp+25)
    this.restockPayloads(a)
    s.pickups.splice(s.pickups.indexOf(crate),1)
-   ;(s.resupply??=[]).push({...at(crate),name:crate.name,at:s.hours+config.grackle.respawnHours})
+   ;(s.resupply??=[]).push({...at(crate),name:crate.name,at:this.after(config.grackle.respawnHours)})
    this.fx('pickup',p,ammoCrate)
    return
   }
@@ -3782,7 +3809,7 @@ export class Simulation extends City{
  // Speed and hearing for the hour: sharper after dark, duller in the heat.
  temper(){
   const h=this.state.hours%24
-  return h>=20||h<5.5?horde.temper.night:h>=13&&h<18?horde.temper.heat:1
+  return h>=20||h<5.5?horde.temper.night:h>=13&&h<17?horde.temper.heat:1
  }
  // ---- Species ----
  // A Gorger plows parked and driven cars aside, swats an aircraft hovering
@@ -4334,7 +4361,7 @@ export class Simulation extends City{
   if(fitted(v,'spikes'))v.flares=gear.spikes.count
   if(fitted(v,'can'))v.can=true
   if(fitted(v,'duster'))v.dust=gear.duster.tank
-  c.ready=s.hours+restock
+  c.ready=this.after(restock)
   this.fx('pickup',p,'Note:Restocked from the ammo cache')
  }
  // Prompts beside a vehicle that a kit adds: fitting it, loading belts or a
@@ -4551,7 +4578,7 @@ export class Simulation extends City{
   if(!b.landed)return
   if(b.fuel<balloonSpec.tank&&Math.hypot(v.x-mooring.x,v.z-mooring.z)<12)b.fuel=Math.min(balloonSpec.tank,b.fuel+4*dt)
   if(s.tick%60===0&&Math.hypot(v.x-mooring.x,v.z-mooring.z)<12)this.rearm(v,1)
-  if(b.left!==undefined&&s.hours-b.left>balloonSpec.adrift&&Math.hypot(v.x-mooring.x,v.z-mooring.z)>12&&Object.values(s.players).every(q=>dist(q,v)>150))this.moor(v)
+  if(b.left!==undefined&&s.hours-b.left>balloonSpec.adrift*stretch(s.secondsPerHour)&&Math.hypot(v.x-mooring.x,v.z-mooring.z)>12&&Object.values(s.players).every(q=>dist(q,v)>150))this.moor(v)
  }
  // On foot beside it: mend it, fill it, then climb in.
  private groundCrew(p:Player,v:Vehicle,b:Bag){
@@ -4846,7 +4873,7 @@ export class Simulation extends City{
   if(!crate)return
   v.cargo=true
   s.pickups.splice(s.pickups.indexOf(crate),1)
-  ;(s.resupply??=[]).push({...at(crate),name:crate.name,at:s.hours+config.grackle.respawnHours})
+  ;(s.resupply??=[]).push({...at(crate),name:crate.name,at:this.after(config.grackle.respawnHours)})
   this.fx('pickup',p,'Trailer loaded')
  }
  // What a capsize costs without a dry bag: the carried item sinks. A kit
@@ -5081,7 +5108,7 @@ export class Simulation extends City{
   const about=s.pickups.some(a=>a.name===mariachi)||(s.resupply??[]).some(r=>r.name===mariachi)||Object.values(s.players).some(q=>q.carry===mariachi)||s.vehicles.some(v=>v.rack===mariachi)
   if(about)return
   const [x,z]=mariachiSite,spot=this.free(x,z,.6)
-  if(after)(s.resupply??=[]).push({...spot,name:mariachi,at:s.hours+after})
+  if(after)(s.resupply??=[]).push({...spot,name:mariachi,at:this.after(after)})
   else s.pickups.push({id:this.next(),...spot,name:mariachi,inside:''})
  }
  /** One tick. A player may have several commands to catch up on, or none yet (an empty list): then they wait. */

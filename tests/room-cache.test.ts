@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import * as T from 'three'
 import { City } from '../src/city'
-import { lit } from '../src/mesh'
 import { RoomCache } from '../src/roomCache'
+import { bulbs, letters } from '../src/roomLight'
 import type { World } from '../src/world'
 
 test('revisiting a lobby reuses it and eviction frees only owned geometry and material', () => {
@@ -19,15 +19,20 @@ test('revisiting a lobby reuses it and eviction frees only owned geometry and ma
   assert.equal(rooms.show(), undefined)
   assert.equal(first.visible, false)
   const second = rooms.show(b)!
-  const lamps = second.children[0] as T.Mesh
-  assert.equal(lamps.material, lit)
+  // The lamps, and the letters over the doors, which outlast them.
+  const [signs, lamps] = second.children as T.Mesh[]
+  assert.equal(second.children.length, 2)
+  assert.equal(lamps.name, 'lamps')
+  assert.equal(lamps.material, bulbs)
+  assert.equal(signs.material, letters)
   const disposed: string[] = []
   const shared = () => disposed.push('shared')
-  lit.addEventListener('dispose', shared)
+  for (const m of [bulbs, letters]) m.addEventListener('dispose', shared)
   try {
     second.geometry.addEventListener('dispose', () => disposed.push('shell'))
     second.material.addEventListener('dispose', () => disposed.push('finish'))
     lamps.geometry.addEventListener('dispose', () => disposed.push('lights'))
+    signs.geometry.addEventListener('dispose', () => disposed.push('signs'))
     assert.equal(rooms.show(a), first)
     assert.equal(first.visible, true)
     assert.equal(second.visible, false)
@@ -38,7 +43,7 @@ test('revisiting a lobby reuses it and eviction frees only owned geometry and ma
     assert.equal(first.visible, false)
     assert.equal(third.visible, true)
     assert.equal(scene.children.length, 2)
-    assert.deepEqual(disposed.sort(), ['finish', 'lights', 'shell'])
+    assert.deepEqual(disposed.sort(), ['finish', 'lights', 'shell', 'signs'])
     const rebuilt = rooms.show(b)!
     assert.notEqual(rebuilt, second)
     assert.deepEqual(
@@ -48,6 +53,6 @@ test('revisiting a lobby reuses it and eviction frees only owned geometry and ma
     assert.equal(scene.children.length, 2)
     assert.equal(scene.children.filter((c) => c.visible).length, 1)
   } finally {
-    lit.removeEventListener('dispose', shared)
+    for (const m of [bulbs, letters]) m.removeEventListener('dispose', shared)
   }
 })

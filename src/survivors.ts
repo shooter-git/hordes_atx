@@ -14,7 +14,6 @@ import { glove } from './gloves'
 import { compacts, hip, Spring } from './handling'
 import { Hands } from './hands'
 import { eyeIn } from './openCraft'
-import { bodily } from './wornLamp'
 import { personOf, trades, type Look } from './people'
 import { download, sheet as unpack, unpacker } from './sheets'
 import { thrown, weapons, type Player, type Sfx, type Vehicle } from './sim'
@@ -93,7 +92,7 @@ function cloth(light: ActorLight, map: T.Texture | null, skins: T.Texture | null
       // Webbing lies on cloth that folds under it: it wins by three centimetres.
       .replace('#include <project_vertex>', '#include <project_vertex>\nif(kind>3.5){vec4 nearer=projectionMatrix*(mvPosition+vec4(0.,0.,.03,0.));gl_Position.z=nearer.z/nearer.w*gl_Position.w;}')
     s.fragmentShader =
-      bodily + 'uniform sampler2D actorLamps,skins;uniform float actorNight;varying float vKind;\n' +
+      'uniform sampler2D actorLamps,skins;uniform float actorNight;varying float vKind;\n' +
       s.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -156,7 +155,8 @@ type Rig = {
   rests: { thigh: T.Quaternion[]; shin: T.Quaternion[]; upper: T.Quaternion[]; fore: T.Quaternion[]; foot: T.Quaternion[]; collar: V3[] }
 }
 type Built = { near?: Mesh; far: Mesh; rig: Rig }
-type Mesh = { geometry: T.BufferGeometry; whole: number; bare: number }
+/** `lamp`: where the light of the headlamp is, and its red one behind, from the joint of head and neck. */
+type Mesh = { geometry: T.BufferGeometry; whole: number; bare: number; lamp: { front: V3; rear: V3 } }
 const built = new Map<string, Built>()
 const tone = new T.Color(),
   grey = new T.Color()
@@ -187,11 +187,79 @@ function cross(corner: (i: number) => V3, faces: ArrayLike<number>, middle: V3) 
   return { at, cells }
 }
 
+// A headlamp on a strap round the head, just over the brow: more of the same
+// body, like the cross, so nothing more to draw either. The strap is as tight
+// as a real one, straight across every hollow of the hair.
+const round = 20,
+  browAt = 0.108,
+  strap = 0.011,
+  lampSize = [0.026, 0.018, 0.021],
+  // The strap's, and those of two boxes with a disc on each.
+  lampCorners = 2 * round + 2 * (20 + 8)
+type Scrap = { at: V3; way: V3; hex: number; rough: number }
+function headlamp(head: V3, tris: V3[][]) {
+  const ray = new T.Ray(),
+    hit = vec(),
+    out = vec()
+  const far = Array.from({ length: round }, (_, i) => {
+    out.set(Math.sin((i * 2 * Math.PI) / round), 0, -Math.cos((i * 2 * Math.PI) / round))
+    let r = 0.07
+    for (const up of [-strap, 0, strap]) {
+      ray.origin.copy(head).addScaledVector(out, 0.4).setY(head.y + browAt + up)
+      ray.direction.copy(out).negate()
+      for (const [a, b, c] of tris) if (ray.intersectTriangle(a, b, c, false, hit)) r = Math.max(r, hit.sub(head).dot(out))
+    }
+    // Hair that is tied or stands out is held down by it.
+    return Math.min(r, 0.135)
+  })
+  const bend = 2 * Math.cos((2 * Math.PI) / round)
+  for (let k = 0; k < 60; k++)
+    for (let i = 0; i < round; i++) {
+      const [a, b] = [far[(i + 1) % round], far[(i + round - 1) % round]]
+      far[i] = Math.max(far[i], (a * b * bend) / (a + b))
+    }
+  const scraps: Scrap[] = [],
+    cells: number[] = [],
+    put = (x: number, y: number, z: number, way: V3, hex: number, rough: number) => scraps.push({ at: vec(x, y, z).add(head), way, hex, rough })
+  for (let i = 0; i < round; i++) {
+    const a = (i * 2 * Math.PI) / round,
+      way = vec(Math.sin(a), 0, -Math.cos(a)),
+      r = far[i] + 0.0022
+    for (const up of [-strap, strap]) put(way.x * r, browAt + up, way.z * r, way, 0x55595b, 0.85)
+    const [p, q] = [i * 2, ((i + 1) % round) * 2]
+    cells.push(p, p + 1, q + 1, p, q + 1, q)
+  }
+  // A case on the front with a lens in it, and a small one behind with the red.
+  const box = (z: number, [w, h, d]: number[], face: number) => {
+    for (const [x, y, k] of [[0, 0, 1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]]) {
+      const way = vec(x, y, k * Math.sign(z)),
+        s = vec(y, 0, 0).add(vec(0, x, 0)).add(vec(k, 0, 0)),
+        t = way.clone().cross(s),
+        n = scraps.length
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const c = vec(w, h, d / 2)
+        c.set(c.x * (way.x + u * s.x + v * t.x), c.y * (way.y + u * s.y + v * t.y), c.z * (way.z + u * s.z + v * t.z))
+        put(c.x, browAt + c.y, z + c.z, way, 0x1d1f21, 0.6)
+      }
+      cells.push(n, n + 1, n + 2, n, n + 2, n + 3)
+      if (!k) continue
+      const m = scraps.length
+      for (let e = 0; e < 8; e++) put(Math.sign(z) * 0.62 * h * Math.cos((e * Math.PI) / 4), browAt + 0.62 * h * Math.sin((e * Math.PI) / 4), z + Math.sign(z) * (d / 2 + 0.0012), way, face, 0.25)
+      for (let e = 1; e < 7; e++) cells.push(m, m + e, m + e + 1)
+    }
+  }
+  const front = -far[0] - lampSize[2] / 2,
+    back = far[round / 2] + 0.006
+  box(front, lampSize, 0xb9b5a6)
+  box(back, [0.019, 0.013, 0.012], 0x7a1712)
+  return { scraps, cells, front: vec(0, browAt, front - lampSize[2] / 2), rear: vec(0, browAt, back + 0.006) }
+}
+
 function unpacked(file: File, who: Entry, level: Level, look: Look, role = ''): Mesh {
   const trade = trades[role],
     sewn = trade?.cross === undefined ? 0 : wide * wide
   const n = level.vertices,
-    all = n + sewn,
+    all = n + sewn + lampCorners,
     raw = new Uint8Array(n * file.stride),
     index = new Uint8Array(level.indices * 2)
   const from = ([offset, length]: Span) => file.data.subarray(offset, offset + length)
@@ -236,7 +304,7 @@ function unpacked(file: File, who: Entry, level: Level, look: Look, role = ''): 
     const { at, cells } = cross(corner, back.filter((i) => own(i, 'pack')), patch.getCenter(vec()))
     tone.setHex(trade!.cross!)
     at.forEach((c, k) => {
-      const i = n + k
+      const i = n + lampCorners + k
       c.toArray(position, i * 3)
       normal.set([0, 0, 127, 0], i * 4)
       joint[i * 4] = 1
@@ -244,8 +312,26 @@ function unpacked(file: File, who: Entry, level: Level, look: Look, role = ''): 
       color.set([tone.r * 65535, tone.g * 65535, tone.b * 65535, 0.7 * 65535], i * 4)
       kind[i] = 3
     })
-    faces = new Uint16Array([...faces, ...cells.map((i) => i + n)])
+    faces = new Uint16Array([...faces, ...cells.map((i) => i + n + lampCorners)])
   }
+  const head = vec(...who.bones[2]),
+    high: V3[][] = []
+  for (let t = 0; t < level.bare; t += 3) {
+    const tri = [0, 1, 2].map((k) => vec().fromArray(position, faces[t + k] * 3))
+    if (Math.max(...tri.map((p) => p.y)) > head.y + 0.07) high.push(tri)
+  }
+  const lamp = headlamp(head, high)
+  lamp.scraps.forEach(({ at, way, hex, rough }, k) => {
+    const i = n + k
+    at.toArray(position, i * 3)
+    normal.set([way.x * 127, way.y * 127, way.z * 127, 0], i * 4)
+    joint[i * 4] = 2
+    weight[i * 4] = 255
+    tone.setHex(hex)
+    color.set([tone.r * 65535, tone.g * 65535, tone.b * 65535, rough * 65535], i * 4)
+    kind[i] = 3
+  })
+  faces = new Uint16Array([...faces, ...lamp.cells.map((i) => i + n)])
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.BufferAttribute(position, 3))
   g.setAttribute('normal', new T.BufferAttribute(normal, 4, true))
@@ -256,7 +342,7 @@ function unpacked(file: File, who: Entry, level: Level, look: Look, role = ''): 
   g.setAttribute('kind', new T.BufferAttribute(kind, 1))
   g.setIndex(new T.BufferAttribute(faces, 1))
   free(raw)
-  return { geometry: g, whole: faces.length, bare: level.bare }
+  return { geometry: g, whole: faces.length, bare: level.bare, lamp: { front: lamp.front, rear: lamp.rear } }
 }
 function rigOf(e: Entry): Rig {
   const at = e.bones.map((b) => vec(...b)),
@@ -301,9 +387,9 @@ function bodyFor(look: Look, small: boolean, role: string): Built {
     who = file.people[look.index]
   if (!b) {
     built.set(key, (b = { far: unpacked(file, who, who.less, look, role), rig: rigOf(who) }))
-    const { geometry: g, bare, whole } = b.far,
+    const { geometry: g, bare } = b.far,
       load = new T.Box3()
-    for (let i = bare; i < whole; i++) load.expandByPoint(tmp.fromBufferAttribute(g.attributes.position, g.index!.getX(i)))
+    for (let i = bare; i < who.less.indices; i++) load.expandByPoint(tmp.fromBufferAttribute(g.attributes.position, g.index!.getX(i)))
     b.rig.pack.set(0, load.min.y + 0.03, load.max.z - 0.03).sub(b.rig.at[1])
     relief(b.far.geometry, b.rig)
   }
@@ -759,6 +845,10 @@ export class Survivor extends T.Group {
   private door?: { open: Opening; side: number; at: V3; round: number }
   // How far a door that was pushed in keeps a driver from the middle of the wheel.
   private aside = 0
+  /** Where the headlamp they wear shines from, before and behind, from the joint of head and neck. */
+  get brow() {
+    return this.far.lamp
+  }
   /** The neck as drawn. */
   private readonly nape = vec()
   /** What touches the ground besides a foot that stands: where, and how wide against a sole. */

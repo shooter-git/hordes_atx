@@ -4,8 +4,9 @@ import { interior } from './rooms'
 
 type Room = { id: string; mesh: ReturnType<typeof interior> }
 
-// Keep the two most recent lobbies warm for backtracking. Each owns a shell
-// and a lamp mesh, but its lamp material and grain texture are shared citywide.
+// Keep the two most recent lobbies warm for backtracking. Each owns a shell, a
+// lamp mesh and its door letters, but their materials and the grain texture are
+// shared citywide.
 export class RoomCache {
   private latest?: Room
   private previous?: Room

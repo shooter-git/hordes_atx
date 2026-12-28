@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { before, test } from 'node:test'
-import { Box3, type Material, MathUtils, Mesh, Object3D, Quaternion, Ray, Triangle, Vector3 } from 'three'
+import { Box3, type BufferGeometry, type Material, MathUtils, Mesh, Object3D, Quaternion, Ray, Triangle, Vector3 } from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { ActorLight } from '../src/actorLight'
 import { closeArsenal, openArsenal } from '../src/arsenal'
@@ -717,6 +717,50 @@ test('no hat shows its lining through the crown', () => {
         }
       assert.ok(seen > 600, `person ${who}, ${name}: the crown is there from ${seen} sides`)
       assert.equal(inside, 0, `person ${who}, ${name}: the lining shows from ${inside} of ${seen} sides`)
+    }
+  }
+})
+
+test('everyone wears a headlamp that sits on the brow and touches the head all round', () => {
+  for (const [who] of people.entries()) {
+    const s = new Survivor({ id: idOf(who), role: '', pitch: 0, yaw: 0, hp: 100 } as unknown as Player),
+      { front, rear } = s.brow
+    assert.ok(front.y > 0.09 && front.y < 0.13 && rear.y === front.y)
+    for (const level of ['less', 'full'] as const) {
+      const own = parts.people[who][level],
+        g = (level === 'less' ? (s as unknown as { far: { geometry: BufferGeometry } }).far : (s as unknown as { near: { geometry: BufferGeometry } }).near).geometry,
+        p = g.getAttribute('position'),
+        index = g.index!,
+        joint = new Vector3(...parts.people[who].bones[2])
+      const at = (i: number) => new Vector3().fromBufferAttribute(p, index.getX(i)).sub(joint),
+        head: [Vector3, Vector3, Vector3][] = []
+      for (let i = 0; i < own.bare; i += 3) {
+        const t = [at(i), at(i + 1), at(i + 2)] as [Vector3, Vector3, Vector3]
+        if (Math.max(...t.map((c) => c.y)) > 0.05) head.push(t)
+      }
+      // How far the head comes out on the way to a corner of the strap or the lamp.
+      const out = (c: Vector3) => {
+        const way = c.clone().setY(0).normalize(),
+          ray = new Ray(way.clone().multiplyScalar(0.4).setY(c.y), way.clone().negate()),
+          hit = new Vector3()
+        let r = 0
+        for (const [a, b, d] of head) if (ray.intersectTriangle(a, b, d, false, hit)) r = Math.max(r, hit.dot(way))
+        return r
+      }
+      let foremost = 0,
+        touching = 0,
+        seen = 0
+      for (let i = own.indices; i < index.count; i++) {
+        const c = at(i),
+          gap = Math.hypot(c.x, c.z) - out(c)
+        assert.equal(g.getAttribute('skinIndex').getX(index.getX(i)), 2)
+        assert.ok(gap < 0.06, `${who} ${level}: ${gap.toFixed(3)} off the head`)
+        if (gap < 0.004) touching++
+        foremost = Math.min(foremost, c.z)
+        seen++
+      }
+      assert.ok(seen > 150 && touching > 12, `${who} ${level}: the strap lies on it (${touching} of ${seen})`)
+      if (level === 'less') assert.ok(Math.abs(foremost - front.z) < 0.004, 'the light is in the lens')
     }
   }
 })

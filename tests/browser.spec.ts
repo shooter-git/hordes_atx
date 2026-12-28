@@ -84,7 +84,7 @@ test('deploy, route input and HUD by ID, inspect map, save and restore', async (
   await capture(page, info, 'title.png')
   await page.locator('#menu #settings').click()
   await expect(page.locator('#quality option')).toHaveText(['Low', 'Medium', 'High', 'Ultra'])
-  await expect(page.locator('#hour')).toHaveValue('2× · 30 min')
+  await expect(page.locator('#hour')).toHaveValue('15× · 4 min')
   const resolution=page.locator('#adaptive')
   await expect(resolution).toHaveValue('Adaptive')
   await resolution.selectOption({index:1})
@@ -142,6 +142,11 @@ test('deploy, route input and HUD by ID, inspect map, save and restore', async (
   await checkProfile(page)
   const pausedAt = await page.evaluate(() => atx.sim.state.hours)
   await page.locator('#settings').click()
+  // The menu steps aside for the street while Brightness is moved, by keys as well.
+  expect(await page.evaluate(() => {
+    document.getElementById('brightness')!.dispatchEvent(new Event('input'))
+    return ['brightness', 'hour'].map(id => getComputedStyle(document.getElementById(id)!).visibility)
+  })).toEqual(['visible', 'hidden'])
   await page.locator('#hour').selectOption({label: '2× · 30 min'})
   await page.locator('#back').click()
   expect(await page.evaluate(() => atx.sim.state.hours)).toBe(pausedAt)
@@ -155,6 +160,38 @@ test('deploy, route input and HUD by ID, inspect map, save and restore', async (
   })
   await page.locator('#load').click()
   await expect.poll(() => page.evaluate(() => Object.values(atx.sim.state.players).map(p => p.x))).toEqual(snapshot)
+})
+
+test('a save brings its own clock, and gives the player theirs back when it is left', async ({page}) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('atx-prefs')) localStorage.setItem('atx-prefs', JSON.stringify({hour: 120, quickened: true, learnt: {quiet: true}}))
+  })
+  await boot(page)
+  await page.locator('#play').click()
+  await expect(page.locator('#hud')).toBeVisible()
+  // As it was saved in the days of the slow clock.
+  await page.evaluate(() => { atx.sim.state.secondsPerHour = 1800 })
+  await page.keyboard.press('Escape')
+  await page.locator('#save').click()
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('atx-save-1') ?? '{}').state?.secondsPerHour)).toBe(1800)
+  await page.reload()
+  await page.waitForFunction(() => typeof atx !== 'undefined' && atx.sim?.state.players.p1, undefined, {timeout: 60_000})
+  const clock = () => page.locator('#hour').evaluate((e: HTMLSelectElement) => e.selectedOptions[0].text),
+    kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('atx-prefs')!).hour)
+  await page.locator('#menu #load').click()
+  await expect(page.locator('#hud')).toBeVisible({timeout: 60_000})
+  expect(await page.evaluate(() => atx.sim.state.secondsPerHour)).toBe(1800)
+  await page.keyboard.press('Escape')
+  await page.locator('#settings').click()
+  expect(await clock()).toBe('2× · 30 min')
+  // Something else chosen meanwhile writes down their own clock, not the save's.
+  await page.locator('#shake').selectOption('Off')
+  expect(await kept()).toBe(120)
+  await page.locator('#back').click()
+  await page.locator('#quit').click()
+  await page.locator('#menu #settings').click()
+  expect(await clock()).toBe('30× · 2 min')
+  expect(await kept()).toBe(120)
 })
 
 test('menus by keyboard alone: the fold opens, cards go by row, and a waiting key can be left', async ({page}) => {
@@ -286,17 +323,17 @@ test('settings stand in groups with their explanations, and all of them fit a la
   await page.locator('#menu #settings').press('Enter')
   const panel = page.locator('#panel')
   const groups = {
-    Picture: ['quality', 'adaptive', 'interface'],
+    Picture: ['quality', 'adaptive', 'brightness', 'shake', 'interface'],
     Controls: ['sensitivity', 'deadzone', 'invertPad', 'invertMouse'],
     Game: ['hour'],
-    Sound: ['mute', 'sfx', 'music'],
+    Sound: ['mute', 'sfx', 'music', 'steady', 'speakers'],
   }
   await expect(panel.getByRole('heading', {level: 3})).toHaveText(Object.keys(groups))
   const all = Object.values(groups).flat()
   for (const [name, ids] of Object.entries(groups))
     expect(await panel.getByRole('group', {name}).locator('select, input, button').evaluateAll(els => els.map(e => e.id))).toEqual(ids)
   // Each explanation belongs to its own row, for those who listen as well.
-  for (const [id, words] of [['interface', /^Quiet shows/], ['hour', /^Each duration/]] as const) {
+  for (const [id, words] of [['interface', /^Quiet shows/], ['hour', /^Each duration/], ['steady', /^At moments/]] as const) {
     await expect(page.locator('#' + id)).toHaveAccessibleDescription(words)
     expect(await page.locator('#' + id).evaluate(e => e.closest('label')!.nextElementSibling!.id)).toBe(id + '-note')
   }
@@ -324,6 +361,7 @@ test('settings stand in groups with their explanations, and all of them fit a la
   }
   expect(seen).toEqual(all)
   // What a slider is set to can be read, and is kept.
+  await page.locator('#music').focus()
   await expect(page.locator('#music')).toHaveAttribute('aria-valuetext', '60%')
   await page.keyboard.press('ArrowRight')
   await expect(page.locator('#music + .value')).toHaveText('65%')
@@ -772,6 +810,10 @@ for (const quality of ['Low', 'Medium']) {
         callback(clock)
       })
     })
+    // Steady play is timed, standing still. The first walkers arrive during the
+    // sample, and each of their blows throws the view, which draws the street
+    // anew as a step to the side would. How many land differs from run to run.
+    await page.addInitScript(() => localStorage.setItem('atx-prefs', JSON.stringify({shake: 0, quickened: true})))
     await boot(page, quality)
     await page.locator('#play').click()
     await expect(page.locator('#hud')).toBeVisible()
@@ -816,12 +858,14 @@ for (const quality of ['Low', 'Medium']) {
     expect(result.draws).toBeGreaterThan(0)
     if (quality === 'Medium') expect(result.draws).toBeLessThan(800)
     // Compare against the original Low software rasterizer trace. The median
-    // guards sustained work. The slow tail keeps its stricter 450 ms cap on a
+    // guards sustained work. The slow tail keeps its stricter 520 ms cap on a
     // machine that draws the fixed picture in 12 ms; a slower one gets as much
-    // longer, up to double.
+    // longer, up to double. It was 450 before the headlamp and the dark inside
+    // the parking decks were worked out on every pixel: in turns with the game
+    // before them, a whole street took 1.15 times as long to draw in software.
     if (quality === 'Low' && cpuRate === 1) {
       expect(result.p50).toBeLessThan(baseline.p50 * 1.35)
-      expect(result.p90).toBeLessThan(Math.min(450 * Math.min(2, Math.max(1, paceMs / 12)), baseline.p90 * 1.35))
+      expect(result.p90).toBeLessThan(Math.min(520 * Math.min(2, Math.max(1, paceMs / 12)), baseline.p90 * 1.35))
     }
   })
 }

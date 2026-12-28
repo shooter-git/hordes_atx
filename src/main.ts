@@ -3,6 +3,7 @@ import { homeScreen } from './install'
 import { SessionProfile } from './performance'
 import { $, cfg, choose, key, keyIf, lend, qualityNames, Input, mobile, persist, defaults } from './input'
 import { builtIn } from './graphics'
+import { beginAt, usualHour } from './opening'
 import { createSim, wrap, type Simulation, type Role, type Sfx } from './sim'
 import { Sound } from './audio'
 import * as ui from './ui'
@@ -15,6 +16,7 @@ import { store } from './store'
 import { under } from './under'
 import { mendGround } from './shoalSpans'
 import { slices } from './slices'
+import { nerves } from './nerves'
 import { Loading } from './loading'
 import { device, explain, lastRun, lostGraphics, meter, plainError, startLean, Trace } from './trace'
 // Inside All the Spaces the game joins its host before it draws anything.
@@ -101,7 +103,7 @@ const places = () =>
         ...document.querySelectorAll<HTMLElement>('#menu button:not([disabled])'),
         ...document.querySelectorAll<HTMLElement>('.tools button:not([hidden])'),
       ]
-    : Array.from(document.querySelectorAll<HTMLElement>('#panel :is(button, input, select, summary, details[open] p)'))
+    : Array.from(document.querySelectorAll<HTMLElement>('#panel :is(button, input, select, summary, details[open] p):not([disabled])'))
 /** Shows whoever goes by keys or a pad where they are: at the way to the page they came `from`, on what is chosen, or on the first of a page of choices. */
 function settle(from?: string) {
   if (!document.body.classList.contains('steered')) return
@@ -212,6 +214,7 @@ function kept() {
 }
 function pausePanel() {
   ui.pause(friends?.label, kept(), p().hp > 0, ui.standing(sim, p()))
+  ui.behind(!!party()?.shared, p())
   if (blind) ui.reload($('panel'))
   profile?.button($('panel'))
 }
@@ -242,6 +245,8 @@ function menu(s: string) {
     }
     if (!['play', 'pause'].includes(from)) return
   }
+  // Nothing to pause any more: past the last moments, to what came of them.
+  if (from === 'play' && (s === 'pause' || s === 'map') && sim.lost(local) && !party()?.rejoining) s = 'result'
   if (from === 'play') paused = true
   if (s === 'pause' || s === 'map' || s === 'quit' || s === 'result') stop()
   screen = s
@@ -254,7 +259,7 @@ function menu(s: string) {
       ui.map(sim, p(), party()?.everyone(sim))
       break
     case 'settings':
-      ui.settings()
+      ui.settings(clock(), paused && !!sim.puppet)
       break
     case 'controls': {
       // A key changed: they are still where they were in the list.
@@ -281,7 +286,7 @@ function menu(s: string) {
       break
     case 'result':
       victory = sim.state.won
-      ui.result(p(), victory)
+      ui.result(sim, p(), victory)
       if (party()?.shared && !sim.state.won) {
         $('play').lastChild!.textContent = 'Back to your friends'
         $('play').insertAdjacentHTML('afterend', `<p class="friends-keep">You${apostrophe}ll start again beside them, with new gear.</p>`)
@@ -304,11 +309,17 @@ function menu(s: string) {
   // The page of controls is there to be read from its top.
   if (from !== s && s !== 'controls') settle(from)
 }
-let charted = 0
+// A run keeps the clock it was saved with. What is picked for new ones is in cfg.
+const clock = () => (paused ? sim.state.secondsPerHour : cfg.hour)
+let charted = 0,
+  // Something is held down that could cut short the last moments of a run.
+  pressing = false
 // Whether the foot of the menu speaks of a pad.
 let padded = false
 // Whether the result on the screen is a victory.
 let victory = false
+// The Brightness the picture was last drawn with.
+let bright = cfg.brightness
 function frame(now: number) {
   requestAnimationFrame(frame)
   input.axes = input.poll()
@@ -319,7 +330,17 @@ function frame(now: number) {
   if (!sim || !view) return
   // A run shared with others goes on behind the menus.
   if (!input.active) {
+    const { hp } = p() ?? { hp: 0 }
     party()?.idle(sim, local, now)
+    if (paused && p()) {
+      if (screen === 'pause') ui.behind(!!party()?.shared, p())
+      if (party()?.shared && p().hp < hp) sound.struck()
+    }
+    // The street behind the menu follows the slider.
+    if (paused && bright !== cfg.brightness) {
+      bright = cfg.brightness
+      view.draw(sim, p(), 0, [])
+    }
     // The friends of someone who has died can still win it, for them too.
     if (screen === 'result' && sim.state.won && !victory) menu('result')
     if (screen === 'map' && now - charted > 400) {
@@ -351,6 +372,7 @@ function frame(now: number) {
       heading = craft?.yaw ?? 0
     input.aboard(craft, gunning(p(), craft))
     const command = input.command(p())
+    pressing = !!(command.fire || command.jump || command.use)
     events.push(...sim.step(party()?.commands(sim, local, command) ?? { [local]: command }))
     // A sight held on something stays on it as the craft turns underneath.
     if (input.open && p().vehicle && (command.aim || command.fire)) input.turned(wrap(craft!.yaw - heading))
@@ -377,7 +399,7 @@ function frame(now: number) {
   input.magnification = view.focus.scale
   ui.hud(sim, p(), input, view.camera, events, dt, view.focus)
   sound.update(sim, p(), events)
-  if (sim.state.won || (sim.lost(local) && !party()?.rejoining)) menu('result')
+  if (sim.state.won || (sim.lost(local) && !party()?.rejoining && nerves.passed(now, pressing, pressed))) menu('result')
 }
 // A passenger looks about from their seat, so a turn of the car turns their
 // view too, unless they are holding it on something to shoot.
@@ -411,6 +433,7 @@ ui.home(role, input, friends?.label)
 void friends?.arrive()
 sound.mute(!cfg.volume)
 sound.volumes(cfg.sfx, cfg.music)
+sound.prefer(cfg.steady, cfg.speakers)
 sound.prefetch()
 // Moving through menus by mouse, keyboard or gamepad ticks.
 const hover = (e: Event) => {
@@ -648,9 +671,15 @@ async function start(load: boolean, entering = false) {
     const setup = sim.state.setup
     if (sim.state.tick || !p() || p().role !== role || setup?.start !== run.setup.start || setup?.horde !== run.setup.horde)
       sim = await createSim(world, team, role, run.setup)
+    if (!debug) beginAt(sim.state, usualHour)
     together.follow(sim, run)
     friends?.follow(run.id)
     ui.setTarget(sim, undefined)
+    // What stands on the screen first is the run as it is, at its own hour. If
+    // no word of it comes, they are let in all the same.
+    loading = true
+    for (const late = performance.now() + 2500; !together.heard && performance.now() < late; ) await new Promise((done) => setTimeout(done, 30))
+    loading = false
     play()
     return
   }
@@ -685,6 +714,8 @@ async function start(load: boolean, entering = false) {
     choose('hour')
     sim.state.secondsPerHour = cfg.hour
     sim.state.skies = newSkies()
+    // At dusk. Under test it is morning, as it always was.
+    if (!debug) beginAt(sim.state, usualHour)
     // Twenty seconds to find the controls before anyone turns round: once, and
     // not in a room, where someone else may know them well. A run left before
     // its first step is the one begun now.
@@ -792,14 +823,18 @@ document.addEventListener('input', (e) => {
 })
 document.addEventListener('change', (e) => {
   const { id } = e.target as HTMLElement
-  if (id === 'hour' && sim) sim.state.secondsPerHour = cfg.hour
+  if (id === 'hour' && sim && !sim.puppet) sim.setClock(cfg.hour)
   if (id === 'mute') {
     sound.mute(!cfg.volume)
     ui.soundShown()
   }
+  if (id === 'steady' || id === 'speakers') sound.prefer(cfg.steady, cfg.speakers)
 })
 // A hidden page stops, and a run shared from it with it: someone else takes it.
-document.addEventListener('visibilitychange', () => party()?.hidden(document.hidden))
+document.addEventListener('visibilitychange', () => {
+  party()?.hidden(document.hidden)
+  sound.hide(document.hidden)
+})
 spaces?.wire({
   pause: () => {
     if (screen === 'play') menu('pause')

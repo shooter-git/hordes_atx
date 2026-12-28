@@ -46,7 +46,7 @@ Bombs, rockets and belts fill at a ready ammo cache and at the mooring, one a se
 
 Rounds and sharp corners make holes. Holes leak: with many, no burner keeps it up, and it comes down at the speed of a parachute, never faster. It cannot be shot down in flames. On the ground, Use patches the envelope in nine seconds. The burner is heard for 75 m and draws the infected there; drifting makes no sound.
 
-The envelope and the basket are both solid. Walls, roofs, posts and trees turn them aside or hold them, and the edge of the map is still air. Left alone out of sight for half an hour of game time, the balloon goes back to its mooring.
+The envelope and the basket are both solid. Walls, roofs, posts and trees turn them aside or hold them, and the edge of the map is still air. Left alone out of sight for a quarter of an hour of play, the balloon goes back to its mooring.
 
 ## In the code
 
