@@ -11,7 +11,6 @@ import { svg, distress } from './symbols'
 import { $, bound, cfg, choose, defaults, key, keyIf, learn, persist, qualityNames, type Input } from './input'
 import { handheld } from './device'
 import { horns } from './horns'
-import { store } from './store'
 import { hurt } from './hurt'
 import { epitaph } from './epitaph'
 import { Goals, outside, supply, wayTo, wording, type Device } from './goals'
@@ -25,12 +24,12 @@ import { ammoCrate, batteryPack, recall, stretch, chute, gunAim, kitName, payloa
 import { balloonName, balloonSpec, wind } from './balloon'
 import { drawn, hands, openCraft, sighting, wingMode, wingModes } from './openCraft'
 import { gear as kitGear, kitByName, kits as kitSpecs, modeName } from './upgrades'
+import { former, kept, list, type Entry, type Where } from './saves'
 import config from './data/districts'
 import gear from './data/gear'
 import type { Point } from './world'
 import { Vector3, type Camera } from 'three'
 
-export const slot = 'atx-save-1'
 const button = (id: string, title: string, icon = '', end = '', css = 'row') =>
   '<button id="' +
   id +
@@ -42,12 +41,49 @@ const button = (id: string, title: string, icon = '', end = '', css = 'row') =>
   (end ? '<span class="end">' + end + '</span>' : '') +
   '</button>'
 const back = button('back', 'Back', 'back', '', 'back')
-export const hasSave = () => {
-  try {
-    return !!store.getItem(slot)
-  } catch {
-    return false
-  }
+const tidy = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+/** When in its run a save was made. */
+export const moment = (e: Entry) => (e.key === former ? 'Earlier save' : `Day ${Math.floor(e.hours / 24) + 1}, ${time(e.hours % 24)}`)
+const written = (at: number) =>
+  new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+/** Who was in it, what is left to do and when it was kept. */
+export const about = (e: Entry) =>
+  [
+    e.where === 'crew' && (e.who.length ? 'With ' + tidy(e.who.join(', ')) : 'With friends'),
+    e.key !== former && `${e.left.toLocaleString()} infected left`,
+    e.at && written(e.at),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+const loadButton = (e: Entry | undefined, title: string, icon = '', css = 'row') =>
+  e
+    ? button('load', title, icon, `<small>${moment(e)}</small>`, css).replace('<button', `<button data-save="${e.key}"`)
+    : ''
+const heading = (where: Where) => `<h3 class="runs">${where === 'solo' ? 'On your own' : 'With friends'}</h3>`
+/** Every run put away, to go on with or to delete. */
+export function saves() {
+  const lists = (['solo', 'crew'] as const).map((where) => {
+    const all = kept(where).map(
+      (e) =>
+        `<div class="row run"><button data-save="${e.key}">${moment(e)}<small>${about(e)}</small></button>` +
+        `<button class="bound" data-drop="${e.key}" aria-label="Delete the save: ${moment(e)}">Delete</button></div>`
+    )
+    return all.length ? heading(where) + all.join('') : ''
+  })
+  panel('Saved games', (lists.join('') || '<p>Nothing saved yet.</p>') + back, 'Up to three on your own, three with friends', 'saves')
+}
+/** With every place taken: which of them this run goes over. */
+export function replace(where: Where) {
+  panel(
+    'Replace a save?',
+    `<p>All three places for games ${where === 'solo' ? 'on your own' : 'with friends'} are taken. Pick the one this game should replace, or go back and keep them.</p>` +
+      list(where)
+        .map((e) => `<button class="row over" data-over="${e.key}">${moment(e)}<small>${about(e)}</small></button>`)
+        .join('') +
+      back,
+    'No free place',
+    'saves'
+  )
 }
 let toastTimer = 0
 export function toast(s: string) {
@@ -80,12 +116,14 @@ export function init() {
 export function home(role: Role, input: Input, friends?: string) {
   $('home').hidden = false
   $('overlay').hidden = $('hud').hidden = true
-  const saved = hasSave()
+  const own = kept('solo'),
+    saved = own.length > 0
   const start = starts.find((a) => a.id === cfg.start) ?? starts[0]
   $('menu').innerHTML =
-    (saved ? button('load', 'Continue', 'load', svg('arrows'), 'primary') : '') +
+    loadButton(own[0], 'Continue', 'load', 'primary') +
     button('play', 'New game', 'play', saved ? '' : svg('arrows'), saved ? '' : 'primary') +
     (friends === undefined ? '' : button('friends', 'Play with friends', 'friends', (friends && '<small>' + friends + '</small>') + svg('forward'), '')) +
+    (own.length > 1 || kept('crew').length ? button('saves', 'Saved games', 'clock', svg('forward'), '') : '') +
     button('roles', 'Class', 'bag', '<small>' + role + '</small>' + svg('forward'), '') +
     button('starts', 'Where', 'map', '<small>' + start.name + '</small>' + svg('forward'), '') +
     button('outbreak', 'How many', 'skull', '<small>' + (outbreaks[cfg.horde]?.note.match(/[\d,]+/)?.[0] ?? '') + '</small>' + svg('forward'), '') +
@@ -108,8 +146,8 @@ export function panel(title: string, html: string, subtitle = 'Hordes / ATX', cs
   el.innerHTML = '<div class="eyebrow">' + subtitle + '</div><h2>' + title + '</h2>' + html
   el.scrollTop = 0
 }
-/** `note`: what saving keeps, in a run with friends. `save`: off while down. `run`: how it is going. */
-export function pause(friends?: string, note = '', save = true, run?: { where: string; how: string }) {
+/** `note`: what saving keeps, in a run with friends. `save`: off while down. `run`: how it is going. `last`: the save to go back to. */
+export function pause(friends?: string, note = '', save = true, run?: { where: string; how: string }, last?: Entry) {
   panel(
     'Paused',
     '<p id="behind" class="friends-keep" hidden></p>' +
@@ -119,7 +157,7 @@ export function pause(friends?: string, note = '', save = true, run?: { where: s
       (friends === undefined ? '' : button('friends', friends ? 'Friends' : 'Invite friends', 'friends', '<small>' + friends + '</small>')) +
       (save ? button('save', 'Save game', 'save') : '') +
       (note && '<p class="friends-keep">' + note + '</p>') +
-      (hasSave() ? button('load', 'Load save', 'load') : '') +
+      loadButton(last, 'Load save', 'load') +
       button('settings', 'Settings', 'settings') +
       button('controls', 'Controls', 'controls') +
       button('quit', 'Main menu', 'home'),
@@ -163,19 +201,19 @@ export function reload(where: HTMLElement) {
   again.id = 'reload'
   again.innerHTML = svg('load') + 'Reload'
   again.onclick = () => location.reload()
-  for (const way of where.querySelectorAll('#resume, #play, #load, #map, #friends')) way.remove()
+  for (const way of where.querySelectorAll('#resume, #play, #load, #saves, #map, #friends')) way.remove()
   // Saving comes first: a new page starts without the run.
   if (run) where.querySelector('h2')?.after(note, $('save'), again)
   else where.prepend(note, again)
 }
-export function result(sim: Simulation, p: Player, won: boolean) {
+export function result(sim: Simulation, p: Player, won: boolean, last?: Entry) {
   if (!won) {
     const { who, tally } = epitaph(sim, p)
     panel(
       'Overrun',
       `<p class="who">${who}</p><p>${tally}</p>` +
         button('play', 'Try again', 'play', '', 'primary') +
-        (hasSave() ? button('load', 'Load save', 'load') : '') +
+        loadButton(last, 'Load save', 'load') +
         button('quit', 'Main menu')
     )
     return
@@ -187,7 +225,7 @@ export function result(sim: Simulation, p: Player, won: boolean) {
       (p.kills === 1 ? ' kill · ' : ' kills · ') +
       '24 hours without a single infected.' +
       '</p>' +
-      (hasSave() ? button('load', 'Load save', 'load') : '') +
+      loadButton(last, 'Load save', 'load') +
       button('play', 'New game', 'play') +
       button('quit', 'Main menu', 'home')
   )
@@ -404,7 +442,7 @@ export function teach(first: boolean, again: boolean) {
   goals.teacher.begin(first, again || !cfg.quiet ? [...known, 'quiet'] : known)
 }
 /** Nobody has played here before. */
-export const first = () => !cfg.taught && !hasSave()
+export const first = () => !cfg.taught && !kept('solo').length && !kept('crew').length
 // How everything is played, and what each kit does: text for when the menu has
 // long been up, fetched apart from it.
 let help: typeof import('./help') | undefined,
@@ -423,7 +461,7 @@ function words() {
 function explain() {
   const page = document.getElementById('how')
   if (!help || !page) return
-  page.innerHTML = page.dataset.devices!.split(' ').map((d) => help!.how(d as Device, keyIf)).join('<p>With a mouse and keyboard</p>')
+  page.innerHTML = page.dataset.devices!.split(' ').map((d) => help!.how(d as Device, keyIf, voice)).join('<p>With a mouse and keyboard</p>')
   $('tips').innerHTML = help.help(keyIf)
 }
 // The keys that can be changed, by what they do.
@@ -446,7 +484,11 @@ const actions: Record<string, string> = {
   horn: 'Horn',
   arm: 'Next kit',
   status: 'Show everything',
+  talk: 'Talk to friends',
 }
+// Talking is only where there are friends to talk to (src/friends).
+const voice = !!import.meta.env?.VITE_RELAY,
+  listed = Object.keys(defaults).filter((k) => k !== 'talk' || voice)
 export function controls(input: Input) {
   const device = deviceOf(input),
     // Nothing to rebind on a phone. A laptop with a touch screen has keys as well.
@@ -455,7 +497,7 @@ export function controls(input: Input) {
     'Controls',
     '<div id="how" data-devices="' + device + (keys && device === 'touch' ? ' keys' : '') + '"></div>' +
       (keys
-        ? Object.keys(defaults)
+        ? listed
             .map((k) => '<div class="row">' + actions[k] + '<button class="bound' + (bound(k) ? '' : ' none') + '" data-bind="' + k + '">' + key(k) + '</button></div>')
             .join('') + button('reset', 'Restore defaults')
         : '') +
@@ -467,7 +509,7 @@ export function controls(input: Input) {
   explain()
 }
 /** An action gave its key up to the one just set. */
-export const moved = (action: string) => toast(actions[action].split(',')[0] + (bound(action) ? ' is on ' + key(action) + ' now' : ' has no key now'))
+export const moved = (action: string) => listed.includes(action) && toast(actions[action].split(',')[0] + (bound(action) ? ' is on ' + key(action) + ' now' : ' has no key now'))
 let roads = ''
 /** Friends move on while the map is up. */
 export let friendsOnMap: (() => void) | undefined

@@ -37,6 +37,7 @@ const ways = {
     ['Shove', '[shove], or right click with a melee weapon', 'Right click with a melee weapon. No key yet'],
     ['Turn around', '[turn], to the side you are moving', 'No key yet. Choose one below'],
     ['Horn', '[horn], held while driving', 'No key yet. Choose one below'],
+    ['Talk to friends', '[talk], held, once voice chat is on', 'No key yet. Choose one below'],
   ],
   pad: [
     ['Move, look', 'Left and right stick'],
@@ -52,6 +53,7 @@ const ways = {
     ['Next kit', 'D-pad right'],
     ['Zoom while aiming', 'D-pad up, down'],
     ['Show everything', 'D-pad left, held'],
+    ['Talk to friends', 'D-pad down, held, once voice chat is on'],
     ['Map, pause', 'View, Start'],
   ],
   touch: [
@@ -66,12 +68,13 @@ const ways = {
     ['Horn', 'Its button while driving, held'],
     ['Change gear', 'Swap, or tap the weapon'],
     ['Use, get in or out', 'The button that comes up beside you'],
+    ['Talk to friends', 'Its button, held, once voice chat is on'],
   ],
 }
-/** `key`: what the player has an action on, if anything. */
-export const how = (device: keyof typeof ways, key: (action: string) => string | undefined) =>
+/** `key`: what the player has an action on, if anything. `voice`: there are friends to talk to. */
+export const how = (device: keyof typeof ways, key: (action: string) => string | undefined, voice = false) =>
   table(
-    ways[device].map(([what, words, none]) => {
+    ways[device].filter(([what]) => voice || what !== 'Talk to friends').map(([what, words, none]) => {
       const action = words.match(/\[(\w+)\]/)?.[1],
         has = action && key(action)
       return [what, !action ? words : has ? words.replace('[' + action + ']', has) : none]

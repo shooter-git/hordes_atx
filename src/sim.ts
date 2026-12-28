@@ -161,14 +161,15 @@ export type Line={id:string,ax:number,az:number,bx:number,bz:number,y:number,lef
 export type Speaker=Pos & {id:string,hp:number,left:number,owner:string}
 // A friend who is out of a shared run, as they were. who is what tells them
 // from the others wherever the run is played next, id their place in this room.
-export type Guest={who:string,id:string}&Pick<Player,'role'|'hp'|'gear'|'slot'|'kills'|'perk'|'carry'>
+export type Guest={who:string,name?:string,id:string}&Pick<Player,'role'|'hp'|'gear'|'slot'|'kills'|'perk'|'carry'>
 // guests: friends to come back. crew: how many the city has got used to
 // facing, none for one alone. saver: whose player is the one who saved.
+// saved: which run this is among those kept (src/saves.ts).
 // skies: which order of skies the run goes through (src/skyMood.ts).
 // outage: the hour the grid fails, 34 where it isn't said.
 // truce: until this tick the infected notice only who shoots or walks into them,
 // and after it only slowly further off again (someone's very first run).
-export type State={outage?:number,truce?:number,skies?:number,guests?:Guest[],crew?:number,saver?:string,slicks?:Slick[],hurled?:Hurled[],fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+export type State={outage?:number,truce?:number,skies?:number,guests?:Guest[],crew?:number,saver?:string,saved?:string,slicks?:Slick[],hurled?:Hurled[],fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
 import { makeBeast, type Beast } from './creatures/beast'
 import type { Arena, Hurled, Slick } from './creatures/arena'
 import { mindOf } from './creatures/minds'
