@@ -490,6 +490,8 @@ test.describe('touch', () => {
     await expect(page.locator('#stick')).toBeVisible()
   })
   test('two taps turn a player around, and a driver has a horn', async ({page}, info) => {
+    // Two to three minutes on GitHub's machines, which draw all of it in software.
+    test.setTimeout(300_000)
     await boot(page)
     await page.locator('#play').tap()
     await expect(page.locator('#stick')).toBeVisible()

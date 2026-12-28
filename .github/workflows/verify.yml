@@ -11,7 +11,8 @@ permissions:
 jobs:
   game:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    # From 18 minutes to more than 35, by the machine it is given.
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:

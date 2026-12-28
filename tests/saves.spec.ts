@@ -26,8 +26,10 @@ async function save(page: Page, kills: number) {
 }
 const kills = (page: Page) => page.evaluate(() => Object.values(atx.sim.state.players)[0].kills)
 
+// The city is loaded several times over.
+test.setTimeout(300_000)
+
 test('three runs are kept, and a fourth asks which it should replace', async ({ page }, info) => {
-  test.setTimeout(300_000)
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/?debug=1')
