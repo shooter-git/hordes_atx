@@ -224,6 +224,7 @@ import { approaches, paintBounds, mast, registeringPedestrians } from './junctio
 import { congressBlock, ownMarkings, avenueCrossing, avenuePaint, avenuePaving, treeGrate } from './congressStreet'
 import { ZilkerArt } from './zilkerArt'
 import { windowPaint, probeWindows } from './windowGrid'
+import { shopLow, streetLit } from './poolLight'
 import { bevel, cut } from './roadJoin'
 import { concrete } from './concrete'
 import { curbLine } from './curbs'
@@ -1808,6 +1809,7 @@ export class Downtown extends T.Group {
       if (near) unionBrush(c.x, c.z, planting, this.bank)
       if (near) groundsPlanting(c.x, c.z, planting, this.bank)
     }
+    const painted = mat.pos.length / 3
     if (near || plain)
       for (const r of c.roads) {
         if (isMall(r)) speedway(r, mat, this.ground)
@@ -1816,6 +1818,7 @@ export class Downtown extends T.Group {
         litter(mat, r, this.under(r), (x, z) => inLane(this.world, x, z, r))
         yield
       }
+    streetLit(mat, painted)
     if (shells.pos.length) {
       // CPU-only proxy. StreetVisibility reads four vertices per wall.
       // Keep these out of the GPU and the dynamic shadow pass.
@@ -2260,6 +2263,8 @@ export class Downtown extends T.Group {
     for(const [x,z] of c.trees)treeGrate(walk,x,z,this.ground,this.world)
     yield
     if (walk.pos.length) g.add(this.paving.track(yield* this.surface(walk, concrete)))
+    // So far all of it lies on the ground.
+    streetLit(extra, 0, shopLow)
     const hasGuide = c.buildings.some(b=>b.id==='610792')
     const history=c.buildings.some(b=>b.id==='612472')
     if(c.signs.length||hasGuide||history){

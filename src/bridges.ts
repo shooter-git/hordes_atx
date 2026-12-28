@@ -22,6 +22,7 @@ import { shoring } from './banks'
 import { crossing } from './unionArt'
 import * as T from 'three'
 import {Batch,type V} from './mesh'
+import { streetLit } from './poolLight'
 import type {World,Point,Road} from './world'
 import shore from './data/lakeside'
 import {grove} from './trees'
@@ -41,6 +42,14 @@ function add(group:T.Group,b:Batch,name:string){
   if(!b.pos.length)return
   const m=b.mesh()
   m.name=name
+  group.add(m)
+}
+
+/** What is painted on a bridge, in the light of its own lamps like its asphalt. */
+function painted(group:T.Group,lines:Batch,paint?:T.Material){
+  streetLit(lines)
+  const m=lines.mesh(paint)
+  m.name='Bridge paint'
   group.add(m)
 }
 
@@ -73,8 +82,9 @@ export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:n
   group.add(railway)
   yield
   if(world.roads.some(isFirst)){
-    const deck=new Batch(),lights=new Batch(),paving=new Batch()
-    firstSurface(paving,deck,world,grade)
+    const deck=new Batch(),lights=new Batch(),paving=new Batch(),lines=new Batch()
+    firstSurface(paving,lines,world,grade)
+    painted(group,lines,paint)
     yield
     firstBridge(deck,lights)
     add(group,deck,'Drake Bridge')
@@ -83,8 +93,9 @@ export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:n
   }
   for(const p of riverPlans){
     if(!world.roads.some(r=>riverFor(r)===p))continue
-    const deck=new Batch(),lights=new Batch(),paving=new Batch()
-    riverSurface(paving,deck,p,grade)
+    const deck=new Batch(),lights=new Batch(),paving=new Batch(),lines=new Batch()
+    riverSurface(paving,lines,p,grade)
+    painted(group,lines,paint)
     yield
     riverBridge(deck,lights,p)
     add(group,deck,p.id==='lamar'?'Lamar Boulevard Bridge':'Congress Avenue Bridge')

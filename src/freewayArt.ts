@@ -31,6 +31,7 @@ import { clearances, freewaySigns, signCells, signStreets } from './freewaySigns
 import { freewaySignals } from './freewaySignals'
 import { mast } from './junction'
 import { hash, Batch } from './mesh'
+import { streetLit } from './poolLight'
 import type { Point, Road, World } from './world'
 
 // Drawing I-35: the surveyed ground sheet, the decks with their girders, bents
@@ -1258,6 +1259,7 @@ function* sort(world: World) {
   // All of it stays, though few lengths are ever near: keep it small.
   const put = function* (): Generator<void> {
     for (const b of fresh) {
+      streetLit(b.marks)
       for (const batch of Object.values(b)) batch.pack()
       yield
     }
@@ -1478,6 +1480,7 @@ export class FreewayArt extends T.Group {
       this.material.stone
     )
     const b = bins[i]
+    streetLit(b.marks)
     for (const [batch, material, shadow] of [
       [b.stone, this.material.stone, true],
       [b.deck, this.material.stone, false],

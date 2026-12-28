@@ -14,6 +14,7 @@
 // on from their copy; an owner who was only away for a while comes back to it
 // like anyone else.
 import { dist } from '../city'
+import { wary } from '../instinct'
 import { hands } from '../openCraft'
 import { known, rescue, type Command, type Guest, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
 import {
@@ -56,7 +57,7 @@ type Input = { s: number; c: Packed[] }
 type Part = [copy: number, at: number, of: number, text: string]
 type Snapshot = {
   a: number
-  hd: { t: number; h: number; sp: number; st: number; w: boolean; r: number; wv: number; nw: number; inf: boolean; sk?: number; sec: [number, number][]; si: NonNullable<Simulation['state']['sightings']>; b?: Part }
+  hd: { t: number; h: number; sp: number; st: number; w: boolean; r: number; wv: number; nw: number; inf: boolean; sk?: number; out?: number; tr?: number; sec: [number, number][]; si: NonNullable<Simulation['state']['sightings']>; b?: Part }
   c: [number, number, number]
   p: Player[]
   z: string
@@ -234,6 +235,11 @@ export class Together {
   /** Waiting for the owner to bring you back after a death. */
   get rejoining() {
     return this.waiting > performance.now()
+  }
+
+  /** Word of the run being followed has come in, and the next frame will show it as it is. */
+  get heard() {
+    return !!this.latest
   }
 
   /** What to call a player, to show the others. */
@@ -564,6 +570,9 @@ export class Together {
         nw: s.nextWave,
         inf: s.infiltration,
         sk: s.skies,
+        ...(s.outage === undefined ? {} : { out: s.outage }),
+        // A quiet start, for as long as it keeps anyone calm.
+        ...(s.truce && s.tick < s.truce + wary ? { tr: s.truce } : {}),
         si: s.sightings ?? {},
         sec: s.sectors.map((a) => [a.count, a.clear ? 1 : 0] as [number, number]),
       },
@@ -761,6 +770,8 @@ export class Together {
       infiltration: hd.inf,
       skies: hd.sk,
     })
+    s.outage = hd.out
+    s.truce = hd.tr
     s.sightings = hd.si
     // Some of what the owner sends is counted in its ticks. A few either way don't matter.
     if (Math.abs(s.tick - hd.t) > 30) s.tick = hd.t
@@ -1108,6 +1119,8 @@ function body(r: Record, extra?: Extra) {
 }
 function dress(m: Zombie, r: Record, extra?: Extra) {
   Object.assign(m, { hp: r.hp, kind: r.kind, dead: r.dead, speed: r.speed, attack: r.attack, climb: r.climb, alert: r.alert, hit: r.hit })
+  for (const k of ['roused', 'knelt'] as const) if (r[k]) m[k] = true
+    else delete m[k]
   const fields = m as unknown as { [key: string]: unknown }
   for (const k of extraKeys) {
     if (extra?.[k] !== undefined) fields[k] = extra[k]

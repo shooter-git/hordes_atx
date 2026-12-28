@@ -1,5 +1,6 @@
 import * as T from 'three'
 
+type Lamp = T.PointLight | T.SpotLight
 /**
  * Three makes every shader again whenever the number of lights in view
  * changes. The dome's lamp lives in the city, the muzzle's in the hands and
@@ -8,14 +9,15 @@ import * as T from 'three'
  * scene, following the lamps they copy, and dark while those are hidden.
  */
 export class SteadyLights extends T.Group {
-  private pairs: { real: T.PointLight; stand: T.PointLight }[]
-  constructor(...lights: T.PointLight[]) {
+  private pairs: { real: Lamp; stand: Lamp }[]
+  constructor(...lights: Lamp[]) {
     super()
     this.pairs = lights.map((real) => {
       // On no layer, a light is never counted.
       real.layers.disableAll()
-      const stand = new T.PointLight()
+      const stand = real instanceof T.SpotLight ? new T.SpotLight() : new T.PointLight()
       this.add(stand)
+      if (stand instanceof T.SpotLight) this.add(stand.target)
       return { real, stand }
     })
   }
@@ -28,10 +30,15 @@ export class SteadyLights extends T.Group {
       stand.distance = real.distance
       stand.decay = real.decay
       stand.intensity = shown ? real.intensity : 0
+      if (real instanceof T.SpotLight && stand instanceof T.SpotLight) {
+        stand.angle = real.angle
+        stand.penumbra = real.penumbra
+        real.target.getWorldPosition(stand.target.position)
+      }
     }
   }
   /** Puts out the brief ones, for a picture that will be kept. */
-  only(...kept: T.PointLight[]) {
+  only(...kept: Lamp[]) {
     for (const { real, stand } of this.pairs) if (!kept.includes(real)) stand.intensity = 0
   }
 }

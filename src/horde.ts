@@ -589,7 +589,8 @@ function farBatch(light:ActorLight){
 const lights=shirts.map(hex=>{const c=new T.Color(hex),l=.3*c.r+.59*c.g+.11*c.b;return c.lerp(new T.Color(l,l,l),.36).multiplyScalar(.98)})
 const poses=(a:Pos,p:Pos)=>(a.x-p.x)**2+(a.z-p.z)**2
 // What the other players need of the frame around them.
-export type Company={events:Sfx[],model:(v:Vehicle)=>T.Object3D|undefined,seat:(v:Vehicle,p:Player)=>readonly (number|undefined)[]|undefined}
+// lamp: how much of the viewer's own lamp is on. haze: per metre, at the eye.
+export type Company={events:Sfx[],model:(v:Vehicle)=>T.Object3D|undefined,seat:(v:Vehicle,p:Player)=>readonly (number|undefined)[]|undefined,lamp?:number,haze?:number}
 const shirt=new T.Color()
 // The distant falls for each way to die: on the back, the front or the side.
 const onto:Record<Fate,0|1|2>={thrown:0,blown:0,limp:2,spun:2,knees:1,headlong:1}
@@ -617,6 +618,8 @@ export class Horde extends T.Group{
  // The other players, and what makes them: fetched when there is one.
  private others=new Map<string,Survivor>()
  private heart=new T.Vector3()
+ /** The middle of a friend's chest as last drawn, for the hands that help them up. */
+ chestOf(id:string){return this.others.get(id)?.heart}
  private maker?:typeof import('./survivors')
  private fetching=false
  private renderer?:T.WebGLRenderer
@@ -694,6 +697,15 @@ export class Horde extends T.Group{
  }
  /** Where another player's shots and throws are seen to leave. */
  leaves(id:string,out:T.Vector3){return this.others.get(id)?.leaves(out)}
+ /** Another player's head as drawn: its joint with the neck, how it is turned, and where its lamp sits. */
+ head(id:string,at:T.Vector3,turned:T.Quaternion){
+  const o=this.others.get(id)
+  if(!o)return
+  const bone=o.body.skeleton.bones[2]
+  bone.getWorldPosition(at)
+  bone.getWorldQuaternion(turned)
+  return o.brow
+ }
  private async recruit(){
   if(this.fetching||!this.renderer)return
   this.fetching=true
@@ -785,7 +797,7 @@ export class Horde extends T.Group{
   const score=(a:Zombie|Player)=>unseen(a)?Infinity:poses(a,p)/(enlarged.has(a)?magnification*magnification:1)*(few&&'kind' in a&&a.kind==='heavy'?.5:1)
   const nearCount=closest(entities,score,still,a=>!!this.clocks.get(a.id)?.close,[9,16,25,40][quality],[15,24,34,46][quality]**2,[2,3,5,8][quality])
   const mates=Object.values(sim.state.players).filter(q=>q.hp>0)
-  this.eyes.begin(p,p.inside?0:1-this.menagerie.day,quality,dt,((this.parent as T.Scene|null)?.fog as T.FogExp2|null)?.density)
+  this.eyes.begin(p,frame?.lamp??(p.inside?0:1-this.menagerie.day),quality,dt,frame?.haze??((this.parent as T.Scene|null)?.fog as T.FogExp2|null)?.density)
   for(let rank=0;rank<entities.length;rank++){
    const a=entities[rank]
    const z='kind' in a?a:null
@@ -882,7 +894,8 @@ export class Horde extends T.Group{
     }
     const prone=crawl||aloft,mode:Mode=feeding?'kneel':kneed?'knee':aloft?'scramble':heaped?'brace':crawl?'crawl':rush?'run':'walk'
     pose(bones,t,rush,prone,cycle,own.sink,swing,hand,heaped?0:z.climb??0,paceWeight,feet,breath,on)
-    if(feeding)kneel(bones,breath/2.35,(Math.imul(identity,0x9e3779b1)>>>0)/4294967296)
+    // 'you' is the player who has just gone down (src/nerves.ts).
+    if(feeding)kneel(bones,breath/2.35,(Math.imul(identity,0x9e3779b1)>>>0)/4294967296,z.meal==='you')
     else if(kneed)buckle(bones,own.spent)
     else if(aloft)scramble(bones,t*1.6)
     else if(heaped)brace(bones,breath*1.7)

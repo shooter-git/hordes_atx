@@ -3,6 +3,7 @@ import { loads, fingerArc, thumbArc, pressLeather, type Carry } from './carry'
 import fitShade from './data/fitShade'
 import gloveShade from './data/gloveShade'
 import * as T from 'three'
+import { sheen, soiled, spatter } from './spatter'
 import { Batch } from './mesh'
 
 // Positions are in the held object's local frame. Each section describes
@@ -368,8 +369,11 @@ export function glove(side: number, pose?: Carry, fit?: Fit, forearm = 38 * 0.00
 // Inexpensive local surface wear and a soft sky reflection. The object
 // coordinates keep the material attached as the hand turns and flexes.
 export function finish(m: T.MeshStandardMaterial, fabric: boolean) {
+  // Close to the lamp, and dimmed for it (src/darkness.ts).
+  m.defines = { ...m.defines, HELD: '' }
   m.customProgramCacheKey = () => (fabric ? 'glove-weave' : 'prop-finish')
   m.onBeforeCompile = (s) => {
+    if (fabric) Object.assign(s.uniforms, { soiled, sheen })
     s.vertexShader =
       'varying vec3 itemPoint;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nitemPoint=position;')
@@ -378,7 +382,7 @@ export function finish(m: T.MeshStandardMaterial, fabric: boolean) {
         '#include <uv_vertex>', '#include <uv_vertex>\ntailoring=uv; panel=panelIndex;')
     }
     s.fragmentShader =
-      (fabric ? 'varying float panel; varying vec2 tailoring;\n' : '') + 'varying vec3 itemPoint;\n' +
+      (fabric ? 'varying float panel; varying vec2 tailoring; uniform vec2 soiled; uniform float sheen;\n' + spatter : '') + 'varying vec3 itemPoint;\n' +
       s.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -434,12 +438,22 @@ export function finish(m: T.MeshStandardMaterial, fabric: boolean) {
       outgoingLight+=daylight*(.013*soft+.036*rim)*vec3(1.,.94,.88);
       // Broad sky fill on raised leather and a cool grazing reflection
       // distinguish the fingers from dark paint in shade.
-      float skyFill=1.-smoothstep(.19,.52,daylight);
+      float skyFill=sheen*(1.-smoothstep(.19,.52,daylight));
       float wrap=clamp(.51+.49*dot(normal,normalize(vec3(-.61,.74,.32))),0.,1.);
-      outgoingLight+=vec3(.009,.012,.017)*(.35+face*.68+rim*.41)*(1.-daylight);
+      outgoingLight+=vec3(.009,.012,.017)*(.35+face*.68+rim*.41)*(1.-daylight)*sheen;
       outgoingLight+=vec3(.019,.029,.041)*skyFill*(.14+wrap*wrap+.84*rim)*(.28+.72*contact);
       outgoingLight*=1.+fade*(.34*piping-.62*ditch);
       outgoingLight+=fade*thread*stitch*(.39+.61*contact)*daylight*vec3(.109,.093,.067);
+      if(soiled.x>.004){
+        // Fingers and knuckles first, then the cuff, thinning up the sleeve.
+        float reach=panel>2.5?.16+.55*smoothstep(150.,60.,length(p-vec3(0.,-60.,20.))):panel>.5?.62:.5;
+        float stain=splashed(p,soiled.x*(.55+reach));
+        // It soaks in: the weave and the seams still show, dark and red.
+        float thick=.55+.45*bloodNoise(p*.21+40.);
+        vec3 gore=(dot(outgoingLight,vec3(.45,.4,.15))*1.15+.02*daylight)*mix(vec3(.36,.075,.055),vec3(.68,.044,.034),soiled.y*thick);
+        gore+=soiled.y*thick*daylight*(.16*soft+.030*rim)*vec3(1.,.78,.74);
+        outgoingLight=mix(outgoingLight,gore,stain*.94);
+      }
     `
         : `
       float streak=sin(2.87*p.y+.11*p.z+sin(p.x*.19));

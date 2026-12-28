@@ -4,7 +4,7 @@
 import { Bone, MathUtils, Quaternion } from 'three'
 import { seeds } from './attacks'
 import { turned } from './decoys'
-import { watches } from './nerves'
+import { watches } from './instinct'
 import type { Player, Zombie } from './sim'
 
 const clamp = MathUtils.clamp
@@ -300,8 +300,9 @@ const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
 /**
  * Feeding: down on one knee or both, bent into the body, both hands in it and
  * hauling, the head shaken at the top of each pull. `time` is its own clock.
+ * `close`: over someone who can see it do it, it stays down in their face.
  */
-export function kneel(b: Bone[], time: number, seed: number) {
+export function kneel(b: Bone[], time: number, seed: number, close = false) {
   const both = (seed * 23) % 1 < 0.45,
     s = (seed * 11) % 1 < 0.5 ? 0 : 1
   const every = 1.15 + 0.8 * ((seed * 31) % 1),
@@ -309,8 +310,8 @@ export function kneel(b: Bone[], time: number, seed: number) {
     u = time / every + seed * 5 - n
   // Now and then it stops with its head up, and listens.
   const own = Math.abs(Math.sin(n * 57.3 + seed * 33)),
-    up = own < 0.16 ? Math.min(1, ease(u * 6), ease((1 - u) * 5)) : 0
-  const pull = (u < 0.45 ? 0 : u < 0.72 ? ease((u - 0.45) / 0.27) : 1 - ease((u - 0.72) / 0.28)) * (1 - up)
+    up = own < 0.16 && !close ? Math.min(1, ease(u * 6), ease((1 - u) * 5)) : 0
+  const pull = (close || u < 0.45 ? 0 : u < 0.72 ? ease((u - 0.45) / 0.27) : 1 - ease((u - 0.72) / 0.28)) * (1 - up)
   const shake = u > 0.62 && u < 0.98 ? Math.sin((u - 0.62) * every * 46) * (1 - up) * Math.sin(((u - 0.62) / 0.36) * Math.PI) : 0
   b[0].position.set(0, 0.475 + 0.02 * pull, 0.05 * pull)
   b[0].rotation.set(-0.1, 0, 0)
@@ -322,6 +323,7 @@ export function kneel(b: Bone[], time: number, seed: number) {
     b[i].rotation.set(1.72 - 0.62 * p - 0.15 * up, -0.1 * side, -side * (0.1 - 0.16 * p))
     b[i + 1].rotation.set(0.32 + 1.25 * p, 0, 0)
   }
+  if (close) b[2].rotation.x += 0.1
   down(b, both ? 2 : s)
 }
 /** On the knee of that side, or on both (2). The hips are 0.475 m up. */

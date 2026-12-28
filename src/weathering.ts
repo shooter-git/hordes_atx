@@ -19,6 +19,9 @@ function mark(m: T.Material) {
   m.defines ??= {}
   if (fine) m.defines.FINE_DETAIL = ''
   else delete m.defines.FINE_DETAIL
+  // No friend's lamp lights the street there (src/darkness.ts).
+  if (fine) delete m.defines.NO_MATE
+  else m.defines.NO_MATE = ''
 }
 export function finish<M extends T.Material>(m: M) {
   finished.add(m)

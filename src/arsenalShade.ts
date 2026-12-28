@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { clean, spatter } from './spatter'
 import { random } from './mesh'
 import { streetReflection, streetUniforms } from './vehicleGlass'
 
@@ -135,7 +136,8 @@ int stuff=int(make.x+.5);
 vFinish=finishA[stuff]; vHabit=finishB[stuff];
 `
 const fragmentHead = `
-uniform sampler2D grain; uniform float indoors;
+uniform sampler2D grain; uniform float indoors; uniform vec2 spill;
+${spatter}
 #ifdef IN_HAND
 uniform vec2 cheek;
 #endif
@@ -299,8 +301,11 @@ float dusty=clamp((dirt*1.15+.20*smoothstep(.55,1.,up3.y)*smoothstep(.45,.75,wid
 base=mix(base,vec3(.112,.098,.080)*(.6+.8*fine.x),dusty*.75);
 rough=mix(rough,.95,dusty*.85); metal*=1.-.8*dusty; sheen*=1.-.75*dusty;
 float gore=smoothstep(.42,.60,vWear.z*1.05+.55*(blot-.5))*step(.004,vWear.z);
-base=mix(base,mix(vec3(.060,.0060,.0045),vec3(.022,.004,.003),fine.x),gore*.95);
-rough=mix(rough,.34+.3*fine.x,gore); metal*=1.-gore;
+// And what this player has just done with it, most of it at the far end.
+float fresh=spill.x>.004?splashed(itemPoint*1000.,spill.x*(.38+.72*smoothstep(.10,.42,length(itemPoint)))):0.;
+gore=max(gore,fresh); sheen*=1.-.5*fresh;
+base=mix(base,mix(vec3(.060,.0060,.0045),vec3(.022,.004,.003),fine.x)*(1.+.7*fresh*spill.y),gore*.95);
+rough=mix(rough,.34+.3*fine.x+fresh*(.30-.12*spill.y),gore); metal*=1.-gore;
 base*=mix(1.,.72+.28*open,.8);
 diffuseColor=vec4(base,diffuseColor.a);
 `
@@ -323,6 +328,7 @@ function patch(m: T.MeshStandardMaterial, clear: boolean) {
       grain: { value: grainTile() },
       indoors,
       cheek,
+      spill: clean,
     })
     s.vertexShader = vertexHead + s.vertexShader.replace('#include <begin_vertex>', vertexBody)
     let f = s.fragmentShader
@@ -390,6 +396,8 @@ function patch(m: T.MeshStandardMaterial, clear: boolean) {
     )
     s.fragmentShader = shared + f.replace('void main() {', fragmentHead + 'void main() {')
   }
+  // Close to the lamp, and dimmed for it (src/darkness.ts).
+  m.defines = { ...m.defines, HELD: '' }
   m.customProgramCacheKey = () => (clear ? 'arsenal-clear' : 'arsenal')
 }
 export const armoury = new T.MeshStandardMaterial({ roughness: 0.5, metalness: 0 })

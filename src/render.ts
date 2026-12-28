@@ -1,6 +1,12 @@
 import { animateWing } from './wingModel'
 import { animateBalloon, balloonModel } from './balloonModel'
-import { gridPower, setGridTime } from './gridPower'
+import { bang, gridCut, powerAt, setGridTime } from './gridPower'
+import { darkUniforms, moonlight, nightSky, patchLights, shadeDecks } from './darkness'
+import { Headlamp } from './headlamp'
+import { FriendLamps } from './friendLamps'
+import { DrivingLamps } from './drivingLamps'
+import { lightRoom, roomSky } from './roomLight'
+import { Plumes } from './plumes'
 import { StreetShadow } from './streetShadow'
 import { phoneScale, pixelRatio } from './resolution'
 import { streetOcclusion } from './occlusion'
@@ -10,7 +16,7 @@ import { squareSun } from './canopy'
 import { Background } from './background'
 import { clouded, groundLight, lampAtlas, soaked } from './lighting'
 import { Rain } from './rain'
-import { dome, fogAt, hazeAt, patchHaze, setSky, skyNow, weatherHaze } from './skyLight'
+import { dome, fogAt, hazeAt, patchHaze, setSky, skyNow, sunlight, weatherHaze, lamplight } from './skyLight'
 import { airAt, moods, type Air, type Mood } from './skyMood'
 import { setFineDetail } from './weathering'
 import { treeShadows } from './trees'
@@ -37,7 +43,6 @@ import { studio } from './propArt'
 import { paintingShops } from './shopAtlas'
 import { slices } from './slices'
 import { uploader } from './upload'
-import { lampDecay, patchLamp } from './wornLamp'
 import { SteadyLights } from './steadyLights'
 import { Effects } from './effects'
 import { Rounds } from './roundsArt'
@@ -49,7 +54,7 @@ import { cabinReady, dressVehicle, driveCabin, fleetReady, loadFleet, sampler } 
 import { Flight } from './flight'
 import { Hands, ammoCache, loadGear, pickup } from './gear'
 import { indoors } from './arsenalShade'
-import { Batch, hash, lit } from './mesh'
+import { Batch, hash } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
 import { ammoCrate, attitude, gunAim, payload, type Pickup, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
@@ -63,26 +68,17 @@ import { Parachute } from './parachute'
 import { cfg, $, mobile } from './input'
 import { sightLine } from './recoil'
 import { drawn, eyeIn, gunning, hands as bare, openCraft, wingMode } from './openCraft'
+import { nerves } from './nerves'
+import { sheen, soiled, spilled } from './spatter'
+import { Tending } from './tending'
 
 const rad = Math.PI / 180
-// Local solar hour angle, latitude and approximate declination for Dec 13.
-export function sunlight(hour: number) {
-  const lat = 30.27 * rad,
-    d = -23.18 * rad,
-    a = (hour - 12.42) * 15 * rad
-  const u = Math.cos(d) * Math.cos(a)
-  return new T.Vector3(
-    -Math.cos(d) * Math.sin(a),
-    Math.sin(lat) * Math.sin(d) + Math.cos(lat) * u,
-    Math.sin(lat) * u - Math.cos(lat) * Math.sin(d)
-  )
-}
 // How bright the picture is, everywhere but in a lobby something has taken.
 const exposure = 1.1
+// A phone is played outdoors, and keeps a little more of the night's light.
+const outdoors = mobile ? 1.2 : 1
 const murk = new T.Color()
 const ember = new T.Color(0xff9a4a)
-const unlit = lit.clone()
-unlit.color.setScalar(0.09)
 export class GameView {
   ready: Promise<unknown>
   camera = new T.PerspectiveCamera(70, 1, 0.045, 5900)
@@ -95,7 +91,10 @@ export class GameView {
   sky = new Sky()
   sun = new T.DirectionalLight()
   hemi = new T.HemisphereLight(0xd3edff, 0x988875)
-  headlamp = new T.PointLight(0xffe3b3, 0, 17)
+  headlamp = new Headlamp()
+  private driving = new DrivingLamps()
+  mates = new FriendLamps()
+  plumes = new Plumes()
   city: Downtown
   horde = new Horde()
   contacts = new Contacts()
@@ -111,8 +110,9 @@ export class GameView {
   private windows = new Windows()
   private flight = new Flight()
   private chutes = new Map<string, Parachute>()
-  // How far down the eye has gone: 1 lying, less on one knee.
+  // How far down the eye has gone: 1 lying.
   private low = 0
+  private tending = new Tending()
   // The searchlight: a faint beam and a pool where it lands at every quality,
   // and a real spotlight above Low once a pod is fitted.
   private beam = new T.Mesh(
@@ -162,7 +162,7 @@ export class GameView {
   constructor(sim: Simulation, city?: Downtown) {
     const r = this.renderer
     patchHaze()
-    patchLamp()
+    patchLights()
     this.city = city ?? new Downtown(sim)
     this.scene.add(
       this.city,
@@ -180,7 +180,10 @@ export class GameView {
       this.effects,
       this.rounds,
       this.flight,
+      this.tending,
       this.jumps,
+      this.plumes,
+      this.mates,
       this.beam,
       this.pool,
       this.lampBeam,
@@ -189,7 +192,8 @@ export class GameView {
     this.beam.frustumCulled = this.pool.frustumCulled = false
     this.lampBeam.frustumCulled = this.lampPool.frustumCulled = false
     this.grip.add(this.hands, this.burden)
-    this.camera.add(this.grip, this.headlamp)
+    this.hands.handling.body = nerves
+    this.camera.add(this.grip)
     this.lamps = new SteadyLights(this.city.dome, this.headlamp, this.hands.light, this.effects.burst)
     this.stillLights.group = this.lamps
     this.scene.add(this.lamps)
@@ -197,9 +201,6 @@ export class GameView {
     this.sky.scale.setScalar(9500)
     this.sky.renderOrder = 1000
     dome(this.sky.material)
-    this.headlamp.position.set(-0.14, 0.34, -1.59)
-    this.headlamp.distance = 26
-    this.headlamp.decay = lampDecay
     r.toneMapping = T.ACESFilmicToneMapping
     r.toneMappingExposure = exposure
     r.shadowMap.type = T.PCFShadowMap
@@ -276,16 +277,27 @@ export class GameView {
   only?: Mood
   // The level ground fog lies on: the street's, also seen from a roof above it.
   private level = NaN
-  light(hour: number, inside = false, tick = 0, run?: number, street = 0) {
-    setGridTime(hour, tick)
+  // How dark it is where the eye is, 0 to 1: what a headlamp is needed for.
+  private gloomy = 0
+  // How much of the daylight is gone. `night` is ahead of it: windows and signs
+  // are lit while the sun still stands low.
+  private dark = 0
+  light(hour: number, inside = false, tick = 0, run?: number, street = 0, seconds = 0, outage?: number) {
+    setGridTime(hour, tick, seconds, outage)
     const dir = sunlight(hour % 24),
       pos = this.camera.position,
       air = (this.air = airAt(run, tick, hour, this.only)),
       day = clamp((dir.y + 0.18) * 5.6, 0),
       hot = clamp(1 - Math.abs(dir.y) * 2.65, 0)
-    night.value = 1 - day
+    this.dark = 1 - day
+    night.value = lamplight(dir.y)
     this.horde.menagerie.day = day
-    this.horde.light(inside ? 0 : night.value * gridPower.value, lampAtlas.value)
+    const power = powerAt(pos.x, pos.z),
+      lift = cfg.brightness * outdoors * (1 + 0.9 * T.MathUtils.smoothstep(pos.y - street, 25, 80)),
+      deck = inside ? 0 : shadeDecks(pos.x, pos.y, pos.z)
+    this.gloomy = Math.max(this.dark, 0.9 * deck)
+    darkUniforms.lampSoft.value[2] = 0.42 * power
+    this.horde.light(inside ? 0 : this.dark * cfg.brightness * outdoors, power > 0.5 ? lampAtlas.value : null)
     groundLight(hour)
     squareSun.value.copy(dir)
     this.city.clock?.setTime(hour)
@@ -303,9 +315,11 @@ export class GameView {
     soaked.value = air.wet
     sky.time.value = this.elapsed
     sky.cloudCoverage.value = !mobile && this.quality === 0 ? 0 : air.cloud
-    this.city.dome.intensity = inside ? 0 : night.value * gridPower.value * 9400
+    this.city.dome.intensity = inside ? 0 : night.value * powerAt(-48, 45) * (this.quality ? 6200 : 9400)
     this.sun.color.copy(skyNow.beam)
-    this.sun.intensity = inside ? 0.8 : (day * 4 + (1 - day) * 0.51) * air.beam
+    // Between the street lamps the night is dark, and darker once they are out.
+    // From high up the eye is used to it, and has to find the ground.
+    this.sun.intensity = day * 4 * air.beam + (1 - day) * T.MathUtils.lerp(moonlight.dead, moonlight.lit, power) * lift * Math.max(0.35, air.beam)
     // Blend to a cool moon above the horizon, never light from under terrain.
     if (!inside && dir.y < 0) {
       dir.y = Math.abs(dir.y)
@@ -314,22 +328,21 @@ export class GameView {
     this.sun.shadow.intensity = this.sun.shadow.autoUpdate ? 1 : inside ? 0 : 0.77
     this.sun.target.position.copy(pos)
     this.sun.position.copy(pos).addScaledVector(dir, 245)
-    this.hemi.intensity = inside ? 2.35 : (1.01 + day * (mobile ? 1.15 : 1.5)) * air.fill
-    if (inside) this.hemi.color.setHex(0xffe1c4)
-    else this.hemi.color.copy(skyNow.fill)
+    this.hemi.intensity =
+      day * (1.01 + (mobile ? 1.15 : 1.5)) * air.fill + (1 - day) * (T.MathUtils.lerp(nightSky.dead, nightSky.lit, power) * lift * (0.5 + 0.5 * air.fill) + 0.5 * bang.value)
+    this.hemi.color.copy(skyNow.fill)
     this.hemi.groundColor.copy(skyNow.bounce)
-    this.headlamp.intensity = inside ? 4.6 : (1 - day) * 6.3
-    this.headlamp.color.setHex(inside ? 0xffdfb2 : 0xffedcf)
     const fog = this.scene.fog as T.FogExp2
     fog.color.copy(skyNow.edge)
     // At High the far skyline reaches 2.35 km. Keep more contrast in the
     // daylight corridor while retaining the denser sunrise and night haze.
     const hazeScale = this.quality >= 2 ? 1 - (0.29 - 0.09 * hot) * day : mobile ? 1 - 0.21 * day : 1
-    let thick = hazeScale * (1 + night.value * 0.85 + hot * 0.78) * [0.00127, 0.00095, 0.00069, 0.00048][this.quality]
+    // On Low that much haze at night would put out the Capitol from downtown.
+    let thick = hazeScale * (1 + this.dark * (this.quality ? 0.85 : 0.2) + hot * 0.78) * [0.00127, 0.00095, 0.00069, 0.00048][this.quality]
     // Downtown is seen from Zilker Park across two kilometres of clear air.
     if (this.city.zilker) {
       const west = T.MathUtils.smoothstep(-pos.x, 1700, 2200)
-      const clear = [0.00032, 0.00029, 0.00026, 0.00023][this.quality] * (1 + night.value * 0.3 + hot * 0.1)
+      const clear = [0.00032, 0.00029, 0.00026, 0.00023][this.quality] * (1 + this.dark * 0.3 + hot * 0.1)
       thick += (Math.min(thick, clear) - thick) * west
     }
     // What the weather adds is the same for everyone. Low and Medium start from
@@ -425,7 +438,7 @@ export class GameView {
           continue
         }
         if (v.bag) {
-          animateBalloon(o, v, dist(p, v), night.value, this.elapsed, dt, (x, z) => sim.ground(x, z))
+          animateBalloon(o, v, dist(p, v), this.dark, this.elapsed, dt, (x, z) => sim.ground(x, z))
           continue
         }
         if (v.air) {
@@ -558,7 +571,7 @@ export class GameView {
       this.cabin.rotation.set(-line.pitch, line.yaw - v.yaw, 0, 'XYZ')
       this.cabin.position.set(0, Math.sin(this.elapsed * 15) * Math.min(0.018, Math.abs(v.speed) * 0.0009), 0)
       this.windows.line(this.cabin, v, seats[v.name] ?? [0, 1.46])
-      driveCabin(this.cabin, v, this.toSun.subVectors(this.sun.position, this.sun.target.position), night.value, dt)
+      driveCabin(this.cabin, v, this.toSun.subVectors(this.sun.position, this.sun.target.position), this.dark, dt)
       // It is modelled round the driver's eye: a passenger sees it from their own.
       if (!p.vehicle) {
         const [ahead, eye, aside = 0] = seats[v.name] ?? [0, 1.46],
@@ -603,7 +616,7 @@ export class GameView {
       const aim = gunAim(v)
       this.spot.position.set(aim.x, aim.y, aim.z)
       this.spot.target.position.copy(hit)
-      this.spot.intensity = 900 * (0.2 + night.value)
+      this.spot.intensity = 900 * (0.2 + this.dark)
     }
     // The nearest pickup with its roof lamp on.
     const eye = this.camera.position
@@ -630,7 +643,7 @@ export class GameView {
       }
     }
     const spread = Math.tan((4 * Math.PI) / 180)
-    const dark = night.value
+    const { dark } = this
     // The visible shaft starts a few metres out, so it never glares in the
     // pilot's face from right beside the lamp.
     const start = Math.min(6, reach * 0.5)
@@ -716,7 +729,7 @@ export class GameView {
         this.quality,
         this.stillLights,
         // Clouds pass faster than the clock's minutes.
-        [this.air.beam * 12, this.air.haze * 20, this.air.low * 1800, this.air.wet * 20].map(Math.round).join()
+        [this.air.beam * 12, this.air.haze * 20, this.air.low * 1800, this.air.wet * 20].map(Math.round).join() + ',' + this.headlamp.key + ',' + cfg.brightness + ',' + gridCut.value[0].toFixed(2)
       )
     else r.render(this.scene, this.camera)
     this.frames++
@@ -733,6 +746,9 @@ export class GameView {
     this.camera.children.forEach((o) => (o.visible = false))
     this.horde.visible = false
     this.contacts.visible = false
+    this.headlamp.visible = false
+    this.plumes.visible = this.mates.visible = false
+    darkUniforms.mateAt.value[3] = 0
     this.effects.visible = false
     this.rain.geometry.instanceCount = 0
     for (const o of this.props.values()) o.visible = false
@@ -894,70 +910,91 @@ export class GameView {
     // No footfalls in the air: a jumper's speed is the wind's.
     const rig = p.rig?.phase
     const aloft = rig === 'freefall' || rig === 'deploy' || rig === 'canopy'
-    const bob = aloft ? 0 : Math.sin(this.elapsed * 11) * Math.min(0.032, 0.006 * p.speed)
     // Long cab-forward bodies seat the driver high, right behind the screen.
     const ride = p.vehicle ? sim.state.vehicles.find((v) => v.id === p.vehicle) : undefined
+    // Nor in a seat, where src/nerves.ts has the road underneath.
+    const bob = aloft || p.seat || (ride && !ride.wing) ? 0 : Math.sin(this.elapsed * 11) * Math.min(0.032, 0.006 * p.speed)
     const [ahead, eye, aside = 0] = (ride && seats[ride.name]) ?? [0, p.vehicle ? 1.46 : 1.62]
     const yaw = ride?.yaw ?? 0
     // Down on the ground, or on one knee beside a friend who is.
-    this.low += clamp((p.down ? 1 : p.helping ? 0.45 : 0) - this.low, -dt * 1.8, dt * 1.8)
+    this.low += clamp((p.down ? 1 : 0) - this.low, -dt * 1.8, dt * 1.8)
     const height = eye - 1.08 * this.low * this.low * (3 - 2 * this.low)
     cam.position.set(p.x + Math.sin(yaw) * ahead + Math.cos(yaw) * aside, p.y + height + (ride?.wing && !ride.wing.landed ? 0 : bob), p.z - Math.cos(yaw) * ahead + Math.sin(yaw) * aside)
     // Out over the rim of a balloon's basket, or standing in the middle of it.
     const craft = ride ?? (p.seat ? sim.state.vehicles.find((v) => v.id === p.seat) : undefined)
     if (craft?.bag) cam.position.copy(eyeIn(craft, p))
+    const friend = p.helping ? sim.state.players[p.helping] : undefined
+    const stoop = this.tending.update(p, friend, friend && this.horde.chestOf(friend.id), dt, cam.position)
     // The last shots' climb is part of where the player looks, and where the
     // next one goes. Shakes and the body's own sway ride on top.
     const open = openCraft(ride)
+    nerves.motion = cfg.shake
+    nerves.kept = this.quality < 2
+    nerves.update(sim, p, events, dt, craft, openCraft(craft), p.inside || p.roof || craft ? 0 : this.air.rain)
+    this.effects.shake = Math.max(this.effects.shake, nerves.jolt)
+    soiled.value.set(nerves.soak, nerves.wet)
+    spilled.value.set(nerves.stain(p), nerves.wet)
     const line = p.vehicle && !open ? { pitch: p.pitch, yaw: p.yaw } : sightLine(p)
-    const head = this.hands.handling.head, jar = this.effects.jar, foot = p.vehicle && !open ? 0 : 1
+    const head = this.hands.handling.head, { x: jx, y: jy, z: jz } = this.effects.jar, still = cfg.shake, felt = nerves.view, foot = p.vehicle && !open ? 0 : 1
     cam.position.y += head.dip * foot
     // A boat with something hanging off its side takes your eye down with it.
     const tip = ride && this.horde.menagerie.lean.get(ride.id)
-    cam.rotation.set(line.pitch + jar.x + head.pitch * foot + (tip?.pitch ?? 0) * 0.5, -line.yaw + jar.y, jar.z + head.roll * foot + (tip?.roll ?? 0) * 0.6 - (ride?.wing?.bank ?? 0) * .35 + (ride?.wing?.sway?.roll ?? 0) * 0.8 + (p.down ? 0.2 * this.low : 0), 'YXZ')
+    cam.rotation.set(line.pitch + jx * still + head.pitch * foot + (tip?.pitch ?? 0) * 0.5, -line.yaw + jy * still, jz * still + head.roll * foot + (tip?.roll ?? 0) * 0.6 - (ride?.wing?.bank ?? 0) * .35 + (ride?.wing?.sway?.roll ?? 0) * 0.8 + (p.down ? 0.2 * this.low : 0), 'YXZ')
+    nerves.move(cam, stoop, p, this.city.paving)
     this.focus.update(p, dt, zoomStep, p.aim && ((!!ride?.air && ride.hp > 0) || gunning(p, ride)), open)
     // At a balloon's own gear the pilot's weapon is put by. Under a wing it is
     // holstered until both brake toggles are on their keepers.
     const by = !open || (!!ride!.bag && wingMode(ride!) !== bare)
     this.hands.stowed = !open ? 1 : ride!.wing ? 1 - clamp((drawn(ride) - 0.36) / 0.64, 0, 1) : clamp(this.hands.stowed + (by ? 1 : -1) * dt * 4, 0, 1)
-    cam.fov = this.focus.fov
+    cam.fov = this.focus.fov + felt.wide
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
-    this.light(sim.state.hours, !!p.inside, sim.state.tick, sim.state.skies, sim.ground(cam.position.x, cam.position.z, cam.position.y))
+    this.light(sim.state.hours, !!p.inside, sim.state.tick, sim.state.skies, sim.ground(cam.position.x, cam.position.z, cam.position.y), sim.state.secondsPerHour, sim.state.outage)
     // Pulled under by one of the Drowned: green dark, and nothing past your hands.
     const below = !p.inside && cam.position.y < 0.055 && sim.water(cam.position.x, cam.position.z)
     const dry = this.air.rain > 0 ? this.shelter(sim, p, below, open ? undefined : ride) : 0
-    this.rain.update(this.air.rain, dry, sim.state.tick / 60, this.quality, mobile, skyNow.edge, this.headlamp.intensity * 0.09, (2 * Math.tan((cam.fov * Math.PI) / 360)) / this.renderer.domElement.height, dt)
+    this.rain.update(this.air.rain, dry, sim.state.tick / 60, this.quality, mobile, skyNow.edge, this.headlamp.strength * 0.57, (2 * Math.tan((cam.fov * Math.PI) / 360)) / this.renderer.domElement.height, dt)
     // A lobby something has taken: its lamps are out, and what light there is
     // comes from the thing itself.
     const taken = !!p.inside && this.horde.menagerie.taken(sim, p.inside),
       { gloom } = this.horde.menagerie
+    if (p.inside) {
+      const left = lightRoom(p.inside, p, sim.state.tick, 1 - this.dark, cfg.brightness * outdoors, taken ? gloom.glow : undefined)
+      this.hemi.intensity = left.sky
+      this.sun.intensity = left.sun
+      roomSky(this.hemi.color, 1 - left.lamp)
+      this.gloomy = left.lamp
+    }
     if (taken) {
       this.hemi.color.lerp(ember, 0.42 * Math.min(1, gloom.glow))
       this.hemi.groundColor.lerp(ember, 0.3 * Math.min(1, gloom.glow))
       this.hemi.intensity = 0.34 + 0.3 * gloom.glow
       this.sun.intensity = 0.12
+      this.gloomy = 0.55
     }
+    this.headlamp.follow(cam, this.gloomy, dt, this.focus.scale, this.driving.at(sim, p.inside ? undefined : (ride ?? sim.state.vehicles.find((v) => cabined(v, p))), dt))
+    nerves.dim = clamp(this.gloomy * (p.inside ? 1 : 1 - 0.55 * powerAt(p.x, p.z)), 0, 1)
+    sheen.value = 1 - 0.85 * nerves.dim
     // The eye takes in less of a dark room, the daylight in its windows too.
-    this.renderer.toneMappingExposure = taken ? 0.6 : p.inside ? exposure : exposure * this.air.exposure
+    this.renderer.toneMappingExposure = (taken ? 0.75 : p.inside ? exposure : exposure * this.air.exposure) * (0.65 + 0.35 * cfg.brightness)
     // From beneath, the lake's mirror would show a sky.
     ;(this.city.water.mirror.material as T.Material).visible = !below
     if (below) {
       const fog = this.scene.fog as T.FogExp2,
         deep = clamp(-cam.position.y / 1.1, 0)
-      fog.color.setRGB(0.05, 0.088, 0.056).multiplyScalar((1 - 0.45 * deep) * (1 - 0.7 * night.value))
+      fog.color.setRGB(0.05, 0.088, 0.056).multiplyScalar((1 - 0.45 * deep) * (1 - 0.7 * this.dark))
       fog.density = 0.3 + 0.18 * deep
       this.sky.visible = false
       this.scene.background = murk.copy(fog.color)
     } else if (this.scene.background === murk) this.scene.background = null
     this.windows.update(sim.state, events, dt, (at, out, whole) => this.effects.shatter(at, out, whole))
     const room = this.place(sim, p, dt)
-    const lamps = room?.getObjectByName('lamps') as T.Mesh | undefined
-    if (lamps) lamps.material = taken ? unlit : lit
     const visible = this.prepareScene()
     // Allocate detailed skins by their projected size on a dense phone.
     // Keep the existing count limit and give priority to visible figures.
     this.horde.menagerie.hear(events, p)
+    const unstage = nerves.stage(sim, p)
+    const haze = (this.scene.fog as T.FogExp2).density + fogAt(cam.position.y)
     this.horde.update(
       sim,
       p,
@@ -966,10 +1003,11 @@ export class GameView {
       visible,
       this.actorDetail * (this.focus.kind ? this.focus.scale : 1),
       this.city.paving,
-      { events, model: (v) => this.props.get(v.id + v.name), seat: (v, q) => (q.seat ? lap(v, q) : seats[v.name]) }
+      { events, model: (v) => this.props.get(v.id + v.name), seat: (v, q) => (q.seat ? lap(v, q) : seats[v.name]), lamp: this.headlamp.strength, haze }
     )
-    const haze = (this.scene.fog as T.FogExp2).density + fogAt(cam.position.y)
+    this.mates.update(sim, p, cam, this.gloomy, dt, this.quality >= 2, haze, this.renderer.domElement.height, (id, at, turned) => this.horde.head(id, at, turned))
     this.contacts.update(sim, p, this.props, this.city.paving, this.horde.soles, haze)
+    unstage?.()
     this.hands.update(p, dt, events)
     this.grip.scale.set(this.focus.close, this.focus.close, 1)
     const sway = this.hands.handling
@@ -978,9 +1016,13 @@ export class GameView {
     this.effects.shake = Math.max(this.effects.shake, sway.jolt * 0.35)
     // A narrow viewport crops the foreground at a fixed vertical FOV.
     // Pull the resting pose inward without stretching it or changing aim.
-    if (cam.aspect < 1) this.hands.position.x *= T.MathUtils.lerp(Math.max(0.6, Math.sqrt(cam.aspect)), 1, sway.aim)
+    if (cam.aspect < 1 && p.hp > 0) this.hands.position.x *= T.MathUtils.lerp(Math.max(0.6, Math.sqrt(cam.aspect)), 1, sway.aim)
     this.burden.update(p, dt, sway.aim, cam.aspect)
-    if (this.focus.concealed || p.helping) this.hands.visible = this.burden.visible = false
+    // Put by while both hands are on a friend, and let go of at the end.
+    const put = this.tending.amount
+    if (put) for (const o of [this.hands, this.burden]) o.position.y -= 0.6 * put * put
+    if (this.focus.concealed || put > 0.9) this.hands.visible = this.burden.visible = false
+    if (nerves.ending) nerves.drop(this.hands, dt)
     // The simulation shoots from the eye. What others are seen to fire leaves their barrels.
     const leaves = (id: string, out: T.Vector3) => {
       const q = sim.state.players[id]
@@ -988,7 +1030,7 @@ export class GameView {
       const eye = sim.eyes(q)
       return out.sub(new T.Vector3(eye.x, eye.y, eye.z))
     }
-    this.effects.light(this.hemi, this.sun, night.value, this.scene.fog as T.FogExp2, haze, this.quality, this.renderer.domElement.height)
+    this.effects.light(this.hemi, this.sun, this.dark, this.scene.fog as T.FogExp2, haze, this.quality, this.renderer.domElement.height)
     this.effects.clock = this.elapsed
     this.effects.update(sim, p, cam, this.city, dt, events, room, this.hands, leaves)
     // The sounds of handling join the frame's events, after everything that
@@ -997,6 +1039,7 @@ export class GameView {
     this.flight.update(sim, p, cam, leaves)
     this.poseChutes(sim, p)
     this.searchlight(sim)
+    this.plumes.update(cam, sim.state.hours, this.dark, this.scene.fog as T.FogExp2, this.elapsed, dt, p.inside || below ? 0 : 1, this.quality)
     this.present(sim.state.hours)
   }
   stats() {

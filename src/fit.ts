@@ -23,7 +23,7 @@ export const supportFits = new Map<string, 'palm' | SupportFit>([
 
 // Half extents of the space inside the glove, then the offset of the palm
 // along its contact normal. All measurements are local to the artwork.
-const profiles = {
+export const profiles = {
   palm: { width: 0.0192, depth: 0.0307, offset: 0 },
   wide: { width: 0.0245, depth: 0.0245, offset: 0.00335 },
   long: { width: 0.025, depth: 0.0245, offset: 0.0031 },

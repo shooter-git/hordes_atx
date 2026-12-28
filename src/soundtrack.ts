@@ -2,6 +2,7 @@ import { dist } from './city'
 import { decodeAudio, handheld, songRate } from './device'
 import { free } from './free'
 import { outageHour } from './gridPower'
+import { away, hunting, noticed } from './hunting'
 import type { Player, Simulation } from './sim'
 
 // The recorded soundtrack, live for everyone; ?music=0 in the address turns it
@@ -26,6 +27,8 @@ export type Cue =
   | 'last'
   | 'won'
   | 'lost'
+/** What a moment calls for: a song, or none. */
+export type Choice = Cue | 'rest'
 // The song for each moment: the piece names HO[LO] builds into assets/music.
 export const pieces: Record<Cue, string> = {
   menu: 'hold-the-city',
@@ -53,16 +56,30 @@ const release = (buffer: AudioBuffer) => {
 }
 const keeps = (piece: string) => urgent.some((cue) => pieces[cue] === piece)
 
-// Infected within this many metres make a horde, as for the generated pulse.
-const hordeRange = 53
-// A horde starts the fight music at six and keeps it while three remain.
-const hordeStart = 6,
-  hordeKeep = 3
+// A fight is on when four are after the player within 25 m and one of them is
+// close, when eight are, or when a blow has landed with three about. It lasts
+// while two still come within 30 m, or one is close.
+const fight = { near: 25, four: 4, close: 12, many: 8, struck: 3, keep: 2, keepNear: 30 }
+// Seconds before the fight music lets go once nobody comes, and the least it plays.
+const calm = 2.5,
+  least = 12
+// A Gorger's music holds this long after it.
+const lull = 6
+// Then the street is left to itself for this long, before a song may begin.
+const after = [35, 60]
+// A song of the hour or the place plays through once and rests this long. One
+// that was driven off by a crowd gathering comes back sooner.
+const rest = [130, 240],
+  driven = [45, 90]
+// A song begins only once nobody has been on their way for this long, or it
+// would be driven off again in its first bars. When a moment begins, those who
+// merely stand about are let be for a while: the song opens on the crowded
+// street, and sinks as they turn to come.
+const settled = 3,
+  opening = [25, 45]
 // A Gorger is met within 70 m and left behind beyond 110 m.
 const gorgerMet = 70,
   gorgerLeft = 110
-// Seconds the fight music holds after the fight ends, so it doesn't flicker.
-const calm = 6
 // The last stretch of the clear streak: the final six game hours, and no more
 // than ten minutes of play, however slowly the game clock runs.
 const lastHours = 6,
@@ -81,24 +98,48 @@ const crowd = 5,
   nearby = 400
 
 /**
- * Picks the cue for a moment of play. The fight cues hold a few seconds after
- * the fight. `shore` is the distance to the lake in metres, 0 on it, and `has`
- * says whether a cue has its song; the lake and the last stretch pass without.
+ * Picks the cue for a moment of play, or 'rest'. Music plays when a moment
+ * begins and then leaves a long quiet, so that the city can be heard. As the
+ * infected gather the song sinks (`level`) and goes: its leaving is the warning.
+ * `shore` is the distance to the lake in metres, 0 on it, `has` says whether a
+ * cue has its song (the lake and the last stretch pass without), `length` how
+ * long a song is, and `reach` how far off the player is noticed (src/hunting.ts).
  */
 export class Director {
-  cue?: Cue
+  cue?: Choice
+  /** How much of the song is left as they gather, 0 to 1. A fight's own music is never held back. */
+  level = 1
+  /** A fight is coming: its music should be ready to play. */
+  soon = false
+  /** Songs follow one another without a rest, as the player may prefer. */
+  always = false
   private fought = -Infinity
+  private began = 0
+  private needed = -Infinity
+  private moment?: Cue
+  private turned = -Infinity
+  private stirred = -Infinity
+  private due = 0
+  private gone = 0
   private lakeside = false
   private arrived?: number
   private crowds?: { of: Simulation['state']['sectors']; most: number[]; last: number[] }
+  constructor(private readonly luck: () => number = Math.random) {}
+  private between([a, b]: number[]) {
+    return this.always ? 0 : a + (b - a) * this.luck()
+  }
   pick(
     s: Simulation['state'],
     p: Player,
     t: number,
     shore = Infinity,
-    has: (cue: Cue) => boolean = () => true
-  ): Cue {
+    has: (cue: Cue) => boolean = () => true,
+    length: (cue: Cue) => number = () => 120,
+    reach = noticed.walking
+  ): Choice {
     const lake = this.atLake(p, t, shore)
+    this.level = 1
+    this.soon = false
     // The streak only runs while no infected are left, so there is no fight to interrupt.
     const left = 24 - s.streak
     if (s.streak > 0 && left <= lastHours && left * s.secondsPerHour <= lastSeconds && has('last'))
@@ -107,25 +148,74 @@ export class Director {
       v = ride ? s.vehicles.find((x) => x.id === ride) : undefined
     if (v?.name === 'Grackle' && v.air && !v.air.landed) return (this.cue = 'flight')
     let gorger = Infinity,
-      horde = 0
+      near = 0,
+      keep = 0,
+      close = 0,
+      coming = 0,
+      press = 0,
+      about = 0
     for (const z of s.zombies) {
       if (z.hp <= 0 || z.inside !== p.inside) continue
-      const d = dist(z, p)
+      const d = away(z, p)
       if (z.kind === 'gorger') gorger = Math.min(gorger, d)
-      if (d < hordeRange) horde++
+      if (d > 70) continue
+      about += 1 - d / 70
+      if (d > 45 || !hunting(z, p, reach, s)) continue
+      coming++
+      press += 1.2 - d / 45
+      if (d < fight.keepNear) keep++
+      if (d < fight.near) near++
+      if (d < fight.close) close++
     }
     if (gorger < (this.cue === 'gorger' ? gorgerLeft : gorgerMet)) {
       this.fought = t
       return (this.cue = 'gorger')
     }
-    if (horde >= (this.cue === 'horde' || this.cue === 'gorger' ? hordeKeep : hordeStart)) {
-      this.fought = t
+    const on = this.cue === 'horde' || this.cue === 'gorger'
+    if (
+      on
+        ? keep >= fight.keep || close > 0
+        : (near >= fight.four && close > 0) || near >= fight.many || (p.hurt > 3.5 && near >= fight.struck)
+    ) {
+      if (this.cue !== 'horde') this.began = t
+      this.fought = this.needed = t
+      this.soon = true
       return (this.cue = 'horde')
     }
-    if (this.cue && fights.has(this.cue) && t - this.fought < calm) return this.cue
-    if (lake && has('lake')) return (this.cue = 'lake')
-    const hour = s.hours % 24
-    return (this.cue = hour >= 19 || hour < 6 ? 'night' : s.hours >= outageHour ? 'outage' : 'day')
+    if (this.cue === 'gorger' && t - this.fought < lull) return this.cue
+    if (coming >= 3) this.needed = t
+    // With this many on their way there will be no time to unpack a song.
+    this.soon = t - this.needed < 15
+    if (this.cue === 'horde' && (t - this.fought < calm || t - this.began < least)) return this.cue
+    // Nobody is coming any more: nothing but the street, for a while.
+    if (on) this.due = Math.max(this.due, t + this.between(after))
+    if (coming) this.stirred = t
+    const hour = s.hours % 24,
+      moment = lake && has('lake') ? 'lake' : hour >= 19 || hour < 6 ? 'night' : s.hours >= (s.outage ?? outageHour) ? 'outage' : 'day'
+    if (moment !== this.moment) {
+      // Coming away from the water is no moment of its own.
+      if (this.moment !== 'lake' || moment === 'lake') this.due = on ? this.due : Math.min(this.due, t)
+      else this.due = Math.max(this.due, t + this.between(rest))
+      this.moment = moment
+      this.turned = t
+    }
+    const age = t - this.turned,
+      standing = Math.max(0, Math.min(1, (age - opening[0]) / (opening[1] - opening[0])))
+    this.level = this.always ? 1 : Math.max(0, 1 - Math.max(0, press - 0.3) / 1.9 - (standing * Math.max(0, about - 3)) / 9)
+    if (this.cue === moment) {
+      if (this.level > 0.05) this.gone = t
+      if (t - this.began < length(moment) && t - this.gone < 4) return moment
+      this.due = t + this.between(t - this.gone < 4 ? rest : driven)
+      if (this.always) this.began = this.gone = t
+      return (this.cue = this.always ? moment : 'rest')
+    }
+    if (!this.always && (t < this.due || this.level < 0.6 || (standing && t - this.stirred < settled))) return (this.cue = 'rest')
+    this.began = this.gone = t
+    return (this.cue = moment)
+  }
+  /** A district nearby is clear: the song of the hour comes in after the piece that says so. */
+  praise(t: number, seconds: number) {
+    this.due = Math.min(this.due, t + seconds)
   }
   private atLake(p: Player, t: number, shore: number) {
     if (p.inside || p.y >= lakeHigh || shore >= (this.lakeside ? lakeLeft : lakeMet)) {
@@ -193,13 +283,17 @@ type Voice = {
   song: Song
   src: AudioBufferSourceNode
   gain: GainNode
+  /** Turned down as the infected gather. */
+  thin: GainNode
+  thinned: number
   t0: number
   fadeAt?: number
 }
 
 /**
  * Plays the songs on one bus. A change of cue waits for the next bar line of
- * what is playing, then crossfades: quickly into a fight, slowly out of one.
+ * what is playing, then crossfades, quickly into a fight. A song that has had
+ * its time fades by itself, and the fight music stops on its next bar line.
  * Songs are decoded, not streamed, so their loops join to the sample. Only the
  * songs still sounding stay decoded, on a phone in mono at 32 kHz (17 MB at
  * most, not 51); the compressed files stay cached for the next time.
@@ -210,7 +304,10 @@ export class Soundtrack {
   private files = new Map<string, Promise<ArrayBuffer | undefined>>()
   private buffers = new Map<string, Promise<AudioBuffer | undefined>>()
   private voices: Voice[] = []
-  private wanted?: Cue
+  private wanted?: Choice
+  private kept?: string
+  /** How loud the song of the moment is, 0 when none plays. */
+  level = 0
   private songs: Manifest['songs'] = {}
   // The songs play through the bed, which sinks under a piece played over them.
   private bed: GainNode
@@ -236,11 +333,51 @@ export class Soundtrack {
   }
   /** Whether a cue's song is among the built ones. */
   has = (cue: Cue) => pieces[cue] in this.songs
-  want(cue: Cue) {
+  /** Seconds a song takes to play through. */
+  length = (cue: Cue) => {
+    const song = this.songs[pieces[cue]]
+    return song ? (song.loop?.end ?? song.seconds) : 120
+  }
+  want(cue: Choice) {
     if (cue === this.wanted) return
     this.wanted = cue
+    if (cue === 'rest') return this.rest()
     if (cue === 'menu' || stings.has(cue)) this.hush()
     void this.bring(cue)
+  }
+  /** Turns the song of the moment down as the infected gather, and up again. */
+  thin(level: number) {
+    const v = this.voices.at(-1),
+      now = this.c.currentTime,
+      playing = v && v.t0 <= now && (v.fadeAt === undefined || v.fadeAt > now)
+    this.level = playing ? level : 0
+    if (!v || v.thinned === level) return
+    v.thinned = level
+    v.thin.gain.setTargetAtTime(level * level, now, level < 1 ? 1.1 : 0.4)
+  }
+  /** Keeps a song unpacked while it may be needed at any moment. */
+  prepare(cue?: Cue) {
+    const piece = cue && pieces[cue],
+      was = this.kept
+    if (piece === was) return
+    this.kept = piece
+    if (piece && piece in this.songs) void this.buffer(piece)
+    const idle = was && !this.voices.some((v) => v.piece === was) ? this.buffers.get(was) : undefined
+    this.evict()
+    if (handheld) void idle?.then((b) => b && release(b))
+  }
+  private rest() {
+    const now = this.c.currentTime
+    let v = this.voices.at(-1)
+    if (v && v.t0 > now) {
+      // Not begun yet: it never does, and what it was to replace fades as it was told to.
+      this.drop(v)
+      v = this.voices.at(-1)
+    }
+    if (!v || v.fadeAt !== undefined) return
+    const loud = v.piece === pieces.horde || v.piece === pieces.gorger
+    if (loud) this.fade(v, now + toBar(v.song, now - v.t0), 0.6)
+    else this.fade(v, now, 8)
   }
   private file(piece: string) {
     let f = this.files.get(piece)
@@ -328,7 +465,7 @@ export class Soundtrack {
     const now = this.c.currentTime,
       cue = this.wanted
     // Too late, or the run is over.
-    if (!buffer || this.above || now - asked > 4 || !cue || cue === 'menu' || stings.has(cue)) return this.evict()
+    if (!buffer || this.above || now - asked > 4 || !cue || cue === 'menu' || (cue !== 'rest' && stings.has(cue))) return this.evict()
     const current = this.voices.at(-1),
       at = Math.max(now + 0.05, current && current.t0 <= now ? now + toBar(current.song, now - current.t0) : 0),
       src = this.c.createBufferSource(),
@@ -368,14 +505,15 @@ export class Soundtrack {
   /** Lets go of every decoded song that isn't playing. */
   private evict() {
     for (const name of this.buffers.keys())
-      if (!this.voices.some((v) => v.piece === name)) this.buffers.delete(name)
+      if (name !== this.kept && !this.voices.some((v) => v.piece === name)) this.buffers.delete(name)
     // A phone keeps only the files that can't wait for the browser's cache.
     if (handheld)
       for (const name of this.files.keys()) if (!keeps(name)) this.files.delete(name)
   }
   private start(piece: string, song: Song, buffer: AudioBuffer, at: number, rise: number) {
     const src = this.c.createBufferSource(),
-      gain = this.c.createGain()
+      gain = this.c.createGain(),
+      thin = this.c.createGain()
     src.buffer = buffer
     if (song.loop) {
       const l = loopPoints(song)
@@ -385,9 +523,9 @@ export class Soundtrack {
     }
     gain.gain.setValueAtTime(0, at)
     gain.gain.linearRampToValueAtTime(1, at + rise)
-    src.connect(gain).connect(this.bed)
+    src.connect(gain).connect(thin).connect(this.bed)
     src.start(at)
-    const v: Voice = { piece, song, src, gain, t0: at }
+    const v: Voice = { piece, song, src, gain, thin, thinned: 1, t0: at }
     // A sting ends by itself; afterwards nothing plays until the next cue.
     src.onended = () => this.drop(v)
     this.voices.push(v)
@@ -409,10 +547,11 @@ export class Soundtrack {
       /* already stopped */
     }
     v.gain.disconnect()
+    v.thin.disconnect()
     this.evict()
     // Another voice may still be on the same copy, or about to be.
     const { buffer } = v.src
-    if (handheld && buffer && buffer !== next && !this.voices.some((o) => o.src.buffer === buffer))
+    if (handheld && buffer && buffer !== next && v.piece !== this.kept && !this.voices.some((o) => o.src.buffer === buffer))
       release(buffer)
   }
 }

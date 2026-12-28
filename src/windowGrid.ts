@@ -1,4 +1,5 @@
 import { gridPower,windTime } from './gridPower'
+import { poolGlsl, poolPars, poolUniforms, poolVertex } from './poolLight'
 import type { Texture } from 'three'
 import { raw } from './column'
 import { paint, shade, type Batch } from './mesh'
@@ -88,16 +89,16 @@ export function probeWindows(g: Batch, start: number, row: number) {
 
 export function windowPaint(night: { value: number }, horizon: { value: Texture | null }, trailGrain: { value: Texture | null } = {value:null}) {
   const material = finish(paint.clone())
-  material.customProgramCacheKey = () => 'custom-lit-bays-v14'
+  material.customProgramCacheKey = () => 'custom-lit-bays-v15'
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uDarkness = night
     shader.uniforms.gridPower = gridPower
     shader.uniforms.uWindTime=windTime
     shader.uniforms.uHorizon = horizon
     shader.uniforms.uTrailGrain = trailGrain
-    Object.assign(shader.uniforms, skyUniforms, { ...weatherUniforms })
+    Object.assign(shader.uniforms, skyUniforms, poolUniforms, { ...weatherUniforms })
     shader.vertexShader =
-      'uniform float uWindTime;\n#ifdef FINE_DETAIL\nvarying vec3 vAge;\n#endif\nvarying vec2 vSuite; flat varying float vHorizon;\n' +
+      'uniform float uWindTime;\n#ifdef FINE_DETAIL\nvarying vec3 vAge;\n#endif\nvarying vec2 vSuite; varying vec3 vPooled; flat varying float vHorizon;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `
@@ -112,11 +113,12 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
     float row=uv.x < -5000. ? floor(uv.y/128.) : 0.;
     vHorizon=(row-.5)/65536.;
     vSuite.y-=row*128.;
-    ${ageVertex}
+    ${ageVertex}${poolVertex()}
     `
       )
     shader.fragmentShader =
       'uniform float uDarkness,gridPower; uniform sampler2D uHorizon,uTrailGrain; varying vec2 vSuite; flat varying float vHorizon;\n' +
+      poolPars +
       agePars +
       skyGlsl +
       townGlass +
@@ -209,7 +211,7 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
         .replace(
           '#include <emissivemap_fragment>',
           `
-    #include <emissivemap_fragment>
+    #include <emissivemap_fragment>${poolGlsl}
     // View-dependent reflected sky and nearby buildings on the historic
     // glazing. Use the same 256 bearings as the generic street material.
     // Derivatives must run outside the material and lighting branches.

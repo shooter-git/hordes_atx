@@ -1,8 +1,9 @@
 import {plant} from './roofPlan'
 import {pane, roomFinish, bakeDetails} from './roomFinish'
+import {bulbs, letters as signs} from './roomLight'
 import {roofBay, portal, centerpiece, glassBand} from './roomTrim'
 import * as T from 'three'
-import { Batch, hash, lit, random } from './mesh'
+import { Batch, hash, random } from './mesh'
 import type { Access } from './sim'
 
 // The city and its interior instances occupy the same coordinates, but only
@@ -103,7 +104,7 @@ function rotunda(g:Batch,l:Batch,w:number,h:number) {
 export function interior(a:Access) {
   const style=roomStyle(a),rnd=random(hash(a.id))
   const [wall,tile,trim,accent,light]=profiles[style]
-  const g=new Batch(),l=new Batch(), w=a.w*.5,d=a.d*.5
+  const g=new Batch(),l=new Batch(),e=new Batch(), w=a.w*.5,d=a.d*.5
   const garage=style==='garage',jail=style==='detention',classical=style==='rotunda',industrial=garage||jail||style==='workshop'
   const h=classical?14:style==='tower'||style==='museum'?7.7:garage?5.6:6.35
   const start=-d*.2, run=d*.8-1, rise=1.8
@@ -229,7 +230,7 @@ export function interior(a:Access) {
     g.box(trim,0,floor+1.46,z(.04),3.52,2.92,.086)
     g.box(trim,0,floor+3.24,z(.056),2.31,.64,.129)
     g.box(side<0?0x315765:0x36604d,0,floor+3.24,z(.129),2.18,.54,.034)
-    sign(l,side<0?'ROOF':'EXIT',floor+3.24,z(.153),side)
+    sign(e,side<0?'ROOF':'EXIT',floor+3.24,z(.153),side)
     for(const s of [-1,1]){
       g.box(industrial?0x647173:style==='tower'?0x434f57:0x705749,s*.739,floor+1.343,z(.097),1.45,2.69,.104)
       g.box(trim,s*.75,floor+1.79,z(.163),.88,.88,.038)
@@ -243,9 +244,11 @@ export function interior(a:Access) {
   bakeDetails(g,w,d,h,bay)
   const room=g.mesh(roomFinish(w,d,h,bay,light,style))
   // Emissive panels share one draw. Retain highlight energy for bloom.
-  for(let i=0;i<l.rgb.length;i++)l.rgb[i]*=2.6
+  for(const b of [l,e])for(let i=0;i<b.rgb.length;i++)b.rgb[i]*=2.6
   room.position.set(a.x,a.y,a.z)
-  const lamps=l.mesh(lit)
+  // The letters over the doors go on when the lamps are out.
+  room.add(e.mesh(signs))
+  const lamps=l.mesh(bulbs)
   lamps.name='lamps'
   room.add(lamps)
   room.userData.style=style

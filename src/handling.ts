@@ -6,6 +6,7 @@ import { Fall } from './fall'
 import { sightOf } from './sights'
 import { Swing, toss } from './strikes'
 import { thrown, weapons, type Player, type Sfx } from './sim'
+import { Give, type Nerves } from './nerves'
 
 // The feel of holding things: everything between the simulation's facts (where
 // the player looks, how fast they go, what fired, what is reloading) and the
@@ -127,6 +128,9 @@ export class Handling {
   private pushed = 9
   private reach = new T.Vector3()
   private level = new T.Quaternion()
+  // This player's own body, and a blow to it going through the arms.
+  body?: Nerves
+  private knocked = { x: new Give(15, 0.42), z: new Give(16, 0.5) }
   private euler = new T.Euler(0, 0, 0, 'YXZ')
   private q = new T.Quaternion()
   // A steady but uneven random, so a burst never repeats itself.
@@ -348,6 +352,7 @@ export class Handling {
     e.x += kx
     e.y += ky
     e.z += kr
+    if (this.body) this.shaken(this.body, dt, pos, e, a, heft)
     // Reload and action.
     const g = work.gun
     pos.x += g.x
@@ -443,6 +448,30 @@ export class Handling {
     this.head.pitch = drop * 0.03 + kx * 0.02 - swing * 0.008 * (0.4 + heft)
     this.head.yaw = 0
     this.head.roll = -lean * 0.0011 + kr * 0.03 + ty * 0.0012 + s * 0.004 * beat
+  }
+  // Knocked aside by a blow, heaving with hard breath, and never still when
+  // close to death. On the sights it is all much less.
+  private shaken(body: Nerves, dt: number, pos: T.Vector3, e: T.Euler, a: number, heft: number) {
+    const { x, z } = this.knocked, { blow } = body, t = this.time
+    if (blow) {
+      const k = Math.min(2, blow.power) * (1 - 0.35 * heft) * (1 - 0.6 * a)
+      x.push(0.05 * k * blow.side)
+      z.push(-0.045 * k * blow.ahead)
+    }
+    const kx = x.step(dt), kz = z.step(dt)
+    pos.x += kx
+    pos.y -= Math.abs(kx) * 0.45
+    pos.z += kz
+    e.y -= kx * 3.4
+    e.z -= kx * 4.2
+    e.x += kz * 2.2
+    const free = 1 - 0.75 * a, air = body.wind * free
+    pos.y += 0.0075 * body.chest * air
+    e.x += 0.013 * body.chest * air
+    e.z -= 0.006 * body.chest * air
+    const shiver = Math.max(body.weak, 0.7 * body.fear) * (1 - 0.8 * a) * 0.0036
+    e.x += shiver * (Math.sin(t * 57) + 0.6 * Math.sin(t * 83 + 1))
+    e.y += shiver * (Math.sin(t * 49 + 2) + 0.6 * Math.sin(t * 71))
   }
   // Extra shake asked for by a blow landing, 0 to about .4.
   jolt = 0
