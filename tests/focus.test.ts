@@ -116,3 +116,20 @@ test('magnification steps clamp at the ends, cycle on touch and default again af
     assert.equal(view.scale, levels[1])
   }
 })
+
+test('the picture begins farther out only when nothing is held before the eye', () => {
+  for (const [name, gunSight, near] of [
+    ['Rifle', false, 0.045],
+    ['Scoped rifle', false, 0.18],
+    ['Rifle', true, 0.9],
+  ] as const) {
+    const view = new CameraFocus(),
+      p = player(name)
+    assert.equal(view.near, 0.045)
+    view.update(p, 1, 0, gunSight)
+    assert.equal(view.near, near, name)
+    p.aim = false
+    view.update(p, 1, 0, false)
+    assert.equal(view.near, 0.045)
+  }
+})

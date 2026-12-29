@@ -12,6 +12,8 @@ import { City, within } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
 import { profileStreets } from '../src/streetProfiles'
 import bikeRacks from '../src/data/bikeRacks.json'
+import furniture from '../src/data/furniture.json'
+import gardens from '../src/data/gardens.json'
 import { fixture, placeFurniture, type Fixture } from '../src/furniture'
 import { westGreenhouse, centre } from '../src/westYardPlan'
 import { Batch } from '../src/mesh'
@@ -132,4 +134,50 @@ test('Capital Metro inventory fits the mapped curb and keeps both sidewalk route
       assert.equal(light.idx.length, 0)
     }
   }
+})
+
+/** The nearest point of a line of walks, how far off it is and which way it runs there. */
+function nearest(lines: { p: number[][] }[], x: number, z: number) {
+  let best = { d: Infinity, x: 0, z: 0, u: 0, v: 0 }
+  for (const { p } of lines)
+    for (let j = 1; j < p.length; j++) {
+      const [a, b] = p[j - 1],
+        u = p[j][0] - a,
+        v = p[j][1] - b,
+        l = Math.hypot(u, v)
+      if (!l) continue
+      const f = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (l * l))),
+        X = a + f * u,
+        Z = b + f * v,
+        d = Math.hypot(X - x, Z - z)
+      if (d < best.d) best = { d, x: X, z: Z, u: u / l, v: v / l }
+    }
+  return best
+}
+
+test('Seats beside a walk stand along it and look at it', () => {
+  const great = gardens.paths.filter((p) => p.id === 25795452)
+  assert.equal(great.length, 1)
+  const sides = [0, 0]
+  for (const [x, z, a] of furniture.bench) {
+    const w = nearest(great, x, z)
+    if (w.d > 4 || w.d < 1) continue
+    // Whoever sits here looks along [sin a, -cos a]; the back rest is behind them.
+    const ahead = Math.sin(a) * (w.x - x) - Math.cos(a) * (w.z - z)
+    assert.ok(ahead / w.d > 0.97, 'Great Walk ' + [x, z])
+    sides[+(w.u * (z - w.z) > w.v * (x - w.x))]++
+  }
+  assert.ok(sides[0] >= 6 && sides[1] >= 6, sides.join())
+  // The Capitol's, the campus's and the parks' own walks are drawn apart from the streets.
+  const walks = [...gardens.paths, ...display.sidewalks!, ...display.roads.filter((r) => r.foot)]
+  let seen = 0
+  for (const [x, z, a] of furniture.bench) {
+    const w = nearest(walks, x, z)
+    if (w.d > 3) continue
+    seen++
+    const across = Math.abs(Math.sin(a) * w.u - Math.cos(a) * w.v),
+      ahead = Math.sin(a) * (w.x - x) - Math.cos(a) * (w.z - z)
+    assert.ok(across < 0.1 && ahead > 0, [x, z, w.d.toFixed(2)].join())
+  }
+  assert.ok(seen > 45, String(seen))
 })

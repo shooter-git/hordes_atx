@@ -1,7 +1,9 @@
 import * as T from 'three'
 import { grove } from './trees'
+import type { Point } from './world'
 
-export type Row = [x: number, z: number, height: number, spread: number, kind: number]
+/** A tree as it was measured, or only where it stands. */
+export type Row = [x: number, z: number, height: number, spread: number, kind: number] | Point
 /** A stand of trees. While `near` holds, the full trees of the street stand in its place. */
 export type Stand = { x: number; z: number; rows: Row[]; near?: () => boolean }
 
