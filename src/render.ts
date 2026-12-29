@@ -10,6 +10,7 @@ import { Plumes } from './plumes'
 import { StreetShadow } from './streetShadow'
 import { phoneScale, pixelRatio } from './resolution'
 import { streetOcclusion } from './occlusion'
+import { onlyNumbersGlow } from './glow'
 import { CameraFocus, type ZoomStep } from './focus'
 import { Contacts } from './contact'
 import { squareSun } from './canopy'
@@ -254,9 +255,11 @@ export class GameView {
     if (q >= 2 && !this.composer && r.extensions.has('EXT_color_buffer_float')) {
       this.composer = new EffectComposer(r, { frameBufferType: T.HalfFloatType })
       this.composer.addPass(new RenderPass(this.scene, this.camera))
+      const glow = new BloomEffect({ intensity: 0.45, luminanceThreshold: 0.83, mipmapBlur: true })
+      onlyNumbersGlow(glow.luminancePass.fullscreenMaterial as T.ShaderMaterial)
       this.bloom = new EffectPass(
         this.camera,
-        new BloomEffect({ intensity: 0.45, luminanceThreshold: 0.83, mipmapBlur: true }),
+        glow,
         new VignetteEffect({ darkness: 0.42, offset: 0.25 })
       )
       this.composer.addPass(this.bloom)

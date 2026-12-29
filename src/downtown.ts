@@ -751,12 +751,12 @@ function* terrain(w: World, grade: (x: number, z: number) => number) {
         m.geometry.deleteAttribute('normal')
         m.geometry.setIndex(cut.fine)
         m.geometry.computeVertexNormals()
-        farNormals(m.geometry,cut.coarse)
         m.geometry.computeBoundingSphere()
         coarse=cut.coarse
         m.userData.fine=m.geometry.index
       }
     }
+    farNormals(m.geometry, coarse)
     m.userData.coarse = new T.BufferAttribute(m.geometry.attributes.position.count>65534 ? new Uint32Array(coarse) : new Uint16Array(coarse), 1)
   }
   return { group, fills }
