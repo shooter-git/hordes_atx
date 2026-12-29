@@ -185,7 +185,7 @@ import { uptownTrees } from './uptownTrees'
 import { blanton, inPlaza, museumGround, myrtles } from './blantonPlan'
 import { blantonShrubs, canopies } from './blantonArt'
 import { pierced } from './blantonShell'
-import { FarTrees, type Row as FarTree } from './farTrees'
+import { FarTrees } from './farTrees'
 import { countryside, felled, rooting } from './woods'
 import { beyond } from './eastAvenuePlan'
 import { changedRings, isAdded, isGone, isNow } from './nowPlan'
@@ -239,7 +239,7 @@ import { meeting, meetLines } from './seamStreets'
 import { bridges } from './bridges'
 import { lake } from './lake'
 import { keepCityTree } from './canopy'
-import { laying } from './grounds'
+import { laying, walkAfar } from './grounds'
 import { shops, historicRow, shopPaint } from './storefront'
 import { seaholm } from './seaholm'
 import { riverTower } from './river'
@@ -824,6 +824,7 @@ export class Downtown extends T.Group {
   streamed = 0
   spans!: Scenery
   gardens!: Scenery
+  private walk!: Scenery
   private bronzes?: Bronzes
   private site?: ConventionSite
   private previousQuality = -1
@@ -1046,7 +1047,7 @@ export class Downtown extends T.Group {
     if (w.buildings.some((b) => b.id === '655373')) for (const t of myrtles) cell([t[0], t[1]]).trees.push(t)
     yield
     // Past the reach of street detail the crowns stay, as light trees.
-    const stands = [...this.cells.values()].map((c) => ({ x: c.x, z: c.z, rows: c.trees.filter((t): t is FarTree => t.length === 5), near: () => !!c.details }))
+    const stands = [...this.cells.values()].map((c) => ({ x: c.x, z: c.z, rows: c.trees, near: () => !!c.details }))
     this.far = new FarTrees(w.terrain.step === 10 ? [...stands, ...countryside()] : stands, this.below)
     // The simulation collides with exactly the trunks and posts drawn here.
     const posts: { x: number; z: number; r: number }[] = []
@@ -1134,11 +1135,14 @@ export class Downtown extends T.Group {
     this.gardens = new Scenery(function* (group) {
       group.add(yield* laying(ground))
     }, 50)
+    this.walk = new Scenery(function* (group) {
+      group.add(yield* walkAfar(ground))
+    }, 50)
     this.dome.position.set(-48, this.ground(-33, 2) + 68, 45)
     this.add(this.dome, this.outskirts)
     if (this.far) this.add(this.far.group)
     this.spans = new Scenery((group) => bridges(group, w, asphalt, ground, earth, cityPaint), 140)
-    this.add(this.water.mirror, this.gardens, this.spans)
+    this.add(this.water.mirror, this.gardens, this.walk, this.spans)
     yield
     // Creek crossings extend far north of the lake streaming boundary.
     // Give each its own bounding sphere and keep it outside the lake group.
@@ -1190,6 +1194,8 @@ export class Downtown extends T.Group {
     const colony = this.spans.getObjectByName('Congress Avenue bats')
     if (colony) colony.visible = duskFlight.value > 0
     if (yield* this.gardens.approach(park)) this.revision++
+    // Up Congress the Capitol's walk is in view before its grounds are.
+    if (yield* this.walk.approach(this.gardens.visible ? 1 : Math.max(Math.abs(x + 150) - 260, z - 600, 60 - z))) this.revision++
     if (this.bronzes?.stream(x, z, quality, this.gardens.visible)) this.revision++
     if (this.site && (yield* this.site.stream(x, z, quality))) this.revision++
     yield

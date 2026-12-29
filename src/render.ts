@@ -742,6 +742,7 @@ export class GameView {
     this.camera.rotation.set(pitch, -yaw, 0, 'YXZ')
     this.focus.reset()
     this.camera.fov = fov
+    this.camera.near = this.focus.near
     this.camera.updateProjectionMatrix()
     this.camera.children.forEach((o) => (o.visible = false))
     this.horde.visible = false
@@ -947,6 +948,7 @@ export class GameView {
     const by = !open || (!!ride!.bag && wingMode(ride!) !== bare)
     this.hands.stowed = !open ? 1 : ride!.wing ? 1 - clamp((drawn(ride) - 0.36) / 0.64, 0, 1) : clamp(this.hands.stowed + (by ? 1 : -1) * dt * 4, 0, 1)
     cam.fov = this.focus.fov + felt.wide
+    cam.near = this.focus.near
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
     this.light(sim.state.hours, !!p.inside, sim.state.tick, sim.state.skies, sim.ground(cam.position.x, cam.position.z, cam.position.y), sim.state.secondsPerHour, sim.state.outage)

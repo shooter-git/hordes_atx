@@ -18,6 +18,16 @@ export function grounds(ground: (x: number, z: number) => number) {
     if (done) return value
   }
 }
+/** The Great Walk by itself, for a street from which the rest of the grounds is not worth its memory. */
+export function* walkAfar(ground: (x: number, z: number) => number): Generator<void, T.Mesh> {
+  const path = new CityBatch()
+  // A little high: at three hundred metres a hand's breadth is lost in the ground.
+  greatWalk(path, (x, z) => ground(x, z) + 0.15)
+  yield
+  const mesh = path.mesh(paving)
+  path.release()
+  return mesh
+}
 /** The same a part at a time, for a page that has to keep answering. */
 export function* laying(ground: (x: number, z: number) => number): Generator<void, T.Group> {
   const group = new T.Group(),

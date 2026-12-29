@@ -48,6 +48,12 @@ export class CameraFocus {
   get concealed() {
     return this.kind === 'round' ? this.opacity >= 1 : this.kind === 'sight' && this.progress >= 0.36
   }
+  // Where the picture begins. Nothing stands close to the eye in a scope or on
+  // the aircraft's mount, and beginning farther out tells a pane from its frame
+  // at three hundred metres, where a magnified front would otherwise splinter.
+  get near() {
+    return !this.concealed ? 0.045 : this.kind === 'sight' ? 0.9 : 0.18
+  }
   // The hands keep nearly the size they had as the street is magnified.
   get close() {
     return this.scale ** 0.3 / this.scale
