@@ -172,6 +172,9 @@ test('Seats beside a walk stand along it and look at it', () => {
   const walks = [...gardens.paths, ...display.sidewalks!, ...display.roads.filter((r) => r.foot)]
   let seen = 0
   for (const [x, z, a] of furniture.bench) {
+    // Those of the Great Walk are judged above: a side path may come closer to one.
+    const own = nearest(great, x, z).d
+    if (own > 1 && own < 4) continue
     const w = nearest(walks, x, z)
     if (w.d > 3) continue
     seen++
@@ -179,5 +182,5 @@ test('Seats beside a walk stand along it and look at it', () => {
       ahead = Math.sin(a) * (w.x - x) - Math.cos(a) * (w.z - z)
     assert.ok(across < 0.1 && ahead > 0, [x, z, w.d.toFixed(2)].join())
   }
-  assert.ok(seen > 45, String(seen))
+  assert.ok(seen > 33, String(seen))
 })

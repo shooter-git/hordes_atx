@@ -7,7 +7,8 @@ import { thirdSites } from '../src/thirdWalk.ts'
 import { fourthSites } from '../src/fourthWalk.ts'
 // node --import tsx pipeline/furniture.mjs [--check] [--turn]
 // Reduce the dated extracts to anonymous public fixtures at their mapped points.
-// With --turn the seats and stands stay where they are and only face anew.
+// With --turn the seats and stands stay where they are and only face anew, but for
+// those of the Great Walk, which are set against its kerbs.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
@@ -27,6 +28,7 @@ import { chapelOaks } from '../src/chapelPlan.ts'
 import { cornerTrees } from '../src/churchPlan.ts'
 import { avenue, inAvenue } from '../src/avenuePlan.ts'
 import { isDrive } from '../src/southCongress.ts'
+import { seatLine } from '../src/greatWalk.ts'
 
 const sources = JSON.parse(readFileSync('pipeline/sources.json')).files
 const raw = JSON.parse(readFileSync('public/data/world.json'))
@@ -93,13 +95,61 @@ const row = new Map([['-759.2,745.4', [-763.5, 758.3]]])
 function facing(x, z, t) {
   if (/^\d{1,3}$/.test(t.direction)) return (+t.direction * Math.PI) / 180
   ;[x, z] = row.get(x + ',' + z) ?? [x, z]
+  if (besideGreatWalk(x, z)) return nearest(great, x, z).angle
   const by = nearest(drawn, x, z)
   return (by.d < 3 ? by : nearest(lines, x, z)).angle
+}
+// The seats of the Great Walk were mapped by hand, up to 1.2 m out across it. The
+// City's aerial of 2023 shows the fourth pair with both backs to the kerbs, one
+// straight across from the other and 83.3 m from the drive. Set every pair so.
+const great = drawn.filter((r) => r.id === 25795452)
+function besideGreatWalk(x, z) {
+  let best = { d: Infinity },
+    along = 0
+  for (const { p } of great)
+    for (let j = 1; j < p.length; j++) {
+      const [a, b] = p[j - 1],
+        l = Math.hypot(p[j][0] - a, p[j][1] - b),
+        u = (p[j][0] - a) / l,
+        v = (p[j][1] - b) / l,
+        f = Math.max(0, Math.min(l, (x - a) * u + (z - b) * v)),
+        d = Math.hypot(x - a - f * u, z - b - f * v)
+      if (d < best.d) best = { d, along: along + f, side: Math.sign((x - a) * v - (z - b) * u) }
+      along += l
+    }
+  return best.d > 1 && best.d < 4 && best
+}
+function atKerb({ along, side }) {
+  along = Math.round(along * 10) / 10
+  for (const { p } of great)
+    for (let j = 1; j < p.length; j++) {
+      const [a, b] = p[j - 1],
+        l = Math.hypot(p[j][0] - a, p[j][1] - b),
+        u = (p[j][0] - a) / l,
+        v = (p[j][1] - b) / l
+      if (along <= l) return [a + along * u + side * seatLine * v, b + along * v - side * seatLine * u].map((n) => Math.round(n * 100) / 100)
+      along -= l
+    }
 }
 const file = 'src/data/furniture.json'
 if (process.argv.includes('--turn')) {
   const kept = JSON.parse(readFileSync(file)),
     tags = new Map([...nodes.values()].map((n) => [plan(n).join(), n.tags]))
+  const seats = kept.bench.flatMap((item) => {
+    const by = besideGreatWalk(item[0], item[1])
+    return by ? [{ item, by }] : []
+  })
+  assert.equal(seats.length, 12)
+  for (const { item, by } of seats) {
+    const pair = seats.filter((s) => Math.abs(s.by.along - by.along) < 2)
+    assert.equal(pair.length, 2)
+    const along = (pair[0].by.along + pair[1].by.along) / 2
+    item.splice(0, 2, ...atKerb({ along: Math.abs(along - 84) < 2 ? 83.3 : along, side: by.side }))
+  }
+  for (const item of kept.bin) {
+    const by = besideGreatWalk(item[0], item[1])
+    if (by) item.splice(0, 2, ...atKerb(by))
+  }
   for (const item of [...kept.bench, ...kept.rack]) {
     const at = item[0] + ',' + item[1]
     item[2] = Math.round(facing(item[0], item[1], tags.get(at) ?? {}) * 1000) / 1000

@@ -60,7 +60,16 @@ The model was fitted and checked against the same observations. These residuals 
 
 ## Capitol Square and the Great Walk
 
-The [State Preservation Board](https://tspb.texas.gov/prop/tcg/tcg/grounds.html) describes the restored south grounds and the later north extension. Its archived [Trail of Trees](https://tspb.texas.gov/plan/brochures/doc/out_of_print/trees_brochure/trees_brochure.pdf) identifies live oaks along a checkerboard walk. The game follows all nine points of [OSM way 25795452](https://www.openstreetmap.org/way/25795452) version 15. The earlier curved overlay and the straight generic strip both gave way to a single paved path. The centerline spans 162.98 m and descends about 8.89 m. The paving width, joint sizes, colors, edging and light standards are interpretations.
+The [State Preservation Board](https://tspb.texas.gov/prop/tcg/tcg/grounds.html) describes the restored south grounds and the later north extension. Its archived [Trail of Trees](https://tspb.texas.gov/plan/brochures/doc/out_of_print/trees_brochure/trees_brochure.pdf) identifies live oaks along a checkerboard walk. The game follows all nine points of [OSM way 25795452](https://www.openstreetmap.org/way/25795452) version 15. The earlier curved overlay and the straight generic strip both gave way to a single paved path. The centerline spans 162.98 m and descends about 8.89 m. The light standards and the exact colors are interpretations.
+
+The paving, its kerbs and its seats follow the City's aerials of 2015 to 2025 ([ImageServer](https://maps.austintexas.gov/gis/Image/AerialMosaics)), straightened along the mapped line:
+
+* The kerbs are 7.76 m apart from middle to middle in the 2023 flight, which leaves the 25 feet given on the [marker by the walk](https://www.hmdb.org/m.asp?m=96239) between them. They are pale limestone with a rounded top. The height of 11 cm above the paving is judged from the marker's photographs.
+* Pale squares stand on their points among darker ones, 1.0 m from point to point (2019 and 2023). The State Preservation Board calls the pattern black and white diamonds. Before the drive at the Capitol the squares are 1.52 m wide and lie straight, five across.
+* The white line of the kerb runs on across the paths that come in. The game lays it level there.
+* Four bands of limestone cross the walk above 11th Street. The aerials do not show whether they are steps, so they lie level.
+* OpenStreetMap has six pairs of seats, mapped by hand and up to 1.2 m out across the walk. Trees hide most of them. The fourth pair shows in 2023, and its western seat in 2017 to 2025: both have their backs to the kerbs, straight across from one another, 83.3 m from the drive. All six pairs and the four bins stand that way in the game (`pipeline/furniture.mjs --turn`). The other five keep the mapped distance along the walk.
+* The aerials show the whole walk about 1 m west of the mapped line. The game keeps the mapped line, which the monuments, paths and trees around it share.
 
 The site uses [Capitol Square](https://www.openstreetmap.org/relation/13105661) outer way 974459674 minus building 25758443. The [planting register](../src/data/square.json) contains local east, south, canopy height estimate, branch spread and source node. Zero in the last field identifies a peak estimated from USGS vegetation returns. The 2017 tile is the same one used for the rotunda. The imagery in the State Preservation Board references remains with the publisher.
 
