@@ -131,3 +131,12 @@ test('a batch put by in between, or taken into another, makes the same geometry'
     }
   }
 })
+
+test('a leaf with both its faces on the same corners still looks somewhere', () => {
+  const g = new Batch()
+  for (const [x, y, z] of [[0, 0, 0], [1, 0, 0], [0, 2, 1]]) g.vertex(x, y, z, 0x658765)
+  g.triangle(0, 1, 2)
+  g.triangle(0, 2, 1)
+  const n = g.mesh(new T.MeshBasicMaterial()).geometry.attributes.normal
+  for (let i = 0; i < 3; i++) assert.deepEqual([n.getX(i), n.getY(i), n.getZ(i)], [0, 1, 0])
+})

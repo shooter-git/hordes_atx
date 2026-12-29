@@ -50,6 +50,9 @@ function staticColors(rgb: ArrayLike<number>) {
 
 // Four bytes a vertex: a graphics card wants each one to start on a multiple of
 // four, so the last is spare. The direction is off by less than half a degree.
+// The two faces of a leaf on the same corners cancel out. A direction of nothing
+// lights to no number at all, and the glow at Ultra spreads one such pixel over
+// the whole picture: those look up.
 function staticNormals(src: ArrayLike<number>) {
   const count = src.length / 3,
     data = new Int8Array(count * 4)
@@ -57,6 +60,7 @@ function staticNormals(src: ArrayLike<number>) {
     data[i * 4] = Math.round(src[i * 3] * 127)
     data[i * 4 + 1] = Math.round(src[i * 3 + 1] * 127)
     data[i * 4 + 2] = Math.round(src[i * 3 + 2] * 127)
+    if (!data[i * 4] && !data[i * 4 + 1] && !data[i * 4 + 2]) data[i * 4 + 1] = 127
   }
   return new T.BufferAttribute(data, 4, true)
 }
