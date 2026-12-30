@@ -214,37 +214,54 @@ const programs = () => p.evaluate(() => {
   })
   return G.renderer.info.programs.map((q) => [q.id, own.get(q.id) ?? q.name])
 })
+// Leaves go by the clock and blood by chance: the same in every picture then.
+const still = () => p.evaluate(() => {
+  let k = 1
+  performance.now = () => 100000
+  Math.random = () => (k = (k * 16807) % 2147483647) / 2147483647
+})
 for (const w of want.split(',')) {
   try {
     if (w === 'plain') {
-      // Leaves go by the clock and blood by chance: the same for both builds.
-      await p.evaluate(() => {
-        let k = 1
-        performance.now = () => 100000
-        Math.random = () => (k = (k * 16807) % 2147483647) / 2147483647
-      })
+      await still()
       for (const [i, v] of [[-170, 422, 480, 0.32, 0, 21], [-170, 500, 480, 0.32, -0.2, 13], [0, 460, -250, 0, -0.1, 18], [-430, 432, 1290, 1.2, -0.05, 22], [-170, 422, 480, 2, 0.1, 30.5]].entries())
         await save(`plain-${quality}-view${i}.png`, await p.evaluate((v) => { G.view(...v); return shot(document.querySelector('#world'), document.querySelector('#world').width, 'image/png') }, v))
       for (const [place, light] of [['street', 'night'], ['cars', 'dusk'], ['room', 'night'], ['lake', 'noon'], ['fire', 'night'], ['beasts', 'night'], ['air60', 'night']])
         await save(`plain-${quality}-${place}.png`, await p.evaluate(([a, l]) => { set(a, l, 20); return shot(document.querySelector('#world'), document.querySelector('#world').width, 'image/png') }, [place, light]))
     } else if (w === 'switch') {
       const now = () => p.evaluate(() => ({ calls: G.stats().calls, triangles: G.stats().triangles, ...G.renderer.info.memory, autoClear: G.renderer.autoClear, shadows: G.renderer.shadowMap.autoUpdate, background: G.scene.background }))
-      const png = () => p.evaluate(() => shot(document.querySelector('#world'), document.querySelector('#world').width, 'image/png'))
-      for (const [place, light] of [['street', 'night'], ['fire', 'night'], ['lake', 'night'], ['room', 'night'], ['beasts', 'night'], ['air150', 'night']]) {
+      await still()
+      // Drawn and read in one go: the page's canvas is empty again after that.
+      const png = () => p.evaluate(() => {
+        run(4, 0)
+        const c = document.querySelector('#world'), k = shot(c, c.width, ''), d = k.getContext('2d').getImageData(0, 0, k.width, k.height).data
+        if (!d.some((v, i) => i % 4 < 3 && v > 40)) throw new Error('an empty picture proves nothing')
+        const o = { data: k.toDataURL('image/png'), other: 0, most: 0 }
+        if (window.kept) for (let i = 0; i < d.length; i += 4) {
+          const by = Math.max(Math.abs(d[i] - kept[i]), Math.abs(d[i + 1] - kept[i + 1]), Math.abs(d[i + 2] - kept[i + 2]))
+          if (by) o.other++
+          o.most = Math.max(o.most, by)
+        }
+        window.kept = d
+        return o
+      })
+      for (const [place, light] of [['street', 'night'], ['fire', 'night'], ['lake', 'night'], ['room', 'night'], ['beasts', 'night'], ['air150', 'night'], ['pilot', 'night']]) {
         await p.evaluate(([a, l]) => set(a, l, 60), [place, light])
         // What has only just come up is drawn once by eye.
         await p.waitForTimeout(500)
         const fresh = await programs()
         await p.evaluate(() => run(6))
         console.log(place, 'by eye', JSON.stringify((await programs()).filter(([id]) => !fresh.some(([i]) => i === id))))
-        const had = await programs(), before = await now(), a = await p.evaluate(() => (run(4, 0), 1)) && (await png())
+        await png()
+        // Two by eye with nothing between them, and then one after the cameras.
+        const a = await png(), had = await programs(), before = await now()
         await p.evaluate(() => { G.held = { kind: 'aircraft', black: false }; G.elapsed += 1; run(1, 0) })
         const during = await now(), made = (await programs()).filter(([id]) => !had.some(([i]) => i === id))
-        await p.evaluate(() => { G.held = { kind: 'imager', black: true }; G.elapsed += 1; run(1, 0); G.held = undefined; G.elapsed -= 2; run(4, 0) })
-        const after = await now(), c = await png(), left = (await programs()).length - had.length
-        await save(`switch-${place}-before.png`, a)
-        await save(`switch-${place}-after.png`, c)
-        console.log(JSON.stringify({ switch: place, programs: had.length, made, left, before, during, after, same: a === c }))
+        await p.evaluate(() => { G.held = { kind: 'imager', black: true }; G.elapsed += 1; run(1, 0); G.held = undefined; G.elapsed -= 2 })
+        const c = await png(), after = await now(), left = (await programs()).length - had.length
+        await save(`switch-${place}-before.png`, a.data)
+        await save(`switch-${place}-after.png`, c.data)
+        console.log(JSON.stringify({ switch: place, programs: had.length, made, left, before, during, after, unswitched: [a.other, a.most], switched: [c.other, c.most] }))
       }
     } else if (w === 'cost') {
       for (const [place, light] of [['street', 'night'], ['south', 'night'], ['air60', 'night'], ['air150', 'night'], ['lake', 'night'], ['room', 'night']])
