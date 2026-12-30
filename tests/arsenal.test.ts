@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
 import { arsenal, assemble } from '../src/arsenal'
-import { ammoCache } from '../src/gear'
+import { ammoCache, pickup } from '../src/gear'
 import { finishNames } from '../src/arsenalShade'
 import { readFileSync } from 'node:fs'
 import { openModels } from './armoury'
@@ -100,6 +100,17 @@ test('the rocket in the left hand fits the Bazooka and lies where the loaded one
   assert.ok(box.max.z < pivots.breech.at[2] && box.max.z - box.min.z > 0.49)
   for (let i = 0; i < p.count; i++) assert.ok(Math.hypot(p.getX(i), p.getY(i) - pivots.breech.at[1]) < 0.0302)
   assert.equal(assemble('Bazooka')!.getObjectByName('loader')!.visible, false)
+})
+
+test('a shoulder tube in the street lies on the tube, its sights up', () => {
+  for (const name of Object.keys(launchers)) {
+    const item = pickup(name), at = new T.Vector3()
+    const { sight, muzzle, breech } = arsenal(name)!.pivots, lying = item.children[0]
+    item.updateMatrixWorld(true)
+    const high = (p: { at: [number, number, number] }) => at.fromArray(p.at).applyMatrix4(lying.matrixWorld).y
+    assert.ok(high(muzzle) < 0.07 && Math.abs(high(breech) - high(muzzle)) < 1e-6, name + ' ' + high(muzzle))
+    assert.ok(high(sight) > high(muzzle) + 0.09, name)
+  }
 })
 
 test('a magazine slides out along the way it leans', () => {

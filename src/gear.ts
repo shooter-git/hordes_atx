@@ -323,7 +323,8 @@ function lay(group:T.Group,name:string){
  // then center the footprint on the simulation point at local floor height.
  const w=weapons[name],kind=w.kind
  if(kind==='melee'&&name!=='Chainsaw')prop.rotation.x=-phi
- else if(!thrown(w)&&name!=='Crossbow')prop.rotation.z=phi
+ // A shoulder tube has its sights on the left, and would stand on them as on legs.
+ else if(!thrown(w)&&name!=='Crossbow')prop.rotation.z=launcher(name)?-phi:phi
  const bounds=new T.Box3().setFromObject(prop,true)
  const center=bounds.getCenter(new T.Vector3())
  prop.position.set(-center.x,-bounds.min.y,-center.z)
