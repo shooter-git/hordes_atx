@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { townGlass } from './facadeSkin'
 import { gridPower } from './gridPower'
+import { heatGlsl, heatUniforms } from './heatShade'
 import { shopAtlas } from './shopAtlas'
 import { skyGlsl, skyUniforms } from './skyLight'
 
@@ -270,6 +271,7 @@ varying vec2 vAt;varying vec3 vInto;varying float vFar;
 flat varying vec2 vSize;flat varying vec4 vRoom,vLook,vTone;flat varying float vDice;
 ${skyGlsl}
 ${townGlass}
+${heatGlsl}
 float past(vec2 p){
   vec2 q=min(p,vSize-p);
   float e=min(q.x,q.y),r=vSize.x*.5;
@@ -318,6 +320,8 @@ void main(){
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  // The air of the room comes out to a thermal camera, warmer than the wall.
+  if(heatOn.x>0.)gl_FragColor=heatOut(heatFar(heatOn.z+(edge<0.?.02:edge<.03?0.:.10),vFar));
 }`
 
 /** What a wall is asked for: rays against it, and the glass noted near a point. */
@@ -344,7 +348,7 @@ export class Openings extends T.InstancedMesh<T.PlaneGeometry, T.ShaderMaterial>
         vertexShader: vertex, fragmentShader: fragment, side: T.DoubleSide,
         polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6,
         uniforms: {
-          ...skyUniforms, dusk: { value: 0 }, gridPower,
+          ...skyUniforms, ...heatUniforms, dusk: { value: 0 }, gridPower,
           shopAtlas: { value: null },
           ambient: { value: new T.Color(1, 1, 1) }, haze: { value: new T.Color(1, 1, 1) }, fog: { value: 0 },
         },
