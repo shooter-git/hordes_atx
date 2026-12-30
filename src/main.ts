@@ -476,6 +476,9 @@ function frame(now: number) {
     }
     return
   }
+  // A browser drawing on its processor is let finish one picture first: what
+  // comes in meanwhile waits for the next, as behind any slow frame.
+  if (spaces?.drawing()) return
   const passed = Math.max(0, (now - time) / 1000)
   time = now
   since += passed
@@ -628,6 +631,7 @@ function hold() {
 // A host is shown the menu first; the city then downloads behind it.
 const ready = (spaces ? spaces.shown().then(city) : city())
   .then(async ([world, { GameView }]) => {
+    spaces?.landed()
     trace?.write({ stage: 'building the city' })
     sim = await createSim(world, ids, role, fresh())
     // The city is built a slice at a time, so the page keeps answering. A

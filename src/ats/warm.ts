@@ -2,13 +2,14 @@
 // drawing on its processor that takes about a second a shader, and the first
 // frame of a run needs dozens: the page stops answering long enough for the
 // app to take it for frozen. Behind the menu, this draws each material once,
-// alone, into one pixel, one per task, so the first frame finds them made. A
-// graphics card makes them side by side instead (src/shaders.ts).
+// alone, into one pixel, so the first frame finds them made: its shader is
+// ordered, asked after until it is there, and only then drawn with. A graphics
+// card makes them side by side instead (src/shaders.ts).
 import * as T from 'three'
 import { loadGear, pickup } from '../gear'
 import type { GameView } from '../render'
 import type { Player } from '../sim'
-import { turn } from '../slices'
+import type { Pending } from './pending'
 
 // A layer nothing else uses: the camera sees only the one object (and the lights).
 const layer = 31
@@ -48,7 +49,10 @@ function representatives(scene: T.Scene) {
   return [...found.values()]
 }
 
-export async function warm(view: GameView, player: Player) {
+type Program = { isReady(): boolean }
+
+/** `queue`: what the processor has yet to draw. `strip` takes off what plainGear() leaves out. */
+export async function warm(view: GameView, player: Player, queue: Pending, strip: () => void) {
   const { renderer, scene, camera } = view
   // The weapon in hand is made as a run starts: make it now. A bottle lying
   // about has the weapons' other two finishes, plain and glass.
@@ -81,6 +85,8 @@ export async function warm(view: GameView, player: Player) {
   const cameraMask = camera.layers.mask
   const shadows = renderer.shadowMap.autoUpdate
   for (const light of lights) light.layers.enable(layer)
+  strip()
+  let programs = 0
   for (const o of representatives(scene)) {
     const g = o.geometry
     const was = {
@@ -103,6 +109,15 @@ export async function warm(view: GameView, player: Player) {
     renderer.shadowMap.autoUpdate = false
     renderer.setViewport(0, 0, 1, 1)
     try {
+      renderer.compile({ traverse: (visit: (o: T.Object3D) => void) => visit(o), traverseVisible: () => {} } as unknown as T.Object3D, camera, scene)
+      const all = (renderer.info.programs ?? []) as unknown as Program[]
+      if (all.length > programs) {
+        // Asked for a new one: the page goes on until it is there.
+        const patience = performance.now() + 60_000
+        while (!all.every((p) => p.isReady()) && performance.now() < patience && !renderer.getContext().isContextLost())
+          await new Promise((resolve) => setTimeout(resolve, 8))
+        programs = all.length
+      }
       renderer.render(scene, camera)
     } finally {
       renderer.setViewport(viewport)
@@ -116,7 +131,7 @@ export async function warm(view: GameView, player: Player) {
       if ((g as T.InstancedBufferGeometry).isInstancedBufferGeometry)
         (g as T.InstancedBufferGeometry).instanceCount = was.instanceCount
     }
-    await turn()
+    await queue.done()
   }
   for (const light of lights) light.layers.disable(layer)
   for (const c of creatures) view.horde.remove(c.object)
@@ -127,7 +142,8 @@ export async function warm(view: GameView, player: Player) {
  * Held gear and pickups reflect a studio light map. Three turns such a map into
  * a filtered cube map the first time it's drawn: on the processor that takes
  * seconds in one go. Here (only where the processor draws) it's left off,
- * checked before every frame so gear made later goes without it too.
+ * checked before every frame so gear made later goes without it too. Gives
+ * what does it now.
  */
 export function plainGear(view: GameView) {
   const done = new WeakSet<T.Material>()
@@ -144,9 +160,11 @@ export function plainGear(view: GameView) {
       }
     }
   }
+  const all = () => view.scene.traverse(strip)
   const before = view.scene.onBeforeRender
   view.scene.onBeforeRender = function (...args) {
-    view.scene.traverse(strip)
+    all()
     before.apply(this, args)
   }
+  return all
 }
