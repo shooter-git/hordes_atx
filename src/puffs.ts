@@ -386,7 +386,8 @@ export class Puffs extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial> {
       if (left <= 0) continue
       const k = i * 4
       at[k] = p.x
-      at[k + 1] = p.y
+      // Smoke rests on the ground by its edge as it swells, or the road would cut it off flat.
+      at[k + 1] = p.look >= look.smoke && p.look < look.smoke + 3 ? Math.max(p.y, p.floor + size * 0.36) : p.y
       at[k + 2] = p.z
       at[k + 3] = size
       // A drop stays a drop until it is gone: half faded it is a pink petal.

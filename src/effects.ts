@@ -446,7 +446,7 @@ export class Effects extends T.Group {
       const under = struck[this.under(end.x, end.y, end.z, city)], flat = V(back.x, 0, back.z)
       this.spray(18, under.dust, (i) => {
         const feet = i % 3 === 0, d = feet ? 0.4 : 0.5 + (clear - 0.5) * Math.random(), a = turn(), k = feet ? 5 + 2 * Math.random() : 1.5 + 2.5 * Math.random(), x = end.x + flat.x * d, z = end.z + flat.z * d
-        return { x, y: ground + 0.35, z, vx: Math.cos(a) * k + (feet ? 0 : flat.x * 6 * free), vy: feet ? 0.3 : 0.9 + 1.3 * Math.random(), vz: Math.sin(a) * k + (feet ? 0 : flat.z * 6 * free), size: feet ? 0.28 : 0.45, grow: feet ? 3 : 4.2, life: (feet ? 0.5 : 1.5) + (feet ? 0.5 : 1.2) * Math.random(), look: look.smoke + (i % 3), alpha: feet ? 0.28 : 0.42, drag: 2.8, roll: turn(), spin: wobble(1), wind, rise: 0.06 }
+        return { x, y: ground + 0.35, z, vx: Math.cos(a) * k + (feet ? 0 : flat.x * 6 * free), vy: feet ? 0.3 : 0.9 + 1.3 * Math.random(), vz: Math.sin(a) * k + (feet ? 0 : flat.z * 6 * free), size: feet ? 0.28 : 0.45, grow: feet ? 3 : 4.2, life: (feet ? 0.5 : 1.5) + (feet ? 0.5 : 1.2) * Math.random(), look: look.smoke + (i % 3), alpha: feet ? 0.28 : 0.42, drag: 2.8, roll: turn(), spin: wobble(1), wind, rise: 0.06, floor: ground }
       })
       this.scraps(V(end.x + flat.x, ground + 0.1, end.z + flat.z), 7, 5 * free + 1, under.chip, 0.03, flat.setY(0.5))
     }
@@ -889,7 +889,7 @@ export class Effects extends T.Group {
     if (low)
       this.spray(16, [...stuff.dust, 0xa89f90], (i) => {
         const a = turn(), out = (9 + 9 * Math.random()) * k
-        return { x: at.x, y: ground + 0.3, z: at.z, vx: Math.cos(a) * out, vy: 1.6, vz: Math.sin(a) * out, size: 0.7 * k, grow: 3.4, life: 1.1 + 0.9 * Math.random(), look: look.smoke + (i % 3), alpha: 0.42, drag: 3, fall: -0.4, roll: turn(), spin: wobble(1), wind, rise: 0.04 }
+        return { x: at.x, y: ground + 0.3, z: at.z, vx: Math.cos(a) * out, vy: 1.6, vz: Math.sin(a) * out, size: 0.7 * k, grow: 3.4, life: 1.1 + 0.9 * Math.random(), look: look.smoke + (i % 3), alpha: 0.42, drag: 3, fall: -0.4, roll: turn(), spin: wobble(1), wind, rise: 0.04, floor: ground }
       })
     // What comes down a wall afterwards.
     else if (wall) this.spray(8, stuff.dust, (i) => ({ x: point.x + wobble(1.4), y: point.y - 0.3 * Math.random(), z: point.z + wobble(1.4), vx: n.x * 1.4 + wobble(0.8), vy: -1 * Math.random(), vz: n.z * 1.4 + wobble(0.8), size: 0.5, grow: 3.4, life: 1.6 + Math.random(), look: look.smoke + (i % 3), alpha: 0.5, drag: 1, fall: 2.4, roll: turn(), wind, rise: 0.12, floor: ground + 0.2, bounce: 0.1 }))
@@ -898,7 +898,7 @@ export class Effects extends T.Group {
       return { ...at, vx: v.x, vy: v.y, vz: v.z, size: 0.03, streak: 0.026, life: 0.4 + 1.1 * Math.random(), look: look.spark, mode: glow, drag: 1, fall: 9.8, floor: ground, bounce: 0.32, r: 3, g: 3, b: 3 }
     })
     // What comes up out of a road is darker than its dust.
-    this.scraps(at, 20, 17 * k ** 0.5, n.y > 0.7 && made === 'concrete' ? struck.asphalt.chip : stuff.chip, 0.13, n)
+    this.scraps(at, 20, 17 * k ** 0.5, made === 'concrete' && !wall && !room ? struck.asphalt.chip : stuff.chip, 0.13, n)
     this.scraps(at, 8, 20 * k ** 0.5, 0x26241f, 0.08, n)
     // It stays hot for a moment, and smokes for a good while.
     const spot = point.clone().addScaledVector(n, 0.012)
