@@ -486,11 +486,17 @@ export class Pacing {
     if (pace.phase === 'peak') {
       const others = this.called.filter((m) => !this.mob.includes(m))
       if (others.length < 10) return
+      const come = Math.min(others.length, table.mob.most) - this.mob.length
+      if (come <= 0) {
+        // Fewer than are here already: only so many of the rest are called off for
+        // them. A few a street or two away used to send all the others home.
+        this.late = Math.min(this.late, Math.max(0, pace.size - this.mob.length - others.length))
+        return
+      }
       this.queue = []
       this.late = 0
       this.more = true
-      others.sort((a, b) => dist(a, p) - dist(b, p)).length = Math.max(0, Math.min(others.length, table.mob.most) - this.mob.length)
-      if (!others.length) return
+      others.sort((a, b) => dist(a, p) - dist(b, p)).length = come
       this.leash = 175
       for (const m of others) this.join(m, p, false, true)
       pace.size = Math.max(pace.size, this.mob.length)

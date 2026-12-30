@@ -1,8 +1,8 @@
 // How one of the infected gets round what stands in its way: a parked car, a
-// wall, a rack of bicycles. It picks a side, turns only as far as it has to,
-// keeps to that side, and comes back to its line as the way opens. Before this
-// it threw itself a quarter turn round at every step it couldn't take, and
-// whoever was caught behind something shook on the spot.
+// wall, a rack of bicycles. It takes the shorter way round, turns only as far
+// as it has to, keeps to that side, and comes back to its line as the way
+// opens. Before this it threw itself a quarter turn round at every step it
+// couldn't take, and whoever was caught behind something shook on the spot.
 export type Skirt = {
   /** 1 to its right, -1 to its left. */
   side: number
@@ -11,16 +11,28 @@ export type Skirt = {
   /** The step it took up this side, and the last one on which something was in the way. */
   since: number
   held: number
+  /** How often it has changed over. */
+  turns: number
 }
 const notch = 0.2
 const widest = 2.9
-/** Steps on one side before it tries the other: a wall can be longer than its patience. */
-const patience = 60 * 20
 /** Steps with nothing in the way before it forgets which side it was on. */
 const memory = 60 * 1.5
+// A wall can go on for longer than one side is worth. Each time it changes over
+// it goes twice as far as before, so it finds the end of any wall in the end and
+// never strays far from it first.
+const patience = (r: Skirt) => 60 * 4 * 2 ** Math.min(r.turns, 4)
 
-const opening = (side: number, from: number, free: (off: number) => boolean) => {
+type Free = (off: number) => boolean
+const opening = (side: number, from: number, free: Free) => {
   for (let lean = from; lean <= widest; lean += notch) if (free(side * lean)) return lean
+}
+// The same, to within three degrees.
+const exact = (side: number, free: Free) => {
+  const lean = opening(side, notch, free)
+  if (lean === undefined) return Infinity
+  for (let less = lean - notch + 0.05; less < lean; less += 0.05) if (free(side * less)) return less
+  return lean
 }
 
 /**
@@ -28,8 +40,8 @@ const opening = (side: number, from: number, free: (off: number) => boolean) => 
  * it is shut in. `free` says whether there is a way at so many radians off its
  * line; `liking` is the side it takes when both are as good.
  */
-export function blocked(was: Skirt | undefined, tick: number, liking: number, free: (off: number) => boolean): Skirt | undefined {
-  if (was && tick - was.since < patience) {
+export function blocked(was: Skirt | undefined, tick: number, liking: number, free: Free): Skirt | undefined {
+  if (was && tick - was.since < patience(was)) {
     const lean = opening(was.side, Math.max(notch, was.lean - notch), free) ?? opening(was.side, notch, free)
     if (lean !== undefined) {
       was.lean = lean
@@ -37,16 +49,17 @@ export function blocked(was: Skirt | undefined, tick: number, liking: number, fr
       return was
     }
   }
-  const sides = was ? [-was.side, was.side] : [liking, -liking]
-  const [first, second] = sides.map((side) => opening(side, notch, free))
-  if (first === undefined && second === undefined) return
+  const right = exact(1, free),
+    left = exact(-1, free)
+  if (right === Infinity && left === Infinity) return
   // Whoever has tried one side goes for the other; the rest take the shorter way.
-  const other = first === undefined || (!was && second !== undefined && second < first - notch * 1.5)
-  return { side: other ? sides[1] : sides[0], lean: (other ? second : first)!, since: tick, held: tick }
+  let side = Math.abs(right - left) < 0.04 ? liking : right < left ? 1 : -1
+  if (was) side = (was.side > 0 ? left : right) < Infinity ? -was.side : was.side
+  return { side, lean: side > 0 ? right : left, since: tick, held: tick, turns: was ? was.turns + 1 : 0 }
 }
 
 /** It is on its way: back toward its line a notch at a time, as soon as there is room. False once it is past. */
-export function onward(r: Skirt, tick: number, free: (off: number) => boolean) {
+export function onward(r: Skirt, tick: number, free: Free) {
   if (r.lean > 0) {
     const less = Math.max(0, r.lean - notch)
     if (free(r.side * less)) r.lean = less

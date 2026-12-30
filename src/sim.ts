@@ -1575,34 +1575,40 @@ export class Simulation extends City{
   if(!c.grid||this.state.hours<(this.state.outage??outageHour))return true
   return this.state.vehicles.some(v=>v.hp>0&&fitted(v,'generator')&&Math.hypot(v.x-c.x,v.z-c.z)<gear.generator.reach)
  }
- // A downed airframe can be field-repaired anywhere; a damaged one on a pad.
+ // A downed Grackle or paramotor can be field-repaired anywhere, by anybody and
+ // not only by who brought it down; a damaged Grackle on a pad.
  repairJob(v:Vehicle){
-  if(!v.air||v.driver)return
+  if(!v.air&&!v.wing||v.driver)return
   if(v.hp<=0)return {time:service.field,hull:service.fieldHull}
-  if(v.hp<100&&this.chargers.some(c=>Math.hypot(c.x-v.x,c.z-v.z)<service.padReach&&Math.abs(c.y-v.y)<1.5))return {time:service.repair,hull:100}
+  if(v.air&&v.hp<100&&this.chargers.some(c=>Math.hypot(c.x-v.x,c.z-v.z)<service.padReach&&Math.abs(c.y-v.y)<1.5))return {time:service.repair,hull:100}
  }
  private upkeep(){
   const s=this.state
   for(const v of s.vehicles){
    if(v.bag)this.tether(v,v.bag)
+   if(v.wing)this.tended(v,v.wing)
    const a=v.air
    if(!a)continue
    if(a.ferry&&!v.driver&&v.hp>0)this.ferry(v,a)
    if(a.salvage!==undefined&&s.hours>=a.salvage)this.rebuild(v,a)
    const pad=this.charger(v)
    if(pad&&v.hp>0)a.battery=Math.min(1,a.battery+dt*(pad.grid?service.grid:service.pad))
-   if(!a.mechanic)continue
-   const m=s.players[a.mechanic],job=this.repairJob(v)
-   if(!m||m.hp<=0||m.vehicle||!job){delete a.mechanic;delete a.repair;continue}
-   // The work pauses while the mechanic is away from the airframe or under attack.
-   if(dist(m,v)>service.reach+.8||!sameLevel(m,v)||m.hurt>3.5)continue
-   a.repair=(a.repair??0)+dt
-   if(s.tick%45===0)this.fx('reload',m,'Repair')
-   if(a.repair>=job.time){
-    v.hp=Math.max(v.hp,job.hull)
-    delete a.repair;delete a.mechanic
-    this.fx('pickup',m,'Repaired')
-   }
+   this.tended(v,a)
+  }
+ }
+ // The work of whoever is at a grounded aircraft.
+ private tended(v:Vehicle,a:Airframe|Wing){
+  if(!a.mechanic)return
+  const m=this.state.players[a.mechanic],job=this.repairJob(v)
+  if(!m||m.hp<=0||m.vehicle||!job){delete a.mechanic;delete a.repair;return}
+  // It pauses while the mechanic is away from the airframe or under attack.
+  if(dist(m,v)>service.reach+.8||!sameLevel(m,v)||m.hurt>3.5)return
+  a.repair=(a.repair??0)+dt
+  if(this.state.tick%45===0)this.fx('reload',m,'Repair')
+  if(a.repair>=job.time){
+   v.hp=Math.max(v.hp,job.hull)
+   delete a.repair;delete a.mechanic
+   this.fx('pickup',m,v.wing?'Note:Paramotor flies again':'Repaired')
   }
  }
  // The flight time and charge a call from here would take, whether it can,
@@ -2033,6 +2039,8 @@ export class Simulation extends City{
   // An aircraft on a roof is served and boarded there too.
   const work=this.kitInteraction(p)
   if(work)return work
+  const wing=s.vehicles.find(a=>a.wing&&a.hp<=0&&this.repairJob(a)&&sameLevel(p,a)&&dist(p,a)<service.reach+.8)
+  if(wing?.wing&&wing.wing.mechanic!==p.id&&p.role!=='mechanic')return {label:'Field-repair '+wing.name,run:()=>{wing.wing!.mechanic=p.id}}
   const craft=s.vehicles.find(a=>a.air&&!a.driver&&sameLevel(p,a)&&dist(p,a)<service.reach+.8)
   if(craft?.air){
    const air=craft.air
@@ -2431,6 +2439,9 @@ export class Simulation extends City{
    if(v.wing){
     const t=this.support(v.x,v.z,v.y+.3)
     if(!t.inside)v.y=t.y
+    // Down and folded up, or whoever mends it would sit in a wing still in the air.
+    Object.assign(v.wing,{landed:true,inflation:0,throttle:0,bank:0,brake:0,vy:0,strike:0,out:0,gun:false})
+    v.speed=0
    }
    if(v.air&&!v.air.landed){
     // The ballistic parachute lowers airframe and pilot to the surface below.
@@ -4431,11 +4442,16 @@ export class Simulation extends City{
     }
     if(m.way){m.tx=m.way[0];m.tz=m.way[1]}
    }else if(m.way)delete m.way
-   // Come to where it last knew of somebody, it stands and looks about, then tries
-   // somewhere near. It used to circle the very spot, as fast as it could turn.
-   if(!known&&!routed&&!m.way&&!sameDecks&&dist(m,{x:m.tx,z:m.tz})<.7+.25*m.speed){
-    if((s.tick+i*29)%110){m.speed=0;this.ease(m);return}
-    m.tx=m.x+this.random()*14-7;m.tz=m.z+this.random()*14-7
+   if(!known&&!routed&&!m.way&&!sameDecks){
+    const left=dist(m,{x:m.tx,z:m.tz})
+    // Told to wait where it is (src/pace.ts) it stands; at a noise or a light it
+    // goes on shuffling. Either used to circle the spot as fast as it could turn.
+    if(m.drawn){if(left<.35){m.speed=left?.3:0;this.ease(m);return}}
+    // Come to where it last knew of somebody, it looks about, then tries somewhere near.
+    else if(left<.7+.25*m.speed){
+     if((s.tick+i*29)%110){m.speed=0;this.ease(m);return}
+     m.tx=m.x+this.random()*14-7;m.tz=m.z+this.random()*14-7
+    }
    }
    // Under a player on a low roof, join or start a climbing pile at the wall.
    if(!site&&!routed&&this.climbTo(m,target))return
@@ -4463,7 +4479,8 @@ export class Simulation extends City{
   const turn=Math.atan2(Math.sin(aim-m.yaw),Math.cos(aim-m.yaw))
   // One who goes by a way round turns within a step, or it would circle the next
   // corner. One who is led goes exactly that way while the body comes round to it.
-  const quick=led||active&&m.way?15:skirt?8:5
+  // And near where it is going it turns in fast enough to get there, not round it.
+  const quick=led||active&&m.way?15:Math.max(skirt?8:5,Math.min(15,2.5*m.speed/(dist(m,{x:tx,z:tz})+.01)))
   m.yaw+=clamp(turn,-elapsed*quick,elapsed*quick)
   const course=led?angle:m.yaw
   const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1

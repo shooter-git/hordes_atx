@@ -429,7 +429,7 @@ test('what takes them off somebody nearly dead is somewhere, and that is where t
     const heard: string[] = []
     let at = 0,
       still = 0
-    for (let i = 0; i < 60 * 60 && (!at || s.tick - at < 60 * 48); i++) {
+    for (let i = 0; i < 60 * 60 && (!at || s.tick - at < 60 * 56); i++) {
       if (at) p.hp = 100
       for (const e of sim.step({ one: {} })) if (e.name === 'far-shots' || (e.type === 'lure' && e.name === 'car')) heard.push(e.name)
       if (!at && s.pace!.did.relief) at = s.tick
