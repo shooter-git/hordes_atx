@@ -4,7 +4,7 @@ Everything the [front page](../README.md) leaves out: how a run goes, how the ho
 
 **The run:** [How a run goes](#how-a-run-goes) · [Where to start and how many](#where-to-start-and-how-many) · [Places to try](#places-to-try) · [Reading the map](#reading-the-map)
 
-**The fight:** [Staying alive](#staying-alive) · [How the horde behaves](#how-the-horde-behaves) · [Drawing the horde](#drawing-the-horde) · [Rare infected](#rare-infected)
+**The fight:** [Staying alive](#staying-alive) · [Rocket launcher and bazooka](#rocket-launcher-and-bazooka) · [How the horde behaves](#how-the-horde-behaves) · [Drawing the horde](#drawing-the-horde) · [Rare infected](#rare-infected)
 
 **The machines:** [Vehicles and kits](#vehicles-and-kits) · [The Grackle](#the-grackle) · [BASE jumping](#base-jumping)
 
@@ -135,9 +135,28 @@ Friends, vehicles, entrances, the paramotor and the balloon are marked too.
 - **Healing.** Get clear. About four seconds after the last blow your health begins to come back.
 - **Being hurt.** A blow throws your view, claw marks show the side it came from, and the edges close in as your health falls. If that is too much, turn it down with **Settings → Shake and claw marks**.
 - **Rounds on the dead.** One in 14 carries some, and one in two of those in uniform. Walk over the box. It is always for the gun that needs it most.
-- **Ammo caches.** There are 31, and each fills every gun you carry.
+- **Ammo caches.** There are 31, and each fills every gun you carry. None has rockets.
 - **Nothing left.** With every weapon empty, get 15 m clear of them and stand still for six seconds. You find one load in your pockets.
 - **Night.** Your headlamp comes on by itself and reaches 46 m. Their eyes shine back at you.
+
+## Rocket launcher and bazooka
+
+Three of the weapons in the city fire a rocket off the shoulder. They lie in the same places in every run.
+
+| Weapon | Where | Rockets |
+| --- | --- | --- |
+| **Rocket launcher** | On the pavement outside the Army headquarters on West Seventh | One. Then the empty tube is thrown away. |
+| **Rocket launcher** | At the Capitol's west checkpoint, Colorado at 14th | One. Then the empty tube is thrown away. |
+| **Bazooka** | In the Bullock Texas State History Museum, on the east side of the room | One loaded and four more. You load it from the back, in about four seconds. |
+
+- **No more rockets.** No ammo cache, body or pocket has one. A second launcher picked up while you hold the first is your spare.
+- **What they are for.** One hit finishes a Brood and badly hurts a Gorger that has fed. One that has eaten hardly anybody dies of it. Against a loose crowd most of a rocket is wasted: it reaches only about five meters.
+- **Look behind you.** The blast out of the back burns whoever stands there, up to 7 m away, friends too. With a wall or a car within 2.5 m behind you, or in any room, it hurts you as well.
+- **Keep your distance.** Of all the blasts only a rocket's own hurts you and your friends.
+- **They hear it for blocks.** The shot is heard about 320 m away, and for half a minute those within about 260 m make for where you fired. Shoot, then move.
+- **On foot only.** Aboard anything, or under a canopy, you change to another weapon.
+
+Where they lie, and why there: [the shoulder tubes](shoulder-tubes.md).
 
 ## How the horde behaves
 
@@ -162,6 +181,7 @@ Noise brings them. That is a danger, and it is also the best tool you have.
 | **Car alarm.** A parked sedan, pickup, Tesla, Cybertruck or robotaxi goes off the first time it is struck: shot, rammed, or hit by something thrown from a roof. | About 120 m | 45 s |
 | **Horn.** Hold it while you drive. They leave what they are at and come for the vehicle. | Car 140 m, bus and fire truck 220 m, golf cart 70 m | As long as you hold it |
 | **Fireworks.** They come to where the box lands. | About 160 m | 9 s |
+| **Rocket launcher or bazooka.** They come to where you fired it, not to where it struck. | About 260 m | 30 s |
 | **Pipe bomb.** It lies there ticking, and those nearby come to look. | About 35 m | 3.5 s |
 | **Mariachi speaker.** Waits outside the Mexic-Arte Museum on Congress. Carry it, throw it, and those who get close stop and dance. | About 120 m | 45 s, or until it is shot |
 | **Ice cream truck jingle.** A kit for the police cruiser. The crowd follows the car itself. | About 250 m | While it plays |
