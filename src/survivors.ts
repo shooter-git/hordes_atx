@@ -14,7 +14,9 @@ import { glove } from './gloves'
 import { compacts, hip, Spring } from './handling'
 import { Hands } from './hands'
 import { eyeIn } from './openCraft'
+import { bazooka, launcher } from './launchers'
 import { personOf, trades, type Look } from './people'
+import { hump, sweep, type Key, type Move } from './reloads'
 import { download, sheet as unpack, unpacker } from './sheets'
 import { thrown, weapons, type Player, type Sfx, type Vehicle } from './sim'
 import type { SoftBody } from './softBody'
@@ -152,6 +154,8 @@ type Rig = {
   pack: V3
   /** How far the chest and what is worn on it come forward. */
   front: Float32Array
+  /** How high the right shoulder and what is worn on it stand. */
+  top: Float32Array
   rests: { thigh: T.Quaternion[]; shin: T.Quaternion[]; upper: T.Quaternion[]; fore: T.Quaternion[]; foot: T.Quaternion[]; collar: V3[] }
 }
 type Built = { near?: Mesh; far: Mesh; rig: Rig }
@@ -364,6 +368,7 @@ function rigOf(e: Entry): Rig {
     size: (thigh + shin + sole) / 0.972,
     pack: vec(),
     front: new Float32Array(chestWide * chestTall).fill(9),
+    top: new Float32Array(topWide * topDeep).fill(-9),
     build: { leg: thigh + shin, ankle: sole, ball, heel, half: at[9].x },
     rests: {
       thigh: side.map((i) => basis(way(at[5 + 4 * i], at[6 + 4 * i]), ahead, new T.Quaternion()).invert()),
@@ -404,7 +409,11 @@ const cell = 0.025,
   chestWide = 24,
   chestTall = 28,
   chestFoot = -0.32
-function relief(g: T.BufferGeometry, { front, at }: Rig) {
+// And the right shoulder from above, a grid of heights: a tube lies on that.
+const topWide = 13,
+  topDeep = 24,
+  topFront = -0.26
+function relief(g: T.BufferGeometry, { front, top, at }: Rig) {
   const { position: p, skinIndex: j, skinWeight: w } = g.attributes,
     index = g.index!,
     a = [vec(), vec(), vec()],
@@ -416,11 +425,15 @@ function relief(g: T.BufferGeometry, { front, at }: Rig) {
       a[k].fromBufferAttribute(p, i).sub(at[1])
       for (let b = 0; b < 4; b++) if ([1, 14, 16, 17].includes(j.getComponent(i, b))) trunk += w.getComponent(i, b) / 3
     }
-    if (trunk < 0.7 || Math.min(a[0].z, a[1].z, a[2].z) > 0.02) continue
+    if (trunk < 0.7) continue
     const n = Math.max(1, Math.ceil(Math.max(a[0].distanceTo(a[1]), a[1].distanceTo(a[2]), a[2].distanceTo(a[0])) / (cell * 0.7)))
     for (let u = 0; u <= n; u++)
       for (let v = 0; u + v <= n; v++) {
         c.copy(a[0]).multiplyScalar(u / n).addScaledVector(a[1], v / n).addScaledVector(a[2], 1 - (u + v) / n)
+        const right = Math.floor(c.x / cell),
+          deep = Math.floor((c.z - topFront) / cell)
+        if (right >= 0 && deep >= 0 && right < topWide && deep < topDeep) top[deep * topWide + right] = Math.max(top[deep * topWide + right], c.y)
+        if (c.z > 0.02) continue
         const x = Math.floor(c.x / cell + chestWide / 2),
           y = Math.floor((c.y - chestFoot) / cell)
         if (x >= 0 && y >= 0 && x < chestWide && y < chestTall) front[y * chestWide + x] = Math.min(front[y * chestWide + x], c.z)
@@ -440,6 +453,21 @@ function sunk({ front }: Rig, x: number, y: number, z: number) {
   return (
     (1 - up) * ((1 - right) * clamp(z - front[n], 0, 0.2) + right * clamp(z - front[n + 1], 0, 0.2)) +
     up * ((1 - right) * clamp(z - front[n + chestWide], 0, 0.2) + right * clamp(z - front[n + chestWide + 1], 0, 0.2))
+  )
+}
+/** How deep a point stands in the right shoulder, from above. */
+function under({ top }: Rig, x: number, y: number, z: number) {
+  const u = x / cell - 0.5,
+    v = (z - topFront) / cell - 0.5
+  if (u < 0 || v < 0 || u >= topWide - 1 || v >= topDeep - 1) return 0
+  const i = Math.floor(u),
+    k = Math.floor(v),
+    n = k * topWide + i,
+    right = u - i,
+    back = v - k
+  return (
+    (1 - back) * ((1 - right) * clamp(top[n] - y, 0, 0.2) + right * clamp(top[n + 1] - y, 0, 0.2)) +
+    back * ((1 - right) * clamp(top[n + topWide] - y, 0, 0.2) + right * clamp(top[n + topWide + 1] - y, 0, 0.2))
   )
 }
 /** A window as the metal round it stands now: where the skin of the door is and
@@ -639,6 +667,13 @@ class Arms extends Hands {
     this.solid.userData.name = g ? name : ''
     if (g) this.solid.geometry = g
   }
+  /** What the left hand brings goes where that hand does, once it has it. */
+  bring(by: V3, has: boolean) {
+    for (const round of [this.parts.get('loader'), ...this.rounds.values()]) {
+      round?.position.add(by)
+      if (round && !has) round.visible = false
+    }
+  }
   /** One piece, or every part where it has got to. */
   settle(dt: number, close: boolean) {
     const h = this.handling,
@@ -647,6 +682,9 @@ class Arms extends Hands {
     this.moving = busy ? 0.3 : this.moving - dt
     const one = !!this.solid.userData.name && (!close || this.moving <= 0)
     this.solid.visible = one && h.held
+    // Together with the parts, if it has been thrown away.
+    this.solid.position.copy(this.held.position)
+    this.solid.quaternion.copy(this.held.quaternion)
     // The parts give way by what they are painted with. Whether each is there at
     // all (`visible`) is the handling's to say: turned off here, only those it
     // moves would ever come back. Glass and lamps are parts of their own: they stay.
@@ -705,9 +743,10 @@ function basis(along: V3, hinge: V3, out: T.Quaternion) {
 // across the chest. A handgun hangs low in front of the belt, arms easy, and is
 // pushed out to the eye. Clubs rest on the shoulder; what fits one hand hangs.
 type Six = [number, number, number, number, number, number]
-type Hold = { stock?: boolean; rest: Six; run: Six; up: Six; work: Six }
+type Hold = { stock?: boolean; over?: boolean; rest: Six; run: Six; up: Six; aim?: Six; work: Six }
 // Place (of the butt from the shoulder's pocket, or of the grip from between the
-// shoulders), then pitch, yaw and roll.
+// shoulders), then pitch, yaw and roll. What lies over the shoulder is so far
+// from the middle of the back.
 const long: Hold = {
   stock: true,
   rest: [-0.012, -0.05, 0.004, -0.74, 0.46, 0.14],
@@ -716,6 +755,36 @@ const long: Hold = {
   work: [-0.03, -0.155, -0.03, 0.2, 0.18, -0.04],
 }
 const aimed: Six = [-0.03, 0.045, 0, 0, 0, 0]
+// A tube lies on the shoulder and not against it, near level all the while: a
+// weight that long is not swung down between shots.
+const rested: Six = [0.16, 0.03, 0.09, 0.07, 0.04, 0]
+const tube: Hold = {
+  stock: true,
+  over: true,
+  rest: rested,
+  run: [0.17, 0.03, 0.08, 0.2, 0.02, 0],
+  up: [0.16, 0.03, 0.09, 0, 0, 0],
+  aim: [0.15, 0.03, 0.07, 0, 0, 0],
+  work: rested,
+}
+// Loaded from behind it has a way of its own, by fractions of the reload: forward
+// off the shoulder, muzzle down, and round before the chest until the open end is
+// by the left hand. The first person's would put it through the neck.
+const roundabout: Key[] = [
+  [0, ...rested],
+  [0.07, 0.2, 0.06, -0.1, -0.2, 0, 0],
+  [0.13, 0.28, -0.05, -0.36, -0.72, -0.3, 0],
+  [0.18, 0.25, -0.22, -0.48, -0.75, -1, 0],
+  [0.25, 0.2, -0.33, -0.36, -0.6, -1.48, 0],
+  [0.5, 0.2, -0.32, -0.36, -0.58, -1.45, 0],
+  [0.74, 0.2, -0.33, -0.36, -0.6, -1.48, 0],
+  [0.81, 0.25, -0.22, -0.48, -0.75, -1, 0],
+  [0.87, 0.28, -0.05, -0.36, -0.72, -0.3, 0],
+  [0.94, 0.2, 0.06, -0.1, -0.2, 0, 0],
+  [1, ...rested],
+]
+// How high the middle of a tube is over its grip.
+const tubeAt = 0.075
 const short: Hold = {
   rest: [0.015, -0.44, -0.27, -0.92, 0.1, 0],
   run: [0.15, -0.3, -0.25, -0.2, 0.3, 0.12],
@@ -723,7 +792,7 @@ const short: Hold = {
   work: [0.035, -0.16, -0.31, 0.3, 0.12, -0.05],
 }
 const sill: Six = [0.03, 0.05, -0.3, 0.04, 0.02, 0]
-const holdOf = (name: string) => (compacts.has(name) || name === 'Nail gun' ? short : styles[name] || thrown(weapons[name]) || name === 'Chainsaw' || name === 'Compound bow' ? undefined : long)
+const holdOf = (name: string) => (compacts.has(name) || name === 'Nail gun' ? short : styles[name] || thrown(weapons[name]) || name === 'Chainsaw' || name === 'Compound bow' ? undefined : launcher(name) ? tube : long)
 // The rest are carried from the eye as before, lower.
 const ready = (name: string): Six => {
   if (name === 'Compound bow') return [0.02, -0.56, -0.34, -0.5, 0.55, 0.5]
@@ -744,10 +813,12 @@ const slung = stance({ p: [0.15, -0.25, -0.265], d: [0.05, 0.74, 0.67], e: [1, 0
   ported = stance({ p: [0.12, -0.42, -0.24], d: [-0.5, 0.84, -0.12], e: [-0.8, -0.5, -0.1] }),
   hung = stance({ p: [0.255, -0.5, -0.1], d: [-0.05, -0.42, -0.9], e: [0, -0.9, 0.42] }),
   pumped = stance({ p: [0.23, -0.33, -0.24], d: [-0.1, 0.5, -0.85], e: [0, -0.85, -0.5] })
-/** The middle of a stock's end, on the weapon. */
+/** The middle of a stock's end, on the weapon, or where a tube lies on the shoulder. */
 const butts = new Map<string, V3>()
 function buttOf(name: string) {
   let b = butts.get(name)
+  const lies = !b && launcher(name) && arsenal(name, 'low')?.pivots.rest.at
+  if (lies) butts.set(name, (b = vec(...lies)))
   const g = !b && whole(name)?.attributes.position
   if (b || !g) return b ?? vec(0, 0.0, 0.26)
   let back = -9,
@@ -762,7 +833,8 @@ function buttOf(name: string) {
   butts.set(name, (b = vec(0, lerp(low, high, 0.6), back)))
   return b
 }
-const pose: Six = [0, 0, 0, 0, 0, 0],
+const moved: Move = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 },
+  pose: Six = [0, 0, 0, 0, 0, 0],
   still = [0, 0, 0] as const
 const toward = (to: Six, k: number) => k && to.forEach((v, i) => (pose[i] += (v - pose[i]) * k))
 const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
@@ -836,6 +908,9 @@ export class Survivor extends T.Group {
   // Put by in the air, 0 to 1, and how far a weapon is held off the chest it would sink into.
   private put = 0
   private off = 0
+  private lift = 0
+  // How far through loading, between two words of it.
+  private loaded = 0
   // Where each hand has slid to along a handle, and round it.
   private along = [0, 0]
   private twist = [0, 0]
@@ -1024,6 +1099,9 @@ export class Survivor extends T.Group {
     this.eager = this.eager < ahead ? Math.min(ahead, this.eager + dt / (h.since < 0.12 && !toss && !club ? 0.05 : 0.28)) : Math.max(ahead, this.eager - dt / 0.6)
     const up = smoothstep(this.eager, 0, 1)
     this.labour = damp(this.labour, p.reload > 0 && !down && !stowed ? 1 : 0, 9, dt)
+    // Word of it comes ten times a second.
+    const part = p.reload > 0 ? 1 - p.reload / weapons[name].reload : 1
+    this.loaded = Math.abs(part - this.loaded) > 0.1 ? part : damp(this.loaded + (part < 1 ? dt / weapons[name].reload : 0), part, 5, dt)
 
     // ---- Hips ----
     let sit = 0,
@@ -1227,6 +1305,9 @@ export class Survivor extends T.Group {
     line.premultiply(R.setFromAxisAngle(thumb, 0.6 * sway * (1 - a)))
     // Between the shoulders.
     const between = at.between.addVectors(body.at[3], body.at[7]).multiplyScalar(0.5).sub(body.at[1]).applyQuaternion(turns[1]).add(spots[1])
+    // How far a tube is still where it lies.
+    let laid = 0,
+      swung = 0
     if (hold) {
       for (let i = 0; i < 6; i++) pose[i] = hold.rest[i]
       toward(hold.run, dash * (1 - up))
@@ -1234,13 +1315,19 @@ export class Survivor extends T.Group {
       // Seated, there is a door in front: up to the window, close in.
       if (bench && !hold.stock) toward(sill, 1)
       toward(hold.work, this.labour)
-      if (hold.stock) toward(aimed, a)
+      if (name === bazooka) {
+        swung = this.labour
+        const { x, y, z, rx, ry, rz } = sweep(roundabout, this.loaded, moved)
+        toward([x, y, z, rx, ry, rz], swung)
+      }
+      if (hold.stock) toward(hold.aim ?? aimed, a)
       // The small moves of the first person's hands ride on it: kick, breath, loading.
-      held.setFromEuler(E.set(pose[3], pose[4], pose[5], 'YXZ')).premultiply(Q.copy(h.quaternion).multiply(R.copy(stay.quaternion).invert())).premultiply(line)
-      const small = tmp.subVectors(h.position, stay.position).multiplyScalar(0.8).applyQuaternion(line)
+      held.setFromEuler(E.set(pose[3], pose[4], pose[5], 'YXZ')).premultiply(Q.copy(h.quaternion).multiply(R.copy(stay.quaternion).invert()).slerp(R.identity(), swung)).premultiply(line)
+      const small = tmp.subVectors(h.position, stay.position).multiplyScalar(0.8 * (1 - swung)).applyQuaternion(line)
+      if (hold.over) laid = 1 - smoothstep(Math.hypot(small.x + pose[0] - rested[0], small.y + pose[1] - rested[1], small.z + pose[2] - rested[2]), 0.06, 0.2)
       if (hold.stock) {
         const pocket = tmp2.subVectors(body.at[7], body.at[1])
-        pocket.x += pose[0] - 0.04
+        pocket.x = hold.over ? pose[0] : pocket.x + pose[0] - 0.04
         pocket.y += pose[1]
         pocket.z += pose[2] - 0.088
         inhand.copy(pocket).applyQuaternion(turns[1]).add(spots[1]).add(small).sub(tmp3.copy(buttOf(name)).applyQuaternion(held))
@@ -1299,8 +1386,9 @@ export class Survivor extends T.Group {
       held.premultiply(line)
     }
     // Against the chest, not in it: what leans on the shoulder goes up onto it,
-    // the rest forward.
-    let sunken = 0
+    // the rest forward. A tube lies on top, until it is taken down.
+    let sunken = 0,
+      lift = 0
     if (!stowed && !t && s.away < 30 && (hold?.stock || club)) {
       const over = club && !both && styles[name].hands > 1 ? 1 - dash : 0,
         way = tmp4.set(0, over, over - 1).normalize()
@@ -1309,18 +1397,33 @@ export class Survivor extends T.Group {
         lies = Q.multiplyQuaternions(R, held),
         points = outline(name)
       points.forEach((q, i) => (traced[i] ??= vec()).copy(q).applyQuaternion(lies).add(at))
+      if (laid) {
+        // Round underneath, and higher than it was modelled: the shoulder comes
+        // up with the arm.
+        const { y, z } = buttOf(name)
+        for (let i = 0; i < 18; i++) {
+          const round = ((i % 3) - 1) * 0.8,
+            p = tmp2.set(Math.sin(round) * (tubeAt - y), tubeAt - Math.cos(round) * (tubeAt - y), z - 0.08 + 0.04 * Math.floor(i / 3)).applyQuaternion(lies).add(at)
+          lift = Math.max(lift, under(body, p.x, p.y, p.z) + 0.024)
+        }
+        lift *= laid
+      }
       // Straight ahead, the second time is for what lies between two cells.
-      for (let n = 0; n < (over ? 3 : 2); n++) {
+      for (let n = 0; n < (over ? 3 : 2) && laid < 1; n++) {
         let deep = 0
         for (let i = 0; i < points.length; i++) deep = Math.max(deep, sunk(body, traced[i].x, traced[i].y + way.y * sunken, traced[i].z + way.z * sunken))
         if (deep < 0.002) break
-        sunken += deep
+        sunken += deep * (1 - laid)
       }
       // And a little more: the shoulder comes forward with the arm.
-      if (sunken) sunken += 0.015
+      if (sunken) sunken += 0.015 * (1 - laid)
       this.off = Math.max(Math.min(sunken, 0.16), damp(this.off, sunken, 10, dt))
-      inhand.add(tmp2.copy(way).multiplyScalar(this.off * (1 - 0.6 * a)).applyQuaternion(turns[1]))
-    } else this.off = damp(this.off, 0, 10, dt)
+      this.lift = damp(this.lift, lift, 14, dt)
+      inhand.add(tmp2.copy(way).multiplyScalar(this.off * (1 - 0.6 * a)).setY(way.y * this.off * (1 - 0.6 * a) + this.lift).applyQuaternion(turns[1]))
+    } else {
+      this.off = damp(this.off, 0, 10, dt)
+      this.lift = damp(this.lift, 0, 10, dt)
+    }
     if (stowed) {
       inhand.y -= 0.45 * stowed
       held.multiply(Q.setFromEuler(E.set(-0.9 * stowed, 0, 0)))
@@ -1328,7 +1431,7 @@ export class Survivor extends T.Group {
     // The cheek comes down to the stock: the neck bends until the eye is behind the sights.
     const crane = at.crane.set(0, 0, 0)
     if (hold?.stock && a && !down) {
-      crane.copy(stay.position).negate().applyQuaternion(R.copy(stay.quaternion).invert()).applyQuaternion(held).add(inhand).add(tmp.set(-0.03, 0.016, 0.02).applyQuaternion(line)).sub(eye).multiplyScalar(a).clampLength(0, 0.085)
+      crane.copy(stay.position).negate().applyQuaternion(R.copy(stay.quaternion).invert()).applyQuaternion(held).add(inhand).add(tmp.set(-0.03, 0.016, 0.02).applyQuaternion(line)).sub(eye).multiplyScalar(a).clampLength(0, hold.over ? 0.12 : 0.085)
       const neck = tmp.copy(this.nape).applyQuaternion(turns[15]),
         to = tmp2.copy(neck).add(crane)
       turns[15].premultiply(Q.identity().slerp(R.setFromUnitVectors(neck.clone().normalize(), tmp3.copy(to).normalize()), 0.8))
@@ -1388,6 +1491,11 @@ export class Survivor extends T.Group {
       goal.p.applyQuaternion(held).add(inhand)
       const fist = this.fists[i]
       if (glove.visible || !fist.geometry.userData.wrist) fist.geometry = glove.geometry
+      if (side < 0) {
+        at.wanted.copy(goal.p)
+        // The next rocket hangs at the left hip.
+        if (swung) goal.p.lerp(tmp2.set(-0.27, -0.3, -0.06).applyQuaternion(turns[1]).add(spots[1]), swung * hump(this.loaded, 0.02, 0.12, 0.16, 0.3))
+      }
       // The hand that works a reload was made for an eye above it: from outside
       // it would go through the ribs on its way. Round the front instead.
       const w = this.wrist(i, goal, tmp2),
@@ -1479,6 +1587,7 @@ export class Survivor extends T.Group {
         if (over > 0) goal.p.addScaledVector(d.normalize(), -over)
       }
       this.arm(i, goal, dt, 1 - firm)
+      if (side < 0 && swung) arms.bring(tmp2.subVectors(goal.p, at.wanted).sub(this.pull).applyQuaternion(R.copy(held).invert()).multiplyScalar(1 - smoothstep(this.loaded, 0.3, 0.36)), this.loaded > 0.14)
       const fist = this.fists[i]
       fist.position.copy(goal.p)
       fist.quaternion.copy(goal.q)
@@ -1913,7 +2022,7 @@ function own(m: Mesh): Mesh {
   return { ...m, geometry: g }
 }
 type Goal = { p: V3; q: T.Quaternion }
-const at = { chest: vec(), neck: vec(), eye: vec(), gun: vec(), palm: vec(), held: new T.Quaternion(), goals: [0, 1].map((): Goal => ({ p: vec(), q: new T.Quaternion() })), line: new T.Quaternion(), between: vec(), crane: vec() }
+const at = { chest: vec(), neck: vec(), eye: vec(), gun: vec(), palm: vec(), held: new T.Quaternion(), goals: [0, 1].map((): Goal => ({ p: vec(), q: new T.Quaternion() })), line: new T.Quaternion(), between: vec(), crane: vec(), wanted: vec() }
 const loose = { p: vec(), q: new T.Quaternion(), w: vec(), d: vec(), u: vec(), /** Which way the elbow points, if it matters. */ e: vec() }
 const thumb = vec(0, 1, 0)
 const tmp2 = vec(), tmp3 = vec(), tmp4 = vec(), tmp5 = vec(), tmp6 = vec()

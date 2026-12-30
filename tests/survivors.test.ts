@@ -378,6 +378,8 @@ for (const item of Object.keys(weapons))
           assert.ok(thrown(weapons[item]) && h.since < weapons[item].delay + 0.1, where + ': nothing in the hand')
           return
         }
+        // Flung away, it is nobody's, though it is still drawn.
+        if (h.loose) return assert.ok(drawn(s.arms).points.length, where)
         // What a reload carries about is not the length of the weapon.
         const { box, points } = drawn(s.arms, h.work.leftFree || h.work.rightFree ? ['mag', 'load', 'loader'] : []),
           long = points.length ? size(box) : 0
