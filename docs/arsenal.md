@@ -112,6 +112,7 @@ by the corner a dozen times a second: a cold street that turns with the player, 
 battery is flat. It never shows anybody, so nobody can watch it from the hip. On somebody else's it keeps the picture it
 was baked with. Raised, the screen fills the middle 56 per cent of the view's height, and the thermal picture takes over
 from there. The strap before the knuckles leaves room for both gloves. `tests/imager.test.ts` holds it to that.
+[The thermal cameras](thermal.md) has the picture itself, the battery and the places.
 
 ## The ammunition cache
 
