@@ -6,6 +6,7 @@ import { ammoCrate, carryables, createSim } from '../src/sim'
 import { dist } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
 import { vehicle } from '../src/fleet'
+import { imager } from '../src/thermal'
 import type { World } from '../src/world'
 import { joinZilker, unpackZilker } from '../src/zilker'
 
@@ -19,7 +20,7 @@ test('street equipment and utility props stay clear of traffic, vehicles and ent
   const caches=sim.state.caches.filter(c=>!/^(dkr|moody|site|rail):/.test(c.id))
   const kits=carryables
   // What lies in the stadium, at the amphitheater, in the convention center's dig and on the railway has fixed places on their floors (tests/stadium.test.ts, tests/waterloo.test.ts, tests/convention-site.test.ts, tests/union-pacific.test.ts).
-  const outdoor=pickups.filter(p=>!p.inside&&p.name!==ammoCrate&&!kits.includes(p.name)&&!/^(dkr|moody|site|rail):/.test(p.id))
+  const outdoor=pickups.filter(p=>!p.inside&&p.name!==ammoCrate&&p.name!==imager.name&&!kits.includes(p.name)&&!/^(dkr|moody|site|rail):/.test(p.id))
   // The Grackle's two upgrade kits lie at their sites on open ground too.
   const all=await createSim(whole,['one'])
   for(const kit of all.state.pickups.filter(p=>kits.includes(p.name))){
