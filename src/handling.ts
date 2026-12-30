@@ -32,13 +32,14 @@ export class Spring {
   }
 }
 
-export const compacts = new Set(['Pistol', 'Revolver', 'Flare gun'])
+export const compacts = new Set(['Pistol', 'Revolver', 'Flare gun', 'Thermal imager'])
 // How heavy a thing feels to turn and lift, 0 to 1.
 const hefts: Record<string, number> = {
   Pistol: 0.12, Revolver: 0.22, 'Flare gun': 0.12, 'Nail gun': 0.45, Rifle: 0.45, Shotgun: 0.5, 'Scoped rifle': 0.7,
   'Lever-action': 0.45, 'Double-barrel': 0.5, Crossbow: 0.6, 'Compound bow': 0.3, Chainsaw: 1, 'Propane tank': 1,
   'Cinder block': 0.9, Molotov: 0.15, 'Pipe bomb': 0.15, Fireworks: 0.15, Sledgehammer: 1, 'Fire axe': 0.65,
   'Road sign': 0.6, Guitar: 0.45, 'Baseball bat': 0.35, Shovel: 0.5, 'Golf club': 0.25, Crowbar: 0.35, Machete: 0.15,
+  'Thermal imager': 0.42,
 }
 export const heftOf = (name: string) => hefts[name] ?? 0.4
 export type Six = [number, number, number, number, number, number]
@@ -48,6 +49,8 @@ export const hip = (name: string): Six => {
   // Low on the right hip and rolled over, engine and top hand in the corner,
   // so the whole guide bar and what it cuts are in plain view.
   if (name === 'Chainsaw') return [0.28, -0.37, -0.28, 0.5, 0.66, -0.38]
+  // Low, its lens to the ground and its screen turned up to whoever holds it.
+  if (name === 'Thermal imager') return [0.15, -0.195, -0.42, -0.04, 0.16, -0.05]
   if (compacts.has(name)) return [0.1, -0.125, -0.4, 0.05, 0.1, 0.02]
   if (name === 'Nail gun') return [0.12, -0.13, -0.38, 0.05, 0.12, -0.02]
   if (name === 'Crossbow') return [0.13, -0.15, -0.36, 0.05, 0.09, -0.03]
@@ -57,6 +60,7 @@ export const hip = (name: string): Six => {
 // Carried on the run: muzzle down and across for long guns, up for handguns.
 export const run = (name: string): Six => {
   if (name === 'Compound bow') return [-0.02, -0.1, 0.06, -0.15, 0.25, 0.5]
+  if (name === 'Thermal imager') return [-0.06, 0.02, 0.02, -0.12, 0.45, 0.15]
   if (compacts.has(name)) return [0.03, -0.045, 0.06, 0.42, 0.12, 0.05]
   if (thrown(weapons[name])) return [0, -0.05, 0.05, -0.1, 0.1, -0.1]
   return [-0.025, -0.05, 0.07, -0.34, 0.68, 0.24]
@@ -95,6 +99,9 @@ export class Handling {
   // -1 let go. And whether there is anything on it.
   draw = 0
   nocked = true
+  // The button of a thermal imager under the thumb, 0 to 1.
+  press = 0
+  private greys = false
   // How far the string is drawn past the cheek, clear of the eye.
   aside = 0
   private pull = new Spring(34, 0.16)
@@ -277,6 +284,16 @@ export class Handling {
     }
     this.work = work
     this.string(name, busy, item.ammo, dt)
+
+    // The thumb turns its greys round, and the whole of it nods.
+    this.press = Math.max(0, this.press - dt / 0.16)
+    const black = !!p.lens?.black
+    if (black !== this.greys && name === 'Thermal imager') {
+      this.press = 1
+      this.lift.v -= 0.35
+      this.bump.v -= 0.12
+    }
+    this.greys = black
 
     // ---- Up to the eye ----
     const wants = p.aim && !busy && (gun || name === 'Chainsaw')
