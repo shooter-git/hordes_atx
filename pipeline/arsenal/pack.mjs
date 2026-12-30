@@ -161,7 +161,10 @@ const plain = { full: 18000, low: 3500 }
 const crate = { full: 9000, low: 1800 }
 // Bolted to an aircraft, or in the arms.
 const fitted = { full: 7000, low: 1500 }
+// Long smooth tubes: what is left of arsenal.bin's allowance holds two of these.
+const launcher = { full: 21000, low: 3800 }
 const limits = {
+  'Rocket launcher': launcher, Bazooka: launcher, 'Bazooka+loader': { full: 2500, low: 500 },
   'Ammo cache': street, 'Propane tank': plain, 'Road sign': plain, Guitar: plain,
   M249: plain, Grackle: { full: 60000, low: 9000 }, Paramotor: { full: 34000, low: 6000 },
   'Supply crate': street, 'Mariachi speaker': fitted, 'Charging pad': { full: 16000, low: 1800 }, 'Street entrance': { full: 16000, low: 1400 },
