@@ -19,6 +19,7 @@ import { download, sheet as unpack, unpacker } from './sheets'
 import { thrown, weapons, type Player, type Sfx, type Vehicle } from './sim'
 import type { SoftBody } from './softBody'
 import { stance, styles } from './strikes'
+import { heats } from './thermal'
 
 // The other players, seen from outside: living people with the weapon they
 // carry in both hands (docs/survivors.md). Fetched once somebody else is there.
@@ -83,7 +84,7 @@ function cloth(light: ActorLight, map: T.Texture | null, skins: T.Texture | null
   // Hems, cuffs and hair are one layer thick: both sides of them show.
   const mat = new T.MeshStandardMaterial({ vertexColors: true, map, normalMap, metalness: 0, side: T.DoubleSide, shadowSide: T.DoubleSide })
   mat.normalScale.set(1, -1)
-  mat.customProgramCacheKey = () => 'survivors-v3'
+  mat.customProgramCacheKey = () => 'survivors-v4'
   const skin = { value: skins }
   mat.onBeforeCompile = (s) => {
     light.lend(s.uniforms)
@@ -114,7 +115,12 @@ diffuseColor.a = 1.;
         )
         .replace('#include <normal_fragment_maps>', 'vec3 unmarked = normal;\n#include <normal_fragment_maps>\nif (vKind > .5 && vKind < 3.5) normal = unmarked;')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vColor.a;')
-        .replace('#include <opaque_fragment>', softEdge + nightLight)
+        // To a thermal camera (src/heatShade.ts) a face is the brightest, then cloth, and what is worn over it is cold.
+        .replace('#include <opaque_fragment>', softEdge + `
+#ifdef HEAT
+if (heatOn.x > 0.) heat = heatFar(heatBody(${heats.survivor} * ((vKind > 3.5 ? .4 : vKind > 2.5 ? .25 : vKind > 1.5 ? .55 : vKind > .5 ? 1. : .72) - .24 * softRim * softRim)), length(vViewPosition));
+#endif
+` + nightLight)
   }
   return mat
 }
@@ -715,22 +721,22 @@ const long: Hold = {
   run: [-0.01, -0.33, -0.05, 0.5, 1, 0.3],
   up: [-0.008, 0.012, 0, 0, 0.02, 0],
   work: [-0.03, -0.155, -0.03, 0.2, 0.18, -0.04],
+  out: [0, 0],
 }
 const aimed: Six = [-0.03, 0.045, 0, 0, 0, 0]
 const short: Hold = {
   rest: [0.015, -0.44, -0.27, -0.92, 0.1, 0],
-  out: [0, 0],
   run: [0.15, -0.3, -0.25, -0.2, 0.3, 0.12],
   up: [0.012, -0.09, -0.52, 0, 0.02, 0],
   work: [0.035, -0.16, -0.31, 0.3, 0.12, -0.05],
+  out: [-0.004, -0.15],
 }
+// The thermal imager: its hood all but against the brow.
+const lens: Hold = { ...short, rest: [0.02, -0.41, -0.29, -0.8, 0.04, 0], out: [-0.018, -0.062] }
 const sill: Six = [0.03, 0.05, -0.3, 0.04, 0.02, 0]
 const holdOf = (name: string) => (name === 'Thermal imager' ? lens : compacts.has(name) || name === 'Nail gun' ? short : styles[name] || thrown(weapons[name]) || name === 'Chainsaw' || name === 'Compound bow' ? undefined : long)
 // The rest are carried from the eye as before, lower.
-  out: [-0.004, -0.15],
 const ready = (name: string): Six => {
-// The thermal imager: its hood all but against the brow.
-const lens: Hold = { ...short, rest: [0.02, -0.41, -0.29, -0.8, 0.04, 0], out: [-0.018, -0.062] }
   if (name === 'Compound bow') return [0.02, -0.56, -0.34, -0.5, 0.55, 0.5]
   if (name === 'Chainsaw') return [0.19, -0.67, -0.2, 0.12, 0.4, -0.1]
   return name === 'Propane tank' || name === 'Cinder block' ? [0, -0.56, -0.36, 0, 0, 0] : [0.25, -0.72, -0.12, -0.1, 0.15, -0.05]

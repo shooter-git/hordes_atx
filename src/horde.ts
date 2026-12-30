@@ -26,6 +26,7 @@ import {gaitOf,gaits,hurried,running,surge} from './gaits'
 import {tumble,restOf,type Rest} from './tumble'
 import {fateOf,settled,type Fate,type Fell} from './falls'
 import {closest} from './nearSet'
+import {heats,warmth} from './thermal'
 import {dropAfterUpload} from './device'
 
 // Twelve rigged bodies. Looks 12-23 reuse body look%12 in the clothes of
@@ -590,7 +591,7 @@ const lights=shirts.map(hex=>{const c=new T.Color(hex),l=.3*c.r+.59*c.g+.11*c.b;
 const poses=(a:Pos,p:Pos)=>(a.x-p.x)**2+(a.z-p.z)**2
 // What the other players need of the frame around them.
 // lamp: how much of the viewer's own lamp is on. haze: per metre, at the eye.
-export type Company={events:Sfx[],model:(v:Vehicle)=>T.Object3D|undefined,seat:(v:Vehicle,p:Player)=>readonly (number|undefined)[]|undefined,lamp?:number,haze?:number}
+export type Company={events:Sfx[],model:(v:Vehicle)=>T.Object3D|undefined,seat:(v:Vehicle,p:Player)=>readonly (number|undefined)[]|undefined,lamp?:number,haze?:number,reach?:number}
 const shirt=new T.Color()
 // The distant falls for each way to die: on the back, the front or the side.
 const onto:Record<Fate,0|1|2>={thrown:0,blown:0,limp:2,spun:2,knees:1,headlong:1}
@@ -760,7 +761,7 @@ export class Horde extends T.Group{
   this.soles.length=0
   const taken=new Uint16Array(shirts.length)
   const room=p.inside?sim.access.find(a=>a.id===p.inside):undefined
-  const limit=[180,300,490,780][quality]
+  const limit=Math.max([180,300,490,780][quality],frame?.reach??0)
   // Only bodies awake in the simulation can be within the crowd range.
   const all=(sim.active??sim.state.zombies).filter(a=>a.inside===p.inside&&poses(a,p)<limit**2)
   const near=this.menagerie.draw(all,sim,p,quality,dt,q=>room?lobbyY(room,q.z):paving&&!p.roof&&q.y>=0?paving.height(q.x,q.z,sim.ground(q.x,q.z,q.y)):sim.support(q.x,q.z,q.y+.5).y,view)
@@ -905,7 +906,7 @@ export class Horde extends T.Group{
     const held=swing?.weight??0,gape=held*(swing?.jaw??0)
     const pant=.5+.5*Math.sin(breath*(1.08+.24*phase)+phase*stride)
     const open=z.dead?.17:jaw(z,own.spent,Math.min(1,(.055+.16*phase+(rush?.41:.19)*pant)*(1-held)+gape))
-    if(carved){gesture(bones,phase,breath,open,held,!!z.dead,prone||!upright,swing?.open);wear(m,who!,breath,clock.poise*(1-held),crawl,!feeding&&!kneed&&!aloft)}
+    if(carved){gesture(bones,phase,breath,open,held,!!z.dead,prone||!upright,swing?.open);wear(m,who!,breath,clock.poise*(1-held),crawl,!feeding&&!kneed&&!aloft,warmth(z))}
     else{
      m.morphTargetInfluences![0]=z.dead?0:eyelidWeight(breath/2.35,phase)
      m.morphTargetInfluences![1]=open
@@ -982,7 +983,7 @@ export class Horde extends T.Group{
     if(view&&!view.intersectsSphere(this.bounds.copy(this.far.envelope).applyMatrix4(o.matrix)))continue
     phase.setXYZ(mesh.count,motion.from,motion.to,motion.weight)
     const tint=z?lights[variant]:shirt.setHex(personOf(a.id).dyes.top)
-    palette.setXYZW(mesh.count,tint.r,tint.g,tint.b,variant+64*(who?who.lost&63:0))
+    palette.setXYZW(mesh.count,tint.r,tint.g,tint.b,variant+64*(who?who.lost&63:0)+.999*(z?warmth(z):heats.survivor))
     if(who&&!z!.dead&&this.eyes.wants(poses(a,p)))this.eyes.far(this.far.glances,motion.from,motion.to,motion.weight,o.matrix,who.seed)
     mesh.setMatrixAt(mesh.count++,o.matrix)
    }

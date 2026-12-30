@@ -119,8 +119,8 @@ test('a crowd of 500 shares one indexed animated mesh with stable colors and no 
   assert.ok(mesh.geometry.index)
   assert.equal(mesh.count, 500)
   const { palette, region, skinWeight } = mesh.geometry.attributes
-  // What a body has lost is packed above its look.
-  assert.equal(new Set(zombies.map((_, i) => palette.getW(i) % 64)).size, looks)
+  // What a body has lost is packed above its look, and how warm it is behind the point.
+  assert.equal(new Set(zombies.map((_, i) => Math.floor(palette.getW(i)) % 64)).size, looks)
   assert.equal(new Set(Array.from({ length: region.count }, (_, i) => region.getX(i))).size, 7)
   assert.ok(skinWeight.array.some((x) => x > 0 && x < 1))
   const instance = new T.Matrix4()
