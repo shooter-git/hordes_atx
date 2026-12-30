@@ -89,7 +89,7 @@ const load = async () => {
   scene.add(stairs, sky, sun, sun.target, ground, lines)
   await MeshoptDecoder.ready
   const bytes = async (f: string) => (await fetch(f)).arrayBuffer()
-  openArsenal(await bytes('arsenal.bin'), MeshoptDecoder)
+  for (const name of ['arsenal', 'gear']) openArsenal(await bytes(name + '.bin'), MeshoptDecoder, name)
   const ktx = new KTX2Loader().setTranscoderPath('basis/').detectSupport(renderer)
   const color = await ktx.loadAsync('survivors-color.ktx2'),
     skins = await ktx.loadAsync('survivors-skin.ktx2'),
