@@ -971,3 +971,41 @@ test('live zoom uses the selected local camera and restores the street view', as
   await page.keyboard.up('c')
   await expectZoom(1)
 })
+
+test('the thermal imager takes the place of the street, goes dark with its battery and gives the street back', async ({ page }, info) => {
+  await boot(page, 'Low', 1, false)
+  await page.locator('#play').click()
+  await expect(page.locator('#hud')).toBeVisible()
+  await page.evaluate(() => {
+    const s = atx.sim.state,
+      p = s.players[atx.local]
+    s.zombies = []
+    s.infiltration = false
+    p.gear[1] = { name: 'Thermal imager', ammo: 100, reserve: 0 }
+    p.slot = 1
+  })
+  const overlay = page.locator('#scope'),
+    seen = () => page.evaluate(() => (atx as unknown as { game: { thermal?: { kind: string; black: boolean } } }).game.thermal)
+  await expect(page.locator('#ammo')).toContainText('100%')
+  await page.mouse.down({ button: 'right' })
+  await expect.poll(seen).toEqual({ kind: 'imager', black: false })
+  await expect(overlay).toHaveAttribute('data-shape', 'imager')
+  await expect(page.locator('#power')).toHaveText('1×')
+  await expect(page.locator('#scope .greys')).toHaveText('White hot')
+  await capture(page, info, 'imager.png')
+  await page.mouse.down()
+  await expect.poll(seen).toEqual({ kind: 'imager', black: true })
+  await page.mouse.up()
+  await expect(page.locator('#scope .greys')).toHaveText('Black hot')
+  await page.mouse.wheel(0, -120)
+  await expect(page.locator('#power')).toHaveText('2×')
+  // Nothing left in it: the glass stays before the eye, and is dark.
+  await page.evaluate(() => (atx.sim.state.players[atx.local].gear[1].ammo = 0))
+  await expect(overlay).toHaveAttribute('data-cells', '0')
+  await expect.poll(seen).toBeUndefined()
+  await expect(overlay).toBeVisible()
+  await capture(page, info, 'flat.png')
+  await page.mouse.up({ button: 'right' })
+  await expect(overlay).toBeHidden()
+  await page.waitForFunction(() => atx.projection().hands && atx.projection().scale === 1)
+})

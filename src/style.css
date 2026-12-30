@@ -872,9 +872,10 @@ body:has(#overlay:not([hidden])) #toast {
   stroke: none;
   transform: translate(-50%, -50%);
 }
+/* A notice comes in over the corner above it. */
 .screen .greys {
   left: 5%;
-  top: 5.5%;
+  bottom: 6%;
 }
 /* What is hot and what is cold in this picture. */
 .screen .ramp {
@@ -990,6 +991,7 @@ body:has(#overlay:not([hidden])) #toast {
   #scope[data-shape=imager] .lens {width: 90vw}
   /* Clear of the right thumb. */
   .screen .cells {right: auto;left: 5%}
+  .screen .greys {bottom: auto;top: 5.5%}
 }
 /* Being hurt (src/hurt.ts): the edges closing in, red from the side a blow came
    from, the marks it left, and the black at the end of a run. */
@@ -1675,6 +1677,8 @@ article a {
   #hud:has(#touch:not([hidden])) #scope[data-shape=imager] .lens {
     width:clamp(min(40vw, 90vmin), 94vw - 344px, 114vmin);
   }
+  /* Zoom stands over the corner below. */
+  .screen .greys {bottom:auto;top:5.5%}
 }
 @media (max-width: 700px) and (orientation: landscape) {
   #touch #zoom-step {left:177px}
