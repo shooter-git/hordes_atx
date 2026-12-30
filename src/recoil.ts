@@ -52,6 +52,10 @@ export const feels: Record<string, Feel> = {
   'Nail gun': f({ hip: 0.012, aimed: 0.007, bloom: 0.08, most: 0.9, move: 0.004, climb: 0.0042, drift: 0.003, settle: 0.09, stagger: 0.02, carry: 0.98 }),
   'Flare gun': f({ hip: 0.008, aimed: 0.003, move: 0.006, climb: 0.028, drift: 0.005, settle: 0.2, stagger: 0.2 }),
   'Compound bow': f({ hip: 0.006, aimed: 0.0003, move: 0.009, climb: 0.006, drift: 0.004, settle: 0.14, stagger: 0.4, push: 0.18 }),
+  // The gas goes out of the back: they shove, but hardly climb. What they do to
+  // a body is the blast's.
+  'Rocket launcher': f({ hip: 0.006, aimed: 0.002, move: 0.006, climb: 0.006, drift: 0.002, settle: 0.3, carry: 0.95, stagger: 1.2, push: 1.6 }),
+  Bazooka: f({ hip: 0.006, aimed: 0.002, move: 0.006, climb: 0.006, drift: 0.002, settle: 0.3, carry: 0.93, stagger: 1.2, push: 1.6 }),
   // Each tool has a job. The bat drives three back and the road sign four,
   // neither killing at once. The crowbar and the golf club are for skulls, near
   // and far. The machete is the quickest and wants the head. The shovel and the

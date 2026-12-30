@@ -1,4 +1,4 @@
-import type { Player } from './sim'
+import { weapons, type Player } from './sim'
 import { sightOf } from './sights'
 
 // The camera and interface share one transition. Magnification refers to
@@ -67,10 +67,11 @@ export class CameraFocus {
       this.owner = p
     }
     if (seated || p.hp <= 0) return
-    const name = p.gear[p.slot].name
+    const { name, ammo } = p.gear[p.slot]
     const sight = sightOf(name)
     const kind = gunSight ? 'sight' : sight.kind
-    const active = gunSight || (p.aim && p.reload <= 0)
+    // A spent tube is on its way out of the hands: the eye has left its sight.
+    const active = gunSight || (p.aim && p.reload <= 0 && !(weapons[name].single && ammo === 0 && p.cooldown < 0.74))
     if (kind !== this.kind) {
       this.reset()
       this.owner = p

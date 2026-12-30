@@ -19,6 +19,8 @@ export const supportFits = new Map<string, 'palm' | SupportFit>([
   ['Compound bow', 'palm'],
   ['Lever-action', 'long'],
   ['Double-barrel', 'long'],
+  ['Rocket launcher', 'long'],
+  ['Bazooka', 'long'],
 ])
 
 // Half extents of the space inside the glove, then the offset of the palm
