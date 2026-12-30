@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import config from '../src/data/districts.json'
 import { within } from '../src/city'
-import { low } from '../src/goals'
+import { low, Teacher } from '../src/goals'
 import { outageHour } from '../src/gridPower'
 import { joinStart } from '../src/opening'
 import { destitute, pocket, search } from '../src/scavenge'
@@ -387,6 +387,29 @@ test('getting into a seat with a club in hand brings out a gun before the camera
   p.slot = 0
   run(0.1)
   assert.equal(p.gear[p.slot].name, imager.name)
+})
+
+test('how it is used is said once, to whoever has one in their hands', async () => {
+  const { p, run } = await street(),
+    teacher = new Teacher(),
+    learnt: string[] = [],
+    pass = (seconds: number, c: Command = {}) => {
+      for (let i = 0; i < seconds * 60; i++) {
+        run(1 / 60, c)
+        teacher.step(p, [], 1 / 60)
+      }
+    }
+  teacher.learnt = (id) => learnt.push(id)
+  teacher.begin(false, ['quiet', 'horn', 'turn'])
+  p.slot = 0
+  pass(3)
+  assert.equal(teacher.showing, undefined)
+  p.slot = 1
+  pass(3, look)
+  assert.equal(teacher.showing, 'imager')
+  for (const text of Object.values(teacher.words!)) assert.ok(!/[!—]/.test(text) && text.length < 80)
+  pass(1, { ...look, fire: true })
+  assert.deepEqual([teacher.showing, learnt], [undefined, ['imager']])
 })
 
 test('a second one found is a full battery', async () => {

@@ -18,8 +18,8 @@ export const imager = {
 /**
  * The one a player carries, beside the charge in their gear. spent: seconds
  * looked since the last whole step went, below 0 once it is filling again.
- * black: the greys are turned round, so that what is hot is black. on: it was
- * working at their eye a tick ago. trigger: Fire was down then.
+ * black: the greys are turned round, so that what is hot is black. on: it is
+ * working at their eye. trigger: Fire was down a tick ago.
  */
 export type Lens = { spent: number; black?: boolean; on?: boolean; trigger?: boolean }
 

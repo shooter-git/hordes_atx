@@ -3872,12 +3872,11 @@ export class Simulation extends City{
  }
  /** Whether what this player sees is its picture. */
  looking(p:Player){return this.raised(p)&&p.gear[p.slot].ammo>0}
- // In the hands: Aim raises it and Fire turns its greys round, once a press.
+ // In the hands: Fire turns its greys round, once a press.
  private view(p:Player,c:Command){
-  const l=p.lens??={spent:0},on=this.looking(p),turn=on&&!!c.fire&&!l.trigger
-  if(turn)l.black=!l.black
-  if(turn||on&&!l.on)this.fx('reload',p,'Payload')
-  l.on=on;l.trigger=!!c.fire
+  const l=p.lens!
+  if(this.looking(p)&&c.fire&&!l.trigger){l.black=!l.black;this.fx('reload',p,'Payload')}
+  l.trigger=!!c.fire
  }
  // Looking uses its battery up. In the seat of a working motor vehicle, or by
  // a charging pad that has power, it fills again. Every page of a shared run
@@ -3885,8 +3884,10 @@ export class Simulation extends City{
  private power(p:Player){
   const own=p.gear.find(g=>g.name===imager.name)
   if(!own)return
-  const l=p.lens??={spent:0},whole=imager.last*imager.step/100,full=weapons[imager.name].mag
-  if(this.looking(p))l.spent+=dt
+  const l=p.lens??={spent:0},on=this.looking(p),whole=imager.last*imager.step/100,full=weapons[imager.name].mag
+  if(on&&!l.on)this.fx('reload',p,'Payload')
+  l.on=on
+  if(on)l.spent+=dt
   else if(this.plugged(p))l.spent=Math.max(own.ammo<full?-whole:0,l.spent-dt*imager.last/imager.refill)
   if(Math.abs(l.spent)<whole-1e-6)return
   own.ammo-=Math.sign(l.spent)*imager.step
