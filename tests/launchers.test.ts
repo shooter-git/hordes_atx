@@ -401,8 +401,8 @@ test('neither is fired from the harness of a paramotor or the basket of a balloo
       sim.state.zombies = []
       sim.state.infiltration = false
       // Over the lake, with the guns drawn.
-      Object.assign(v, { x: -700, z: 1330, y: 90, yaw: Math.PI / 2, driver: p.id })
-      if (v.wing) Object.assign(v.wing, { landed: false, inflation: 1, out: 1, gun: true }) && (v.speed = 11)
+      Object.assign(v, { x: -700, z: 1330, y: 90, yaw: Math.PI / 2, speed: v.wing ? 11 : 0, driver: p.id })
+      if (v.wing) Object.assign(v.wing, { landed: false, inflation: 1, out: 1, gun: true })
       if (v.bag) Object.assign(v.bag, { landed: false, lift: 0 })
       p.gear = [{ name, ammo: 1, reserve: 0 }, { name: 'Pistol', ammo: 9, reserve: 0 }]
       Object.assign(p, { x: v.x, y: v.y, z: v.z, vehicle: v.id, slot: 0, roof: '', inside: '' })
