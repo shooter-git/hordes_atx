@@ -102,6 +102,10 @@ test('a thermal picture is the city drawn once, small, without shadows, and leav
   assert.ok(view.render(r, scene, camera, { kind: 'aircraft', black: true }, 10 + 0.5 / rate, true))
   assert.equal(drawn.at(-2)!.target!.width, Math.round((sensors.aircraft.rows * 9) / 16))
   assert.ok(view.render(r, scene, camera, { kind: 'imager', black: false }, 11, true))
+  // An upright phone has the imager's screen across it, so it is the width that counts.
+  assert.equal(drawn.at(-2)!.target!.width, sensors.imager.across)
+  turn(1920, 1080)
+  assert.ok(view.render(r, scene, camera, { kind: 'imager', black: false }, 11.5, true))
   assert.equal(drawn.at(-2)!.target!.height, sensors.imager.rows)
   // The composer's materials put out light, not colours: another target.
   assert.ok(view.render(r, scene, camera, { kind: 'imager', black: false }, 12, false))

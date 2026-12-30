@@ -12,8 +12,12 @@ import { surroundings } from './thermal'
 /** The camera on the Grackle's nose, or the one in the hands, and which way round its greys go. */
 export type Seeing = { kind: 'aircraft' | 'imager'; black: boolean }
 
-/** Rows of the sensor, and how much of its noise there is. */
-export const sensors = { aircraft: { rows: 480, noise: 0.6 }, imager: { rows: 288, noise: 1 } }
+/**
+ * Rows of the picture, how many squares it is wide at least, and how much of
+ * the sensor's noise there is. The imager's screen shows the middle of it:
+ * about 225 rows of 300, on a wide window and on an upright phone.
+ */
+export const sensors = { aircraft: { rows: 480, across: 0, noise: 0.6 }, imager: { rows: 288, across: 334, noise: 1 } }
 /** New pictures a second. */
 export const rate = 30
 
@@ -134,9 +138,9 @@ export class ThermalView {
    * its pictures the screen keeps the last. `cold` is for an eye under water.
    */
   render(r: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera, seeing: Seeing, now: number, direct: boolean, cold = false) {
-    const { rows, noise } = sensors[seeing.kind],
+    const { rows, across, noise } = sensors[seeing.kind],
       { x, y } = r.getDrawingBufferSize(this.screen),
-      height = Math.min(rows, y),
+      height = Math.min(Math.max(rows, Math.round((across * y) / x)), y),
       width = Math.max(1, Math.round((height * x) / y)),
       key = [x, y, seeing.kind, seeing.black].join()
     // A little early will do, or a screen of 60 would sometimes wait for its third.
