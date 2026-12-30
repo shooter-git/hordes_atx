@@ -1,6 +1,6 @@
 import { cues } from './creatures/cues'
 import * as T from 'three'
-import { arms, gunAim, mountedGun, weapons, type Fire, type Player, type Simulation, type Sfx, type Zombie } from './sim'
+import { arms, gunAim, hullGap, mountedGun, weapons, type Fire, type Player, type Simulation, type Sfx, type Zombie } from './sim'
 import { rocket } from './balloonKits'
 import { dist } from './city'
 import { barGlow } from './fleetModel'
@@ -10,10 +10,12 @@ import { headOf } from './headZone'
 import { flareGun, fromHand, type Leaves } from './flight'
 import { caseCaps, chip, chipCaps, Litter, spent } from './litter'
 import { bleed, stain } from './bleed'
+import { launcher } from './launchers'
 import { lampOn } from './darkness'
 import { fire, glow, look, noise, Puffs, turn, type Puff } from './puffs'
 import { mark, pools, Scars } from './scars'
 import { Openings, type Pane } from './panes'
+import { SpentTubes, tubes } from './spentTubes'
 import { groundSurface, namedSurface, struck, wallSurface, type Surface } from './surfaces'
 import { waterAt } from './waterside'
 import { dyingAway } from './nerves'
@@ -80,6 +82,10 @@ export class Effects extends T.Group {
   hearth?: { key: string; at: T.Vector3; hue: number; power: number }
   private leaves?: Leaves
   private lastShot = { t: -9, name: '' }
+  private spent = new SpentTubes((at, hard) => this.heard.push({ name: 'tube', at: at.clone(), gain: Math.min(1, hard / 4) }))
+  // Rockets on their way: where each was last seen, which way it was going and
+  // how far it has gone since its last smoke. Kept a moment after it has struck.
+  private rockets = new Map<string, { at: T.Vector3; way: T.Vector3; owed: number; seen: number }>()
   private heat = 0
   private wisp = 0
   private night = 0
@@ -93,7 +99,7 @@ export class Effects extends T.Group {
   kindOf?: Surface
   constructor() {
     super()
-    this.add(this.burst, this.openings, this.scars, this.chips, this.brass, this.hulls, this.puffs)
+    this.add(this.burst, this.openings, this.scars, this.chips, this.brass, this.hulls, this.puffs, this.spent)
     this.ray.firstHitOnly = true
   }
   // The light and haze everything drawn here should sit in. `haze`: per metre, at the eye.
@@ -188,6 +194,8 @@ export class Effects extends T.Group {
       this.later.length = 0
       this.burning.clear()
       this.pooled.clear()
+      this.rockets.clear()
+      this.spent.empty()
       this.activeRoom = p.inside
       this.burst.intensity = 0
     }
@@ -207,6 +215,13 @@ export class Effects extends T.Group {
     }
     for (const e of events) if (e.type === 'shot' && e.id === p.id) this.lastShot = { t: this.time, name: e.name }
     for (const e of events) this.react(e, sim, p, camera, city, room, hands)
+    const cast = hands?.handling.tossed
+    if (hands && cast) {
+      // It goes on from the hand that let it go.
+      hands.updateWorldMatrix(true, false)
+      const at = hands.localToWorld(cast.at.clone()), turned = hands.getWorldQuaternion(new T.Quaternion())
+      this.spent.toss(cast.name, at, turned.clone().multiply(cast.turned), cast.out.clone().applyQuaternion(turned), this.floor(at.x, p.y, at.z))
+    }
     if (hands?.visible) this.handle(p, hands, dt, sim.state.vehicles.find((v) => v.id === (p.vehicle || p.seat))?.yaw)
     this.fly(sim, p, camera, dt)
     this.trace(sim, p, camera)
@@ -221,6 +236,7 @@ export class Effects extends T.Group {
     this.chips.update(dt)
     this.brass.update(dt)
     this.hulls.update(dt)
+    this.spent.update(dt)
     // A jolt is a few quick swings of the head, not noise on every frame.
     const s = Math.min(1, this.shake), t = this.time
     this.jar.x = s * 0.05 * (noise(t * 13, 1, 5) - 0.5) * 2
@@ -231,10 +247,10 @@ export class Effects extends T.Group {
   }
 
   private react(e: Sfx, sim: Simulation, p: Player, camera: T.PerspectiveCamera, city: Downtown, room?: T.Mesh, hands?: Hands) {
-    if (e.type === 'blast') this.explode(e, sim, p, city)
+    if (e.type === 'blast') this.explode(e, sim, p, city, room)
     else if (e.type === 'hit') this.wound(e, sim, p, city)
     else if (e.type === 'death') this.fall(e, sim)
-    else if (e.type === 'shot') this.report(e, sim, p, camera, hands)
+    else if (e.type === 'shot') this.report(e, sim, p, camera, city, room, hands)
     else if (e.type === 'impact') this.strike(e, sim, p, camera, city, room)
     else if (e.type === 'brood') {
       // A crawler slides out of its caul in a spray of fluid.
@@ -293,7 +309,7 @@ export class Effects extends T.Group {
   }
 
   // ---- Shots ----
-  private report(e: Sfx, sim: Simulation, p: Player, camera: T.PerspectiveCamera, hands?: Hands) {
+  private report(e: Sfx, sim: Simulation, p: Player, camera: T.PerspectiveCamera, city: Downtown, room?: T.Mesh, hands?: Hands) {
     const w = arms(e.name)
     if (!w || !(['shot', 'scope', 'spread'].includes(w.kind) || (w.kind === 'blast' && w.reload))) return
     const mine = e.id === p.id, q = mine ? p : sim.state.players[e.id]
@@ -324,8 +340,8 @@ export class Effects extends T.Group {
       return
     }
     if (!q || q.inside !== p.inside) return
-    const flare = e.name === flareGun, [smoke, bright] = flare ? [5, 12] : (reports[e.name] ?? [0, 0])
-    if (!smoke) return
+    const flare = e.name === flareGun, tube = tubes[e.name], [smoke, bright] = flare ? [5, 12] : (reports[e.name] ?? [0, 0])
+    if (!smoke && !tube) return
     const yaw = q.yaw, c = Math.cos(q.pitch ?? 0), dir = V(Math.sin(yaw) * c, Math.sin(q.pitch ?? 0), -Math.cos(yaw) * c)
     let at: T.Vector3
     if (mine && hands?.visible) {
@@ -337,6 +353,7 @@ export class Effects extends T.Group {
       const off = this.leaves?.(q.id, V(0, 0, 0)), eye = sim.eyes(q)
       at = off ? off.add(ahead.set(eye.x, eye.y, eye.z)) : V(e.x, e.y + 1.35, e.z).addScaledVector(dir, 0.75)
     }
+    if (tube) return this.launched(e.name, q, mine, at, dir, city, room)
     // Held down, a rifle lights the street with a steady glow, not a strobe.
     const quick = Math.min(1, this.heat)
     // Lit from a stride ahead: at the muzzle it would bleach the hands, which
@@ -385,6 +402,83 @@ export class Effects extends T.Group {
       size: 0.07 + 0.014 * smoke, grow: 7 + Math.random() * 5, life: 0.5 + Math.random() * 0.8, look: look.smoke + (i % 3), alpha: 0.17 * clear, drag: 3.6, fall: -0.12, roll: turn(), spin: wobble(1), wind: 1, rise: 0.08,
     }))
     if (w.kind === 'spread' || flare) this.sparks(at.clone().addScaledVector(dir, 0.1), flare ? 6 : 4, 9, flare ? 0xff8a70 : 0xffc070, 0.16, dir)
+  }
+  // A rocket leaves a shoulder tube. What drives it goes out of the back: a long
+  // flame, then smoke and the dust it lifts, as far as it is open there. A wall
+  // throws it aside and back. There is little at the mouth, and it is gone from the
+  // shooter's own view before the rocket has struck.
+  private launched(name: string, q: Player, mine: boolean, at: T.Vector3, dir: T.Vector3, city: Downtown, room?: T.Mesh) {
+    const s = this.stand!, indoors = !!s.p.inside, wind = indoors ? 0 : 1, back = dir.clone().negate(), end = at.clone().addScaledVector(back, tubes[name])
+    // The eye is about above the grip, a little ahead of the open end.
+    const clear = Math.max(0.3, s.sim.rear(q).clear - 0.4), free = clear / 6.6, side = V(-dir.z, 0, dir.x).normalize(), over = side.clone().cross(dir)
+    const ground = this.floor(end.x, end.y, end.z), low = end.y - ground < 3
+    // It lights the street from behind whoever fired, and never bleaches their hands.
+    const lamp = Math.min(2.8, clear * 0.7)
+    this.flare(end.clone().addScaledVector(back, lamp).add(V(0, 0.2, 0)), 0xffb070, mine ? 70 : 90, 10)
+    this.shake = Math.max(this.shake, mine ? 0.6 : 0.6 / Math.max(1, dist(q, s.p) / 4))
+    this.puffs.emit(0xffd9a0, { ...at, size: mine ? 0.95 : 1.2, life: 0.06, look: look.star, mode: glow, roll: turn(), r: 2, g: 2, b: 2 })
+    this.puffs.emit(0xffb878, { ...at.clone().addScaledVector(dir, 0.3), size: mine ? 1.7 : 3, life: 0.1, look: look.glow, mode: glow, alpha: mine ? 0.32 : 0.5 })
+    // A ring of smoke round the mouth, thrown wide of the line.
+    this.spray(11, 0xd6d1c7, (i) => {
+      const a = i * 0.571 + wobble(0.3), out = side.clone().multiplyScalar(Math.cos(a)).addScaledVector(over, Math.sin(a)), k = 3 + 1.6 * Math.random(), on = 4 * Math.random()
+      return { ...at.clone().addScaledVector(out, 0.07), vx: out.x * k + dir.x * on, vy: out.y * k + dir.y * on, vz: out.z * k + dir.z * on, size: 0.13, grow: mine ? 4 : 6, life: (mine ? 0.26 : 0.8) * (0.8 + 0.5 * Math.random()), look: look.smoke + (i % 3), alpha: mine ? 0.2 : 0.34, drag: 4, roll: turn(), spin: wobble(1.5), wind }
+    })
+    // The flame, longer than the tube and gone in a tenth of a second.
+    const reach = Math.min(clear, 4)
+    // Not for whoever fires: it would lie over their own hands from behind the eye.
+    if (!mine) {
+      this.puffs.emit(0xffe0b0, { ...end.clone().addScaledVector(back, reach * 0.45), vx: back.x, vy: back.y, vz: back.z, size: 0.6, streak: reach, life: 0.07, look: look.glow, mode: glow, r: 1.6, g: 1.6, b: 1.6 })
+      this.puffs.emit(0xffc478, { ...end.clone().addScaledVector(back, 0.3), size: 2.1, life: 0.08, look: look.star, mode: glow, roll: turn(), r: 2.4, g: 2.4, b: 2.4 })
+      this.puffs.emit(0xff9a48, { ...end.clone().addScaledVector(back, 0.8), size: 4, life: 0.14, look: look.glow, mode: glow, alpha: 0.55 })
+      this.spray(16, flames, (i) => {
+        const k = (9 + 34 * Math.random()) * Math.min(1, free * 1.3), v = back.clone().multiplyScalar(k).add(V(wobble(0.2) * k, wobble(0.2) * k, wobble(0.2) * k))
+        return { ...end.clone().addScaledVector(back, 0.1 + 0.05 * i), vx: v.x, vy: v.y, vz: v.z, size: 0.34 + 0.012 * k, grow: 2.6, life: 0.12 + 0.16 * Math.random(), look: look.smoke + (i % 3), mode: fire, drag: 7, roll: turn(), spin: wobble(3) }
+      })
+      this.sparks(end, 14, 24 * Math.min(1, free + 0.2), [0xffd890, 0xff9a40], 0.4, back)
+    }
+    // The cone of smoke: fast near the middle, and wider the farther it has got.
+    this.spray(24, [0xddd8cd, 0xc6c0b4, 0xb1aa9d], (i) => {
+      const wide = 0.4 + 0.6 * Math.random(), k = (3 + 21 * Math.random()) * free, v = back.clone().multiplyScalar(k).addScaledVector(side, wobble(0.95) * k * wide).addScaledVector(over, wobble(0.8) * k * wide)
+      return { ...end.clone().addScaledVector(back, 0.2), vx: v.x, vy: v.y, vz: v.z, size: 0.4 + 0.02 * k, grow: 4.6, life: 1.7 + 2.4 * Math.random(), look: look.smoke + (i % 3), alpha: 0.5, drag: 3.3, fall: -0.12, roll: turn(), spin: wobble(0.8), wind, rise: 0.03, floor: ground + 0.55, bounce: 0.1 }
+    })
+    if (low) {
+      // Dust off the ground under it, and out from round the shooter's feet.
+      const under = struck[this.under(end.x, end.y, end.z, city)], flat = V(back.x, 0, back.z)
+      this.spray(18, under.dust, (i) => {
+        const feet = i % 3 === 0, d = feet ? 0.4 : 0.5 + (clear - 0.5) * Math.random(), a = turn(), k = feet ? 5 + 2 * Math.random() : 1.5 + 2.5 * Math.random(), x = end.x + flat.x * d, z = end.z + flat.z * d
+        return { x, y: ground + 0.35, z, vx: Math.cos(a) * k + (feet ? 0 : flat.x * 6 * free), vy: feet ? 0.3 : 0.9 + 1.3 * Math.random(), vz: Math.sin(a) * k + (feet ? 0 : flat.z * 6 * free), size: feet ? 0.28 : 0.45, grow: feet ? 3 : 4.2, life: (feet ? 0.5 : 1.5) + (feet ? 0.5 : 1.2) * Math.random(), look: look.smoke + (i % 3), alpha: feet ? 0.28 : 0.42, drag: 2.8, roll: turn(), spin: wobble(1), wind, rise: 0.06 }
+      })
+      this.scraps(V(end.x + flat.x, ground + 0.1, end.z + flat.z), 7, 5 * free + 1, under.chip, 0.03, flat.setY(0.5))
+    }
+    // Somebody else's spent tube, from about where they let go of it.
+    if (!mine && weapons[name].single)
+      this.after(0.95, () => {
+        const along = V(Math.sin(q.yaw), 0, -Math.cos(q.yaw)), left = V(along.z, 0, -along.x)
+        this.spent.toss(name, V(q.x, q.y + 0.75, q.z).addScaledVector(left, 0.6).addScaledVector(along, 0.35), new T.Quaternion().setFromEuler(new T.Euler(-0.5, 0.9 - q.yaw, 0.6, 'YXZ')), left.multiplyScalar(1.5).setY(-2.5), this.floor(q.x, q.y, q.z))
+      })
+    if (clear > 6.4) return
+    // Against a wall: it spreads over it and comes back, and leaves it black.
+    this.ray.set(end, back)
+    this.ray.far = clear + 1.5
+    const wall = room ? this.ray.intersectObject(room, false)[0] : this.ray.intersectObjects(city.collision, false)[0]
+    if (!wall?.face) return
+    const n = wall.face.normal.clone().transformDirection(wall.object.matrixWorld)
+    if (n.dot(back) > 0) n.negate()
+    if (n.y > 0.7) return
+    const spot = wall.point.clone().addScaledVector(n, 0.01), face = struck[room ? 'plaster' : wallSurface(wall)], close = 1 - wall.distance / 7
+    this.spray(20 * close + 6, [...face.dust, 0xcfc9bd], (i) => {
+      const v = V(wobble(2), wobble(2), wobble(2)).projectOnPlane(n).normalize().multiplyScalar((3 + 5 * Math.random()) * (0.4 + close)).addScaledVector(n, 1 + 3.4 * close * Math.random())
+      return { ...spot.clone().addScaledVector(n, 0.15), vx: v.x, vy: v.y + 0.3, vz: v.z, size: 0.5, grow: 4.2, life: 1.4 + 1.8 * Math.random(), look: look.smoke + (i % 3), alpha: 0.5, drag: 2.7, roll: turn(), spin: wobble(1), wind, rise: 0.05, floor: ground + 0.1, bounce: 0.1 }
+    })
+    this.scraps(spot, 12 * close, 4, face.chip, 0.03, n)
+    this.scars.stamp(0xffffff, { ...spot, n, size: 1.1 + 0.3 * wall.distance, life: 90, look: mark.scorch, alpha: 0.9 * close, turn: turn() })
+    if (!indoors) this.openings.blast(spot.clone().addScaledVector(n, 0.5), 2.6, city, 2).forEach((pane, i) => this.after(0.02 + i * 0.04, () => this.cascade(pane, 5)))
+  }
+  // What the ground is made of at a place.
+  private under(x: number, y: number, z: number, city: Downtown): Surface {
+    if (this.stand!.p.inside) return 'concrete'
+    const bare = this.stand!.sim.ground(x, z, y)
+    return groundSurface(x, z, city.paving.height(x, z, bare) > bare + 0.04)
   }
   // The brass the hands throw out, a hot barrel's smoke, a chainsaw's breath.
   private handle(p: Player, hands: Hands, dt: number, heading?: number) {
@@ -443,7 +537,8 @@ export class Effects extends T.Group {
         this.flare(at, 0xff5a44, 14, 8)
         this.sparks(at, 2, 2, 0xff7a5c, 0.5)
         this.puffs.emit(0xc9aaa4, { ...at, vx: wobble(0.4), vy: 0.2, vz: wobble(0.4), size: 0.1, grow: 6, life: 1.8, look: look.smoke, alpha: 0.35, roll: turn(), wind: 1 })
-      } else if (b.name === 'Molotov') {
+      } else if (launcher(b.name)) this.trail(b, at, camera)
+      else if (b.name === 'Molotov') {
         if (Math.random() < dt * 45) this.puffs.emit(0xffffff, { ...at, vy: 0.5, vx: wobble(0.3), vz: wobble(0.3), size: 0.24 - 0.14 * near, life: 0.3, look: look.flame + 1, mode: fire })
         this.flare(at, 0xff9040, 5, 8)
       } else if (b.name === rocket) {
@@ -467,6 +562,37 @@ export class Effects extends T.Group {
       }
     }
     this.from = now
+    for (const [id, r] of this.rockets) if (this.time - r.seen > 0.5) this.rockets.delete(id)
+  }
+  // A rocket: a motor too bright to look at, and smoke that hangs where it has
+  // been. It is laid by the metre and not by the frame, and thinner the farther off,
+  // or one shot would have the whole of a phone's smoke.
+  private trail(b: { id: string; vx: number; vy: number; vz: number }, at: T.Vector3, camera: T.Camera) {
+    const way = V(b.vx, b.vy, b.vz).normalize(), tail = at.clone().addScaledVector(way, -0.24), far = camera.position.distanceTo(at)
+    const glare = Math.min(0.3 + 0.012 * far, 0.12 * far)
+    this.puffs.now(0xff9c48, { ...tail, size: glare * 2.4, look: look.glow, mode: glow, alpha: 0.8 })
+    this.puffs.now(0xfff0d8, { ...tail, size: glare, look: look.glow, mode: glow, r: 2.5, g: 2.5, b: 2.5 })
+    this.puffs.line(0xffb866, tail.clone().addScaledVector(way, -1.7), tail, 0.17, 0.9)
+    this.sparks(tail, 1.4, 4, [0xffd890, 0xff9a40], 0.4)
+    this.flare(tail, 0xffa860, 36, 10)
+    let r = this.rockets.get(b.id)
+    if (!r) this.rockets.set(b.id, (r = { at: tail.clone(), way, owed: 0, seen: 0 }))
+    const gone = r.at.distanceTo(tail), gap = (0.5 + 0.03 * far) / this.puffs.rich
+    let d = gap - r.owed
+    for (; d < gone; d += gap) {
+      const spot = r.at.clone().lerp(tail, d / gone), line = spot.clone().sub(camera.position), away = line.length()
+      // Close to the eye it goes at once, so that the shot can be followed. Seen from
+      // the side it is one long rope and not a row of balls.
+      const stays = Math.min(1, Math.max(0, (away - 3) / 20)), rope = Math.abs(line.dot(way)) < 0.85 * away
+      this.puffs.emit(0xdad6cd, {
+        ...spot, ...(rope ? { vx: -0.6 * way.x, vy: wobble(0.1) - 0.6 * way.y, vz: -0.6 * way.z, streak: 4.6 * gap } : { vx: wobble(0.8) - 2 * way.x, vy: wobble(0.6) - 2 * way.y, vz: wobble(0.8) - 2 * way.z, drag: 1.6 }),
+        size: 0.24 + 0.006 * away, grow: 4 + 2 * stays, life: 0.45 + 2.6 * stays * (0.7 + 0.5 * Math.random()), look: look.smoke + Math.floor(Math.random() * 3), alpha: 0.2 + 0.26 * stays, roll: turn(), spin: wobble(0.8), wind: this.stand!.p.inside ? 0 : 1, rise: 0.04,
+      })
+    }
+    r.owed = gone - (d - gap)
+    r.at.copy(tail)
+    r.way.copy(way)
+    r.seen = this.time
   }
 
   // A bomb lying where it landed, its fuse spitting: a red eye that blinks
@@ -617,7 +743,8 @@ export class Effects extends T.Group {
     at.x += dir.x * near - dir.z * aside
     at.z += dir.z * near + dir.x * aside
     const club = blunt.has(name), blade = w?.kind === 'melee' && !club, saw = name === 'Chainsaw', spread = w?.kind === 'spread'
-    const much = e.name === 'blast' ? 1.1 : e.name === 'snap' ? 0.25 : club ? 0.5 : spread ? 1.5 : 1
+    // A blast says where it struck only for the one a rocket went into.
+    const much = e.name === 'blast' ? (e.spot ? 2 : 1.1) : e.name === 'snap' ? 0.25 : club ? 0.5 : spread ? 1.5 : 1
     // A swung blade carries its spray sideways.
     const swept = blade && !saw ? V(-dir.z, 0.1, dir.x).multiplyScalar(Math.random() < 0.5 ? -1.6 : 1.6) : V(0, 0, 0)
     const night = this.unlit(at)
@@ -649,7 +776,8 @@ export class Effects extends T.Group {
   }
 
   // ---- Explosions ----
-  private explode(e: Sfx, sim: Simulation, p: Player, city: Downtown) {
+  private explode(e: Sfx, sim: Simulation, p: Player, city: Downtown, room?: T.Mesh) {
+    if (launcher(e.name)) return this.pierce(e, sim, p, city, room)
     const k = (arms(e.name)?.radius ?? 9) / 9, far = Math.max(1, dist(e, p)), at = V(e.x, e.y + 0.8, e.z)
     const ground = this.floor(e.x, e.y, e.z)
     if (e.name === flareGun) return this.star(at, k)
@@ -688,6 +816,111 @@ export class Effects extends T.Group {
     })
     this.scraps(at, 22, 15 * k ** 0.5, 0x4a4238, 0.15, V(0, 1, 0))
     this.onGround(0xffffff, { x: e.x, y: ground, z: e.z, size: 5.2 * k, life: 110, look: mark.scorch, alpha: 0.95, turn: turn() }, 1.4)
+  }
+  // A rocket goes in. Faster and harder than a bomb left to burn down: a white flash,
+  // fingers of whatever it struck thrown back the way it came, and black smoke after
+  // it. The run says what it struck and how far that was off the ground; the way it
+  // was coming gives the height, and a ray the wall.
+  private pierce(e: Sfx, sim: Simulation, p: Player, city: Downtown, room?: T.Mesh) {
+    const k = (arms(e.name)?.radius ?? 5) / 5.5, far = Math.max(1, dist(e, p)), wind = p.inside ? 0 : 1
+    const way = V(0, 0, 0), point = V(e.x, e.y + 0.8, e.z)
+    let best = 3
+    for (const r of this.rockets.values()) {
+      const x = e.x - r.at.x, z = e.z - r.at.z, flat = Math.hypot(r.way.x, r.way.z), on = flat > 0.05 ? (x * r.way.x + z * r.way.z) / flat ** 2 : 0
+      const off = Math.hypot(x - r.way.x * on, z - r.way.z * on)
+      if (off >= best || on < -1) continue
+      best = off
+      way.copy(r.way)
+      point.y = Math.max(e.y, flat > 0.05 ? r.at.y + r.way.y * on : e.y)
+    }
+    if (!way.lengthSq()) {
+      // Not seen on its way: from whoever fired it.
+      const q = sim.state.players[e.id] ?? p
+      way.set(e.x - q.x, e.y - q.y, e.z - q.z).normalize()
+      if (!way.lengthSq()) way.set(0, -1, 0)
+    }
+    this.shake = Math.max(this.shake, Math.min(1, (6 * k) / far))
+    const pool = p.inside ? undefined : waterAt(sim, e.x, e.z)
+    if (pool && point.y < pool.y + 0.4) return this.plume(point.setY(pool.y), k)
+    this.ray.set(point.clone().addScaledVector(way, -1.2), way)
+    this.ray.far = 2.4
+    const hit = room ? this.ray.intersectObject(room, false)[0] : this.ray.intersectObjects(city.collision, false)[0]
+    const ground = this.floor(e.x - way.x * 0.8, point.y, e.z - way.z * 0.8), low = point.y - ground < 1.6
+    const car = p.inside ? undefined : sim.state.vehicles.find((v) => Math.abs(v.x - e.x) < 9 && Math.abs(v.z - e.z) < 9 && hullGap(v, e.x, e.z) < 0.3 && point.y < v.y + 5)
+    const n = V(0, 1, 0)
+    if (hit?.face && !car) {
+      n.copy(hit.face.normal).transformDirection(hit.object.matrixWorld)
+      if (n.dot(way) > 0) n.negate()
+    } else if (car || !low) n.copy(way).negate().add(V(0, 0.35, 0)).normalize()
+    const wall = !!hit && n.y < 0.7 && !car, made: Surface = car ? 'metal' : room ? (wall ? 'plaster' : 'concrete') : wall ? wallSurface(hit) : this.under(e.x, point.y, e.z, city)
+    const stuff = struck[made], at = point.clone().addScaledVector(n, 0.4)
+    if (!p.inside) {
+      const out = this.openings.blast(at, 15 * k, city)
+      out.slice(0, 10).forEach((pane, i) => this.after(0.02 + pane.at.distanceTo(at) / 340, () => this.cascade(pane, i < 4 ? 6 : 3)))
+    }
+    this.flare(at.clone().addScaledVector(n, 0.8), 0xffc890, 1200 * k * k, 15)
+    this.puffs.emit(0xfffaf0, { ...at, size: 8.5 * k, life: 0.07, look: look.star, mode: glow, roll: turn(), r: 3, g: 3, b: 3 })
+    this.puffs.emit(0xffc078, { ...at, size: 12 * k, life: 0.15, look: look.glow, mode: glow, alpha: 0.9 })
+    this.puffs.emit(0xfff2dc, { ...at, size: 1.2 * k, grow: 14, life: 0.15, look: look.ring, mode: glow, alpha: 0.07 })
+    if (low) this.scars.stamp(0xffe8c8, { x: e.x, y: ground + 0.05, z: e.z, n: this.slope(e.x, ground, e.z, 1.5), size: 17 * k, from: 0.08, spread: 0.24, life: 0.3, look: mark.ripple, add: 1, alpha: 0.2 })
+    // Anywhere on the side it came from.
+    const away = (up: number) => {
+      const v = V(wobble(2), wobble(2), wobble(2)).normalize()
+      if (v.dot(n) < 0) v.reflect(n)
+      return v.addScaledVector(n, up).normalize()
+    }
+    this.spray(15, flames, (i) => {
+      const v = away(0.5).multiplyScalar((7 + 15 * Math.random()) * k)
+      return { ...at, vx: v.x, vy: v.y, vz: v.z, size: (0.8 + 0.8 * Math.random()) * k, grow: 2.7, life: 0.2 + 0.34 * Math.random(), look: look.smoke + (i % 3), mode: fire, drag: 6, fall: -2, roll: turn(), spin: wobble(3) }
+    })
+    // Seven fingers of dirt or stone, each drawn out along its own way.
+    const fingers = Math.max(4, this.puffs.many(7))
+    for (let i = 0; i < fingers; i++) {
+      const v = away(0.55), speed = (15 + 14 * Math.random()) * k ** 0.5
+      for (let j = 0; j < 4; j++) {
+        const fast = speed * (1 - 0.2 * j)
+        this.puffs.emit(stuff.dust[(i + j) % 2], { ...at.clone().addScaledVector(v, 0.3), vx: v.x * fast, vy: v.y * fast, vz: v.z * fast, size: (0.3 + 0.2 * j) * k, grow: 3, life: 0.9 + 0.7 * Math.random() + 0.2 * j, look: j ? look.smoke + (j % 3) : look.grit, alpha: 0.75 - 0.1 * j, drag: 3.1, fall: 4.5 - j, roll: turn(), spin: wobble(1.2), wind: 0.5 * wind })
+      }
+    }
+    this.spray(17, [0x0e0c0b, 0x1c1816, 0x2b2623], (i) => {
+      const v = away(0.3).multiplyScalar((2 + 7 * Math.random()) * k)
+      return { ...at, vx: v.x, vy: v.y + 1.6 * Math.random(), vz: v.z, size: 1.3 * k, grow: 3.4, life: 3.4 + 3 * Math.random(), look: look.smoke + (i % 3), alpha: 0.84, drag: 2.4, fall: -0.5, roll: turn(), spin: wobble(0.7), wind: 0.9 * wind, rise: 0.04, floor: ground + 0.2, bounce: 0.1 }
+    })
+    if (low)
+      this.spray(16, [...stuff.dust, 0xa89f90], (i) => {
+        const a = turn(), out = (9 + 9 * Math.random()) * k
+        return { x: at.x, y: ground + 0.3, z: at.z, vx: Math.cos(a) * out, vy: 1.6, vz: Math.sin(a) * out, size: 0.7 * k, grow: 3.4, life: 1.1 + 0.9 * Math.random(), look: look.smoke + (i % 3), alpha: 0.42, drag: 3, fall: -0.4, roll: turn(), spin: wobble(1), wind, rise: 0.04 }
+      })
+    // What comes down a wall afterwards.
+    else if (wall) this.spray(8, stuff.dust, (i) => ({ x: point.x + wobble(1.4), y: point.y - 0.3 * Math.random(), z: point.z + wobble(1.4), vx: n.x * 1.4 + wobble(0.8), vy: -1 * Math.random(), vz: n.z * 1.4 + wobble(0.8), size: 0.5, grow: 3.4, life: 1.6 + Math.random(), look: look.smoke + (i % 3), alpha: 0.5, drag: 1, fall: 2.4, roll: turn(), wind, rise: 0.12, floor: ground + 0.2, bounce: 0.1 }))
+    this.spray(car ? 60 : 44, [0xfff0c0, 0xffb050, 0xff7a28], () => {
+      const v = away(0.35).multiplyScalar((9 + 26 * Math.random()) * k ** 0.5)
+      return { ...at, vx: v.x, vy: v.y, vz: v.z, size: 0.03, streak: 0.026, life: 0.4 + 1.1 * Math.random(), look: look.spark, mode: glow, drag: 1, fall: 9.8, floor: ground, bounce: 0.32, r: 3, g: 3, b: 3 }
+    })
+    // What comes up out of a road is darker than its dust.
+    this.scraps(at, 20, 17 * k ** 0.5, n.y > 0.7 && made === 'concrete' ? struck.asphalt.chip : stuff.chip, 0.13, n)
+    this.scraps(at, 8, 20 * k ** 0.5, 0x26241f, 0.08, n)
+    // It stays hot for a moment, and smokes for a good while.
+    const spot = point.clone().addScaledVector(n, 0.012)
+    if (hit && !car) {
+      const lie = { ...hit.point.clone().addScaledVector(n, 0.012), n }
+      this.scars.stamp(0xffffff, { ...lie, size: 4.4 * k, life: 110, look: mark.scorch, alpha: 0.95, turn: turn() })
+      if (wall) this.scars.stamp(stuff.stain, { ...lie, size: 1.3 * k, life: 110, look: made === 'brick' ? mark.brick : mark.hole, turn: turn() })
+      this.scars.stamp(0xff6a20, { ...lie, size: 1.5 * k, life: 1.8, look: mark.ember, add: 1, turn: turn() })
+    } else this.onGround(0xffffff, { x: e.x, y: ground, z: e.z, size: (car ? 5.4 : 4.6) * k, life: 110, look: mark.scorch, alpha: low ? 0.95 : 0.5, turn: turn() }, 1.4)
+    for (let i = 0; i < 7; i++)
+      this.after(0.5 + i * 0.45, () => this.puffs.emit(0x2b2622, { x: spot.x + wobble(0.4), y: spot.y + 0.1, z: spot.z + wobble(0.4), vx: n.x * 0.5 + wobble(0.3), vy: 1.1, vz: n.z * 0.5 + wobble(0.3), size: 0.45, grow: 4.4, life: 2.8, look: look.smoke + (i % 3), alpha: 0.46 - 0.05 * i, drag: 0.5, roll: turn(), spin: wobble(0.6), wind: 1.1 * wind, rise: 0.18 }))
+  }
+  // Into water: no fire to speak of, but a white column that falls back.
+  private plume(at: T.Vector3, k: number) {
+    const { dust, stain } = struck.water
+    this.flare(at.clone().setY(at.y + 0.6), 0xffe0b8, 500 * k, 16)
+    this.puffs.emit(0xfff0d8, { x: at.x, y: at.y + 0.4, z: at.z, size: 4 * k, life: 0.08, look: look.star, mode: glow, roll: turn() })
+    this.spray(34, dust, (i) => {
+      const tall = i % 3 > 0, a = turn(), out = (tall ? 0.5 + Math.random() : 3 + 4 * Math.random()) * k
+      return { ...at, vx: Math.cos(a) * out, vy: (tall ? 8 + 11 * Math.random() : 3 + 3 * Math.random()) * k, vz: Math.sin(a) * out, size: 0.6 * k, grow: 3.6, life: 1.3 + 0.8 * Math.random(), look: i % 2 ? look.spray : look.smoke + (i % 3), alpha: 0.7, drag: 0.5, fall: 9.8, roll: turn(), spin: wobble(1), wind: 0.3, floor: at.y, bounce: 0.05 }
+    })
+    for (const [size, wait] of [[7, 0], [11, 0.25], [15, 0.6]]) this.after(wait, () => this.scars.stamp(stain, { x: at.x, y: at.y + 0.03, z: at.z, size: size * k, from: 0.1, spread: 1.6, life: 2.2, look: mark.ripple, alpha: 0.5 }))
   }
   // A bottle of petrol: glass, a low sheet of flame, little smoke and no bang.
   private splash(at: T.Vector3, ground: number) {
@@ -878,7 +1111,7 @@ export class Effects extends T.Group {
     const lamp = (color: number, x: number, y: number, z: number, size: number, alpha = 1) => this.puffs.now(color, { x, y, z, size, look: look.glow, mode: glow, alpha })
     for (const l of sim.state.lures ?? []) {
       if (l.kind === 'crackers') this.crackle(l)
-      if (l.kind === 'bells' || l.kind === 'speaker' || l.kind === 'show' || l.kind === 'bomb' || l.kind === 'crackers' || Math.hypot(l.x - eye.x, l.z - eye.z) > 320) continue
+      if (l.kind === 'bells' || l.kind === 'speaker' || l.kind === 'show' || l.kind === 'launch' || l.kind === 'bomb' || l.kind === 'crackers' || Math.hypot(l.x - eye.x, l.z - eye.z) > 320) continue
       if (l.kind === 'alarm') {
         if (t % 1 < 0.08) {
           for (const s of [-1.2, 1.2]) lamp(0xffffff, l.x + s, l.y + 2.7, l.z, 2.6)
