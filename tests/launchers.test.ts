@@ -522,4 +522,16 @@ test('on a friend\'s page: their shot is their own, and the harm is the owner\'s
   await room.go(1, { p1: { fire: true, yaw: Math.PI, pitch: 0.2 } })
   await room.go(20)
   assert.deepEqual(heard.filter((e) => e.type === 'hurt').map((e) => [e.id, e.name]), [['p2', 'Blast']])
+  // Blocks off, a rocket is still heard, and nothing else is.
+  a.s.players.p2.z = a.p.z - 500
+  await room.go(20)
+  heard.length = 0
+  a.p.cooldown = a.p.reload = 0
+  a.p.gear = [{ name: bazooka, ammo: 1, reserve: 0 }, { name: 'Pistol', ammo: 9, reserve: 0 }]
+  a.p.slot = 0
+  await room.go(1, { p1: { fire: true, yaw: 0, pitch: 0.2 } })
+  await room.go(70)
+  await room.go(1, { p1: { slot: 1, yaw: 0, pitch: 0.2 } })
+  await room.go(20, { p1: { fire: true, yaw: 0, pitch: 0.2 } })
+  assert.deepEqual(heard.filter((e) => e.type === 'shot').map((e) => e.name), [bazooka])
 })

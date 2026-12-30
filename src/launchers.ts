@@ -35,6 +35,8 @@ export const burst = 60
 // Fired indoors it comes out into the street through the door, and is heard
 // this share as far.
 export const muffled = 0.6
+// How far off people hear one fired, or striking: a thump over the roofs. Metres.
+export const audible = 700
 
 /** How much of the back blast reaches somebody `height` tall standing at `a`: 1 at the tube's end, 0 out of it. `back` is the way it goes, one metre long. */
 export function inBackBlast(from: Pos, back: Pos, a: Pos, height: number, girth = 0.35) {

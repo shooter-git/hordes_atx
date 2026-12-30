@@ -15,6 +15,7 @@
 // like anyone else.
 import { dist } from '../city'
 import { wary } from '../instinct'
+import { audible, launcher } from '../launchers'
 import { hands } from '../openCraft'
 import { setupOf } from '../opening'
 import { newPace, type Pace } from '../pace'
@@ -572,7 +573,11 @@ export class Together {
     const word = (e: Sfx) => e.id === 'herd' || (e.type === 'hurt' && e.name === 'Blast' && e.id === id) || (e.type === 'spawn' && !told && (told = true))
     const events = this.events
       .slice(Math.max(0, since - this.dropped))
-      .filter((e) => word(e) || (!own.has(e.id) && Math.abs(e.x - center.x) < 220 && Math.abs(e.z - center.z) < 220))
+      .filter((e) => {
+        // A rocket is heard blocks away.
+        const far = (e.type === 'shot' || e.type === 'blast') && launcher(e.name) ? audible : 220
+        return word(e) || (!own.has(e.id) && Math.abs(e.x - center.x) < far && Math.abs(e.z - center.z) < far)
+      })
       .slice(-60)
       .map((e) => [e.type, e.id, e.name, round(e.x), round(e.y), round(e.z), ...(e.by ? [e.by, e.kill ? 1 : 0, ...(e.spot ?? []).map(round)] : [])] as Snapshot['e'][number])
     const common = {

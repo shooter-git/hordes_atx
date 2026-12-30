@@ -6,7 +6,7 @@ import { howlerTune } from './creatures/howlerMind'
 import { dist } from './city'
 import { arms, electric, fitted, thermite, thrown, vehicles, type Player, type Pos, type Sfx, type Simulation, type Zombie } from './sim'
 import { cycles, horns, stretch } from './horns'
-import { launcher } from './launchers'
+import { audible, launcher } from './launchers'
 import { kinds, racked } from './reloads'
 import { feelOf } from './recoil'
 import { follow, layers, takes, voices, type Motor } from './motors'
@@ -60,7 +60,7 @@ const tubeSound:Record<'fired'|'struck'|'far',Layer[]>={
 }
 // In metres: how far they are heard, from where on they are only that thump, and
 // how slowly each falls off.
-const tubeRange={heard:700,far:110,near:14,thump:60}
+const tubeRange={heard:audible,far:110,near:14,thump:60}
 // More simultaneous clips than this are dropped, quiet events first.
 const voiceBudget=28
 // Clips the menus use, decoded ahead of the rest.
