@@ -187,3 +187,43 @@ test('anybody can put a friend’s wrecked aircraft back together, the Grackle a
       assert.ok(v.hp >= mended, 'it stands on the ground, and has not come down again')
     }
 })
+
+test('a paramotor in the lake is offered to nobody, and whoever walks off has left the job but not lost the work', async () => {
+  const sim = await createSim(world, ['one', 'two']),
+    s = sim.state,
+    { one, two } = s.players,
+    v = s.vehicles.find((v) => v.wing)!
+  s.infiltration = false
+  const run = (secs: number, c: Command = {}) => {
+    for (let i = 0; i < secs * 60; i++) {
+      s.zombies = []
+      one.hp = two.hp = 100
+      sim.step({ one: i ? {} : c })
+    }
+  }
+  const down = (x: number, z: number) => {
+    Object.assign(v, { x, z, y: sim.ground(x, z), hp: 0, roof: '', speed: 0 })
+    Object.assign(v.wing!, { landed: true, vy: 0 })
+    Object.assign(one, { x: x + 1.4, z, y: v.y, vy: 0, roof: '', inside: '' })
+  }
+  down(-1152, 1110)
+  assert.ok(sim.water(v.x, v.z))
+  for (const role of ['runner', 'mechanic'] as const) {
+    one.role = role
+    run(role === 'mechanic' ? 20 : 0.1)
+    assert.ok(!/repair/i.test(sim.prompt('one')), sim.prompt('one'))
+    assert.equal(v.hp, 0)
+  }
+  one.role = 'runner'
+  down(-1007, 1460)
+  run(10, { use: true })
+  assert.equal(v.wing!.mechanic, 'one')
+  const done = v.wing!.repair!
+  assert.ok(done > 9)
+  one.x += 30
+  run(0.1)
+  assert.ok(!v.wing!.mechanic && v.wing!.repair === done)
+  one.x -= 30
+  run(service.field - 10 + 0.5, { use: true })
+  assert.equal(v.hp, service.fieldHull)
+})

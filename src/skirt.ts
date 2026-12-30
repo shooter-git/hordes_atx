@@ -1,6 +1,6 @@
 // How one of the infected gets round what stands in its way: a parked car, a
-// wall, a rack of bicycles. It takes the shorter way round, turns only as far
-// as it has to, keeps to that side, and comes back to its line as the way
+// wall, a rack of bicycles. It looks a few metres along both sides and takes the
+// shorter way round, turns only as far as it has to, keeps to that side, and comes back to its line as the way
 // opens. Before this it threw itself a quarter turn round at every step it
 // couldn't take, and whoever was caught behind something shook on the spot.
 export type Skirt = {
@@ -15,7 +15,8 @@ export type Skirt = {
   turns: number
 }
 const notch = 0.2
-const widest = 2.9
+/** As far round as it turns: all but back the way it came. */
+export const widest = 2.9
 /** Steps with nothing in the way before it forgets which side it was on. */
 const memory = 60 * 1.5
 // A wall can go on for longer than one side is worth. Each time it changes over
@@ -38,9 +39,10 @@ const exact = (side: number, free: Free) => {
 /**
  * It could not take its step. Gives the side and how far round, or nothing when
  * it is shut in. `free` says whether there is a way at so many radians off its
- * line; `liking` is the side it takes when both are as good.
+ * line; `strides` how many it takes on that side until its line lies open again,
+ * as far as it can see; `liking` is the side it takes when both are as good.
  */
-export function blocked(was: Skirt | undefined, tick: number, liking: number, free: Free): Skirt | undefined {
+export function blocked(was: Skirt | undefined, tick: number, liking: number, free: Free, strides: (side: number) => number = () => Infinity): Skirt | undefined {
   if (was && tick - was.since < patience(was)) {
     const lean = opening(was.side, Math.max(notch, was.lean - notch), free) ?? opening(was.side, notch, free)
     if (lean !== undefined) {
@@ -52,9 +54,17 @@ export function blocked(was: Skirt | undefined, tick: number, liking: number, fr
   const right = exact(1, free),
     left = exact(-1, free)
   if (right === Infinity && left === Infinity) return
-  // Whoever has tried one side goes for the other; the rest take the shorter way.
-  let side = Math.abs(right - left) < 0.04 ? liking : right < left ? 1 : -1
-  if (was) side = (was.side > 0 ? left : right) < Infinity ? -was.side : was.side
+  let side = right === Infinity ? -1 : left === Infinity ? 1 : 0
+  if (!side) {
+    const r = strides(1),
+      l = strides(-1),
+      seen = Math.min(r, l) < Infinity
+    // To the end it can see, the nearer of the two. Where it sees none, whoever has
+    // tried one side goes for the other, and the rest turn as little as they can.
+    if (seen && Math.abs(r - l) > 1) side = r < l ? 1 : -1
+    else if (was) side = -was.side
+    else side = Math.abs(right - left) < 0.04 ? liking : right < left ? 1 : -1
+  }
   return { side, lean: side > 0 ? right : left, since: tick, held: tick, turns: was ? was.turns + 1 : 0 }
 }
 

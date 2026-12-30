@@ -104,7 +104,10 @@ export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'
 // act, left, rests, roused: what holds it, for how long, the tick before which it
 // does nothing sudden again, and that it has noticed someone (src/instinct.ts).
 // sway: damage a Heavy has just taken; knelt: it has been brought to its knee once.
-export type Zombie=Body & {fell?:Fell,reel?:Reel,topple?:number,act?:Act,left?:number,rests?:number,roused?:boolean,sway?:number,knelt?:boolean,blow?:boolean,beast?:Beast,way?:[number,number],stun?:number,shove?:{x:number,z:number},legs?:number,look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
+// skirt: how it is getting round what stands in its way (src/skirt.ts). pressed: how the
+// others have pushed it over the last tenth of a second. leans: the tick until which it
+// reaches over the shoulders of the row in front.
+export type Zombie=Body & {skirt?:Skirt,pressed?:{x:number,z:number},leans?:number,fell?:Fell,reel?:Reel,topple?:number,act?:Act,left?:number,rests?:number,roused?:boolean,sway?:number,knelt?:boolean,blow?:boolean,beast?:Beast,way?:[number,number],stun?:number,shove?:{x:number,z:number},legs?:number,look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
 // ferry: flying itself to a charging pad after a call, from ox, oz through
@@ -193,7 +196,7 @@ import { clamber, topmost } from './heap'
 import { tempo } from './gaits'
 import events from './data/events.json'
 import { carry, fling, lands, reelOf, settled, type Fell, type Reel } from './falls'
-import { blocked, onward, type Skirt } from './skirt'
+import { blocked, onward, widest, type Skirt } from './skirt'
 import { burstPace, calmDown, dull, dullness, facesWalls, heed, heedless, held, mercy, minding, nerve, notice, passing, spared, stands, swerve, type Act } from './instinct'
 import { stature } from './wreck'
 import { feelOf, footingOf, kick, legless, roll, scatter, settle, sightLine, stray, type Recoil } from './recoil'
@@ -1541,7 +1544,7 @@ export class Simulation extends City{
  /** Puts one of the infected somewhere else, for when nobody can see it go. */
  relocate(m:Zombie,to:Pos){
   Object.assign(m,at(to),{tx:to.x,tz:to.z,roof:'',climb:0,speed:0})
-  delete m.meal;delete m.trek;delete m.way;delete m.drawn
+  delete m.meal;delete m.trek;delete m.way;delete m.drawn;delete m.skirt;delete m.pressed;delete m.leans
   calmDown(m)
   this.stale=true
  }
@@ -1578,10 +1581,13 @@ export class Simulation extends City{
  // A downed Grackle or paramotor can be field-repaired anywhere, by anybody and
  // not only by who brought it down; a damaged Grackle on a pad.
  repairJob(v:Vehicle){
-  if(!v.air&&!v.wing||v.driver)return
+  if(!v.air&&!v.wing||v.driver||this.afloat(v))return
   if(v.hp<=0)return {time:service.field,hull:service.fieldHull}
   if(v.air&&v.hp<100&&this.chargers.some(c=>Math.hypot(c.x-v.x,c.z-v.z)<service.padReach&&Math.abs(c.y-v.y)<1.5))return {time:service.repair,hull:100}
  }
+ // A paramotor that came down in the water: mended there, it would be a wreck
+ // again as soon as somebody got in.
+ private afloat(v:Vehicle){return !!v.wing&&v.y<=.3&&this.wet(v.x,v.z)}
  private upkeep(){
   const s=this.state
   for(const v of s.vehicles){
@@ -1601,6 +1607,8 @@ export class Simulation extends City{
   if(!a.mechanic)return
   const m=this.state.players[a.mechanic],job=this.repairJob(v)
   if(!m||m.hp<=0||m.vehicle||!job){delete a.mechanic;delete a.repair;return}
+  // Gone off elsewhere, they have left the job, but what is done of it is done.
+  if(m.inside||dist(m,v)>12){delete a.mechanic;return}
   // It pauses while the mechanic is away from the airframe or under attack.
   if(dist(m,v)>service.reach+.8||!sameLevel(m,v)||m.hurt>3.5)return
   a.repair=(a.repair??0)+dt
@@ -1901,7 +1909,7 @@ export class Simulation extends City{
   if(p.hp<=0||p.vehicle||p.seat||p.held||p.inside||p.helping||p.rig&&p.rig.phase!=='spent')return
   let best:Vehicle|undefined,gap=1.6
   for(const v of this.state.vehicles){
-   if(v.hp>=100||v.bag||v.runaway||v.slung||Math.abs(v.speed)>.5||Math.abs(p.x-v.x)>8||Math.abs(p.z-v.z)>8||!sameLevel(p,v)||v.air&&(!v.air.landed||v.air.salvage!==undefined))continue
+   if(v.hp>=100||v.bag||v.runaway||v.slung||this.afloat(v)||Math.abs(v.speed)>.5||Math.abs(p.x-v.x)>8||Math.abs(p.z-v.z)>8||!sameLevel(p,v)||v.air&&(!v.air.landed||v.air.salvage!==undefined))continue
    const g=hullGap(v,p.x,p.z)
    if(g<gap){best=v;gap=g}
   }
@@ -4474,7 +4482,7 @@ export class Simulation extends City{
   }
   const angle=Math.atan2(tx-m.x,m.z-tz)+(active&&!steered&&!routed&&!m.way?swerve(m,s.tick,distance):0)
   // Past what stands in its way it goes by one side (src/skirt.ts).
-  const led=(parking||routed)&&active||steered,skirt=led?undefined:this.skirts.get(m)
+  const led=(parking||routed)&&active||steered,skirt=led?undefined:m.skirt
   const aim=angle+(skirt?skirt.side*skirt.lean:0)
   const turn=Math.atan2(Math.sin(aim-m.yaw),Math.cos(aim-m.yaw))
   // One who goes by a way round turns within a step, or it would circle the next
@@ -4492,7 +4500,7 @@ export class Simulation extends City{
   // Foam underfoot takes most of a body's pace.
   if(s.foam?.length&&this.inFoam(m))m.speed*=gear.foam.slow
   const d=m.speed*elapsed
-  const x=m.x,z=m.z,y=m.y,step={x:Math.sin(course)*m.speed,z:-Math.cos(course)*m.speed},lately=this.lately.get(m),press=this.push.get(m)??(lately&&still)
+  const x=m.x,z=m.z,y=m.y,step={x:Math.sin(course)*m.speed,z:-Math.cos(course)*m.speed},lately=m.pressed,press=this.push.get(m)??(lately&&still)
   const v=press?among({id:m.id,speed:was},step,press,s.tick,lately):step
   // Held up by the ones in front: it stands and waits its turn.
   if(!v){m.speed=0;return}
@@ -4506,20 +4514,19 @@ export class Simulation extends City{
   const got=Math.hypot(m.x-x,m.z-z),asked=Math.hypot(v.x,v.z)*elapsed
   if(!asked)return
   if(got>asked*.4){
-   if(skirt&&(s.tick+i)%6<elapsed*60&&!onward(skirt,s.tick,off=>this.opens(m,angle+off,asked,.45)))this.skirts.delete(m)
+   if(skirt&&(s.tick+i)%6<elapsed*60&&!onward(skirt,s.tick,off=>this.opens(m,angle+off,asked,.45)))delete m.skirt
    return
   }
   // Up against a wall, some just stay there with their face to it.
   if(!active&&!m.trek&&facesWalls(m)){if(!got)m.speed=0;return}
   // Held up while still coming round: it steps the way it means to go.
   if(this.opens(m,aim,asked)){if(!got)m.y=this.move(m,Math.sin(aim)*asked,-Math.cos(aim)*asked);return}
-  const next=blocked(skirt,s.tick,seeds(m.id)<.5?1:-1,off=>this.opens(m,angle+off,asked))
+  const next=blocked(skirt,s.tick,seeds(m.id)<.5?1:-1,off=>this.opens(m,angle+off,asked),side=>this.strides(m,{x:tx,z:tz},side))
   if(!next){if(!got)m.speed=0;return}
-  if(active||m.trek)this.skirts.set(m,next)
+  if(active||m.trek)m.skirt=next
   // With nowhere to be it strolls off another way.
   else{const off=angle+next.side*next.lean;m.tx=m.x+Math.sin(off)*5;m.tz=m.z-Math.cos(off)*5}
  }
- private skirts=new WeakMap<Zombie,Skirt>()
  // Whether a step at this bearing gets anywhere, and what is `ahead` that way is open too.
  private opens(m:Zombie,bearing:number,d:number,ahead=0){
   const sin=Math.sin(bearing),cos=-Math.cos(bearing)
@@ -4528,18 +4535,38 @@ export class Simulation extends City{
   this.move(q,sin*d,cos*d)
   return (q.x-m.x)*sin+(q.z-m.z)*cos>d*.75
  }
- // One sent a short way off that has got no further for twenty seconds gives it up,
- // or it walks against the same house for the rest of the run and never sleeps.
+ // How many strides it is along this side of what is in the way until the straight
+ // line to where it is going lies open, or Infinity when that is not in the next ten metres.
+ private strides(m:Zombie,to:{x:number,z:number},side:number){
+  const q={id:m.id,x:m.x,y:m.y,z:m.z,yaw:m.yaw,hp:m.hp,inside:m.inside,roof:m.roof,speed:m.speed},stride=.45
+  let lean=.2
+  for(let n=0;n<22;n++){
+   if(dist(q,to)<.6)return n
+   const line=Math.atan2(to.x-q.x,q.z-to.z)
+   for(lean=n?Math.max(0,lean-.6):lean;;lean+=.2){
+    if(lean>widest)return Infinity
+    const {x,y,z}=q,sin=Math.sin(line+side*lean),cos=-Math.cos(line+side*lean)
+    const floor=this.move(q,sin*stride,cos*stride)
+    if((q.x-x)*sin+(q.z-z)*cos>stride*.75){q.y=floor;break}
+    Object.assign(q,{x,y,z})
+   }
+   if(n&&!lean)return n
+  }
+  return Infinity
+ }
+ // One sent a short way off that has got no nearer for half a minute gives it up,
+ // or it goes up and down the same house for the rest of the run and never sleeps.
  // What it did in between, a meal or a chase, doesn't count. The evening herd has
  // far to go and keeps at it.
  private baulked(m:Zombie){
-  if(dist(m,m.trek!)>90)return false
+  const left=dist(m,m.trek!)
+  if(left>90)return false
   const was=this.headway.get(m),{tick}=this.state
-  if(was&&tick-was.last<150&&dist(was,m)<1.5){was.last=tick;return tick-was.since>1200}
-  this.headway.set(m,{x:m.x,z:m.z,since:tick,last:tick})
+  if(was&&tick-was.last<150&&left>was.left-1.5){was.last=tick;return tick-was.since>1800}
+  this.headway.set(m,{left,since:tick,last:tick})
   return false
  }
- private headway=new WeakMap<Zombie,{x:number,z:number,since:number,last:number}>()
+ private headway=new WeakMap<Zombie,{left:number,since:number,last:number}>()
  // The nearest wall within a few steps, for one that goes and stands at it.
  private toWall(m:Zombie){
   if(m.inside||m.roof)return
@@ -4552,28 +4579,26 @@ export class Simulation extends City{
  // an older answer makes a packed crowd tremble, and is in no save.
  private spread(players:Player[]){
   this.pressed.length=0
-  for(const m of this.awake)for(const p of players){
-   if(Math.abs(p.x-m.x)>=46||Math.abs(p.z-m.z)>=46)continue
-   if(m.hp>0&&!m.pile&&!m.climb&&!m.inside&&!m.wall&&!special.has(m.kind)&&!m.mother)this.pressed.push(m)
-   break
+  for(const m of this.awake){
+   const near=m.hp>0&&players.some(p=>Math.abs(p.x-m.x)<46&&Math.abs(p.z-m.z)<46)
+   if(near&&!m.pile&&!m.climb&&!m.inside&&!m.wall&&!special.has(m.kind)&&!m.mother)this.pressed.push(m)
+   else if(m.pressed)delete m.pressed
   }
   apart(this.pressed,this.push,players.filter(p=>p.hp>0&&!p.vehicle&&!p.seat&&!p.inside))
   for(const m of this.pressed){
-   const now=this.push.get(m)??still,was=this.lately.get(m)
-   if(!was){if(now!==still)this.lately.set(m,{...now});continue}
+   const now=this.push.get(m)??still,was=m.pressed
+   if(!was){if(now!==still)m.pressed={...now};continue}
    was.x+=(now.x-was.x)*.14;was.z+=(now.z-was.z)*.14
-   if(now===still&&Math.hypot(was.x,was.z)<.04)this.lately.delete(m)
+   if(now===still&&Math.hypot(was.x,was.z)<.04)delete m.pressed
   }
  }
- // How each has been pressed over the last tenth of a second or so.
- private lately=new WeakMap<Zombie,{x:number,z:number}>()
- private leaning=new WeakMap<Zombie,number>()
  // One held up by the row in front reaches over their shoulders, and goes on
  // doing so for half a second after they have made room.
  private leans(m:Zombie,p:Player){
   const {tick}=this.state,far=over(this.push.get(m),m,p)
-  if(far&&dist(m,p)<1.56+far)this.leaning.set(m,tick+30)
-  return far||((this.leaning.get(m)??0)>tick?.4:0)
+  if(far&&dist(m,p)<1.56+far)m.leans=tick+30
+  else if(m.leans&&m.leans<=tick)delete m.leans
+  return far||(m.leans?.4:0)
  }
  // One that is not walking is still pressed aside.
  private ease(m:Zombie,t=dt){
