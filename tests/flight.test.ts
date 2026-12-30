@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert'
 import test from 'node:test'
 import * as T from 'three'
 import { Flight, fromHand } from '../src/flight'
+import { bazooka, rocketLauncher } from '../src/launchers'
 import { mountedGun, type Player, type Shot, type Simulation } from '../src/sim'
 
 test('rounds from the mounted gun pass through the projectile renderer', () => {
@@ -38,6 +39,25 @@ test("the shooter's flare leaves the barrel, low and to the right unless the sig
   assert.deepEqual(from('Flare gun', 0, true), [1, 1.95, -3])
   assert.deepEqual(from('Flare gun', 0.2), [1, 2, -3], 'on its true path')
   assert.deepEqual(from('Rifle', 0), [1, 2, -3], 'other rounds keep theirs')
+})
+
+test('a rocket leaves the mouth of the tube, and is seen on its way', () => {
+  const camera = new T.PerspectiveCamera(), at = new T.Vector3()
+  for (const name of [rocketLauncher, bazooka]) {
+    const shot = (age: number) => ({ id: 's', owner: 'p', name, x: 1, y: 2, z: -3, vx: 0, vy: 0, vz: -100, travel: 0, age, inside: '', hits: [], cone: 0 }) as unknown as Shot
+    const from = (age: number, aim: boolean) => {
+      assert.equal(fromHand(shot(age), { id: 'p', inside: '', aim } as unknown as Player, camera, at), 0)
+      return at.toArray().map((v) => +v.toFixed(3))
+    }
+    assert.deepEqual(from(0, false), [1.2, 1.875, -3])
+    assert.deepEqual(from(0, true), [1.105, 1.95, -3])
+    assert.deepEqual(from(0.2, true), [1, 2, -3], 'on its true path')
+    const flight = new Flight(), before = flight.children.length
+    flight.update({ state: { shots: [shot(0.3)] }, predictThrow: () => undefined, predictDrop: () => undefined } as unknown as Simulation, { id: 'p', inside: '' } as unknown as Player, camera)
+    assert.equal(flight.children.length, before + 1)
+    const nose = new T.Vector3(0, 0, 1).applyQuaternion(flight.children[before].quaternion)
+    assert.ok(nose.z < -0.99, 'nose first')
+  }
 })
 
 test("another player's shots and throws leave the barrel or the hand they are seen with", () => {
