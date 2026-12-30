@@ -116,8 +116,8 @@ def nose():
                 sweep(lifted, 'rubber', curve([(s * 59.5, 46 + q, -76), (s * 60.6, 46 + q, -90), (s * 56, 46 + q * .94, -108), (s * 49.5, 46 + q * .88, -121)], 3), (3.4, 2.4), up=(0, 1, 0), section=rounded(2, 2, .8, 3))
     # A ring of dark metal round the glass, standing proud of it.
     lathe(0x34393c, 'steel', [(-106, 27), (-128, 27.4), (-131, 28.4), (-132, 30), (-131.4, 33.6), (-129, 35), (-108, 35.6)], 'z', 56, y=46, bevel=.5)
-    lathe(0x15171a, 'steel', [(-104, 27), (-126, 28), (-125, 26.6), (-117, 23.4), (-112, 21), (-105, 20)], 'z', 48, y=46, smooth=.4)
     if not low():
+        lathe(0x15171a, 'steel', [(-104, 27), (-126, 28), (-125, 26.6), (-117, 23.4), (-112, 21), (-105, 20)], 'z', 48, y=46, smooth=.4)
         for k in range(3):
             sweep(0x2a2d30, 'steel', [((23.6 + k * 1.3) * cos(tau * j / 40), 46 + (23.6 + k * 1.3) * sin(tau * j / 40), -117.4 - k * 3.2) for j in range(40)], .7, 5, closed=True)
         for k in range(6):
@@ -125,8 +125,10 @@ def nose():
             screw(0x7f8588, 31.6 * cos(a), 46 + 31.6 * sin(a), -131.8, 2, 'z', -1)
         # A red arrowhead, to be set level.
         flat(plate(red, 'paint', [(-4, 86.4), (4, 86.4), (0, 80.6)], -125.9, -126.5, 0, 'z'))
-    # Germanium: a coated, bulging glass that shows no way in.
-    lathe(0x59606b, 'bright', [(-110, 21), (-114, 18.6), (-118, 13), (-120.4, 6.5), (-121, .5)][::-1], 'z', 40, y=46, smooth=1)
+    # Germanium: a coated, bulging glass that shows no way in. The light copy has
+    # no hole for it to lie in: there it stands before the rubber and fills the ring.
+    ahead, wide = (8.5, 1.28) if low() else (0, 1)
+    lathe(0x59606b, 'bright', [(z - ahead, r * wide) for z, r in ((-121, .5), (-120.4, 6.5), (-118, 13), (-114, 18.6), (-110, 21))], 'z', 40, y=46, smooth=1)
 
 
 def hood():
