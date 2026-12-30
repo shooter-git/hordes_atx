@@ -568,7 +568,8 @@ export class Together {
     const own = new Set([id, p.vehicle || id])
     // Word of a crowd setting off goes to everyone, and of a breach: one of those coming in will do.
     let told = false
-    const word = (e: Sfx) => e.id === 'herd' || (e.type === 'spawn' && !told && (told = true))
+    // That a blast hurt this player is theirs to hear too: nothing else would say what did it.
+    const word = (e: Sfx) => e.id === 'herd' || (e.type === 'hurt' && e.name === 'Blast' && e.id === id) || (e.type === 'spawn' && !told && (told = true))
     const events = this.events
       .slice(Math.max(0, since - this.dropped))
       .filter((e) => word(e) || (!own.has(e.id) && Math.abs(e.x - center.x) < 220 && Math.abs(e.z - center.z) < 220))
@@ -884,9 +885,10 @@ export class Together {
     for (const q of snap.p) {
       present.add(q.id)
       if (q.id === local) {
-        // Nobody else sends what happened to this player themselves.
-        const p = s.players[local]
-        if (p && p.hp > 0 && q.hp < p.hp && q.hurt > p.hurt) events.push({ type: 'hurt', id: local, name: '', x: p.x, y: p.y, z: p.z })
+        // Nobody else sends what happened to this player themselves, but for a blast.
+        const p = s.players[local],
+          told = snap.e.some(([type, id]) => type === 'hurt' && id === local)
+        if (p && p.hp > 0 && q.hp < p.hp && q.hurt > p.hurt && !told) events.push({ type: 'hurt', id: local, name: '', x: p.x, y: p.y, z: p.z })
         this.correct(sim, local, q, snap.a, snap.v)
         continue
       }
@@ -1016,7 +1018,7 @@ export class Together {
     // theirs has differed from yours for a second.
     const text = JSON.stringify([q.gear, q.slot])
     const now = performance.now()
-    if (text === JSON.stringify([p.gear, p.slot])) this.gear = { text, since: 0 }
+    if (text === JSON.stringify([p.gear, p.slot])) this.gear = { text: '', since: 0 }
     else if (this.gear.text !== text) this.gear = { text, since: now }
     else if (this.gear.since && now - this.gear.since > 1000) {
       p.gear = structuredClone(q.gear)
