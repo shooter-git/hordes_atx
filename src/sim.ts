@@ -4506,8 +4506,9 @@ export class Simulation extends City{
   if(!v){m.speed=0;return}
   if(press)m.speed=Math.min(m.speed,Math.hypot(v.x,v.z))
   m.y=this.move(m,v.x*elapsed,v.z*elapsed)
-  // A burning flare line holds them back.
-  if(s.lines?.length&&this.fenced(m,x,z)){m.x=x;m.z=z;m.y=y}
+  // A burning flare line holds them back. They stand before it and don't think
+  // of going round, as they would round a car.
+  if(s.lines?.length&&this.fenced(m,x,z)){m.x=x;m.z=z;m.y=y;m.speed=0;delete m.skirt;return}
   if(m.kind==='gorger')this.rampage(m,target)
   // A Heavy held up by a vehicle shoves it out of the way.
   if(m.kind==='heavy'&&Math.hypot(m.x-x,m.z-z)<d*.5&&this.barge(m,d,target))return
@@ -4533,7 +4534,7 @@ export class Simulation extends City{
   if(ahead&&(this.blocked(m.x+sin*ahead,m.z+cos*ahead)||this.snag(m.x+sin*ahead,m.z+cos*ahead,walker,m.y)>0||this.crowding(m,m.x+sin*ahead,m.z+cos*ahead)>0))return false
   const q={id:m.id,x:m.x,y:m.y,z:m.z,yaw:m.yaw,hp:m.hp,inside:m.inside,roof:m.roof,speed:m.speed}
   this.move(q,sin*d,cos*d)
-  return (q.x-m.x)*sin+(q.z-m.z)*cos>d*.75
+  return (q.x-m.x)*sin+(q.z-m.z)*cos>d*.75&&!(this.state.lines?.length&&this.fenced(q,m.x,m.z))
  }
  // How many strides it is along this side of what is in the way until the straight
  // line to where it is going lies open, or Infinity when that is not in the next ten metres.
@@ -4547,7 +4548,7 @@ export class Simulation extends City{
     if(lean>widest)return Infinity
     const {x,y,z}=q,sin=Math.sin(line+side*lean),cos=-Math.cos(line+side*lean)
     const floor=this.move(q,sin*stride,cos*stride)
-    if((q.x-x)*sin+(q.z-z)*cos>stride*.75){q.y=floor;break}
+    if((q.x-x)*sin+(q.z-z)*cos>stride*.75&&!(this.state.lines?.length&&this.fenced(q,x,z))){q.y=floor;break}
     Object.assign(q,{x,y,z})
    }
    if(n&&!lean)return n
