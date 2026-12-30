@@ -13,7 +13,7 @@ export const launcher = (name: string) => name === rocketLauncher || name === ba
 // at the Capitol's west checkpoint. The old one is in the state history museum.
 export const launcherSites: [id: string, name: string, x: number, z: number, inside: string][] = [
   ['arms:launcher-west', rocketLauncher, -408, 567.5, ''],
-  ['arms:launcher-capitol', rocketLauncher, -103.5, -189, ''],
+  ['arms:launcher-capitol', rocketLauncher, -100.4, -185.2, ''],
   ['arms:bazooka', bazooka, 88.5, -620.6, '529634'],
 ]
 

@@ -5,7 +5,7 @@ Two rocket launchers and one bazooka lie in the city, in the same places in ever
 | Weapon | Place | Game x, z |
 |---|---|---|
 | Rocket launcher | Pavement outside 210 West Seventh Street | -408, 567.5 |
-| Rocket launcher | The Capitol's west checkpoint, Colorado at 14th | -103.5, -189 |
+| Rocket launcher | The Capitol's west checkpoint, Colorado at 14th | -100.4, -185.2 |
 | Bazooka | Bullock Texas State History Museum, inside | 88.5, -620.6 |
 
 ## Why there
