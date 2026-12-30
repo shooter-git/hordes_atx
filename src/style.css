@@ -819,6 +819,142 @@ body:has(#overlay:not([hidden])) #toast {
 #scope[data-shape=wide] .focus-point {
   visibility: hidden;
 }
+/* The thermal imager at the eye: its screen, four by three, down a hood of
+   black rubber that catches a little of its light. */
+#scope :is(.screen, .hood) {
+  display: none;
+}
+#scope[data-shape=imager] {
+  background: none;
+}
+#scope[data-shape=imager] :is(.glass, .focus-ring, .focus-point) {
+  display: none;
+}
+#scope[data-shape=imager] .lens {
+  --type: clamp(10px, 1.75vmin, 21px);
+  width: min(104vh, 74vw);
+  aspect-ratio: 4 / 3;
+  border-radius: 2.4vmin;
+  transform: translate(calc(-50% + var(--dx, 0) * 0.9vmin), calc(-50% + var(--dy, 0) * 0.9vmin)) scale(var(--enter));
+  box-shadow: 0 0 0 130vmax #030405;
+}
+/* Four walls that meet in the corners, open in the middle. */
+#scope[data-shape=imager] .hood {
+  display: block;
+  position: absolute;
+  inset: -24% -20%;
+  width: 140%;
+  height: 148%;
+  fill: none;
+  stroke: none;
+}
+#scope[data-shape=imager] .screen {
+  display: block;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  box-shadow: inset 0 0 3.4vmin 0.2vmin #000d, 0 0 0 0.9vmin #010202;
+  color: #f4f7f6;
+  font: 500 var(--type) / 1.2 var(--mono);
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 4px #000;
+}
+.screen > * {
+  position: absolute;
+}
+#scope .screen svg {
+  left: 50%;
+  top: 50%;
+  width: 9%;
+  height: auto;
+  opacity: 0.85;
+  stroke: none;
+  transform: translate(-50%, -50%);
+}
+.screen .greys {
+  left: 5%;
+  top: 5.5%;
+}
+/* What is hot and what is cold in this picture. */
+.screen .ramp {
+  right: 4.5%;
+  top: 50%;
+  height: 46%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35em;
+}
+.screen .ramp b {
+  font-weight: 500;
+  color: inherit !important;
+}
+.screen .ramp i {
+  flex: 1;
+  width: 0.85em;
+  border: 1px solid #000c;
+  outline: 1px solid #f4f7f6b0;
+  background: linear-gradient(#fffbf0, #ffd487 13%, #faad4f 25%, #dba15c 38%, #a39e91 50%, #6e7983 62%, #3c4957 74%, #1b222c 88%, #000);
+}
+[data-greys=black] .ramp i {
+  background: linear-gradient(#030202, #1c1c1d 28%, #353a3d 48%, #626b72 66%, #99a3a8 84%, #c7cfd1);
+}
+.screen .cells {
+  right: 4.5%;
+  bottom: 6%;
+  display: flex;
+  gap: 0.24em;
+  padding: 0.24em;
+  background: #000a;
+  border-radius: 0.2em;
+}
+.cells i {
+  width: 1em;
+  height: 0.85em;
+  background: #ffffff30;
+}
+[data-cells='5'] .cells i,
+[data-cells='4'] .cells i:nth-child(-n + 4),
+[data-cells='3'] .cells i:nth-child(-n + 3),
+[data-cells='2'] .cells i:nth-child(-n + 2) {
+  background: #dfe9e6;
+}
+/* Amber once there is one left, as on the screen it had in the hands. */
+[data-cells='1'] .cells i:first-child {
+  background: #ff9c2b;
+  animation: last-cell 1s steps(2, jump-none) infinite;
+}
+@keyframes last-cell {
+  to {
+    background: #ff9c2b40;
+  }
+}
+/* Flat: a dark glass, and an empty battery for whoever wonders. */
+#scope[data-cells='0'] .screen {
+  background: radial-gradient(ellipse 70% 40% at 34% 8%, #10161a, transparent), #050708;
+}
+[data-cells='0'] .screen > :not(.cells),
+#scope[data-shape=imager][data-cells='0'] #power {
+  display: none;
+}
+[data-cells='0'] .cells {
+  right: 50%;
+  bottom: 50%;
+  transform: translate(50%, 50%);
+  font-size: 1.5em;
+  outline: 1px solid #ff9c2b;
+  animation: last-cell-frame 2.4s steps(2, jump-none) infinite;
+}
+@keyframes last-cell-frame {
+  to {
+    opacity: 0.25;
+  }
+}
+[data-cells='0'] .cells i {
+  background: none;
+}
 #power {
   position: absolute;
   bottom: 7%;
@@ -832,12 +968,28 @@ body:has(#overlay:not([hidden])) #toast {
   border: 1px solid #eee0bb53;
   border-radius: 3px;
 }
+#scope[data-shape=imager] #power {
+  left: auto;
+  right: 4.5%;
+  top: 5.5%;
+  bottom: auto;
+  transform: none;
+  padding: 0;
+  font-size: var(--type);
+  color: #f4f7f6;
+  background: none;
+  border: 0;
+  text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 4px #000;
+}
 #touch .aim[aria-pressed=true] {
   background: #fd7840bf;
   border-color: #ffe3b2;
 }
 @media (orientation: portrait) {
   #scope .lens {width: 92vmin}
+  #scope[data-shape=imager] .lens {width: 90vw}
+  /* Clear of the right thumb. */
+  .screen .cells {right: auto;left: 5%}
 }
 /* Being hurt (src/hurt.ts): the edges closing in, red from the side a blow came
    from, the marks it left, and the black at the end of a run. */
@@ -893,21 +1045,6 @@ body:has(#overlay:not([hidden])) #toast {
 }
 #hud.dying > :not(#blood, #glow, #smear, #claws) {
   visibility: hidden !important;
-}
-/* A warm body on the Grackle's thermal camera, read through roofs and walls. */
-.heat {
-  position: var(--screen-layer, fixed);
-  width: 0.7em;
-  height: 1.3em;
-  border-radius: 45%;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(ellipse at center, #fff3c4 0%, #ffb02e 38%, #ff4b1f 62%, transparent 74%);
-  opacity: 0.85;
-  pointer-events: none;
-}
-.heat.big {
-  width: 1.6em;
-  height: 2.2em;
 }
 .pin {
   position: var(--screen-layer, fixed);
@@ -1501,6 +1638,9 @@ article a {
   background: #11181aed;
 }
 #touch #zoom-step[hidden] {display:none}
+/* The thermal imager has no trigger and nothing to load: Fire turns its greys
+   round, and only while it is at the eye. */
+#touch[data-eye=off] .fire, #touch:is([data-eye=on], [data-eye=off]) .reload {display:none}
 /* Use shows only when there is something to use. */
 #touch :is(.use, .shove)[hidden] {display:none}
 /* Over Reload, beside Use. */
@@ -1531,6 +1671,9 @@ article a {
   }
   #hud:has(#touch:not([hidden])) #scope[data-shape=round] .lens {
     width:clamp(min(32vw, 75vmin), 94vw - 344px, 86vmin);
+  }
+  #hud:has(#touch:not([hidden])) #scope[data-shape=imager] .lens {
+    width:clamp(min(40vw, 90vmin), 94vw - 344px, 114vmin);
   }
 }
 @media (max-width: 700px) and (orientation: landscape) {
@@ -1853,6 +1996,19 @@ footer {
   #ashes {display:none}
 }
 #hud .warn {color:#ff8a6a}
+/* The battery of the thermal imager. */
+#ammo .cell {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 1.15em;
+  height: 0.52em;
+  margin-right: 0.4em;
+  vertical-align: 0.1em;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+  background: linear-gradient(90deg, currentColor var(--left), transparent var(--left)) content-box;
+  padding: 1px;
+}
 
 /* Playing with friends (src/friends). A friend's run is left before another is loaded. */
 html.atx-guest #panel #load {display:none}

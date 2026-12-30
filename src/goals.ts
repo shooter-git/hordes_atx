@@ -173,7 +173,7 @@ const camera: Lesson = {
   say: {
     keys: '[Right click] to look through it, [Left click] to swap black and white',
     pad: '[LT] to look through it, [RT] to swap black and white',
-    touch: '[Aim] to look through it, [Fire] to swap black and white',
+    touch: '[Look] to look through it, [Invert] to swap black and white',
   },
   stays: 8,
   tip: true,
