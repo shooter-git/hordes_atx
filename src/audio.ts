@@ -6,6 +6,7 @@ import { howlerTune } from './creatures/howlerMind'
 import { dist } from './city'
 import { arms, electric, fitted, thermite, thrown, vehicles, type Player, type Pos, type Sfx, type Simulation, type Zombie } from './sim'
 import { cycles, horns, stretch } from './horns'
+import { launcher } from './launchers'
 import { kinds, racked } from './reloads'
 import { feelOf } from './recoil'
 import { follow, layers, takes, voices, type Motor } from './motors'
@@ -47,6 +48,19 @@ const pitch=(midi:number)=>440*2**((midi-69)/12)
 const hash=(s:string)=>[...s].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7)
 // A slider position maps to gain on a squared curve so the lower half stays usable.
 const taper=(v:number)=>Math.max(0,Math.min(1,v))**2
+type Layer=[key:string,gain:number,rate:number,after?:number,how?:How]
+// A rocket leaving a tube on the shoulder, and arriving: made of what is here
+// already, each part [clip, gain, rate, seconds after]. The crack, two guns slowed
+// down for the weight of it, the roll, and the gas rushing out of the back. Blocks
+// off, only a thump comes over the roofs.
+const tubeSound:Record<'fired'|'struck'|'far',Layer[]>={
+ fired:[['explosion',1.3,1.1],['shot-sniper',1.2,.7,.004],['shot-shotgun',1.8,.5,.008],['boom',2.2,1,.02],['air-brake',1.1,1.5,.05,{bend:.6}]],
+ struck:[['explosion',1.4,1],['explosion',1.2,.6,.012],['shot-shotgun',1.8,.42,.004],['boom',2.2,.88,.02],['boom',1,1.3,.09]],
+ far:[['boom',.85,.68],['shot-shotgun',.75,.34,.015]],
+}
+// In metres: how far they are heard, from where on they are only that thump, and
+// how slowly each falls off.
+const tubeRange={heard:700,far:110,near:14,thump:60}
 // More simultaneous clips than this are dropped, quiet events first.
 const voiceBudget=28
 // Clips the menus use, decoded ahead of the rest.
@@ -579,8 +593,9 @@ export class Sound {
   // but one hauling itself over the edge of your roof always does.
   if(e.type==='growl'&&common.has(e.name)&&!sim.state.zombies.some(m=>m.id===e.id&&m.climb>0))return
   const c=this.context!,d=Math.hypot(dist(p,e),p.y-e.y)
-  // Bells carry further than anything else in the city.
-  if(d>(e.type==='lure'&&e.name==='bells'?560:e.type==='howl'?320:220)||(e.type==='step'&&d>40)||(e.type==='growl'&&d>growlRange))return
+  const tube=(e.type==='shot'||e.type==='blast')&&launcher(e.name),blocks=tube&&d>tubeRange.far
+  // Bells carry a long way, and a rocket further than anything else in the city.
+  if(d>(tube?tubeRange.heard:e.type==='lure'&&e.name==='bells'?560:e.type==='howl'?320:220)||(e.type==='step'&&d>40)||(e.type==='growl'&&d>growlRange))return
   const occluded=d>4&&!!(p.inside?!sim.state.zombies.some(z=>z.id===e.id&&z.inside===p.inside):
    !sim.visible({x:p.x,z:p.z,y:p.y+1.58},{x:e.x,z:e.z,y:e.y+1.25},p.roof))
   const t=c.currentTime+d/342
@@ -591,10 +606,11 @@ export class Sound {
    if(e.id!=='paramotor'||e.id!==p.vehicle)this.drive(sim,e,occluded)
    return
   }
-  const loud=e.type==='shot'&&!['melee','throw','blast'].includes(arms(e.name)?.kind??'')||e.type==='blast'||e.type==='crash'
+  const loud=tube||e.type==='shot'&&!['melee','throw','blast'].includes(arms(e.name)?.kind??'')||e.type==='blast'||e.type==='crash'
   const cue=e.type==='beast'?cues[e.name]:undefined
-  const {tone:b,group}=this.place(p,e,occluded?cue?.clear??650:Math.max(2200,19000-d*95),occluded?cue?.clear?.8:.4:1,{reflect:loud||e.type==='growl',ears:theirs.has(e.type)&&!mine&&d>1&&d<headRange})
+  const {tone:b,group}=this.place(p,e,blocks?700:occluded?cue?.clear??650:Math.max(2200,19000-d*95),blocks?1:occluded?cue?.clear||tube?.8:.4:1,{reflect:loud||e.type==='growl',ears:theirs.has(e.type)&&!mine&&d>1&&d<headRange,ref:tube?blocks?tubeRange.thump:tubeRange.near:undefined})
   const {speaker}=group
+  if(tube&&d>tubeRange.far/2)speaker.connect(this.distance())
   switch(e.type){
    case 'shot':{
     const w=arms(e.name)
@@ -606,6 +622,11 @@ export class Sound {
      else this.play('swing',b,t+feelOf(e.name).contact*.55,.7,heavySwings.has(e.name)?.85:1,mine)
     }else if(thrown(w)){
      this.play('swing',b,t+feelOf(e.name).contact*.6,.5,.72,mine)
+    }else if(tube){
+     this.rocket(b,t,blocks?'far':'fired')
+     if(mine&&p.inside)nerves.ring=1
+     // A spent one on its way off the shoulder, unless the next is to be heard as well.
+     if(w.single&&d<40&&!sim.state.players?.[e.id]?.gear.find(a=>a.name===e.name)?.reserve)this.play('swing',b,t+.44,.2,.6,mine)
     }else if(w.kind==='blast'){
      // A flare cartridge: a hollow pop, then the burning star.
      this.play('fireworks',b,t,.6,.7,true)
@@ -637,6 +658,24 @@ export class Sound {
     const item=sim.state.players[e.id]?.gear.find(a=>a.name===e.name),empty=!item?.ammo
     const kind=kinds[e.name]
     if(e.name==='Ammo')this.play('pickup',b,t,.55,.9,mine)
+    else if(kind==='toss'){
+     // One tube away, the next one up, and its sights out.
+     this.play('swing',b,t+.44,.2,.6,mine)
+     this.play('swing',b,t+r*.5,.18,.75)
+     this.play('hit-blunt',b,t+r*.77,.16,.62)
+     this.play('bolt',b,t+r*.86,.5,1.15,mine)
+    }else if(kind==='rear'){
+     // Off the shoulder, a rocket out of the bag, its nose in at the back, home,
+     // the latch over its tail, and up again.
+     this.play('swing',b,t+r*.04,.16,.6,mine)
+     this.play('pickup',b,t+r*.14,.28,.8)
+     this.play('hit-blunt',b,t+r*.34,.2,1.5)
+     this.play('mag-out',b,t+r*.37,.4,.5)
+     this.play('mag-in',b,t+r*.605,.8,.6,mine)
+     this.play('bolt',b,t+r*.7,.6,.9,mine)
+     this.play('swing',b,t+r*.84,.16,.65)
+     this.play('hit-blunt',b,t+r*.94,.18,.6)
+    }
     else if(kind==='gate')this.play('shell',b,t+r*.52,.5,1.05)
     else if(kind==='break'||kind==='single'){
      this.play('bolt',b,t+r*.1,.5,.75)
@@ -665,6 +704,8 @@ export class Sound {
     else if(e.name==='land')this.touchdown(sim,p,b,t,g)
     else if(e.name==='casing')this.land(sim,'casing',at,b,t,g)
     else if(e.name==='hull')this.land(sim,'casing',at,b,t,g*.7,.6)
+    // A spent tube on the ground: hollow, and light for its size.
+    else if(e.name==='tube'){this.land(sim,'step-wood',at,b,t,.8*g,1.35*k);this.play('crash-scrap',b,t,.22*g,1.6*k)}
     else if(e.name==='crackle')this.play('fireworks',b,t,g,1.12)
     else if(e.name==='strike-glass')this.play('glass',b,t,.4*g,1.3)
     else if(e.name==='strike-metal')this.play('hit-blunt',b,t,.4*g,1.7)
@@ -710,7 +751,17 @@ export class Sound {
     this.hold(e,'fire-loop','hose:'+e.id,.55,e.type==='water'?2.3:1.8,occluded)
     break
    case 'blast':
-    if(e.name==='Molotov'){
+    if(tube){
+     this.rocket(b,t,blocks?'far':'struck')
+     if(blocks)break
+     const pool=waterAt(sim,e.x,e.z)
+     if(pool&&e.y<pool.y+.4)this.play('step-water',b,t+.1,1,.42,true)
+     else{
+      this.play('debris',b,t+.2,.8,.85)
+      this.play('debris',b,t+.55,.5,1.1)
+      this.play('glass',b,t+.24,.35,.9)
+     }
+    }else if(e.name==='Molotov'){
      this.play('glass',b,t,.8,1,true)
      this.play('fire',b,t+.05,.9,1,true)
     }else if(e.name==='Fireworks')this.play('fireworks',b,t,1,1,true)
@@ -812,7 +863,9 @@ export class Sound {
     // An ordinary blow is heard as it lands (below), a fall as the ground.
     if(common.has(e.name)||!e.name)break
     if(e.name==='Landing'||e.name==='Wall'||e.name==='Fall'){if(e.name==='Wall')this.play('body-fall',b,t,.6,.9,true);else this.land(sim,'body-fall',at,b,t,.6,.9,true);break}
-    if(e.name==='Blast'||e.name==='drowning')break
+    // The street goes dull after one: a rocket too close, or fired in a room.
+    if(e.name==='Blast'){if(e.id===p.id)nerves.ring=1;break}
+    if(e.name==='drowning')break
     // A Gorger's blow lands with a snap of bone.
     if(e.name==='gorger'){this.play('gorger-crunch',b,t,.9,.7,true);this.play('body-fall',b,t,.7,.6,true);break}
     this.play('zombie-attack',b,t,.45,e.name==='heavy'?.82:1,true)
@@ -912,6 +965,9 @@ export class Sound {
    }
   }
   if(!group.pending)speaker.disconnect()
+ }
+ private rocket(out:Bus,t:number,part:keyof typeof tubeSound){
+  for(const [key,gain,rate,after=0,how] of tubeSound[part])this.play(key,out,t+after,gain,rate,true,how)
  }
  // The snarl as one of them winds up and the rush of its arm as it strikes. Both
  // come from how far along its attack is, not from an event, so a friend's page
@@ -1254,6 +1310,13 @@ export class Sound {
     this.hold(at,'wing-motor','fan-motor:'+v.id,.2*spin,1.1+.6*spin,shut)
    }
    if(a&&!a.on){this.synthesize();this.hold(at,'whine','drum:'+v.id,.12,a.up?.8:1.35,shut)}
+  }
+  // A rocket on its way: its rush drops as it goes by, and stops where it does.
+  for(const s of sim.state.shots??[])if(launcher(s.name)&&s.inside===p.inside){
+   const x=s.x-p.x,y=s.y-p.y,z=s.z-p.z,leaving=(x*s.vx+y*s.vy+z*s.vz)/Math.max(1,Math.hypot(x,y,z)),id='rocket:'+s.id
+   this.hold(s,'fire-loop',id,2.4,1.9*342/(342+leaving),false)
+   const l=this.loops.get(id)
+   if(l)l.lasts=.12
   }
   // The nearest burning ground roars while it lasts.
   let blaze:Pos|undefined,near=70
