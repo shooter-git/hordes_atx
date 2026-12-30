@@ -32,12 +32,14 @@ export function atOnce<T>(steps: Generator<unknown, T>): T {
  * Runs steps for about 30 ms at a time, letting the page answer in between:
  * a phone or a host takes a page that stops answering for a frozen one, and
  * the browser can only collect what a step dropped once it has the page back.
+ * What `after` answers with is waited for too.
  */
-export async function slices(steps: Iterator<unknown, unknown>, budget = 30, after?: () => void) {
+export async function slices(steps: Iterator<unknown, unknown>, budget = 30, after?: () => void | Promise<void>) {
   let start = performance.now()
   for (let r = steps.next(); !r.done; r = steps.next())
     if (performance.now() - start > budget) {
-      after?.()
+      const more = after?.()
+      if (more) await more
       await turn()
       start = performance.now()
     }
