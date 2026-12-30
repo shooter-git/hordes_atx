@@ -1021,6 +1021,8 @@ export class Together {
     else if (this.gear.since && now - this.gear.since > 1000) {
       p.gear = structuredClone(q.gear)
       p.slot = q.slot
+      // How far into a step of its battery the thermal imager is goes with it.
+      if (p.lens && q.lens) p.lens.spent = q.lens.spent
       this.gear.since = 0
     }
   }

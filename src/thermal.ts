@@ -15,6 +15,13 @@ export const imager = {
   // pages of one run agree on it nearly all the time.
   step: 5,
 }
+/**
+ * The one a player carries, beside the charge in their gear. spent: seconds
+ * looked since the last whole step went, below 0 once it is filling again.
+ * black: the greys are turned round, so that what is hot is black. on: it was
+ * working at their eye a tick ago. trigger: Fire was down then.
+ */
+export type Lens = { spent: number; black?: boolean; on?: boolean; trigger?: boolean }
 
 /**
  * The scale of the picture: 0 is the black of the sky, 1 the white of a fire.
