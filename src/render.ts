@@ -134,10 +134,15 @@ export class GameView {
   private brokenShown = 0
   private background = new Background()
   private lamps!: SteadyLights
-  // The kept picture of the street leaves out flashes and blasts.
+  // The kept picture of the street leaves out flashes and blasts, but not a fire
+  // that burns on where it is: that lights the road as long as it does.
   private stillLights = {
     group: undefined as unknown as T.Object3D,
-    keep: () => this.lamps.only(this.city.dome, this.headlamp),
+    keep: () => {
+      this.lamps.only(this.city.dome, this.headlamp)
+      const { burst, hearth } = this.effects
+      if (hearth) this.lamps.steady(burst, hearth)
+    },
     restore: () => this.lamps.update(),
   }
   private streetShadow = new StreetShadow()
@@ -732,7 +737,7 @@ export class GameView {
         this.quality,
         this.stillLights,
         // Clouds pass faster than the clock's minutes.
-        [this.air.beam * 12, this.air.haze * 20, this.air.low * 1800, this.air.wet * 20].map(Math.round).join() + ',' + this.headlamp.key + ',' + cfg.brightness + ',' + gridCut.value[0].toFixed(2)
+        [this.air.beam * 12, this.air.haze * 20, this.air.low * 1800, this.air.wet * 20].map(Math.round).join() + ',' + (this.effects.hearth?.key ?? '') + ',' + this.headlamp.key + ',' + cfg.brightness + ',' + gridCut.value[0].toFixed(2)
       )
     else r.render(this.scene, this.camera)
     this.frames++

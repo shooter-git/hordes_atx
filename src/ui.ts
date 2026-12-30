@@ -14,7 +14,7 @@ import { horns } from './horns'
 import { hurt } from './hurt'
 import { epitaph } from './epitaph'
 import { Goals, outside, supply, wayTo, wording, type Device } from './goals'
-import { breachWords, crowded, crowdWords, herdWords, last as lastFew, lastRounds, noRounds, nothingLeft } from './placeWords'
+import { breachWords, crowded, crowdWords, herdOf, herdWords, last as lastFew, lastRounds, noRounds, nothingLeft } from './placeWords'
 import { low, Quiet } from './quiet'
 import { standing as tagAt, type Box } from './tags'
 import { byDistrict, patches } from './stains'
@@ -24,7 +24,8 @@ import { ammoCrate, batteryPack, recall, stretch, chute, gunAim, kitName, payloa
 import { balloonName, balloonSpec, wind } from './balloon'
 import { drawn, hands, openCraft, sighting, wingMode, wingModes } from './openCraft'
 import { gear as kitGear, kitByName, kits as kitSpecs, modeName } from './upgrades'
-import { former, kept, list, type Entry, type Where } from './saves'
+import { checkpoint, former, kept, list, type Entry, type Where } from './saves'
+import { auto } from './store'
 import config from './data/districts'
 import gear from './data/gear'
 import type { Point } from './world'
@@ -55,10 +56,16 @@ export const about = (e: Entry) =>
   ]
     .filter(Boolean)
     .join(' · ')
-const loadButton = (e: Entry | undefined, title: string, icon = '', css = 'row') =>
+const loadButton = (e: Entry | undefined, title: string, icon = '', css = 'row', small = '') =>
   e
-    ? button('load', title, icon, `<small>${moment(e)}</small>`, css).replace('<button', `<button data-save="${e.key}"`)
+    ? button('load', title, icon, `<small>${small || moment(e)}</small>`, css).replace('<button', `<button data-save="${e.key}"`)
     : ''
+/** How much play lies between a checkpoint and now. */
+export function earlier(ticks: number) {
+  const m = Math.round(ticks / 3600),
+    h = Math.floor(m / 60)
+  return (m < 1 ? 'Under a minute' : m < 60 ? m + (m === 1 ? ' minute' : ' minutes') : h + (h === 1 ? ' hour' : ' hours')) + ' earlier'
+}
 const heading = (where: Where) => `<h3 class="runs">${where === 'solo' ? 'On your own' : 'With friends'}</h3>`
 /** Every run put away, to go on with or to delete. */
 export function saves() {
@@ -70,6 +77,13 @@ export function saves() {
     )
     return all.length ? heading(where) + all.join('') : ''
   })
+  const own = checkpoint()
+  if (own)
+    lists.push(
+      '<h3 class="runs">Last checkpoint</h3>' +
+        `<div class="row run"><button data-save="${auto}">${moment(own)}<small>${about(own)}</small></button>` +
+        `<button class="bound" data-drop="${auto}" aria-label="Delete the checkpoint: ${moment(own)}">Delete</button></div>`
+    )
   panel('Saved games', (lists.join('') || '<p>Nothing saved yet.</p>') + back, 'Up to three on your own, three with friends', 'saves')
 }
 /** With every place taken: which of them this run goes over. */
@@ -117,13 +131,17 @@ export function home(role: Role, input: Input, friends?: string) {
   $('home').hidden = false
   $('overlay').hidden = $('hud').hidden = true
   const own = kept('solo'),
-    saved = own.length > 0
+    crew = kept('crew'),
+    spare = checkpoint(),
+    // Whichever is the later: what they saved, or what the run kept of itself.
+    last = spare && spare.at > (own[0]?.at ?? 0) ? spare : own[0],
+    saved = !!last
   const start = starts.find((a) => a.id === cfg.start) ?? starts[0]
   $('menu').innerHTML =
-    loadButton(own[0], 'Continue', 'load', 'primary') +
+    loadButton(last, 'Continue', 'load', 'primary', spare && last ? (last === spare ? 'Checkpoint' : 'Your save') + '<br>' + moment(last) : '') +
     button('play', 'New game', 'play', saved ? '' : svg('arrows'), saved ? '' : 'primary') +
     (friends === undefined ? '' : button('friends', 'Play with friends', 'friends', (friends && '<small>' + friends + '</small>') + svg('forward'), '')) +
-    (own.length > 1 || kept('crew').length ? button('saves', 'Saved games', 'clock', svg('forward'), '') : '') +
+    (own.length + +!!spare > 1 || crew.length ? button('saves', 'Saved games', 'clock', svg('forward'), '') : '') +
     button('roles', 'Class', 'bag', '<small>' + role + '</small>' + svg('forward'), '') +
     button('starts', 'Where', 'map', '<small>' + start.name + '</small>' + svg('forward'), '') +
     button('outbreak', 'How many', 'skull', '<small>' + (outbreaks[cfg.horde]?.note.match(/[\d,]+/)?.[0] ?? '') + '</small>' + svg('forward'), '') +
@@ -206,15 +224,29 @@ export function reload(where: HTMLElement) {
   if (run) where.querySelector('h2')?.after(note, $('save'), again)
   else where.prepend(note, again)
 }
-export function result(sim: Simulation, p: Player, won: boolean, last?: Entry) {
+/**
+ * `last`: the save to go back to. `own`: what this run kept of itself. Nearest
+ * to where they were comes first: that, or else a save of this very run.
+ */
+export function result(sim: Simulation, p: Player, won: boolean, last?: Entry, own?: Entry, alone = true) {
   if (!won) {
-    const { who, tally } = epitaph(sim, p)
+    const { who, tally } = epitaph(sim, p),
+      near = own ?? (alone && last?.run && last.run === sim.state.saved ? last : undefined),
+      // Beside a checkpoint it has the sign of the saved games, so that the two are told apart.
+      load = (css?: string) => loadButton(last, 'Load save', own ? 'clock' : 'load', css)
     panel(
       'Overrun',
       `<p class="who">${who}</p><p>${tally}</p>` +
-        button('play', 'Try again', 'play', '', 'primary') +
-        loadButton(last, 'Load save', 'load') +
-        button('quit', 'Main menu')
+        (own
+          ? button('checkpoint', 'Last checkpoint', 'load', `<small>${earlier(sim.state.tick - (own.tick ?? 0))}</small>`, 'primary').replace('<button', `<button data-save="${auto}"`)
+          : near
+            ? load('primary')
+            : '') +
+        button('play', 'Try again', 'play', '', near ? 'row' : 'primary') +
+        (near && !own ? '' : load()) +
+        button('quit', 'Main menu', 'home'),
+      undefined,
+      'result'
     )
     return
   }
@@ -909,7 +941,7 @@ function says(p: Player, input: Input) {
     moment = p.hp > 0 ? goals.moment : undefined
   const text = words && wording(words, deviceOf(input), bound)
   // Held fast, a shove does nothing: what tears them free is in the prompt.
-  html('lesson', text && !moment && p.hp > 0 && !p.helping && !p.held ? text.replace(/\[(.+?)\]/g, (_, k: string) => kbd(k)) : '')
+  html('lesson', text && !moment && !telling && p.hp > 0 && !p.helping && !p.held ? text.replace(/\[(.+?)\]/g, (_, k: string) => kbd(k)) : '')
   html('moment', moment ? `<strong>${moment.title}</strong><span>${moment.text}</span>` : '')
 }
 // Running out, said once each time: with the way to more, and a mark on it.
@@ -1029,6 +1061,9 @@ const arrow = ({ x, z, to }: NonNullable<ReturnType<typeof herd>>) =>
   `<path transform="translate(${x.toFixed(0)} ${z.toFixed(0)}) rotate(${((Math.atan2(to.x - x, z - to.z) * 180) / Math.PI).toFixed(0)}) scale(9)" d="${herdShape}" fill="${marks.herd.color}" stroke="#0e191b" stroke-width="1.2"/>`
 const herdShape = 'M0-11L9-1H4V10H-4V-1H-9Z'
 let info = 0,
+  /** Word of what is coming, and for how long yet it is up. */
+  coming = '',
+  telling = 0,
   last = -10
 const hits = new HitMark()
 function html(id: string, t: string) {
@@ -1345,7 +1380,7 @@ export function hud(
   const full = !cfg.quiet || input.status,
     shown = quiet.step(p, dt, !!target)
   goals.teacher.turned ||= !!cfg.learnt.turn
-  goals.step(sim, p, events, dt, !free())
+  goals.step(sim, p, events, dt, !free(), telling > 0)
   goals.teacher.looked ||= input.status
   still(full, shown, s)
   // A kit in the hands is about to be fitted.
@@ -1491,14 +1526,19 @@ export function hud(
     info = 4
     html('notice', 'Rebuilt Grackle waiting on the Sixth and Guadalupe roof')
   }
+  // What is coming, one thing at a time: it waits for a district cleared, and
+  // the goal and the lessons wait for it.
   const herd = events.find((e) => e.type === 'pickup' && e.id === 'herd')
   if (herd) {
-    const [from, to] = herd.name.slice(5).split(' > '),
-      say = herdWords(from, to, s.sectors[goals.district(sim, p)].name)
-    if (say) {
-      info = 5
-      html('notice', say)
-    }
+    const [from, to] = herdOf(herd.name)
+    coming ||= herdWords(from, to, s.sectors[goals.district(sim, p)].name)
+  }
+  coming = events.find((e) => e.type === 'pickup' && e.id === 'news')?.name ?? coming
+  telling = Math.max(0, telling - dt)
+  if (coming && !goals.moment && p.hp > 0) {
+    info = telling = Math.max(5, coming.split(' ').length * 0.45)
+    html('notice', mates.plain(coming))
+    coming = ''
   }
   if (events.some((e) => e.type === 'exit' && e.name === 'Parachute')) {
     info = 4
@@ -1508,8 +1548,9 @@ export function hud(
     info = 2.5
     html('notice', flying.battery > 0 ? 'Battery low &nbsp; / &nbsp; land on a charging pad or find a supply drop' : 'Battery empty &nbsp; / &nbsp; auto-landing')
   }
-  // New ones breaking in, if it is near enough to matter.
-  const breach = events.find((e) => e.type === 'spawn'),
+  // New ones breaking in, if it is near enough to matter. A run with a pace of
+  // its own has said where already, or nothing.
+  const breach = s.pace ? undefined : events.find((e) => e.type === 'spawn'),
     news = breach && s.tick > 1 ? breachWords(breach, p) : ''
   if (news) {
     info = 5
@@ -1570,7 +1611,7 @@ export function hud(
       ? `<span><small>Austin is empty</small>${time(s.streak)} <span class="muted">of 24 hours</span><i style="--hold:${Math.min(100, (s.streak / 24) * 100)}%"></i></span>`
       : `<span><small>Day ${day}</small>${svg('clock')}${time(s.hours % 24)}</span><span><small>Infected</small><b>${s.remaining}</b></span><span><small>Clear streak</small>${time(s.streak)} <span class="muted">/ 24h</span><i style="--hold:${Math.min(100, (s.streak / 24) * 100)}%"></i></span>`
   )
-  const line = full ? undefined : goals.line(sim)
+  const line = full || telling ? undefined : goals.line(sim)
   if (full || line)
     html(
       'heading',

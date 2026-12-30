@@ -3,10 +3,12 @@
 // before the game asks for it, and written a moment after it changes.
 import { best } from '../epitaph'
 import { former, places } from '../saves'
+import { auto } from '../store'
 
 const prefs = 'atx-prefs'
-// Runs put away. All but the one from before the lists come packed already.
-const runs = [former, ...places.solo, ...places.crew]
+// Runs put away, and what a run keeps of itself. All but the one from before
+// the lists come packed already.
+const runs = [former, auto, ...places.solo, ...places.crew]
 // Small things under names of their own. Whatever is not here is written, and
 // never read back.
 const small = [best]
@@ -30,23 +32,50 @@ export function shelf(saved: Saved, handheld: boolean, failed: (e: Error) => voi
   const cache = new Map<string, string>()
   let fresh = true
   const pending = new Map<string, ReturnType<typeof setTimeout>>()
-  const write = async (key: string) => {
+  // How many parts of each run lie there.
+  const held = new Map<string, number>()
+  // Those on their way, which a page that goes has to wait for as well.
+  const going = new Set<Promise<void>>()
+  const write = (key: string) => {
+    const way = send(key).finally(() => going.delete(way))
+    going.add(way)
+    return way
+  }
+  const send = async (key: string) => {
     pending.delete(key)
     const value = cache.get(key)
     if (value === undefined) return
     try {
-      if (!runs.includes(key)) return void (await saved.update(key === prefs ? ownPrefs : key, () => value))
-      // Let go of: nothing to read back, and its parts are written over in time.
-      const packed = value && (await pack(value))
-      const count = Math.ceil(packed.length / part)
-      for (let i = 0; i < count; i++) {
-        const text = packed.slice(i * part, (i + 1) * part)
-        await saved.update(key + '.' + i, () => text)
-      }
-      await saved.update(key, () => ({ parts: count }))
+      await put(key, value)
     } catch (e) {
-      failed(e as Error)
+      // What a run keeps of itself goes first where there is no room, and says nothing of its own.
+      if (key === auto) return
+      try {
+        if ((e as { code?: string }).code !== 'too-big' || !cache.get(auto)) throw e
+        cache.set(auto, '')
+        await put(auto, '')
+        await put(key, value)
+      } catch (e) {
+        failed(e as Error)
+      }
     }
+  }
+  const put = async (key: string, value: string) => {
+    if (!runs.includes(key)) return void (await saved.update(key === prefs ? ownPrefs : key, () => value))
+    const packed = key === auto ? value : value && (await pack(value)),
+      count = Math.ceil(packed.length / part),
+      was = held.get(key) ?? 0
+    held.set(key, Math.max(count, was))
+    // Written half over it is neither the old one nor the new.
+    if (key === auto && was) await saved.update(key, () => ({ parts: 0 }))
+    for (let i = 0; i < count; i++) {
+      const text = packed.slice(i * part, (i + 1) * part)
+      await saved.update(key + '.' + i, () => text)
+    }
+    await saved.update(key, () => ({ parts: count }))
+    // Only what is written over makes room.
+    for (let i = count; i < was; i++) await saved.update(key + '.' + i, () => '')
+    held.set(key, count)
   }
   return {
     /** Whether there were no settings of this device's yet. */
@@ -69,8 +98,9 @@ export function shelf(saved: Saved, handheld: boolean, failed: (e: Error) => voi
         runs.map(async (key) => {
           const head = await saved.get<{ parts: number }>(key)
           if (!head?.parts) return
+          held.set(key, head.parts)
           const parts = await Promise.all(Array.from({ length: head.parts }, (_, i) => saved.get<string>(key + '.' + i)))
-          if (parts.every((p) => typeof p === 'string')) cache.set(key, await unpack(parts.join('')))
+          if (parts.every((p) => typeof p === 'string')) cache.set(key, key === auto ? parts.join('') : await unpack(parts.join('')))
         })
       )
     },
@@ -82,12 +112,13 @@ export function shelf(saved: Saved, handheld: boolean, failed: (e: Error) => voi
     },
     /** Writes what is still waiting, as the page goes. */
     leave: () =>
-      Promise.all(
-        [...pending.keys()].map((key) => {
+      Promise.all([
+        ...going,
+        ...[...pending.keys()].map((key) => {
           clearTimeout(pending.get(key))
           return write(key)
-        })
-      ),
+        }),
+      ]),
   }
 }
 

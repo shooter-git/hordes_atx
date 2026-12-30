@@ -123,8 +123,15 @@ export class Bearing {
     const calm = !z.alert && !z.roused && !z.act && !z.attack && d > 2.2 && Math.abs(z.speed) < 0.62
     let keen = false,
       rel = 0
+    // What it hears a long way off, before the rest of it turns there.
+    const far = z.act === 'heed' && !z.dead ? { x: z.tx, y: z.y, z: z.tz } : undefined
+    if (far) {
+      rel = Math.atan2(far.x - z.x, z.z - far.z) - z.yaw
+      rel = Math.atan2(Math.sin(rel), Math.cos(rel))
+      keen = z.left! < 1.5 || Math.abs(rel) < 0.5
+    }
     // One gone after a bang or a tune has no eyes for you.
-    if (mark && d < 36 && !z.dead && !turned(z, d)) {
+    if (mark && d < 36 && !z.dead && z.act !== 'heed' && !turned(z, d)) {
       rel = Math.atan2(mark.x - z.x, z.z - mark.z) - z.yaw
       rel = Math.atan2(Math.sin(rel), Math.cos(rel))
       const caught = z.act === 'notice' || z.act === 'stare'
@@ -134,8 +141,8 @@ export class Bearing {
     this.waited = keen ? this.waited + dt : 0
     const on = keen && this.waited > 0.05 + ((seeds(z.id) * 43) % 1) * (calm ? 0.5 : 0.22)
     this.lock = MathUtils.clamp(this.lock + (on ? dt / 0.07 : -dt / 0.4), 0, 1)
-    if (on && mark) {
-      const up = Math.atan2(mark.y + 1.6 - (z.y + 1.55), Math.max(0.6, d))
+    if (on && (far || mark)) {
+      const up = far ? 0.16 : Math.atan2(mark!.y + 1.6 - (z.y + 1.55), Math.max(0.6, d))
       const yaw = clamp(rel, -1.25, 1.25),
         pitch = clamp(up, -0.5, 0.6)
       // It holds still until you have moved some way, then its head is on you again.
@@ -171,7 +178,7 @@ export class Bearing {
   private coil = 0
   gather(b: Bone[], z: Zombie, dt: number) {
     const to = (v: number, on: boolean, up: number, down: number) => clamp(v + (on ? dt / up : -dt / down), 0, 1)
-    this.slack = to(this.slack, z.act === 'notice' || z.act === 'stare', 0.18, 0.25)
+    this.slack = to(this.slack, z.act === 'notice' || z.act === 'stare' || z.act === 'heed', 0.18, 0.25)
     this.coil = to(this.coil, z.act === 'coil', 0.3, 0.14)
     const s = ease(this.slack),
       c = ease(this.coil)
