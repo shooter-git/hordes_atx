@@ -1026,7 +1026,7 @@ export class GameView {
     this.effects.shake = Math.max(this.effects.shake, sway.jolt * 0.35)
     // A narrow viewport crops the foreground at a fixed vertical FOV.
     // Pull the resting pose inward without stretching it or changing aim.
-    if (cam.aspect < 1 && p.hp > 0) this.hands.position.x *= T.MathUtils.lerp(Math.max(0.6, Math.sqrt(cam.aspect)), 1, sway.aim)
+    if (cam.aspect < 1 && p.hp > 0) this.hands.position.x *= T.MathUtils.lerp(Math.max(0.6, Math.sqrt(cam.aspect)), 1, Math.max(sway.aim, sway.centred))
     this.burden.update(p, dt, sway.aim, cam.aspect)
     // Put by while both hands are on a friend, and let go of at the end.
     const put = this.tending.amount
