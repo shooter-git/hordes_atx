@@ -7,6 +7,7 @@ import {livery,studio} from './propArt'
 import { finish } from './gloves'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { bazooka, launcher } from './launchers'
 import { Batch, hash } from './mesh'
 import { thrown, weapons } from './sim'
 
@@ -193,6 +194,14 @@ export function model(name:string,level:Level='full'){
   load.box(metal,0,.03,-.515,.024,.002,.03)
   load.box(metal,0,.03,-.515,.002,.024,.03)
   load.cyl(metal,0,.03,-.535,.006,.012,phi,0,8)
+ }else if(launcher(name)){
+  // A plain tube on a grip, for the moment before the models arrive.
+  const [front,back,wide]=name===bazooka?[-.738,.69,.034]:[-.476,.431,.041]
+  handle(grip,dark)
+  hull.cyl(0x4f5a3a,0,.075,(front+back)/2,wide,back-front,phi,0,20)
+  for(const z of [front+.015,back-.015])hull.cyl(dark,0,.075,z,wide+.008,.03,phi,0,20)
+  box(hull,dark,0,.015,-.045,.034,.05,.16)
+  box(hull,grip,0,.013,-.3,.05,.05,.15)
  }else{
   // A plain gun of the right size, for the moment before the models arrive.
   const bow=name==='Crossbow',nail=name==='Nail gun'
