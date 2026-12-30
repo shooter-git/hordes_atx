@@ -100,25 +100,30 @@ export function apart(
  * Its own step and the press of the others together (metres a second). One held
  * up works its way along the ones in front, now to one side and now to the
  * other, and where it all but balances it stands: a packed crowd leans, it does
- * not shiver. Every couple of seconds it has another go.
+ * not shiver. Every couple of seconds it has another go. `lately` is how it has
+ * been pressed over the last moments: whoever has just been held up gives way a
+ * little longer, or it would step in and be put back again at every step.
  */
 export function among(
   m: Pick<Zombie, 'id' | 'speed'>,
   going: Way,
   press: Way,
-  tick: number
+  tick: number,
+  lately: Way = press
 ): Way | undefined {
   const own = seeds(m.id) * 47,
     turn = tick / 150 + own,
     again = turn % 1 < 0.35
   const speed = Math.hypot(going.x, going.z) || 1,
-    p = Math.hypot(press.x, press.z) || 1,
-    into = Math.max(0, -(press.x * going.x + press.z * going.z) / speed),
+    by = Math.hypot(press.x, press.z) > Math.hypot(lately.x, lately.z) ? press : lately,
+    p = Math.hypot(by.x, by.z) || 1,
+    against = (w: Way) => -(w.x * going.x + w.z * going.z) / speed,
+    into = Math.max(0, against(press), against(lately)),
     ahead = Math.min(1, into),
     // Along the ones in its way, not through them.
     round = ((Math.floor(turn) * 0.618 + own) % 1 < 0.5 ? 1 : -1) * Math.min(speed, 1.1) * ahead
-  const x = going.x * (1 - ahead) + press.x - (press.z / p) * round,
-    z = going.z * (1 - ahead) + press.z + (press.x / p) * round
+  const x = going.x * (1 - ahead) + press.x - (by.z / p) * round,
+    z = going.z * (1 - ahead) + press.z + (by.x / p) * round
   return Math.hypot(x, z) < (m.speed ? 0.2 : again ? 0.25 : 0.5) ? undefined : { x, z }
 }
 

@@ -187,12 +187,13 @@ import catalog from './data/gear.json'
 import { City, clamp, dist, within, type Defer } from './city'
 import { atOnce, slices } from './slices'
 import { courseTop, searching, type Waypoint } from './airway'
-import { aside, blowAt, front, leaps, lunging, period as spell, reels, swivel, styleOf } from './attacks'
+import { aside, blowAt, front, leaps, lunging, period as spell, reels, seeds, swivel, styleOf } from './attacks'
 import { among, apart, over } from './apart'
 import { clamber, topmost } from './heap'
 import { tempo } from './gaits'
 import events from './data/events.json'
 import { carry, fling, lands, reelOf, settled, type Fell, type Reel } from './falls'
+import { blocked, onward, type Skirt } from './skirt'
 import { burstPace, calmDown, dull, dullness, facesWalls, heed, heedless, held, mercy, minding, nerve, notice, passing, spared, stands, swerve, type Act } from './instinct'
 import { stature } from './wreck'
 import { feelOf, footingOf, kick, legless, roll, scatter, settle, sightLine, stray, type Recoil } from './recoil'
@@ -514,6 +515,7 @@ export async function createSim(world:World,ids:string[],role:Role='runner',setu
  return sim
 }
 
+const still={x:0,z:0}
 export class Simulation extends City{
  state!:State
  private events:Sfx[]=[]
@@ -3756,6 +3758,9 @@ export class Simulation extends City{
   }
   if(c.jump&&held)this.heave(held)
   else if(c.jump&&p.y<=y+.15&&!wet)p.vy=5.1
+  // Down a street, a ramp or a stair they walk: only what falls away steeper
+  // than that is a fall. Each step downhill used to be a small one.
+  if(!p.vy&&!wet&&p.y>y&&p.y-y<=Math.hypot(p.x-x,p.z-z)*.7)p.y=y
   p.vy-=dt*14
   p.y=Math.max(y,p.y+p.vy*dt)
   const parking=parkingRoom(p.roof)
@@ -4342,7 +4347,7 @@ export class Simulation extends City{
    const car=ride&&d<8?s.vehicles.find(v=>v.id===ride):undefined
    // A player on a roof is out of reach unless this body has climbed up too.
    const big=m.kind==='gorger'?girth(m)*.8:0
-   const reach=(car?hullGap(car,m.x,m.z)<.9+big:!p.vehicle&&d<1.56+big+over(this.push.get(m),m,p))&&(!p.roof||!!m.roof||!!parkingRoom(p.roof))&&(ride?sameLevel(p,m):Math.abs(p.y-m.y)<2.3)
+   const reach=(car?hullGap(car,m.x,m.z)<.9+big:!p.vehicle&&d<1.56+big+this.leans(m,p))&&(!p.roof||!!m.roof||!!parkingRoom(p.roof))&&(ride?sameLevel(p,m):Math.abs(p.y-m.y)<2.3)
    const touch=reach&&(!!m.inside||this.visible({...at(m),y:m.y+1},{...at(p),y:p.y+1}))
    if(touch||(!contact&&d<distance)){distance=d;target=p;contact=touch}
   }
@@ -4362,8 +4367,9 @@ export class Simulation extends City{
     m.yaw=Math.atan2(m.tx-m.x,m.z-m.tz)
     this.fx('crash',m,'Breach')
    }else{
-    m.yaw=Math.atan2(d.x-m.x,m.z-d.z);m.speed=2.35
-    m.y=this.move(m,Math.sin(m.yaw)*dt*m.speed,-Math.cos(m.yaw)*dt*m.speed)
+    const to=Math.atan2(d.x-m.x,m.z-d.z),turn=Math.atan2(Math.sin(to-m.yaw),Math.cos(to-m.yaw))
+    m.yaw+=clamp(turn,-15*dt,15*dt);m.speed=2.35
+    m.y=this.move(m,Math.sin(to)*dt*m.speed,-Math.cos(to)*dt*m.speed)
    }
    return
   }
@@ -4387,7 +4393,8 @@ export class Simulation extends City{
   if(active){if(!turned(m,distance))notice(m,distance)}
   else if(m.roused){if(m.act)calmDown(m);if(!target||distance>45)delete m.roused}
   if(target&&active){
-   if((distance<31*keen||target.vehicle||target.speed>5)&&!turned(m,distance)){m.tx=target.x;m.tz=target.z}
+   const known=(distance<31*keen||!!target.vehicle||target.speed>5)&&!turned(m,distance)
+   if(known){m.tx=target.x;m.tz=target.z}
    // A runner is in the air before it is within arm's reach.
    const ready=!m.attack&&!m.hit&&!m.stun&&s.tick>=(this.spent.get(m)??0)&&Math.abs(aside(m,target))<front
    if(ready&&(contact||m.kind==='runner'&&distance<leaps&&!target.vehicle&&!target.seat&&!target.roof===!m.roof&&Math.abs(target.y-m.y)<1.2&&this.visible({...at(m),y:m.y+1},{...at(target),y:target.y+1}))&&(!this.pacing||this.pacing.turn(target))){
@@ -4424,6 +4431,12 @@ export class Simulation extends City{
     }
     if(m.way){m.tx=m.way[0];m.tz=m.way[1]}
    }else if(m.way)delete m.way
+   // Come to where it last knew of somebody, it stands and looks about, then tries
+   // somewhere near. It used to circle the very spot, as fast as it could turn.
+   if(!known&&!routed&&!m.way&&!sameDecks&&dist(m,{x:m.tx,z:m.tz})<.7+.25*m.speed){
+    if((s.tick+i*29)%110){m.speed=0;this.ease(m);return}
+    m.tx=m.x+this.random()*14-7;m.tz=m.z+this.random()*14-7
+   }
    // Under a player on a low roof, join or start a climbing pile at the wall.
    if(!site&&!routed&&this.climbTo(m,target))return
   // Nobody on the way somewhere with all the others stops for a meal.
@@ -4444,10 +4457,15 @@ export class Simulation extends City{
    if(way){tx=way.x;tz=way.z;steered=true}
   }
   const angle=Math.atan2(tx-m.x,m.z-tz)+(active&&!steered&&!routed&&!m.way?swerve(m,s.tick,distance):0)
-  const turn=Math.atan2(Math.sin(angle-m.yaw),Math.cos(angle-m.yaw))
-  if((parking||routed)&&active||steered)m.yaw=angle
-  // One who goes by a way round turns within a step, or it would circle the next corner.
-  else{const quick=active&&m.way?15:5;m.yaw+=clamp(turn,-elapsed*quick,elapsed*quick)}
+  // Past what stands in its way it goes by one side (src/skirt.ts).
+  const led=(parking||routed)&&active||steered,skirt=led?undefined:this.skirts.get(m)
+  const aim=angle+(skirt?skirt.side*skirt.lean:0)
+  const turn=Math.atan2(Math.sin(aim-m.yaw),Math.cos(aim-m.yaw))
+  // One who goes by a way round turns within a step, or it would circle the next
+  // corner. One who is led goes exactly that way while the body comes round to it.
+  const quick=led||active&&m.way?15:skirt?8:5
+  m.yaw+=clamp(turn,-elapsed*quick,elapsed*quick)
+  const course=led?angle:m.yaw
   const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1
   const was=m.speed
   m.speed=(active?mindOf(m)?.pace??velocities[m.kind]*tempo(m):m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit||m.stun?.15:1)*(m.blow?lunging(m):m.act==='burst'?burstPace:1)*this.temper()*heft
@@ -4457,8 +4475,8 @@ export class Simulation extends City{
   // Foam underfoot takes most of a body's pace.
   if(s.foam?.length&&this.inFoam(m))m.speed*=gear.foam.slow
   const d=m.speed*elapsed
-  const x=m.x,z=m.z,y=m.y,step={x:Math.sin(m.yaw)*m.speed,z:-Math.cos(m.yaw)*m.speed},press=this.push.get(m)
-  const v=press?among({id:m.id,speed:was},step,press,s.tick):step
+  const x=m.x,z=m.z,y=m.y,step={x:Math.sin(course)*m.speed,z:-Math.cos(course)*m.speed},lately=this.lately.get(m),press=this.push.get(m)??(lately&&still)
+  const v=press?among({id:m.id,speed:was},step,press,s.tick,lately):step
   // Held up by the ones in front: it stands and waits its turn.
   if(!v){m.speed=0;return}
   if(press)m.speed=Math.min(m.speed,Math.hypot(v.x,v.z))
@@ -4468,22 +4486,30 @@ export class Simulation extends City{
   if(m.kind==='gorger')this.rampage(m,target)
   // A Heavy held up by a vehicle shoves it out of the way.
   if(m.kind==='heavy'&&Math.hypot(m.x-x,m.z-z)<d*.5&&this.barge(m,d,target))return
-  if(m.x===x&&m.z===z){
-   // Up against a wall, some just stay there with their face to it.
-   if(!active&&!m.trek&&facesWalls(m)){m.speed=0;return}
-   // Stopped by a corner while still coming round, it goes straight for a way
-   // that is free: a quarter turn there would only bring it back, for ever.
-   if(active&&d){
-    const q={id:m.id,x,y:m.y,z,yaw:m.yaw,hp:m.hp,inside:m.inside,roof:m.roof,speed:m.speed}
-    this.move(q,Math.sin(angle)*d,-Math.cos(angle)*d)
-    if(q.x!==x||q.z!==z){m.yaw=angle;return}
-   }
-   if(active&&m.way&&Math.abs(turn)>.3)m.yaw=angle
-   // Otherwise a quarter turn to the side it wants to go, for by the other one
-   // a wall that leans in on it would hold it for good. On its way over a floor's
-   // own net it steps to one side, and then to the other.
-   else{m.yaw+=(m.way?s.tick&4:turn<0)?-Math.PI/2:Math.PI/2;m.tx=m.x;m.tz=m.z}
+  const got=Math.hypot(m.x-x,m.z-z),asked=Math.hypot(v.x,v.z)*elapsed
+  if(!asked)return
+  if(got>asked*.4){
+   if(skirt&&(s.tick+i)%6<elapsed*60&&!onward(skirt,s.tick,off=>this.opens(m,angle+off,asked,.45)))this.skirts.delete(m)
+   return
   }
+  // Up against a wall, some just stay there with their face to it.
+  if(!active&&!m.trek&&facesWalls(m)){if(!got)m.speed=0;return}
+  // Held up while still coming round: it steps the way it means to go.
+  if(this.opens(m,aim,asked)){if(!got)m.y=this.move(m,Math.sin(aim)*asked,-Math.cos(aim)*asked);return}
+  const next=blocked(skirt,s.tick,seeds(m.id)<.5?1:-1,off=>this.opens(m,angle+off,asked))
+  if(!next){if(!got)m.speed=0;return}
+  if(active||m.trek)this.skirts.set(m,next)
+  // With nowhere to be it strolls off another way.
+  else{const off=angle+next.side*next.lean;m.tx=m.x+Math.sin(off)*5;m.tz=m.z-Math.cos(off)*5}
+ }
+ private skirts=new WeakMap<Zombie,Skirt>()
+ // Whether a step at this bearing gets anywhere, and what is `ahead` that way is open too.
+ private opens(m:Zombie,bearing:number,d:number,ahead=0){
+  const sin=Math.sin(bearing),cos=-Math.cos(bearing)
+  if(ahead&&(this.blocked(m.x+sin*ahead,m.z+cos*ahead)||this.snag(m.x+sin*ahead,m.z+cos*ahead,walker,m.y)>0||this.crowding(m,m.x+sin*ahead,m.z+cos*ahead)>0))return false
+  const q={id:m.id,x:m.x,y:m.y,z:m.z,yaw:m.yaw,hp:m.hp,inside:m.inside,roof:m.roof,speed:m.speed}
+  this.move(q,sin*d,cos*d)
+  return (q.x-m.x)*sin+(q.z-m.z)*cos>d*.75
  }
  // One sent a short way off that has got no further for twenty seconds gives it up,
  // or it walks against the same house for the rest of the run and never sleeps.
@@ -4515,6 +4541,22 @@ export class Simulation extends City{
    break
   }
   apart(this.pressed,this.push,players.filter(p=>p.hp>0&&!p.vehicle&&!p.seat&&!p.inside))
+  for(const m of this.pressed){
+   const now=this.push.get(m)??still,was=this.lately.get(m)
+   if(!was){if(now!==still)this.lately.set(m,{...now});continue}
+   was.x+=(now.x-was.x)*.14;was.z+=(now.z-was.z)*.14
+   if(now===still&&Math.hypot(was.x,was.z)<.04)this.lately.delete(m)
+  }
+ }
+ // How each has been pressed over the last tenth of a second or so.
+ private lately=new WeakMap<Zombie,{x:number,z:number}>()
+ private leaning=new WeakMap<Zombie,number>()
+ // One held up by the row in front reaches over their shoulders, and goes on
+ // doing so for half a second after they have made room.
+ private leans(m:Zombie,p:Player){
+  const {tick}=this.state,far=over(this.push.get(m),m,p)
+  if(far&&dist(m,p)<1.56+far)this.leaning.set(m,tick+30)
+  return far||((this.leaning.get(m)??0)>tick?.4:0)
  }
  // One that is not walking is still pressed aside.
  private ease(m:Zombie,t=dt){
