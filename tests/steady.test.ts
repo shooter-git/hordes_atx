@@ -227,3 +227,64 @@ test('a paramotor in the lake is offered to nobody, and whoever walks off has le
   run(service.field - 10 + 0.5, { use: true })
   assert.equal(v.hp, service.fieldHull)
 })
+
+test('round a noise or a light they come and stand, and neither shake nor wheel about there', { timeout: 300000 }, async () => {
+  // Twice a second each was given another spot by it, and turned round without end.
+  // At a parked car with its alarm on, those kept out of the car shook as well.
+  const { sim } = await at(0, 0), s = sim.state
+  const ring = (x: number, z: number) => Array.from({ length: 16 }, (_, i) => ({ x: x + (6 + i) * Math.sin(i * 0.39), z: z + (6 + i) * Math.cos(i * 0.39) }))
+    .filter((q) => !sim.blocked(q.x, q.z, 0.5) && !sim.water(q.x, q.z))
+  const cars = s.vehicles.filter((v) => !v.air && !v.wing && !v.bag && !v.roof && !sim.water(v.x, v.z) && ring(v.x, v.z).length > 13).slice(0, 4)
+  for (const kind of ['car', 'flare'] as const) {
+    let turned = 0, back = 0, near = 0, all = 0
+    for (const v of cars) {
+      const y = sim.ground(v.x, v.z), p = s.players.p
+      const [x, z] = kind === 'car' ? [v.x, v.z] : [v.x + 6, v.z + 6]
+      Object.assign(p, { x: x + 70, z: z + 70, y: sim.ground(x + 70, z + 70), vy: 0 })
+      s.zombies = []
+      const set = ring(x, z).map((q) => {
+        const m = sim.spawn({ ...q, y: sim.ground(q.x, q.z) }, '', 'shambler')
+        return { m, x: m.x, z: m.z, yaw: m.yaw, dx: 0, dz: 0 }
+      })
+      s.lures = [{ id: kind === 'car' ? 'car:' + v.id : 'lure', kind, x, y, z, left: 25, radius: 60, source: { x, y: y + 1, z } }]
+      for (let i = 0; i < 60 * 22; i++) {
+        p.hp = 100
+        sim.step({ p: {} })
+        for (const o of set) {
+          const { m } = o, dx = m.x - o.x, dz = m.z - o.z, step = Math.hypot(dx, dz) * Math.hypot(o.dx, o.dz)
+          if (i > 600) {
+            turned += Math.abs(wrap(m.yaw - o.yaw))
+            if (step > 1.6e-5 && dx * o.dx + dz * o.dz < -0.3 * step) back++
+          }
+          Object.assign(o, { x: m.x, z: m.z, yaw: m.yaw, dx, dz })
+        }
+      }
+      all += set.length
+      near += set.filter(({ m }) => Math.hypot(m.x - x, m.z - z) < 7).length
+    }
+    const mins = (all * 12) / 60
+    assert.ok(all > 40, `${all}`)
+    assert.ok(near > all * 0.7, `${kind}: ${near} of ${all} came`)
+    assert.ok(turned / 6.283 / mins < 10, `${kind}: ${(turned / 6.283 / mins).toFixed(1)} whole turns each a minute`)
+    assert.ok(back / mins < 4, `${kind}: ${(back / mins).toFixed(1)} steps back each a minute`)
+  }
+})
+
+test('one that slips from side to side along a creek’s wall finds its way on', async () => {
+  const { sim, p } = await at(214.6, 962)
+  const m = sim.spawn({ x: 154.6456080041276, y: 16.42, z: 892.0011574952827 }, '', 'shambler')
+  const from = { x: m.x, z: m.z }
+  Object.assign(m, { yaw: -0.08 })
+  let turns = 0, was = m.x, way = 0
+  for (let i = 0; i < 600; i++) {
+    Object.assign(m, { alert: 20, tx: 153.25, tz: 874.86 })
+    p.hp = 100
+    sim.step({ p: {} })
+    const d = m.x - was
+    if (d * way < 0) turns++
+    way = d || way
+    was = m.x
+  }
+  assert.ok(turns < 40, `${turns} times it went the other way`)
+  assert.ok(Math.hypot(m.x - from.x, m.z - from.z) > 5, 'it got on')
+})

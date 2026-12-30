@@ -2896,8 +2896,15 @@ export class Simulation extends City{
    // Whatever it was at, or about to do: this comes first.
    if(near){m.drawn=2;delete m.meal;if(m.act!=='knee')calmDown(m)}
    else if(l.kind==='speaker'||l.kind==='flare'||l.kind==='show')m.drawn=1
-   m.tx=l.x+(this.random()-.5)*wide;m.tz=l.z+(this.random()-.5)*wide
+   this.beckon(m,l,wide)
   }
+ }
+ // Sends one of them to a spot close by a noise or a light. It goes there, stands a
+ // while and then tries another; a new spot twice a second had it wheel about.
+ private beckon(m:Zombie,to:{x:number,z:number},wide:number){
+  if(dist(m,{x:m.tx,z:m.tz})>.6){if(Math.abs(m.tx-to.x)<=wide/2&&Math.abs(m.tz-to.z)<=wide/2)return}
+  else if(dist(m,to)<wide/2+1.5&&(this.state.tick+Math.floor(seeds(m.id)*240))%240>=30)return
+  m.tx=to.x+(this.random()-.5)*wide;m.tz=to.z+(this.random()-.5)*wide
  }
  // ---- Grackle payloads ----
  private restockPayloads(a:Airframe){
@@ -4454,9 +4461,10 @@ export class Simulation extends City{
     const left=dist(m,{x:m.tx,z:m.tz})
     // Told to wait where it is (src/pace.ts) it stands; at a noise or a light it
     // goes on shuffling. Either used to circle the spot as fast as it could turn.
-    if(m.drawn){if(left<.35){m.speed=left?.3:0;this.ease(m);return}}
+    if(m.drawn){if(left<(m.speed>.31?.35:.8)){m.speed=left?.3:0;this.ease(m);return}}
     // Come to where it last knew of somebody, it looks about, then tries somewhere near.
-    else if(left<.7+.25*m.speed){
+    // Once it stands it stays, though the others push it a little way off.
+    else if(left<(m.speed?.7+.25*m.speed:1.3)){
      if((s.tick+i*29)%110){m.speed=0;this.ease(m);return}
      m.tx=m.x+this.random()*14-7;m.tz=m.z+this.random()*14-7
     }
@@ -4468,7 +4476,9 @@ export class Simulation extends City{
    return
   }else if(m.trek&&!m.inside){
    m.tx=m.trek.x;m.tz=m.trek.z
-   if(dist(m,m.trek)<horde.trek.arrive||s.pace&&!this.spared(m)&&!this.passing(m)&&this.baulked(m))delete m.trek
+   // How long it has got no nearer counts from before it was free to give up.
+   const baulked=this.baulked(m)
+   if(dist(m,m.trek)<horde.trek.arrive||baulked&&s.pace&&!this.spared(m)&&!this.passing(m))delete m.trek
   }else if(!m.drawn&&!(this.passing(m)&&this.haste.has(m))&&stands(m,s.tick)){m.speed=0;this.ease(m,elapsed);return}
   else if((s.tick+i)%240<elapsed*60||dist(m,{x:m.tx,z:m.tz})<.2){
    m.tx=m.x+this.random()*12-6;m.tz=m.z+this.random()*12-6
@@ -4514,14 +4524,20 @@ export class Simulation extends City{
   if(m.kind==='heavy'&&Math.hypot(m.x-x,m.z-z)<d*.5&&this.barge(m,d,target))return
   const got=Math.hypot(m.x-x,m.z-z),asked=Math.hypot(v.x,v.z)*elapsed
   if(!asked)return
-  if(got>asked*.4){
+  // Slipping sideways along a creek's wall and back again is no way ahead.
+  if((m.x-x)*v.x+(m.z-z)*v.z>asked*.4*Math.hypot(v.x,v.z)){
    if(skirt&&(s.tick+i)%6<elapsed*60&&!onward(skirt,s.tick,off=>this.opens(m,angle+off,asked,.45)))delete m.skirt
    return
   }
   // Up against a wall, some just stay there with their face to it.
   if(!active&&!m.trek&&facesWalls(m)){if(!got)m.speed=0;return}
-  // Held up while still coming round: it steps the way it means to go.
-  if(this.opens(m,aim,asked)){if(!got)m.y=this.move(m,Math.sin(aim)*asked,-Math.cos(aim)*asked);return}
+  // Held up while still coming round: it finishes its turn first. Stepping the way
+  // it means to go, it slid back again with the next step.
+  if(this.opens(m,aim,asked))return
+  // One who is led round goes by that alone.
+  if(led)return
+  // As near to a car alarm or a flare as it gets: there it stays.
+  if(m.drawn&&s.lures?.some(l=>dist(m,l)<4.5)){m.tx=m.x+.02;m.tz=m.z;m.speed=.3;delete m.skirt;return}
   const next=blocked(skirt,s.tick,seeds(m.id)<.5?1:-1,off=>this.opens(m,angle+off,asked),side=>this.strides(m,{x:tx,z:tz},side))
   if(!next){if(!got)m.speed=0;return}
   if(active||m.trek)m.skirt=next
@@ -4531,7 +4547,8 @@ export class Simulation extends City{
  // Whether a step at this bearing gets anywhere, and what is `ahead` that way is open too.
  private opens(m:Zombie,bearing:number,d:number,ahead=0){
   const sin=Math.sin(bearing),cos=-Math.cos(bearing)
-  if(ahead&&(this.blocked(m.x+sin*ahead,m.z+cos*ahead)||this.snag(m.x+sin*ahead,m.z+cos*ahead,walker,m.y)>0||this.crowding(m,m.x+sin*ahead,m.z+cos*ahead)>0))return false
+  // Inside and on a roof the outline of the building says nothing about the way.
+  if(ahead&&(!m.roof&&!m.inside&&this.blocked(m.x+sin*ahead,m.z+cos*ahead)||this.snag(m.x+sin*ahead,m.z+cos*ahead,walker,m.y)>0||this.crowding(m,m.x+sin*ahead,m.z+cos*ahead)>0))return false
   const q={id:m.id,x:m.x,y:m.y,z:m.z,yaw:m.yaw,hp:m.hp,inside:m.inside,roof:m.roof,speed:m.speed}
   this.move(q,sin*d,cos*d)
   return (q.x-m.x)*sin+(q.z-m.z)*cos>d*.75&&!(this.state.lines?.length&&this.fenced(q,m.x,m.z))
@@ -5405,7 +5422,7 @@ export class Simulation extends City{
    for(const m of s.zombies){
     if(m.hp<=0||m.inside||Math.abs(m.x-sp.x)>k.hear||Math.abs(m.z-sp.z)>k.hear||dist(m,sp)>k.hear||this.spared(m))continue
     if(!m.alert)this.stale=true
-    m.alert=Math.max(m.alert,20);m.drawn=1;m.tx=sp.x+(this.random()-.5)*4;m.tz=sp.z+(this.random()-.5)*4;delete m.meal
+    m.alert=Math.max(m.alert,20);m.drawn=1;this.beckon(m,sp,4);delete m.meal
    }
   }
  }
