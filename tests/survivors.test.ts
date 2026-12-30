@@ -21,7 +21,7 @@ let parts: ReturnType<typeof readSurvivors>
 before(async () => {
   await MeshoptDecoder.ready
   parts = readSurvivors(open('public/models/survivors/survivors.bin'), MeshoptDecoder)
-  openArsenal(open('public/models/arsenal/arsenal.bin'), MeshoptDecoder)
+  for (const name of ['arsenal', 'gear']) openArsenal(open(`public/models/arsenal/${name}.bin`), MeshoptDecoder, name)
   useSurvivors(parts, new ActorLight())
 })
 
@@ -387,8 +387,8 @@ for (const item of Object.keys(weapons))
           const i = side < 0 ? 0 : 1,
             free = side < 0 ? h.work.leftFree : h.work.rightFree
           // The left takes a moment to find its place: on another weapon, after
-          // a reload, or coming up to a flare gun that is being aimed.
-          if (side < 0 && (free > 0 || (item === 'Flare gun' && h.aim < 1))) busy = t
+          // a reload, or coming up to a flare gun or an imager that is being raised.
+          if (side < 0 && (free > 0 || ((item === 'Flare gun' || item === 'Thermal imager') && h.aim < 1))) busy = t
           if (side < 0 && ((act.before && t < 0.95) || t < busy + 0.3)) continue
           if (s.hold[i] < 1 || free > 0 || !s.arms.hand(side).visible) continue
           assert.ok(s.fists[i].visible)
