@@ -1581,13 +1581,13 @@ export class Simulation extends City{
  // A downed Grackle or paramotor can be field-repaired anywhere, by anybody and
  // not only by who brought it down; a damaged Grackle on a pad.
  repairJob(v:Vehicle){
-  if(!v.air&&!v.wing||v.driver||this.afloat(v))return
+  if(!v.air&&!v.wing||v.driver||this.sunk(v))return
   if(v.hp<=0)return {time:service.field,hull:service.fieldHull}
   if(v.air&&v.hp<100&&this.chargers.some(c=>Math.hypot(c.x-v.x,c.z-v.z)<service.padReach&&Math.abs(c.y-v.y)<1.5))return {time:service.repair,hull:100}
  }
  // A paramotor that came down in the water: mended there, it would be a wreck
  // again as soon as somebody got in.
- private afloat(v:Vehicle){return !!v.wing&&v.y<=.3&&this.wet(v.x,v.z)}
+ private sunk(v:Vehicle){return !!v.wing&&v.y<=.3&&this.wet(v.x,v.z)}
  private upkeep(){
   const s=this.state
   for(const v of s.vehicles){
@@ -1909,7 +1909,7 @@ export class Simulation extends City{
   if(p.hp<=0||p.vehicle||p.seat||p.held||p.inside||p.helping||p.rig&&p.rig.phase!=='spent')return
   let best:Vehicle|undefined,gap=1.6
   for(const v of this.state.vehicles){
-   if(v.hp>=100||v.bag||v.runaway||v.slung||this.afloat(v)||Math.abs(v.speed)>.5||Math.abs(p.x-v.x)>8||Math.abs(p.z-v.z)>8||!sameLevel(p,v)||v.air&&(!v.air.landed||v.air.salvage!==undefined))continue
+   if(v.hp>=100||v.bag||v.runaway||v.slung||this.sunk(v)||Math.abs(v.speed)>.5||Math.abs(p.x-v.x)>8||Math.abs(p.z-v.z)>8||!sameLevel(p,v)||v.air&&(!v.air.landed||v.air.salvage!==undefined))continue
    const g=hullGap(v,p.x,p.z)
    if(g<gap){best=v;gap=g}
   }
