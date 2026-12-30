@@ -2,6 +2,7 @@ import {balloonName} from '../src/balloon'
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
 import { ammoCrate, carryables, createSim, vehicles, weapons } from '../src/sim'
+import { launcher } from '../src/launchers'
 import config from '../src/data/districts.json'
 import type { World } from '../src/world'
 
@@ -20,9 +21,9 @@ async function setup(){
 }
 test('catalog and spawns cover all equipment categories',async()=>{
  const sim=await setup()
- assert.equal(Object.keys(weapons).length,26)
+ assert.equal(Object.keys(weapons).length,28)
  assert.equal(Object.keys(vehicles).length,21)
- assert.deepEqual(new Set(sim.state.pickups.filter(w=>w.name!==ammoCrate&&!carryables.includes(w.name)).map(w=>w.name)),new Set(Object.keys(weapons)))
+ assert.deepEqual(new Set(sim.state.pickups.filter(w=>w.name!==ammoCrate&&!carryables.includes(w.name)).map(w=>w.name)),new Set(Object.keys(weapons).filter(name=>!launcher(name))),'the shoulder tubes lie in the real city only')
  assert.equal(sim.state.pickups.filter(w=>w.name===ammoCrate).length,config.drops.length)
  assert.equal(sim.state.caches.length,sim.state.sectors.length)
 })
