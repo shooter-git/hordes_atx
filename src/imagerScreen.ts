@@ -8,7 +8,9 @@ import { indoors } from './arsenalShade'
 // its own.
 const across = 32,
   down = 24,
-  corner = Math.PI / 2
+  corner = Math.PI / 2,
+  // Which way the streets downtown run.
+  grid = 0.32
 const share = (n: number) => {
   const v = Math.sin(n * 127.1) * 43758.5
   return v - Math.floor(v)
@@ -78,17 +80,19 @@ export class ImagerScreen {
         const a = look.yaw + (i / across - 0.5) * 0.8,
           e = look.pitch + (j / down - 0.5) * 0.6,
           // How far this is from looking down a street, and how near the ground is.
-          off = Math.abs(a - Math.round(a / corner) * corner),
+          off = closed ? 1 : Math.abs(a - grid - Math.round((a - grid) / corner) * corner),
           near = Math.min(1, -e * 2.2),
           house = Math.floor(a * 7.3),
           roof = closed ? 9 : off < 0.04 ? 0 : (0.05 + 0.14 * share(house)) * (0.7 + 2.4 * off)
-        let v = e > roof ? 0.012 : e > -0.03 ? 0.06 + 0.07 * share(house + 0.5) : 0.08 + 0.12 * near + (off < 0.03 + 0.5 * near ? 0.045 : 0)
+        let v = e > roof ? 0.012 : e > -0.03 ? 0.045 + 0.075 * share(house + 0.5) : 0.055 + 0.07 * near + (off < 0.03 + 0.5 * near ? 0.06 : 0)
         if (black) v = 0.24 - 0.85 * v
         this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0
         dot(Math.max(0.006, v + (this.seed / 4294967296 - 0.5) * 0.035))
       }
     const marks = Math.ceil(charge / 20)
-    for (let i = 0; i < 5; i++) for (let c = 0; c < 4; c++) i >= marks ? dot(0.05) : marks === 1 ? dot(0.8, 1, 0.42, 0.1) : dot(0.6, 0.8, 1, 0.9)
+    // Amber once there is one left.
+    const [v, r, g, b] = marks === 1 ? [0.8, 1, 0.42, 0.1] : [0.6, 0.8, 1, 0.9]
+    for (let i = 0; i < 20; i++) dot(i < 4 * marks ? v : 0.05, r, g, b)
     this.picture.attributes.color.needsUpdate = true
   }
 }
