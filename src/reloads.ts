@@ -136,17 +136,17 @@ export function reload(kind: Kind, j: Job): Work {
   if (kind === 'toss') {
     // The next one comes up from the right side, where it hung, and the left
     // hand takes hold of it on the way.
-    const t = j.u * j.time, w = cast(Math.min(t, 0.98))
-    if (t >= 0.98) {
+    const t = j.u * j.time, w = cast(Math.min(t, 0.86))
+    if (t >= 0.86) {
       w.gun = sweep([
-        [0.98, -0.24, -0.66, -0.08, -0.4, 0.9, 0.8],
-        [1.21, 0.06, -0.64, 0.06, 0.5, 0.2, -0.2],
-        [1.66, 0.05, -0.1, -0.1, 0.42, 0.06, -0.12],
-        [1.98, 0.005, 0.035, -0.02, 0.05, 0, 0.02],
-        [2.25, 0, 0, 0],
+        [0.86, -0.283, -0.571, -0.113, -0.354, 0.89, 0.797],
+        [1.12, 0.06, -0.62, 0.06, 0.5, 0.2, -0.2],
+        [1.5, 0.05, -0.1, -0.1, 0.42, 0.06, -0.12],
+        [1.86, 0.005, 0.035, -0.02, 0.05, 0, 0.02],
+        [2.15, 0, 0, 0],
       ], t)
       w.parts.clear()
-      w.leftFree = 1 - between(t, 1.1, 1.45)
+      w.leftFree = 1 - between(t, 0.98, 1.32)
       w.gone = undefined
     }
     return w
@@ -326,8 +326,9 @@ export function reload(kind: Kind, j: Job): Work {
     ], u)
     part(w, 'load', u < home)
     if (u > 0.1 && u < home) w.round = { ...r, x: well.x + r.x, y: well.y + r.y, z: seat + r.z }
-    // Back round behind the tail to push it home, over the top to snap the
-    // latch on it, and to the front grip again.
+    // Back round behind the tail to push it home, onto the near side to snap the
+    // latch on it, and past the open end to the front grip again: the arm never
+    // reaches across the tube.
     const s = Math.sin(r.rx), c = Math.cos(r.rx), grip = 0.078, tail = 0.25 + 0.052
     const from = { x: grip * c * Math.sin(r.ry), y: -grip * s, z: grip * c * Math.cos(r.ry) }
     const past = u > 0.46 ? sweep([[0.46, 0, 0, grip], [0.485, -0.045, -0.035, grip + 0.06], [0.515, -0.03, -0.02, tail + 0.02], [0.535, 0, 0, tail]], u) : undefined
@@ -335,14 +336,16 @@ export function reload(kind: Kind, j: Job): Work {
     const hand = { x: well.x + r.x + at.x, y: well.y + r.y + at.y + 0.07, z: seat + r.z + at.z, rx: r.rx - 1.335, ry: r.ry, rz: 0 }
     w.left = u < home + 0.01 ? hand : sweep([
       [home + 0.01, hand.x, hand.y, hand.z, hand.rx],
-      [0.66, well.x - 0.03, well.y + 0.18, well.z - 0.01, -1.3],
-      [0.695, well.x, well.y + 0.128, well.z - 0.06, -1.335],
-      [0.72, well.x, well.y + 0.13, well.z - 0.06, -1.335],
-      [0.8, well.x - 0.17, well.y - 0.06, well.z - 0.45, -0.6],
+      [0.665, well.x + 0.05, well.y + 0.16, well.z + 0.03, -1.3],
+      [0.695, well.x + 0.055, well.y + 0.095, well.z - 0.045, -1.335],
+      [0.72, well.x + 0.055, well.y + 0.097, well.z - 0.045, -1.335],
+      [0.75, well.x + 0.08, well.y + 0.02, well.z + 0.07, -1.2],
+      [0.785, well.x - 0.08, well.y - 0.05, well.z + 0.03, -0.9],
+      [0.825, well.x - 0.3, well.y - 0.02, well.z - 0.3, -0.4],
       [0.9, -0.05, -0.06, -0.3, 0],
     ], u)
-    w.fist = u > 0.09 && u < 0.8 ? 'rod' : 'support'
-    w.leftFree = between(u, 0.03, 0.12) * (1 - between(u, 0.8, 0.92))
+    w.fist = u > 0.09 && u < 0.81 ? 'rod' : 'support'
+    w.leftFree = between(u, 0.03, 0.12) * (1 - between(u, 0.82, 0.92))
     return w
   }
   // A bow: an arrow from the quiver, laid across the rest and clipped on.

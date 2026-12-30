@@ -1493,8 +1493,12 @@ export class Survivor extends T.Group {
       if (glove.visible || !fist.geometry.userData.wrist) fist.geometry = glove.geometry
       if (side < 0) {
         at.wanted.copy(goal.p)
-        // The next rocket hangs at the left hip.
-        if (swung) goal.p.lerp(tmp2.set(-0.27, -0.3, -0.06).applyQuaternion(turns[1]).add(spots[1]), swung * hump(this.loaded, 0.02, 0.12, 0.16, 0.3))
+        if (swung) {
+          // The next rocket hangs at the left hip. The latch is reached for from
+          // outside: the first person's side of the tube is the chest's here.
+          goal.p.lerp(tmp2.set(-0.27, -0.3, -0.06).applyQuaternion(turns[1]).add(spots[1]), swung * hump(this.loaded, 0.02, 0.12, 0.16, 0.3))
+          goal.p.add(tmp2.set(-0.1, 0.04, -0.03).applyQuaternion(held).multiplyScalar(swung * hump(this.loaded, 0.62, 0.67, 0.8, 0.88)))
+        }
       }
       // The hand that works a reload was made for an eye above it: from outside
       // it would go through the ribs on its way. Round the front instead.
