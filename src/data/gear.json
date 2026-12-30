@@ -25,7 +25,9 @@
   "Flare gun":["blast",1,1.6,70,0.5,110,{"radius":3.2,"speed":70,"drag":0.005}],
   "Sledgehammer":["melee",45,0,2.6,0.95,210],
   "Shovel":["melee",70,0,2.9,0.6,95],
-  "Pipe bomb":["blast",3,0,26,1.15,280,{"radius":7}]
+  "Pipe bomb":["blast",3,0,26,1.15,280,{"radius":7}],
+  "Rocket launcher":["blast",1,2.4,350,0.9,320,{"radius":5.5,"speed":115,"drag":0.0005,"direct":1100,"stock":0,"single":1,"loud":320,"afoot":1}],
+  "Bazooka":["blast",1,4.2,300,0.9,260,{"radius":5,"speed":83,"drag":0.0005,"direct":950,"stock":4,"loud":320,"afoot":1}]
  },
  "vehicles":{
   "E-scooter":[10,0,6,0.4],"Bike":[13,0,5,0.48],"Pedicab":[9,0,4,0.86],"Sedan":[32,0,9,1.18],

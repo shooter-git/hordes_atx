@@ -7,7 +7,7 @@ import { hunting, reachOf } from './hunting'
 import { compass, crowded, few, inWords, last, metres, opening, side } from './placeWords'
 import { atArmsLength, push } from './shove'
 import { Director } from './soundtrack'
-import { weapons, type Cache, type Player, type Pos, type Sfx, type Simulation, type State } from './sim'
+import { supplied, weapons, type Cache, type Player, type Pos, type Sfx, type Simulation, type State } from './sim'
 
 export type Line = { title: string; text: string }
 export type Device = 'keys' | 'pad' | 'touch'
@@ -38,9 +38,9 @@ export const wayTo = (sim: Simulation, p: Player, to: Pos) => {
 }
 const nearest = (s: State, p: Pos) => s.sectors.filter((a) => a.count).sort((a, b) => dist(a, p) - dist(b, p))[0]
 export type Goal = 'kill' | 'restock' | 'dusk' | 'night' | 'clear' | 'hold'
-/** Whether what they have for their guns wouldn't see them through another fight. */
+/** Whether what they have for their guns wouldn't see them through another fight. A cache has no rockets, so those don't count. */
 export const low = (p: Player) => {
-  const guns = p.gear.filter((g) => weapons[g.name]?.reload)
+  const guns = p.gear.filter((g) => supplied(weapons[g.name]))
   return guns.length > 0 && guns.reduce((sum, g) => sum + (g.ammo + g.reserve) / weapons[g.name].mag, 0) < 3
 }
 /** The goal now. `aim` is the district being cleared, which stays the same until it is; `stocked`, that they have found a cache. */
@@ -48,7 +48,7 @@ export function goal(s: State, p: Player, aim?: { count: number }, stocked = fal
   const hour = s.hours % 24
   if (!s.remaining) return 'hold'
   if (p.kills < start && s.hours < 24) return 'kill'
-  const bare = !stocked && p.kills < veteran && p.gear.some((g) => weapons[g.name]?.reload) && supply(s, p)
+  const bare = !stocked && p.kills < veteran && p.gear.some((g) => supplied(weapons[g.name])) && supply(s, p)
   // The first night is there to be lasted. After that they know what dark is.
   // A run that begins at dusk is in it before anyone has found a cache, and that comes first.
   if (s.hours < 24 + sunrise && !(aim && aim.count <= few)) {

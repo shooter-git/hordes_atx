@@ -204,17 +204,25 @@ import { dress } from './clothes'
 import { box, carries, destitute, finds, pocket, search, turnUp } from './scavenge'
 import { calls, decoys, heard, quiet, snap, turned } from './decoys'
 import { horn, horns } from './horns'
+import { backBlast, burst, inBackBlast, kickback, launcherSites, muffled } from './launchers'
 
 // radius: blast reach in metres. feed: rounds load one at a time and
 // firing interrupts the reload, as with a tube magazine.
 // speed: muzzle velocity in m/s. Hand-thrown stock derives its own from range.
 // drag: air drag per metre. A round keeps e^(-drag*d) of its muzzle speed
 // after d metres: buckshot sheds speed fast, rifle bullets hold it longest.
-export type Weapon={kind:string,mag:number,reload:number,range:number,delay:number,damage:number,radius:number,feed:boolean,speed:number,drag:number}
-type Entry=[string,number,number,number,number,number,{radius?:number,feed?:number,speed?:number,drag?:number}?]
-export const weapons:Record<string,Weapon>=Object.fromEntries(Object.entries(catalog.weapons as unknown as Record<string,Entry>).map(([k,[kind,mag,reload,range,delay,damage,extra]])=>[k,{kind,mag,reload,range,delay,damage,radius:extra?.radius??9,feed:!!extra?.feed,speed:extra?.speed??0,drag:extra?.drag??0}]))
+// The two shoulder tubes (src/launchers.ts) have more. direct: what a rocket
+// does to whatever it goes into, before it bursts. stock: rounds that come with
+// it besides the one loaded, and all there will ever be. single: thrown away
+// once it is empty. loud: how far off it is heard, in metres. afoot: fired
+// standing on one's own feet and from nothing else.
+export type Weapon={kind:string,mag:number,reload:number,range:number,delay:number,damage:number,radius:number,feed:boolean,speed:number,drag:number,direct?:number,stock?:number,single?:boolean,loud?:number,afoot?:boolean}
+type Entry=[string,number,number,number,number,number,{radius?:number,feed?:number,speed?:number,drag?:number,direct?:number,stock?:number,single?:number,loud?:number,afoot?:number}?]
+export const weapons:Record<string,Weapon>=Object.fromEntries(Object.entries(catalog.weapons as unknown as Record<string,Entry>).map(([k,[kind,mag,reload,range,delay,damage,extra]])=>[k,{kind,mag,reload,range,delay,damage,radius:extra?.radius??9,feed:!!extra?.feed,speed:extra?.speed??0,drag:extra?.drag??0,direct:extra?.direct,stock:extra?.stock,single:!!extra?.single,loud:extra?.loud,afoot:!!extra?.afoot}]))
 // Hand-thrown stock is used up. A launcher with a reload keeps a reserve.
 export const thrown=(w:Weapon)=>(w.kind==='throw'||w.kind==='blast')&&!w.reload
+// Whether caches, the dead and one's own pockets have anything for it.
+export const supplied=(w:Weapon|undefined)=>!!w?.reload&&w.stock===undefined
 // Game hours before an emptied ammo cache can be used again.
 export const restock=1
 // Waits are set down in game hours, for a clock that gives each of them half an
@@ -278,10 +286,12 @@ export const payload={
 // - Church bells rung in a peal carry furthest, across several blocks.
 // - A car alarm sounds when a parked sedan or pickup is struck: a shot, a
 //   ram or anything thrown at it. About a block.
+// - A rocket going off someone's shoulder is over in a moment: launch is how
+//   long the infected go on making for where it came from, not a sound.
 // time is seconds sounding; rearm is game hours before a site can sound again.
-export type LureKind='alarm'|'bells'|'car'|'speaker'|'flare'|'show'|'bomb'|'crackers'
+export type LureKind='alarm'|'bells'|'car'|'speaker'|'flare'|'show'|'launch'|'bomb'|'crackers'
 export type Lure=Pos & {id:string,kind:LureKind,left:number,radius:number,source:Pos,owner?:string,inside?:string}
-export const lures={alarm:{radius:220,time:90,rearm:1/3},bells:{radius:500,time:60,rearm:.5},car:{radius:120,time:45},speaker:{radius:gear.speaker.radius,time:gear.speaker.time},flare:{radius:gear.flares.radius,time:gear.flares.time},show:{radius:gear.fireworks.show,time:gear.fireworks.time},...calls}
+export const lures={alarm:{radius:220,time:90,rearm:1/3},bells:{radius:500,time:60,rearm:.5},car:{radius:120,time:45},speaker:{radius:gear.speaker.radius,time:gear.speaker.time},flare:{radius:gear.flares.radius,time:gear.flares.time},show:{radius:gear.fireworks.show,time:gear.fireworks.time},launch:{radius:260,time:30},...calls}
 export type LureSite={id:string,kind:'alarm'|'bells',name:string,at:Pos,source:Pos}
 const alarmed=new Set(['Sedan','Pickup','Tesla Model 3','Tesla Model Y','Cybertruck','Cybercab','Waymo','Zoox'])
 // Cars with no engine to hear.
@@ -389,8 +399,10 @@ export function lobbyY(room:Access,z:number){
  const t=clamp((room.z-room.d*.1-z)/(room.d*.4-1),0,1)
  return room.y+1.8*(room.name==='garage'?t:Math.floor(t*10+.00001)/10)
 }
+// Rooms are open boxes from the stepped lobby floor to a 6 m ceiling.
+const open=(room:Access,q:Pos)=>{const f=lobbyY(room,q.z);return Math.abs(q.x-room.x)<room.w/2&&Math.abs(q.z-room.z)<room.d/2&&q.y>=f&&q.y<f+6}
 const dt=1/simulationHz
-const item=(name:string):Item=>({name,ammo:weapons[name].mag,reserve:weapons[name].reload?weapons[name].mag*8:0})
+const item=(name:string):Item=>{const w=weapons[name];return {name,ammo:w.mag,reserve:w.stock??(w.reload?w.mag*8:0)}}
 const body=(id:string,{x,y,z}:Pos,yaw=0):Body=>({id,x,y,z,yaw,hp:100,inside:'',roof:'',speed:0})
 const at=({x,y,z}:Pos):Pos=>({x,y,z})
 const eye=(p:Player):Pos=>({x:p.x,y:p.y+1.62,z:p.z})
@@ -429,6 +441,11 @@ export function hullGap(v:Vehicle,x:number,z:number){
  const ex=Math.abs(dx*c+dz*s)-w,ahead=dx*s-dz*c
  const ez=ahead>0?ahead-front:-ahead-rear
  return ex>0||ez>0?Math.hypot(Math.max(ex,0),Math.max(ez,0)):Math.max(ex,ez)
+}
+// Where the way from a to b meets a vehicle's body, as a fraction of it.
+function hullHit(a:Pos,b:Pos,v:Vehicle){
+ const [w,front,rear,h]=hulls[v.name]??[1,1,1,1.5],cy=Math.cos(v.yaw),sy=Math.sin(v.yaw)
+ return boxHit(a,b,v.x,v.y,v.z,cy,sy,sy,-cy,-w,w,-rear,front,.12,h)
 }
 const swimY=-.7
 const nearest=<T extends Pos>(a:Pos,arr:T[])=>{
@@ -726,6 +743,7 @@ export class Simulation extends City{
   this.openPlace(lastSwim.beside,lastSwim,origin.street)
   this.openPlace(lastShift.beside,lastShift,origin.street)
   this.openPlace(lineSide.beside,lineSide,origin.street)
+  this.placeArms()
   this.recount()
  }
  // Where the players begin: a street point, a lawn beside the Grackle or a
@@ -1041,9 +1059,9 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:2,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:9,poolRevision:1,siteRevision:1,railRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:2,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:9,poolRevision:1,siteRevision:1,railRevision:1,armsRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision,poolRevision,siteRevision,railRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision,poolRevision,siteRevision,railRevision,armsRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -1289,6 +1307,7 @@ export class Simulation extends City{
   if(!poolRevision)this.openPlace(lastSwim.beside,lastSwim)
   if(!siteRevision)this.openPlace(lastShift.beside,lastShift)
   if(!railRevision)this.openPlace(lineSide.beside,lineSide)
+  if(!armsRevision)this.placeArms()
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){
@@ -1376,6 +1395,17 @@ export class Simulation extends City{
    Object.assign(m,{x,z,y:this.ground(x,z,y),tx:x,tz:z})
    delete m.look
    this.enlist(m)
+  }
+ }
+ // The shoulder tubes (src/launchers.ts) lie where they always do, with IDs of
+ // their own. A save from before them gains them once.
+ private placeArms(){
+  const {pickups}=this.state
+  if(!this.creeks)return
+  for(const [id,name,x,z,inside] of launcherSites){
+   const room=this.rooms.get(inside)
+   if(inside&&!room||pickups.some(a=>a.id===id))continue
+   pickups.push({id,...room?{x,y:lobbyY(room,z),z}:this.free(x,z,.6),name,inside})
   }
  }
  // The old garage lobby was a separate room. Put its occupants on
@@ -1940,6 +1970,8 @@ export class Simulation extends City{
    if(i===-1)p.gear.push(loot)
    else {
     loot.reserve+=p.gear[i].reserve
+    // There are too few of these to lose the one that was loaded.
+    if(!supplied(weapons[loot.name])&&weapons[loot.name].reload)loot.reserve+=p.gear[i].ammo
     if(p.role==='demolitionist'&&loot.name===bombs)loot.ammo=Math.max(p.gear[i].ammo,Math.min(trades.demolitionist.carry,p.gear[i].ammo+loot.ammo))
     p.gear[i]=loot
    }
@@ -1949,7 +1981,7 @@ export class Simulation extends City{
   }}
   const cache=nearest(p,s.caches.filter(a=>a.inside===p.inside&&sameLevel(p,a)))
   if(cache&&canCollect&&dist(p,cache)<2.55){
-   const low=p.gear.filter(g=>weapons[g.name].reload&&g.reserve<weapons[g.name].mag*8)
+   const low=p.gear.filter(g=>supplied(weapons[g.name])&&g.reserve<weapons[g.name].mag*8)
    if(low.length&&cache.ready>s.hours)return {label:'Ammo cache restocks in '+this.wait(cache.ready)+' min',run:()=>{},info:true}
    if(low.length)return {label:'Restock ammo',run:()=>{
     for(const g of low)g.reserve=weapons[g.name].mag*8
@@ -2397,6 +2429,16 @@ export class Simulation extends City{
   if(!inside)for(const b of this.propsNear(a.x,a.z,r)){
    const d=Math.hypot(b.y+b.h/2-a.y,dist(b,a))
    if(d<r)this.wearProp(b,hurt*1.3*(1-d/(r+1)))
+  }
+  if(w?.direct)this.shock(a,w.radius,inside,roof)
+ }
+ // Of all the blasts only a rocket's hurts whoever fired it and their friends,
+ // unless there is a wall between. What a demolitionist adds to it spares them.
+ private shock(a:Pos,r:number,inside:string,roof:string){
+  if(this.puppet)return
+  for(const q of Object.values(this.state.players)){
+   const d=Math.hypot(dist(q,a),Math.max(0,q.y-a.y,a.y-q.y-1.7))
+   if(q.hp>0&&q.inside===inside&&d<r&&(inside||this.visible({...at(a),y:a.y+.5},{...at(q),y:q.y+1},q.roof||roof)))this.injure(q,burst*(1-d/r),'Blast')
   }
  }
  // cause: how much of it this vehicle feels (src/toughness.ts). blow: where it
@@ -2848,7 +2890,7 @@ export class Simulation extends City{
  private sound(id:string,kind:LureKind,at:Pos,source:Pos){
   const k=lures[kind]
   ;(this.state.lures??=[]).push({id,kind,x:at.x,y:at.y,z:at.z,left:k.time,radius:k.radius,source})
-  this.fx('lure',{...source,id},kind)
+  if(kind!=='launch')this.fx('lure',{...source,id},kind)
  }
  // Sounding alarms and bells: the crowd within earshot heads for the spot,
  // waking whoever slept, while it lasts.
@@ -2857,7 +2899,7 @@ export class Simulation extends City{
   if(!list?.length)return
   for(let i=list.length-1;i>=0;i--)if((list[i].left-=dt)<=0)list.splice(i,1)
   for(const l of list){
-   if(s.tick%15===0)this.fx('lure',{...l.source,id:l.id},l.kind)
+   if(s.tick%15===0&&l.kind!=='launch')this.fx('lure',{...l.source,id:l.id},l.kind)
    if(s.tick%30===0)this.call(l)
    // The rest of a box of fireworks going off round their feet.
    if(l.kind==='crackers'&&(s.tick+7)%snap.every===0&&s.players[l.owner??''])for(const m of this.awake)
@@ -2871,7 +2913,8 @@ export class Simulation extends City{
    if(l.kind==='car'&&this.passing(m))continue
    if(m.hp<=0||m.inside!==(l.inside??'')||Math.abs(m.x-l.x)>l.radius||Math.abs(m.z-l.z)>l.radius||dist(m,l)>l.radius||this.spared(m))continue
    if(!m.alert)this.stale=true
-   m.alert=Math.max(m.alert,20)
+   // A rocket is not heard twice: they keep it in mind for as long as they have to walk.
+   m.alert=Math.max(m.alert,20,l.kind==='launch'&&!special.has(m.kind)?dist(m,l)/velocities[m.kind]*1.3:0)
    // Whatever it was at, or about to do: this comes first.
    if(near){m.drawn=2;delete m.meal;if(m.act!=='knee')calmDown(m)}
    else if(l.kind==='speaker'||l.kind==='flare'||l.kind==='show')m.drawn=1
@@ -3218,12 +3261,70 @@ export class Simulation extends City{
   this.fx('shot',gun?{...at(gun),id:p.id}:p,name)
   // A swing takes a moment to come round and a throw to wind up; a running
   // saw bites at once.
-  const windup=gun?0:feelOf(name).contact
+  const windup=gun?0:feelOf(name).contact,rear=w.direct?this.rear(p):undefined
   if(windup)p.strike={t:windup,name,...(assist?{assist}:{})}
   else if(w.kind==='melee')this.swing(p,w,name,assist)
   else this.launch(p,w,name,assist,gun)
+  if(rear)this.vent(p,rear,name)
   // A throw is quiet: it is the bang that is heard, from where it goes off.
-  this.startle(p,p.inside,w.kind==='melee'?8:w.kind==='bolt'?35:thrown(w)?quiet:140)
+  this.startle(p,p.inside,w.loud??(w.kind==='melee'?8:w.kind==='bolt'?35:thrown(w)?quiet:140))
+  if(w.loud)this.resound(p,w.loud)
+ }
+ // The infected for blocks round make for where a rocket was fired, or for the
+ // door of whatever it was fired in.
+ private resound(p:Player,loud:number){
+  const door=p.inside?this.rooms.get(p.inside)?.door:undefined,share=door?muffled:1,spot=at(door??p)
+  if(door)this.startle(door,'',loud*share)
+  const id='launch:'+p.id
+  this.state.lures=this.state.lures?.filter(l=>l.id!==id)
+  this.sound(id,'launch',spot,spot)
+  this.state.lures!.at(-1)!.radius*=share
+ }
+ /**
+  * The way the gas goes out of the back of a tube fired now: from the shoulder,
+  * along `back`, for `clear` metres until something stops it. `wall`: how far
+  * behind whoever holds it a wall or a vehicle stands, if that is too near.
+  */
+ rear(p:Player):{from:Pos,back:Pos,clear:number,wall:number}{
+  const from=eye(p),{x,y,z}=look(p),back={x:-x,y:-y,z:-z},flat=Math.hypot(x,z)
+  // Pointed up it goes down behind them, and the ground is no wall. Cars are
+  // lower than the eye.
+  const wall=this.stretch({...from,y:from.y-.4},y>0&&flat>.1?{x:-x/flat,y:0,z:-z/flat}:back,backBlast.wall,p)
+  return {from,back,clear:this.stretch(from,back,backBlast.reach,p),wall:wall<backBlast.wall?wall:Infinity}
+ }
+ // How far it is open from here along dir, as far as `far`, before a wall, the
+ // ground or a vehicle. In short steps: a wall may be thinner than those of visible().
+ private stretch(a:Pos,dir:Pos,far:number,p:Body){
+  const to=(d:number)=>({x:a.x+dir.x*d,y:a.y+dir.y*d,z:a.z+dir.z*d}),room=p.inside?this.rooms.get(p.inside):undefined
+  let clear=far,was=a
+  if(!room)for(const v of this.state.vehicles)if(Math.abs(v.x-a.x)<far+7&&Math.abs(v.z-a.z)<far+7){
+   const t=hullHit(a,to(far),v)
+   if(t!==undefined)clear=Math.min(clear,t*far)
+  }
+  for(let d=.25;d<=clear;d+=.25){
+   const q=to(d)
+   if(room?!open(room,q):!this.visible(was,q,p.roof)||this.solid(q.x,q.y,q.z,was,p.roof))return d-.25
+   was=q
+  }
+  return clear
+ }
+ // What comes out of the back, on whoever stands behind and on the shooter.
+ private vent(p:Player,{from,back,wall}:ReturnType<Simulation['rear']>,name:string){
+  const share=(b:Body,tall:number,girth?:number)=>{
+   if(b===p||b.hp<=0||b.inside!==p.inside)return 0
+   const k=inBackBlast(from,back,b,tall,girth)
+   if(!k)return 0
+   const x=b.x-from.x,y=b.y+tall*.6-from.y,z=b.z-from.z,d=Math.hypot(x,y,z),near=d-.4
+   return near<=0||this.stretch(from,{x:x/d,y:y/d,z:z/d},near,p)>=near?k:0
+  }
+  for(const m of this.awake){
+   const k=share(m,height(m),girth(m))
+   if(k)this.damage(m,p,backBlast.infected*k,'blast',name)
+  }
+  // In a copy of a run its owner says which of the players are hurt.
+  if(this.puppet)return
+  for(const q of Object.values(this.state.players))this.injure(q,backBlast.friend*share(q,1.7),'Blast')
+  if(p.hp>0)this.injure(p,kickback(wall,!!p.inside),'Blast')
  }
  private startle(a:Pos,inside:string,loud:number){
   const radius=loud*this.temper()*(this.state.pace?.lull??1)
@@ -3485,12 +3586,10 @@ export class Simulation extends City{
    if(on)take({...on,kind:'zombie',zombie:m})
   }
   if(c.inside){
-   // Rooms are open boxes from the stepped lobby floor to a 6 m ceiling.
    const room=this.rooms.get(c.inside)!
-   const open=(q:Pos)=>{const f=lobbyY(room,q.z);return Math.abs(q.x-room.x)<room.w/2&&Math.abs(q.z-room.z)<room.d/2&&q.y>=f&&q.y<f+6}
-   if(!open(b)){
+   if(!open(room,b)){
     let lo=0,hi=1
-    for(let i=0;i<10;i++){const mid=(lo+hi)/2;if(open(lerp(a,b,mid)))lo=mid;else hi=mid}
+    for(let i=0;i<10;i++){const mid=(lo+hi)/2;if(open(room,lerp(a,b,mid)))lo=mid;else hi=mid}
     take({t:hi,kind:'world'})
    }
    return best
@@ -3499,9 +3598,7 @@ export class Simulation extends City{
    // A gunner's rounds never strike the craft they are fired from.
    if(v.x<x0||v.x>x1||v.z<z0||v.z>z1||c.owner&&(v.driver===c.owner||v.riders?.includes(c.owner)))continue
    if(v.bag){const t=envelopeHit(a,b,v);if(t!==undefined)take({t,kind:'cloth',vehicle:v})}
-   const [w,front,rear,h]=hulls[v.name]??[1,1,1,1.5]
-   const cy=Math.cos(v.yaw),sy=Math.sin(v.yaw)
-   const t=boxHit(a,b,v.x,v.y,v.z,cy,sy,sy,-cy,-w,w,-rear,front,.12,h)
+   const t=hullHit(a,b,v)
    if(t!==undefined)take({t,kind:'vehicle',vehicle:v})
   }
   for(const sp of s.speakers??[]){
@@ -3556,7 +3653,7 @@ export class Simulation extends City{
    // stock flies until it lands.
    const spent=!thrown(w)&&b.travel>w.range
    if(spent&&blasting&&p){
-    this.blast(p,at(b),b.name)
+    this.blast(p,at(b),b.name,b.inside,b.roof)
     if(b.name===rocket)this.gather(p,at(b))
    }
    if(spent||b.age>(w.kind==='fire'||b.name===bomb?40:12)||b.y< -80||!p)done()
@@ -3583,8 +3680,13 @@ export class Simulation extends City{
   if(blasting){
    done()
    const y=hit.zombie?hit.zombie.y:hit.vehicle&&hit.kind!=='cloth'?hit.vehicle.y:hit.kind==='water'?0:q.y
-   if(hit.gas){s.gas.splice(s.gas.indexOf(hit.gas),1);this.blast(p,hit.gas,'Gas line')}
-   else if(decoys[b.name]&&hit.kind!=='water'&&hit.kind!=='cloth')this.bait(p,b,hit.zombie||hit.vehicle?{x:q.x,y,z:q.z}:this.beneath(q,b))
+   // A rocket goes into what it meets first.
+   if(w.direct){
+    if(hit.zombie)this.damage(hit.zombie,p,w.direct,'blast',b.name,{x:q.x-b.vx,z:q.z-b.vz},1,q)
+    else if(hit.vehicle)this.wreck(hit.vehicle,p,w.direct*.42,'blast',{at:q,by:'blast'})
+   }
+   if(hit.gas){s.gas.splice(s.gas.indexOf(hit.gas),1);this.blast(p,hit.gas,'Gas line',b.inside,b.roof);if(!w.direct)return}
+   if(decoys[b.name]&&hit.kind!=='water'&&hit.kind!=='cloth')this.bait(p,b,hit.zombie||hit.vehicle?{x:q.x,y,z:q.z}:this.beneath(q,b))
    else{
     this.blast(p,{x:q.x,y,z:q.z},b.name,b.inside,b.roof)
     if(b.name===rocket)this.gather(p,{x:q.x,y,z:q.z})
@@ -3664,6 +3766,9 @@ export class Simulation extends City{
    if(p.down)this.lie(p,c)
    return
   }
+  // A tube with nothing more to fire is thrown away once the shot is over, even
+  // if something else is in the hands by then.
+  if(!p.cooldown)for(let i=p.gear.length;i--;)if(weapons[p.gear[i].name]?.single)this.discard(p,i)
   // Whatever they are in. In a copy of a run, its owner says when they are let go.
   if(p.held&&!this.puppet&&(p.held.until<s.tick||this.clung(p)&&(p.hp<=events.grip.least||p.held.grip>=1||!this.awake.some(m=>m.id===p.held!.by&&m.hp>0))))delete p.held
   const v=s.vehicles.find(a=>a.id===p.vehicle)
@@ -3792,9 +3897,11 @@ export class Simulation extends City{
   this.handle(p,c,!!seat?.bag||cabined(seat,p))
  }
  // Which weapon it is. strapped: seated in an open craft, with no room to
- // swing a club. False when there is nothing else to hold.
+ // swing a club. Nobody fires a shoulder tube from a vehicle, a seat or a
+ // harness. False when there is nothing else to hold.
  private choose(p:Player,c:Command,strapped:boolean){
-  const n=p.gear.length,club=(i:number)=>strapped&&weapons[p.gear[i].name].kind==='melee'
+  const aboard=!!(p.vehicle||p.seat||p.rig&&p.rig.phase!=='spent')
+  const n=p.gear.length,club=(i:number)=>{const w=weapons[p.gear[i].name];return strapped&&w.kind==='melee'||aboard&&!!w.afoot}
   if(c.cycle||c.slot!==undefined){
    let i=c.slot??(p.slot+(c.cycle??0)+n)%n
    if(c.slot===undefined)for(let k=1;k<n&&club(i);k++)i=(i+(c.cycle!<0?-1:1)+n)%n
@@ -3812,7 +3919,11 @@ export class Simulation extends City{
   if(!this.choose(p,c,strapped))return
   const loot=p.gear[p.slot],w=weapons[loot.name]
   p.idle=!p.speed&&!loot.ammo&&!loot.reserve&&destitute(p)&&!this.awake.some(m=>m.hp>0&&m.inside===p.inside&&dist(m,p)<search.clear&&Math.abs(m.y-p.y)<4)?p.idle+dt:0
-  if(p.idle>=search.time){p.idle=0;this.fx('pickup',p,'Found:'+turnUp(p).name)}
+  if(p.idle>=search.time){
+   p.idle=0
+   const found=turnUp(p)
+   if(found)this.fx('pickup',p,'Found:'+found.name)
+  }
   // A shove takes both hands: a reload waits for it.
   if(p.brace?.busy)return
   // A tube-fed weapon can fire whatever is already loaded.
@@ -3829,14 +3940,15 @@ export class Simulation extends City{
    p.cooldown=w.delay
    loot.ammo--
    this.shoot(p,w,loot.name,!!c.assist)
-   // The last of a thrown stock is still in the hand until it is let go.
-   if(!(p.strike&&thrown(w)))this.discard(p,p.slot)
+   // The last of a thrown stock is still in the hand until it is let go, and a
+   // spent tube until the shot is over.
+   if(!(p.strike&&thrown(w))&&!w.single)this.discard(p,p.slot)
   }
  }
  // Something used up for good leaves the player's gear.
  private discard(p:Player,i:number){
   const a=p.gear[i]
-  if(!a||a.ammo||a.reserve||weapons[a.name].reload||p.gear.length<2)return
+  if(!a||a.ammo||a.reserve||weapons[a.name].reload&&!weapons[a.name].single||p.gear.length<2)return
   p.gear.splice(i,1)
   if(i<p.slot)p.slot--
   p.slot%=p.gear.length
