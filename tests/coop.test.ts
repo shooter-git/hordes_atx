@@ -4,7 +4,11 @@
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createSim, type Command, type Kind, type Simulation } from '../src/sim'
+import { createSim, type Command, type Kind, type Setup, type Simulation, type Zombie } from '../src/sim'
+import { joinStart } from '../src/opening'
+import { hunting, reachOf } from '../src/hunting'
+import { newPace } from '../src/pace'
+import { herdOf } from '../src/placeWords'
 import { begin, makeBeast } from '../src/creatures/beast'
 import { drownedMoves, lake } from '../src/creatures/drownedMind'
 import type { World } from '../src/world'
@@ -54,15 +58,20 @@ class Room {
         on: (kind: string, f: Hear) => this.ears.set(id + kind, f),
         onPlayers: (f: (a: Mates) => void) => this.lists.push(f),
         send: (kind: string, body: unknown, to: string) => {
-          this.sent.push({ kind, text: JSON.stringify(body ?? null) })
+          const text = JSON.stringify(body ?? null)
+          // The relay throws away the whole of a message with any markup in it.
+          assert.ok(plain(text), text.match(/.{0,60}[<>\\&].{0,60}/)?.[0])
+          this.sent.push({ kind, text })
           this.post(id, to, kind, body)
         },
       },
     } as unknown as Company
   }
-  static async open(ids: string[], delay: () => number = () => 3) {
+  /** What each of them has heard and read, as [type, name, id]. */
+  readonly heard = new Map<string, string[][]>()
+  static async open(ids: string[], delay: () => number = () => 3, setup?: Setup) {
     const room = new Room(ids, delay)
-    for (const id of ids) room.players.set(id, { together: new Together(room.company(id), () => 'runner'), sim: await createSim(world, [id], 'runner') })
+    for (const id of ids) room.players.set(id, { together: new Together(room.company(id), () => 'runner'), sim: await createSim(world, [id], 'runner', setup) })
     const [host, ...rest] = [...room.players.values()]
     host.together.own(host.sim)
     for (const { together, sim } of rest) {
@@ -92,6 +101,9 @@ class Room {
         if (out.includes(id)) continue
         const events = sim.step(together.commands(sim, id, command(id, i)))
         together.frame(sim, id, events, 1 / 60)
+        const heard = this.heard.get(id) ?? []
+        for (const e of events) heard.push([e.type, e.name, e.id])
+        this.heard.set(id, heard)
       }
       each?.(i)
     }
@@ -182,6 +194,50 @@ test('an owner who quits to the menu leaves nobody standing in the street', asyn
   assert.deepEqual(Object.keys(room.at('p2').s.players), ['p2'])
 })
 
+for (const driven of [false, true]) test(`after a fight a friend is told of whoever comes next, and those who fell stay down when the owner is gone${driven ? ', also streets away' : ''}`, async () => {
+  const room = await Room.open(['p1', 'p2'])
+  quiet(room)
+  const { sim, s } = room.at('p1'),
+    friend = room.at('p2')
+  const at = street(sim)
+  Object.assign(s.players.p2, at(0))
+  await room.go(20)
+  const fell = (list: Zombie[]) => {
+    for (const m of list) Object.assign(m, { hp: 0, dead: 0.01, alert: 0 })
+  }
+  // One crowd after another goes down round them.
+  const crowd: Zombie[] = []
+  for (let k = 0; k < 3; k++) {
+    const some = Array.from({ length: 60 }, (_, i) => sim.spawn(at((i % 20) * 0.9 - 9, Math.floor(i / 20) + k * 0.3 - 1), '', 'shambler'))
+    crowd.push(...some)
+    await room.go(20)
+    fell(some)
+    await room.go(60 * 4)
+  }
+  // The next of them, further off.
+  const next = Array.from({ length: 24 }, (_, i) => sim.spawn(at(26 + i, (i % 5) - 2), '', 'shambler'))
+  await room.go(20)
+  const seen = (list: Zombie[], up: boolean) => list.filter((m) => friend.s.zombies.some((o) => o.id === m.id && o.hp > 0 === up)).length
+  assert.equal(seen(next, true), 24)
+  assert.equal(seen(crowd, false), 180, 'and the bodies lie on there')
+  assert.equal(friend.together.everyone(friend.sim).filter((m) => m.hp > 0).length, 24)
+  // Long enough for a whole copy in which ten more are up, who go down in the last second.
+  await room.go(60 * 12)
+  fell(next.slice(0, 10))
+  await room.go(20)
+  if (driven) Object.assign(s.players.p2, at(-300))
+  await room.go(20)
+  room.only({ id: 'p2' })
+  await room.go(8, undefined, undefined, ['p1'])
+  assert.ok(friend.together.owns())
+  assert.equal(seen(next.slice(0, 10), false), 10, 'nobody gets up again')
+  assert.equal(seen(next.slice(10), true), 14)
+  assert.equal(seen(crowd, false), 180)
+  const ids = friend.s.zombies.map((m) => m.id)
+  assert.equal(new Set(ids).size, ids.length)
+  assert.ok(room.sent.every((m) => m.kind !== 'snap' || m.text.length < sizes.snap))
+})
+
 test('the run goes to someone who is looking at it', async () => {
   const room = await Room.open(['p1', 'p2', 'p3'])
   room.only({ id: 'p1' }, { id: 'p2', away: true }, { id: 'p3' })
@@ -207,6 +263,16 @@ test('a whole run crosses within the relay’s rules', async () => {
     assert.ok(text.length < sizes.snap, 'of ' + text.length)
     assert.ok(isMessage(kind, JSON.parse(text) as Json))
   }
+})
+
+test('friends are told of a crowd that sets off at dusk, and the relay lets the word through', async () => {
+  const room = await Room.open(['p1', 'p2']),
+    { s } = room.at('p1')
+  s.hours = 23.9
+  delete s.migrated
+  room.heard.clear()
+  await room.go(20)
+  assert.ok(room.heard.get('p2')!.some(([type, name, id]) => type === 'pickup' && id === 'herd' && herdOf(name).length === 2), 'told')
 })
 
 test('everyone sees the victory, and only then is the run over', async () => {
@@ -450,4 +516,78 @@ test('a friend sees an attack coming, is told when it lands, and can step out of
   assert.equal(still.told, 1, 'the flash and the cry come once')
   assert.ok(still.jump < 0.1, `${still.jump} s at once`)
   assert.ok(away.shown >= 0 && away.landed < 0 && away.hp === 100, `hurt at ${away.landed} after it was shown at ${away.shown}`)
+})
+
+test('friends share the pacing: one city, the same warnings, nobody moved before their eyes, and it goes on without the host', { timeout: 600000 }, async () => {
+  const room = await Room.open(['p1', 'p2'], () => 3, { start: joinStart('congress', 5), horde: 'heavy' })
+  const { s } = room.at('p1'),
+    friend = room.at('p2')
+  assert.equal(room.at('p1').together.run!.setup.start, joinStart('congress', 5))
+  assert.ok(friend.s.pace && friend.sim.puppet)
+  // A quiet street, and a crowd nearly due.
+  const { p1 } = s.players
+  for (const m of s.zombies) if (!m.inside && Math.hypot(m.x - p1.x, m.z - p1.z) < 75) Object.assign(m, { hp: 0, dead: 20, flesh: 0 })
+  s.lures = []
+  await room.go(60 * 20)
+  Object.assign(s.pace!, { phase: 'build', since: s.tick, until: s.tick + 60 * 14, plan: 'breach', due: s.tick, rare: 1e9 })
+  s.pace!.did = Object.fromEntries(['doors', 'false', 'alarm', 'herd', 'bells', 'behind'].map((k) => [k, s.tick]))
+  room.heard.clear()
+  const was = new Map<string, { x: number; z: number }>()
+  let moved = 0,
+    near = 0
+  await room.go(60 * 45, undefined, (i) => {
+    for (const p of Object.values(s.players)) p.hp = 100
+    const eye = friend.s.players.p2
+    if (!eye || i % 2) return
+    for (const m of friend.s.zombies) {
+      const o = was.get(m.id)
+      was.set(m.id, { x: m.x, z: m.z })
+      const look = (a: { x: number; z: number }) => friend.sim.visible({ x: eye.x, y: eye.y + 1.6, z: eye.z }, { x: a.x, y: friend.sim.ground(a.x, a.z) + 1.4, z: a.z })
+      if (m.hp > 0 && o && Math.hypot(o.x - m.x, o.z - m.z) > 3 && Math.hypot(m.x - eye.x, m.z - eye.z) < 200 && (look(m) || look(o))) moved++
+    }
+    near = Math.max(near, friend.s.zombies.filter((m) => m.hp > 0 && m.alert && Math.hypot(m.x - eye.x, m.z - eye.z) < 15).length)
+  })
+  const p2 = room.heard.get('p2')!
+  assert.ok(p2.some(([, name]) => name === 'crowd-cry'), 'heard coming')
+  assert.ok(p2.some(([type, name, id]) => type === 'pickup' && id === 'news' && /^More of them/.test(name)), 'and told of')
+  assert.ok(near >= 5, `${near} came to them`)
+  assert.equal(moved, 0, 'none of them jumped in plain view')
+  // Whoever carries the run on carries on with this as well.
+  const { peaks, did } = structuredClone(s.pace!)
+  assert.ok(peaks > 0)
+  room.at('p1').together.hidden(true)
+  await room.go(8, undefined, undefined, ['p1'])
+  assert.ok(friend.together.owns())
+  assert.equal(friend.s.pace!.peaks, peaks)
+  assert.equal(friend.s.pace!.did.herd, did.herd)
+  await room.go(120, undefined, undefined, ['p1'])
+  assert.ok(friend.s.pace!.until > friend.s.tick - 60 * 60)
+})
+
+test('a friend is told who is after nobody, so a herd going by is no fight on their page either', async () => {
+  // As from an old save: the friend's own copy of the city has no pace.
+  const room = await Room.open(['p1', 'p2'])
+  quiet(room)
+  const { sim, s } = room.at('p1'),
+    friend = room.at('p2')
+  assert.equal(friend.s.pace, undefined)
+  const at = street(sim)
+  Object.assign(s.players.p2, at(0))
+  await room.go(20)
+  const some = [18, 20, 22].map((d) => sim.spawn(at(d), '', 'runner'))
+  s.pace = { ...newPace(1), herd: { ids: some.slice(0, 2).map((m) => m.id), to: at(200), until: s.tick + 6000 } }
+  await room.go(20)
+  const p = friend.s.players.p2,
+    after = () => some.map((m) => hunting(friend.s.zombies.find((o) => o.id === m.id)!, p, reachOf(p, friend.s), friend.s))
+  assert.deepEqual(after(), [false, false, true])
+  delete s.pace.herd
+  s.pace.lull = 0.25
+  for (const m of some) m.alert = 0
+  await room.go(20)
+  for (const m of friend.s.zombies) m.alert = 0
+  assert.deepEqual(after(), [false, false, false])
+  delete s.pace.lull
+  await room.go(20)
+  assert.deepEqual(after(), [true, true, true])
+  assert.ok(room.sent.every((m) => m.kind !== 'snap' || m.text.length < 16000))
 })

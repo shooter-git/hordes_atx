@@ -110,6 +110,7 @@ import {arcade} from './universityPlan'
 import {houses,pavilionTop,obstacles as northCourt} from './extensionPlan'
 import {pool,chains,fountainTop,fountainWalls} from './fountainPlan'
 import type { World, Point, Building, Road } from './world'
+import { Rows } from './rows'
 import type { Pos, Access } from './sim'
 import { hang, plainDoor, strides, type Front } from './entrances'
 import { hotelId } from './jacintoWaterfrontPlan'
@@ -155,12 +156,19 @@ const zero={x:0,y:0,z:0}, identity={...zero,w:1}
 const xyz=([x,z]:Point)=>({x,y:0,z})
 type MapRoad=Road & {foot?:boolean,bridge?:number}
 const bounds:Point[]=[[-1200,-1680],[1350,-1200],[300,2600],[-2050,1540]]
+// The ground the upper floors of a building stand over: west, east, north, south.
+const floors=new Map(Object.entries(setbacks).map(([id,plates])=>{
+ const at=plates.flatMap(s=>s.p??[]),xs=at.map(a=>a[0]),zs=at.map(a=>a[1])
+ return [id,[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)]]
+}))
 export class City {
  private index=new Map<number,{b:Volume,x0:number,x1:number,z0:number,z1:number}[]>()
  private passageFloor?:number
  private roads!:MapRoad[]
  private bridges=new Map<number,MapRoad[]>()
  private shore=new Map<number,[Point,Point][]>()
+ private lake!:Rows
+ private edge!:Rows
  parking!:ParkingIndex
  private hasGarage!:boolean
  private hasCivic!:boolean
@@ -177,7 +185,10 @@ export class City {
  protected river!:boolean
  protected creeks!:boolean
  private roofs=new Map<string,Building>()
- boundary!:Point[]
+ private outline!:Point[]
+ // Where the city ends. The rows walls are asked in follow it.
+ get boundary(){return this.outline}
+ set boundary(p:Point[]){this.outline=p;this.edge=new Rows([p])}
  access:Access[]=[]
  /** How many rooms come before Zilker Park's, where the world has it. */
  protected firstRooms?:number
@@ -208,6 +219,7 @@ export class City {
   this.guarded=hasGuarded(world)
   this.freeway=hasFreeway(world)
   this.boundary=world.boundary??bounds
+  this.lake=new Rows(world.water)
   this.roads=[...world.roads as MapRoad[],...world.zilker?.roads??[]].filter(r=>!r.foot)
   for (const p of world.water) for(let i=0,j=p.length-1;i<p.length;j=i++){
     const a=p[i],b=p[j]
@@ -556,11 +568,7 @@ export class City {
  }
  water(x:number,z:number){
   if(this.dock(x,z))return false
-  let wet=false
-  for(const [[a,b],[c,d]] of this.shore.get(Math.floor(z/48))??[]){
-   if((b>z)!=(d>z)&&x<(c-a)*(z-b)/(d-b)+a)wet=!wet
-  }
-  return wet
+  return this.lake.has(x,z)
  }
  wet(x:number,z:number){return this.water(x,z)&&this.bridge(x,z)===undefined&&!ashore(x,z)}
  onRoof(x:number,z:number,id:string){
@@ -590,7 +598,10 @@ export class City {
    const [u,v]=parkingLocal(p,x,z)
    if((v<.01&&atGate(p,u,r))||secondMouth(p,u,v,r))return false
   }
-  return !within(x,z,this.boundary) || !!this.index.get(key(x,z))?.some(a=>a.b.underside===undefined&&x>=a.x0-r&&x<=a.x1+r&&z>=a.z0-r&&z<=a.z1+r&&within(x,z,a.b.p,r))
+  if(!this.edge.has(x,z))return true
+  const near=this.index.get(key(x,z))
+  if(near)for(const a of near)if(x>=a.x0-r&&x<=a.x1+r&&z>=a.z0-r&&z<=a.z1+r&&a.b.underside===undefined&&within(x,z,a.b.p,r))return true
+  return false
  }
  // A version-one save can predate the campus works, porch posts and patio tables.
  // Only relocate bodies actually intersecting these new fixtures.
@@ -681,7 +692,12 @@ export class City {
   if(this.creeks&&(stands.solid(x,y,z)||site.solid(x,y,z)||union.solid(x,y,z)))return true
   const ground=this.ground(x,z,y)
   if(this.passageFloor!==undefined&&ignore!=='507353'&&y>=this.passageFloor+passageHeight&&y<this.passageFloor+16&&z< -1280&&within(x,z,openWalk))return true
-  if((ground>y&&!(garden&&within(x,z,pool))&&!(this.hasGarage&&byGarage(x,z)&&garageInterior(x,z)))||this.index.get(key(x,z))?.some(({b})=>{
+  if((ground>y&&!(garden&&within(x,z,pool))&&!(this.hasGarage&&byGarage(x,z)&&garageInterior(x,z)))||this.index.get(key(x,z))?.some(({b,x0,x1,z0,z1})=>{
+   // Most of them are nowhere near it, nor are the upper floors of those that have some.
+   if(x<x0||x>x1||z<z0||z>z1){
+    const w=floors.get(b.id)
+    if(!w||x<w[0]||x>w[1]||z<w[2]||z>w[3])return false
+   }
    // An external camera may target this building. A visitor standing
    // on the east landing still has the drum between them and the west.
    if(b.id!==countyGarage&&b.id!==civicBlock&&b.id===ignore&&b.id!==plant&&(b.id!==capitol||!within(from.x,from.z,b.p)))return false

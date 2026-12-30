@@ -38,7 +38,8 @@ export async function join() {
   )
   store.getItem = kept.getItem
   store.setItem = kept.setItem
-  portal.onExit(() => Promise.all([notes.leave(), kept.leave()]).then(() => {}))
+  // The run puts itself away first, if there is one.
+  portal.onExit(() => Promise.all([notes.leave(), Promise.resolve(api.leaving()).then(kept.leave)]).then(() => {}))
 
   loadPrefs()
   if (kept.fresh) cfg.quality = handheld || builtIn() ? 0 : quality[portal.tier]
@@ -139,6 +140,7 @@ export async function join() {
     notes,
     /** What was last said there, for a menu drawn again. */
     said: '',
+    leaving: (): void | Promise<void> => {},
     together: undefined as Together | undefined,
     /** Lifts the app's veil over the menu; resolves once it can load behind it. */
     shown() {
@@ -179,8 +181,9 @@ export async function join() {
         await warm(view, player)
       }
     },
-    wire(game: { pause(): void; role(): Role; joinable(): void }) {
+    wire(game: { pause(): void; role(): Role; joinable(): void; leaving(): void | Promise<void> }) {
       portal.on('pause', game.pause)
+      api.leaving = game.leaving
       const together = (api.together = new Together(portal, game.role))
       // A run already going, or one that starts while you're on the menu.
       const check = () => {

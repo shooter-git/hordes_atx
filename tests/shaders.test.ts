@@ -151,4 +151,10 @@ test('Hiding a lamp dims it without changing how many lights there are', () => {
   ;[a, b] = seen()
   lights.only(dome)
   assert.deepEqual([a.intensity, b.intensity], [100, 0])
+  // A fire goes on lighting a kept picture, though what burns is hidden for it.
+  hands.visible = false
+  seen()
+  lights.only(dome)
+  lights.steady(muzzle, { at: new T.Vector3(3, 1, 2), hue: 0xff8030, power: 37 })
+  assert.deepEqual([b.intensity, b.color.getHex(), ...b.position], [37, 0xff8030, 3, 1, 2])
 })

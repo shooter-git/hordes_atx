@@ -3,8 +3,10 @@ import { homeScreen } from './install'
 import { SessionProfile } from './performance'
 import { $, cfg, choose, key, keyIf, lend, qualityNames, Input, mobile, persist, defaults } from './input'
 import { builtIn } from './graphics'
-import { beginAt, usualHour } from './opening'
+import { beginAt, easeIn, joinStart, sceneOf, setupOf, usualHour } from './opening'
+import { again, newPace } from './pace'
 import { createSim, wrap, type Simulation, type Role, type Sfx } from './sim'
+import { doomed, Keeper } from './keeper'
 import { Sound } from './audio'
 import * as saves from './saves'
 import * as ui from './ui'
@@ -13,7 +15,7 @@ import { apostrophe, dots } from './glyphs'
 import { gunning } from './openCraft'
 import type { GameView } from './render'
 import { handheld, lean } from './device'
-import { store } from './store'
+import { auto, store } from './store'
 import { under } from './under'
 import { mendGround } from './shoalSpans'
 import { slices } from './slices'
@@ -228,6 +230,31 @@ function lastSave() {
     (party()?.shared || guests?.length ? crew : saves.kept('solo'))[0]
   )
 }
+// What the run keeps of itself. A friend's is theirs to keep, and one with
+// friends in it is kept by no one. Under test it stands off, unless the address
+// names a seed.
+const keeper = new Keeper(!spaces),
+  keeps = !debug || query.has('seed')
+function keep(leaving = false) {
+  const run = sim
+  if (keeps && (paused || screen === 'play') && p() && !run.puppet && !party()?.shared)
+    keeper.keep(run, local, () => party()?.save(run, local) ?? run.save(), leaving)
+}
+// The page is going, or may be: what is under way is finished at once.
+function leaving() {
+  if (sim) keep(true)
+  return keeper.finish()
+}
+// There is something new to go on with while the menu or the list of them is already up.
+function found() {
+  if (loading) return
+  const { id, dataset } = (document.activeElement ?? document.body) as HTMLElement,
+    at = id ? '#' + id : dataset.save && `[data-save="${dataset.save}"]`
+  if (screen === 'home') ui.home(role, input, friends?.label)
+  else if (screen === 'saves') ui.saves()
+  else return
+  if (at) document.querySelector<HTMLElement>(at)?.focus()
+}
 let saving = false
 /**
  * Puts the run away. Whoever is in a friend's keeps the whole of it too, so any
@@ -273,6 +300,9 @@ async function save(over?: string, copy = false) {
       who: [...new Set(who.filter(Boolean))].slice(0, 3),
     })
     together?.put(run)
+    // What it kept of itself is older, and only worth having if this was a bad moment to save.
+    // By now they may be in another run, whose own is not to be let go of.
+    if (!copy && run === sim && !doomed(run, local)) keeper.clear()
     ui.toast(copy ? 'Saved. You have a copy too.' : spaces ? 'Progress saved' : 'Progress saved on this device')
   } catch (e) {
     const full = e instanceof DOMException && /quota/i.test(e.name)
@@ -281,6 +311,8 @@ async function save(over?: string, copy = false) {
   saving = false
   if (screen === 'replace' && !copy) menu('back')
   else if (screen === 'pause') pausePanel()
+  // They were at the main menu before it was.
+  else found()
 }
 // Whose run the pause menu was drawn for: a friend may take it over meanwhile.
 let runner = ''
@@ -322,7 +354,10 @@ function menu(s: string) {
   }
   // Nothing to pause any more: past the last moments, to what came of them.
   if (from === 'play' && (s === 'pause' || s === 'map') && sim.lost(local) && !party()?.rejoining) s = 'result'
-  if (from === 'play') paused = true
+  if (from === 'play') {
+    paused = true
+    if (s !== 'result') keep(true)
+  }
   if (s === 'pause' || s === 'map' || s === 'quit' || s === 'result') stop()
   screen = s
   if (from === 'play') trace?.write({ stage: s === 'result' ? 'showing the result' : 'paused' })
@@ -365,9 +400,12 @@ function menu(s: string) {
       if (!paused) $('menu').innerHTML = ''
       friends?.panel()
       break
-    case 'result':
+    case 'result': {
       victory = sim.state.won
-      ui.result(sim, p(), victory, lastSave())
+      if (victory) keeper.clear()
+      // With friends still in it they go back to them, not to a run of their own.
+      const alone = !party()?.shared
+      ui.result(sim, p(), victory, lastSave(), alone ? keeper.note : undefined, alone)
       if (party()?.shared && !sim.state.won) {
         $('play').lastChild!.textContent = 'Back to your friends'
         $('play').insertAdjacentHTML('afterend', `<p class="friends-keep">You${apostrophe}ll start again beside them, with new gear.</p>`)
@@ -376,6 +414,7 @@ function menu(s: string) {
       profile?.button($('panel'))
       ui.breath(!input.touch)
       break
+    }
     default:
       $('panel').innerHTML = ''
       screen = 'home'
@@ -386,6 +425,8 @@ function menu(s: string) {
       choose('hour')
       ui.home(role, input, friends?.label)
       if (loading) hold()
+      // The run they leave may still be on its way to where Continue finds it.
+      void keeper.finish()?.then(found)
   }
   // The page of controls is there to be read from its top.
   if (from !== s && s !== 'controls') settle(from)
@@ -393,6 +434,7 @@ function menu(s: string) {
 // A run keeps the clock it was saved with. What is picked for new ones is in cfg.
 const clock = () => (paused ? sim.state.secondsPerHour : cfg.hour)
 let charted = 0,
+  looked = 0,
   // Something is held down that could cut short the last moments of a run.
   pressing = false
 // Whether the foot of the menu speaks of a pad.
@@ -403,6 +445,7 @@ let victory = false
 let bright = cfg.brightness
 function frame(now: number) {
   requestAnimationFrame(frame)
+  keeper.turn()
   input.axes = input.poll()
   friends?.voice.hold('pad', input.talk)
   if (screen === 'home' && input.pad !== padded) {
@@ -484,6 +527,10 @@ function frame(now: number) {
   input.magnification = view.focus.scale
   ui.hud(sim, p(), input, view.camera, events, dt, view.focus)
   sound.update(sim, p(), events)
+  if (now - looked > 500) {
+    looked = now
+    keep()
+  }
   if (sim.state.won || (sim.lost(local) && !party()?.rejoining && nerves.passed(now, pressing, pressed))) menu('result')
 }
 // A passenger looks about from their seat, so a turn of the car turns their
@@ -582,7 +629,7 @@ function hold() {
 const ready = (spaces ? spaces.shown().then(city) : city())
   .then(async ([world, { GameView }]) => {
     trace?.write({ stage: 'building the city' })
-    sim = await createSim(world, ids, role, { start: cfg.start, horde: cfg.horde })
+    sim = await createSim(world, ids, role, fresh())
     // The city is built a slice at a time, so the page keeps answering. A
     // phone closes a page that holds too much: there, and in a host, the city
     // also lets go of what it no longer reads.
@@ -727,8 +774,18 @@ async function offer() {
 // `entering`: only into a friend's run, never one of your own instead.
 // Each run has its own order of skies. Under test it stays a clear day.
 const newSkies = () => (debug || navigator.webdriver ? undefined : Math.floor(Math.random() * 1e6))
+// And a city of its own (src/opening.ts). Under test it is the one it always
+// was, unless the address names a deal.
+const deal = () => (query.has('seed') ? Number(query.get('seed')) >>> 0 : debug || navigator.webdriver ? undefined : Math.floor(Math.random() * 2 ** 32))
+const fresh = () => {
+  let start = joinStart(cfg.start, deal())
+  for (let i = 0; i < 9 && !query.has('seed') && cfg.opened && sceneOf(start) === cfg.opened; i++) start = joinStart(cfg.start, deal())
+  return { start, horde: cfg.horde }
+}
 async function start(load = '', entering = false) {
   if (loading) return
+  // After a death it is this run's checkpoint they were shown, wherever it lies.
+  const ended = screen === 'result'
   if (load && friends?.together?.open()) return ui.toast('Leave the room first to play your own save')
   loading = true
   if (!prepared) {
@@ -763,14 +820,15 @@ async function start(load = '', entering = false) {
     return
   }
   // The controls, for whoever has never played (src/goals.ts).
-  const first = !load && (query.has('teach') || (!debug && ui.first()))
+  const first = (!load || load === auto) && (query.has('teach') || (!debug && ui.first()))
   ui.teach(first, debug)
   if (together && run) {
     local = team[0]
-    const setup = sim.state.setup
-    if (sim.state.tick || !p() || p().role !== role || setup?.start !== run.setup.start || setup?.horde !== run.setup.horde)
+    const setup = setupOf(sim.state)
+    if (sim.state.tick || !p() || p().role !== role || setup.start !== run.setup.start || setup.horde !== run.setup.horde)
       sim = await createSim(world, team, role, run.setup)
     if (!debug) beginAt(sim.state, usualHour)
+    keeper.begin()
     together.follow(sim, run)
     friends?.follow(run.id)
     ui.setTarget(sim, undefined)
@@ -784,7 +842,8 @@ async function start(load = '', entering = false) {
   }
   if (load) {
     try {
-      const snapshot = await saves.take(load)
+      const own = load === auto ? keeper.text(ended) : undefined,
+        snapshot = own === undefined ? await saves.take(load) : await saves.open(own)
       if (!snapshot) throw new Error()
       const next = await createSim(world, team, role)
       const id = friends ? team[0] : local
@@ -796,21 +855,37 @@ async function start(load = '', entering = false) {
       if ((friends || next.state.saver) && !debug) for (const other of Object.keys(next.state.players)) if (other !== local) next.leave(other)
       delete next.state.saver
       sim = next
+      keeper.begin(own)
       sim.state.skies ??= newSkies()
+      // One from before runs had a pace gets one here. They all have the same
+      // seed, so its number is its own.
+      const number = Math.floor(Math.random() * 2 ** 32)
+      if (!debug) sim.state.pace ??= newPace(number, sim.state.tick)
+      if (load === auto && !debug) again(sim.state, number, ended)
       // The clock of that run, for as long as it is played.
       lend('hour', next.state.secondsPerHour)
     } catch {
+      // A checkpoint that can't be read is not left standing before the saves.
+      if (load === auto)
+        try {
+          saves.drop(auto)
+        } catch {
+          /* no storage */
+        }
       // The menu as it was before the wait.
       if (screen === 'home') ui.home(role, input, friends?.label)
       else if (screen === 'saves') ui.saves()
-      ui.toast('Could not read this save')
+      ui.toast(load === auto ? 'Could not read this checkpoint' : 'Could not read this save')
       return
     }
   } else {
     local = team[0]
-    const setup = sim.state.setup
-    if (sim.state.tick || !p() || p().role !== role || setup?.start !== cfg.start || setup?.horde !== cfg.horde)
-      sim = await createSim(world, team, role, { start: cfg.start, horde: cfg.horde })
+    const { tick, saved, setup } = sim.state
+    // One that was kept is over, even without a step: the next would go by its
+    // name, and into its place.
+    if (tick || saved || !p() || p().role !== role || setup?.start !== cfg.start || setup?.horde !== cfg.horde)
+      sim = await createSim(world, team, role, fresh())
+    keeper.begin()
     choose('hour')
     sim.state.secondsPerHour = cfg.hour
     sim.state.skies = newSkies()
@@ -818,10 +893,14 @@ async function start(load = '', entering = false) {
     if (!debug) beginAt(sim.state, usualHour)
     // Twenty seconds to find the controls before anyone turns round: once, and
     // not in a room, where someone else may know them well. A run left before
-    // its first step is the one begun now.
+    // its first step, and not kept, is the one begun now.
     delete sim.state.truce
+    if (sim.state.deal !== undefined && !debug) {
+      cfg.opened = sceneOf(joinStart(cfg.start, sim.state.deal))
+      persist()
+    }
     if (first && !cfg.begun && !friends?.me && (together?.alone ?? true)) {
-      sim.state.truce = sim.state.tick + 1200
+      easeIn(sim)
       if (!debug) {
         cfg.begun = true
         persist()
@@ -831,6 +910,8 @@ async function start(load = '', entering = false) {
   together?.own(sim)
   ui.setTarget(sim, undefined)
   play()
+  // Continue leads here with a single press, and nobody else is in it.
+  if (load === auto && sim.state.guests?.length) ui.toast('On your own now. Your friends can still join.')
 }
 document.addEventListener('click', (e) => {
   const at = e.target as Element,
@@ -949,10 +1030,17 @@ document.addEventListener('change', (e) => {
 })
 // A hidden page stops, and a run shared from it with it: someone else takes it.
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) void leaving()
   party()?.hidden(document.hidden)
   sound.hide(document.hidden)
 })
+addEventListener('pagehide', () => void leaving())
+// A page that is loaded again may be up before the one it follows has written its last.
+addEventListener('storage', (e) => {
+  if (e.key === auto) found()
+})
 spaces?.wire({
+  leaving,
   pause: () => {
     if (screen === 'play') menu('pause')
   },

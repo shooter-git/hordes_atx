@@ -415,8 +415,8 @@ export class Openings extends T.InstancedMesh<T.PlaneGeometry, T.ShaderMaterial>
     return false
   }
 
-  /** A blast at `at` takes the windows it can see within `reach`. Those that went, nearest first. */
-  blast(at: T.Vector3, reach: number, city: Glazed): Pane[] {
+  /** A blast at `at` takes the windows it can see within `reach`, `most` of them. Those that went, nearest first. */
+  blast(at: T.Vector3, reach: number, city: Glazed, most = blown[this.quality]): Pane[] {
     const near = city.glassAt(at.x, at.y, at.z, reach + 2),
       found = new Map<string, Pane>()
     const round = this.quality ? 28 : 18
@@ -436,7 +436,8 @@ export class Openings extends T.InstancedMesh<T.PlaneGeometry, T.ShaderMaterial>
       }
     return [...found.values()]
       .sort((a, b) => a.at.distanceToSquared(at) - b.at.distanceToSquared(at))
-      .slice(0, blown[this.quality])
+      .filter((p) => !this.held.has(this.keyOf(p)))
+      .slice(0, most)
       .filter((p) => this.open(p, at))
   }
 

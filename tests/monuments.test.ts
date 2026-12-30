@@ -82,6 +82,11 @@ test('the stones of the whole square stay within their share of triangles', () =
   monuments(g, ground)
   assert.ok(g.idx.length / 3 < 23000, String(g.idx.length / 3))
 })
+test('every walk that comes off the ones round the two fountains is of the same brick', () => {
+  const short = garden.paths.filter((p) => p.w < 3 && p.p.some(([a, b]) => basins.some(([x, z]) => Math.hypot(a - x, b - z) < 10)))
+  assert.equal(short.length, 7)
+  for (const path of short) assert.ok(brickWalks.has(path.id) || laidAnew(path), String(path.id))
+})
 test('the brick walks reach the rings they lead to, and stop short of what stands in them', () => {
   const near = (x: number, z: number) => [sites.firemen, sites.confederate, sites.alamo, sites.rangers, ...basins.map(([x, z]) => ({ x, z }))].find((s) => Math.hypot(s.x - x, s.z - z) < 7.5)
   let ends = 0

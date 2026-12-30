@@ -411,7 +411,7 @@ The original procedural [masonry and roofs](src/university.ts) add 34,825 triang
 
 ### Capitol Square
 
-The [planting and memorial sources](docs/avenue.md#capitol-square-and-the-great-walk) combine ODbL locations, City records and public-domain USGS observations. Original meshes use 1,980 triangles for the Great Walk and 16,956 for the four memorial groups. Both share the path material and the grounds viewing range. 253 replacement and additional trees use 150 triangles each with instanced limbs and the shared 256 × 256 leaf atlas. A generated 768 × 768 RGBA8 map with mipmaps supplies three heights of canopy shade and ambient occlusion. The bark pattern is procedural. Sculptural likeness and current species remain provisional.
+The [planting and memorial sources](docs/avenue.md#capitol-square-and-the-great-walk) combine ODbL locations, City records and public-domain USGS observations. The Great Walk is an original mesh of 4,784 triangles, with its kerbs, in the path material and the grounds viewing range. The [monuments](docs/monuments.md) beside it are listed above. 253 replacement and additional trees use 150 triangles each with instanced limbs and the shared 256 × 256 leaf atlas. A generated 768 × 768 RGBA8 map with mipmaps supplies three heights of canopy shade and ambient occlusion. The bark pattern is procedural. Sculptural likeness and current species remain provisional.
 
 ### County block roofscape
 

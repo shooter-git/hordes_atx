@@ -1,15 +1,11 @@
-// The run keeps itself: in a quiet moment, on a pause and as the page goes out
-// of sight, so a phone that closes the game loses minutes and not the evening.
-// It has a place of its own and never touches the save someone made by hand,
-// which goes first if there is no room for both.
+// How a run is written down small: for the saves someone makes (src/saves.ts)
+// and for those the run makes of itself (src/keeper.ts).
 //
 // A save is close to two million characters, nearly all of it infected standing
 // where they were put. Those are cut down to what they can't do without and the
 // whole is packed, to about a tenth.
-import { base64 } from './ats/wire'
 import type { Kind, State, Zombie } from './sim'
 
-export const autoSlot = 'atx-auto-1'
 const packed = 'atx1',
   plain = 'atx0'
 export type Note = { at: number; hours: number; left: number }
@@ -17,10 +13,13 @@ type Row = (string | number)[]
 
 const kinds: Kind[] = ['shambler', 'runner', 'crawler', 'heavy', 'gorger', 'howler', 'spire', 'brood', 'drowned']
 const usual = new Set(['id', 'x', 'y', 'z', 'yaw', 'hp', 'inside', 'roof', 'speed', 'kind', 'hit', 'dead', 'phase', 'climb', 'alert', 'tx', 'tz', 'attack', 'look', 'meal', 'drawn', 'shout', 'way'])
+// As much text as is packed at a time.
+const piece = 12_000
 const cm = (v: number) => Math.round(v * 100) / 100
 // Standing about, with nothing on its mind and nothing the matter with it.
+const calm = (m: Zombie) => m.hp > 0 && !m.alert && !m.climb && !m.hit
 function idle(m: Zombie) {
-  if (m.hp <= 0 || m.alert || m.climb || m.hit) return false
+  if (!calm(m)) return false
   for (const k in m) if (!usual.has(k)) return false
   return true
 }
@@ -29,19 +28,41 @@ const body = ([id, kind, x, y, z, yaw, hp, phase, inside, roof, look]: Row) =>
   ({ id, x, y, z, yaw, hp, inside, roof, speed: 0, kind: kinds[+kind], hit: 0, dead: 0, phase, climb: 0, alert: 0, tx: x, tz: z, attack: 0, ...(look === undefined ? {} : { look }) }) as Zombie
 
 /** The state as text, small. `save` is whatever writes a whole save. */
-export function thin(s: State, save: () => string) {
+export const thin = (s: State, save: () => string) => [...thinning(s, save)].join('')
+/**
+ * The same a little at a time, for a run that goes on meanwhile. Whoever is
+ * standing about is written down first. What is kept is the moment that ends:
+ * those who have stirred by then are taken as they are then. `good`: whether
+ * it is still a moment worth keeping.
+ */
+export function* thinning(s: State, save: () => string, good = () => true): Generator<string> {
+  const written = new Map<Zombie, string>()
+  let n = 0
+  for (const m of [...s.zombies]) {
+    if (idle(m)) written.set(m, JSON.stringify(row(m)))
+    if (++n % 32 === 0) yield ''
+  }
+  if (!good()) throw new Error('The moment has passed')
   const all = s.zombies,
-    rows: Row[] = [],
+    rows: string[] = [],
     rest: Zombie[] = []
-  for (const m of all) if (idle(m)) rows.push(row(m))
+  let head: string
+  for (const m of all) {
+    const text = calm(m) ? (written.get(m) ?? (idle(m) ? JSON.stringify(row(m)) : '')) : ''
+    if (text) rows.push(text)
     else rest.push(m)
+  }
   try {
     s.zombies = rest
     // A save never holds a line break of its own.
-    return save() + '\n' + JSON.stringify(rows)
+    head = save() + '\n['
   } finally {
     s.zombies = all
   }
+  yield ''
+  for (let i = 0; i < head.length; i += piece) yield head.slice(i, i + piece)
+  for (let i = 0; i < rows.length; i += 200) yield (i ? ',' : '') + rows.slice(i, i + 200).join(',')
+  yield ']'
 }
 /** The save it came from, near enough: for Simulation.load. */
 export function fatten(text: string) {
@@ -54,11 +75,53 @@ export function fatten(text: string) {
 }
 const num = (id: string) => Number(id.slice(1)) || 0
 
-export async function pack(text: string, note: Note) {
-  const head = [note.at, cm(note.hours), note.left].join('|') + '|'
-  if (typeof CompressionStream === 'undefined') return plain + '|' + head + text
-  const bytes = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()
-  return packed + '|' + head + base64(new Uint8Array(bytes))
+/** `rest` is waited for between two pieces of the work. */
+export async function pack(text: string | Iterable<string>, note: Note, rest: () => void | Promise<void> = () => {}) {
+  const head = () => [note.at, cm(note.hours), note.left].join('|') + '|',
+    pieces = typeof text === 'string' ? [text] : text
+  if (typeof CompressionStream === 'undefined') {
+    const out: string[] = []
+    for (const piece of pieces) {
+      await rest()
+      out.push(piece)
+    }
+    return plain + '|' + head() + out.join('')
+  }
+  const { readable, writable } = new CompressionStream('gzip'),
+    to = writable.getWriter(),
+    from = readable.getReader(),
+    letters = new TextEncoder(),
+    zipped: Uint8Array<ArrayBuffer>[] = []
+  const write = async () => {
+    try {
+      for (const piece of pieces) {
+        await rest()
+        if (piece) await to.write(letters.encode(piece))
+      }
+      await to.close()
+    } catch (e) {
+      await to.abort(e).catch(() => {})
+      throw e
+    }
+  }
+  const read = async () => {
+    for (let r = await from.read(); !r.done; r = await from.read()) zipped.push(r.value)
+  }
+  await Promise.all([write(), read()])
+  await rest()
+  const bytes = new Uint8Array(zipped.reduce((n, a) => n + a.length, 0))
+  let at = 0
+  for (const a of zipped) {
+    bytes.set(a, at)
+    at += a.length
+  }
+  // Three bytes are four letters: a piece of any number of threes stands alone.
+  const out: string[] = []
+  for (let i = 0; i < bytes.length; i += 24_576) {
+    await rest()
+    out.push(btoa(String.fromCharCode(...bytes.subarray(i, i + 24_576))))
+  }
+  return packed + '|' + head() + out.join('')
 }
 /** A save in either form, as Simulation.load wants it. */
 export async function unpack(text: string) {
@@ -68,68 +131,4 @@ export async function unpack(text: string) {
   if (form !== packed) throw new Error('Unknown save')
   const bytes = Uint8Array.from(atob(body[0]), (c) => c.charCodeAt(0))
   return fatten(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text())
-}
-/** When it was made and how things stood, without opening it. */
-export function noteOf(text: string | null | undefined): Note | undefined {
-  const [form, at, hours, left] = (text ?? '').slice(0, 80).split('|')
-  return form === packed || form === plain ? { at: +at, hours: +hours, left: +left } : undefined
-}
-
-// Five minutes, in milliseconds.
-const grace = 300_000
-type Shelf = { getItem(key: string): string | null; setItem(key: string, value: string): void }
-/** Keeps the run on the shelf by itself, no oftener than it has to. */
-export class Keeper {
-  private busy = false
-  private last = -Infinity
-  private tick = -1
-  /** Whether what lies there is from the run being played. */
-  own = false
-  constructor(private readonly shelf: Shelf) {}
-  /** What it kept last, if it is still there. */
-  get note() {
-    try {
-      return noteOf(this.shelf.getItem(autoSlot))
-    } catch {
-      return undefined
-    }
-  }
-  /** Lets go of it: after a win, or a save by hand that is newer. */
-  clear() {
-    this.last = -Infinity
-    try {
-      if (this.shelf.getItem(autoSlot)) this.shelf.setItem(autoSlot, '')
-    } catch {
-      /* nowhere to keep anything */
-    }
-  }
-  /** Another run begins: from the checkpoint itself, or one that has nothing to do with it. */
-  begin(own: boolean) {
-    this.own = own
-    this.last = -Infinity
-    this.tick = -1
-  }
-  /** Writes it unless it did so less than `gap` seconds ago. `dying`: a moment nobody would want back. */
-  async keep(s: State, save: () => string, gap: number, dying = false) {
-    const now = Date.now()
-    if (this.busy || now - this.last < gap * 1000 || s.tick === this.tick || s.won) return false
-    const note = this.note
-    // An evening's run is not lost to a new one of a few minutes, nor a good
-    // moment to one with teeth already in them.
-    if (note && (this.own ? dying && now - note.at < grace : s.tick < grace * 0.06)) return false
-    this.busy = true
-    this.last = now
-    this.tick = s.tick
-    try {
-      const text = await pack(thin(s, save), { at: now, hours: s.hours, left: s.remaining })
-      this.shelf.setItem(autoSlot, text)
-      this.own = true
-      return true
-    } catch {
-      // No room, or no storage: the save made by hand stays as it is.
-      return false
-    } finally {
-      this.busy = false
-    }
-  }
 }

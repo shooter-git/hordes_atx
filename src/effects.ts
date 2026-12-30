@@ -16,6 +16,7 @@ import { mark, pools, Scars } from './scars'
 import { Openings, type Pane } from './panes'
 import { groundSurface, namedSurface, struck, wallSurface, type Surface } from './surfaces'
 import { waterAt } from './waterside'
+import { dyingAway } from './nerves'
 
 // What fighting does to the air, the street and the light. Everything here is
 // drawn from three pools with hard caps (see puffs.ts, scars.ts, litter.ts):
@@ -69,6 +70,14 @@ export class Effects extends T.Group {
   private later: { t: number; run: () => void }[] = []
   private heard: { name: string; at: T.Vector3; gain: number }[] = []
   private burning = new Map<string, { age: number; owed: number; soot: number }>()
+  // Bodies that have a pool under them, and when to look for more.
+  private pooled = new Set<string>()
+  private looked = 0
+  /**
+   * The fire that lights the street here: which, where, its colour and how bright
+   * it is on the whole. It burns on in the kept picture of the street.
+   */
+  hearth?: { key: string; at: T.Vector3; hue: number; power: number }
   private leaves?: Leaves
   private lastShot = { t: -9, name: '' }
   private heat = 0
@@ -178,6 +187,7 @@ export class Effects extends T.Group {
       for (const pool of [this.puffs, this.scars, this.chips, this.brass, this.hulls]) pool.empty()
       this.later.length = 0
       this.burning.clear()
+      this.pooled.clear()
       this.activeRoom = p.inside
       this.burst.intensity = 0
     }
@@ -186,7 +196,7 @@ export class Effects extends T.Group {
     this.tick = sim.state.tick
     this.time += dt
     this.walls = 0
-    this.shake *= Math.exp(-dt * 7)
+    this.shake = dyingAway(this.shake, dt)
     this.burst.intensity *= Math.exp(-dt * this.fade)
     this.heat *= Math.exp(-dt * 0.7)
     for (const l of this.later) l.t -= dt
@@ -202,6 +212,7 @@ export class Effects extends T.Group {
     this.trace(sim, p, camera)
     this.blaze(sim, p, camera, dt)
     this.signal(sim, p, camera)
+    this.meals(sim, p, dt)
     this.kits(sim, p, camera, dt)
     this.puffs.update(dt, camera, this.height)
     this.scars.eye = p
@@ -233,6 +244,9 @@ export class Effects extends T.Group {
       // A creature's weight in the ground, harder the closer it is.
       const k = cues[e.name]?.shake ?? 0
       if (k) this.shake = Math.max(this.shake, k / Math.max(1, dist(e, p) / 6))
+      // A shopfront gives way from inside: a pane first, and then what glass there
+      // is goes out over the pavement.
+      if ((e.name === 'door-give' || e.name === 'door-crack') && !p.inside) this.openings.blast(V(e.x, e.y, e.z), 4.5, city, e.name === 'door-crack' ? 1 : undefined).slice(0, 5).forEach((pane, i) => this.after(0.05 + i * 0.09, () => this.cascade(pane, 6)))
     } else if (e.type === 'step' && e.name === 'gorger') {
       // The ground shakes under a Gorger's tread, harder the closer it is.
       this.shake = Math.max(this.shake, 0.6 / Math.max(1, dist(e, p) / 6))
@@ -628,6 +642,7 @@ export class Effects extends T.Group {
   private fall(e: Sfx, sim: Simulation) {
     const s = this.stand!
     if (dist(e, s.p) > 70) return
+    this.pooled.add(e.id)
     const m = this.body(e, sim), size = m?.kind === 'gorger' ? 3.2 : m?.kind === 'heavy' ? 1.9 : m?.kind === 'crawler' ? 1.1 : 1.5
     // Where it comes to rest: one thrown high is longer on its way (src/falls.ts).
     this.after(Math.max(1, 0.7 + 0.2 * (m?.fell?.up ?? 0)), () => this.onGround(stain(this.unlit(V(m?.x ?? e.x, m?.y ?? e.y, m?.z ?? e.z))), { x: (m?.x ?? e.x) + wobble(0.3), y: m?.y ?? e.y, z: (m?.z ?? e.z) + wobble(0.3), size: size * (0.85 + 0.4 * Math.random()), from: 0.18, spread: 7, life: pools.life, keep: true, dry: pools.dry, look: mark.pool, alpha: 0.95, turn: turn(), long: 0.8 + 0.3 * Math.random() }))
@@ -785,6 +800,7 @@ export class Effects extends T.Group {
     fires.sort((a, b) => near(a) - near(b))
     const shown = new Set<string>()
     let first = true
+    this.hearth = undefined
     // Burning ground, nearest first and capped for phones.
     for (const f of fires.slice(0, 10) as Fire[]) {
       shown.add(f.id)
@@ -804,10 +820,15 @@ export class Effects extends T.Group {
       if (hot) this.puffs.now(0xfff4dc, { x: f.x, y: f.y + 0.2, z: f.z, size: r * 0.9, look: look.star, mode: glow, alpha: 0.9 * flick, roll: this.time * 1.7, r: 2, g: 2, b: 2 })
       if (first) {
         first = false
-        const power = (hot ? 46 : 22) * f.r * flick * fade
+        const most = (hot ? 46 : 22) * f.r * fade,
+          power = most * flick,
+          at = V(f.x, f.y + 0.9, f.z),
+          hue = hot ? 0xffd0a0 : 0xff8030
+        // As it dies the picture is made again, a few times and no more.
+        if (d < 120) this.hearth = { key: f.id + Math.ceil(fade * 4), at, hue, power: most * 0.97 }
         if (this.burst.intensity < power * 1.3) {
-          this.burst.position.set(f.x, f.y + 0.9, f.z)
-          this.burst.color.setHex(hot ? 0xffd0a0 : 0xff8030)
+          this.burst.position.copy(at)
+          this.burst.color.setHex(hue)
           this.burst.intensity = power
         }
       }
@@ -873,8 +894,41 @@ export class Effects extends T.Group {
       } else {
         const car = sim.state.vehicles.find((v) => 'car:' + v.id === l.id)
         if (!car || t % 0.66 >= 0.36) continue
-        const s = Math.sin(car.yaw), c = Math.cos(car.yaw)
-        for (const [side, ahead] of [[-0.82, 2.2], [0.82, 2.2], [-0.82, -2.25], [0.82, -2.25]]) lamp(0xffa21a, car.x + side * c + ahead * s, car.y + 0.78, car.z + side * s - ahead * c, 0.7)
+        const s = Math.sin(car.yaw), c = Math.cos(car.yaw), at = (side: number, ahead: number) => ({ x: car.x + side * c + ahead * s, z: car.z + side * s - ahead * c })
+        for (const [side, ahead] of [[-0.82, 2.2], [0.82, 2.2], [-0.82, -2.25], [0.82, -2.25]]) {
+          const { x, z } = at(side, ahead)
+          lamp(0xffa21a, x, car.y + 0.78, z, 0.7)
+          // Its headlamps go with them, and all of it falls on the road.
+          if (ahead > 0) lamp(0xfff1d0, x, car.y + 0.7, z, 1.1, 0.8)
+        }
+        for (const ahead of [3.4, -3.3]) {
+          const { x, z } = at(0, ahead)
+          this.scars.now(ahead > 0 ? 0xffc070 : 0xff9a20, { x, y: car.y + 0.03, z, n: this.slope(x, car.y, z), size: 4.2, look: mark.ember, add: 1, alpha: 0.4, turn: ahead })
+        }
+      }
+    }
+  }
+  // Where some of them kneel over a body nobody here saw fall, the street has been
+  // bled on all the same: a pool, what was dragged out of it, and drops.
+  private meals(sim: Simulation, p: Player, dt: number) {
+    if ((this.looked -= dt) > 0 || p.inside) return
+    this.looked = 0.5
+    for (const m of sim.active ?? sim.state.zombies) {
+      if (!m.meal || m.meal === 'you' || m.hp <= 0 || this.pooled.has(m.meal)) continue
+      const b = sim.state.zombies.find((o) => o.id === m.meal)
+      if (!b || b.hp > 0 || b.inside || dist(b, p) > 70) continue
+      this.pooled.add(b.id)
+      const red = stain(this.unlit(V(b.x, b.y, b.z))),
+        // Not all of it spilled this minute.
+        old = { life: pools.life, dry: pools.dry, from: 1, spread: 0 }
+      this.onGround(red, { x: b.x, y: b.y, z: b.z, ...old, size: 2.6, keep: true, look: mark.pool, alpha: 0.95, turn: turn(), long: 0.85 })
+      const way = turn()
+      for (let i = 0; i < 3; i++) {
+        const a = way + (i ? (i - 1.5) * 1.5 : 0) + Math.PI * Number(i > 0),
+          dir = V(Math.sin(a), 0, -Math.cos(a)),
+          far = i ? 1.3 : 1.7
+        this.onGround(red, { x: b.x + dir.x * far, y: b.y, z: b.z + dir.z * far, ...old, size: i ? 1 : 1.5, look: mark.smear, alpha: 0.88, lie: dir, long: i ? 1.4 : 1.9 })
+        this.onGround(red, { x: b.x + dir.x * (far + 1.2), y: b.y, z: b.z + dir.z * (far + 1.2), ...old, size: 0.8, look: mark.drops, alpha: 0.85, turn: turn() })
       }
     }
   }

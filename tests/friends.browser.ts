@@ -7,7 +7,7 @@ declare const atx: {
   sound: { context: AudioContext; booth: AudioNode }
   local: string
   bind(id: string): void
-  sim: { puppet: boolean; spawn(at: Pos, inside: string, kind: string): { id: string; hp: number; alert: number; tx: number; tz: number }; free(x: number, z: number): Pos; state: { tick: number; hours: number; zombies: (Pos & { id: string; kind: string; hp: number })[]; infiltration: boolean; remaining: number; waves: number; streak: number; won: boolean; players: { [id: string]: Pos & { role: string; hp: number; down?: number; help?: number; helping?: string; yaw: number; kills: number; vehicle: string; seat?: string; berth?: number; inside: string; roof: string; slot: number; gear: { name: string; ammo: number; reserve: number }[] } }; vehicles: (Pos & { id: string; name: string; yaw: number; hp: number; speed: number; driver: string })[] } }
+  sim: { puppet: boolean; spawn(at: Pos, inside: string, kind: string): { id: string; hp: number; alert: number; tx: number; tz: number }; free(x: number, z: number): Pos; state: { tick: number; hours: number; zombies: (Pos & { id: string; kind: string; hp: number })[]; infiltration: boolean; pace?: object; remaining: number; waves: number; streak: number; won: boolean; players: { [id: string]: Pos & { role: string; hp: number; down?: number; help?: number; helping?: string; yaw: number; kills: number; vehicle: string; seat?: string; berth?: number; inside: string; roof: string; slot: number; gear: { name: string; ammo: number; reserve: number }[] } }; vehicles: (Pos & { id: string; name: string; yaw: number; hp: number; speed: number; driver: string })[] } }
 }
 const shots = process.env.ATX_SHOTS
 const shoot = (page: Page, name: string) => (shots ? page.screenshot({ path: `${shots}/${name}.png` }) : undefined)
@@ -541,12 +541,12 @@ test('ride along: a friend takes the front seat, shoots from it, and takes the w
 })
 
 // Two friends, side by side in a quiet city.
-async function pair(browser: Browser) {
-  const host = await visit(browser)
+async function pair(browser: Browser, more = '') {
+  const host = await visit(browser, more)
   await host.page.locator('#friends').click()
   await host.page.locator('[data-friends=invite]').click()
   const code = (await host.page.locator('.friends-invite strong').textContent())!.replace('-', '')
-  const guest = await visit(browser, '#join=' + code)
+  const guest = await visit(browser, more + '#join=' + code)
   await guest.page.locator('[data-friends=join]').click()
   await expect(host.page.locator('#panel')).toContainText('2 of 4 players')
   await host.page.locator('#play').click()
@@ -614,30 +614,6 @@ test('a friend brings down what comes for them, and both see the victory', async
   })
   for (const { page } of [host, guest]) await expect(page.locator('#panel h2')).toHaveText('Austin is clear', { timeout: 60_000 })
   await shoot(guest.page, 'victory')
-  expect([...host.errors, ...guest.errors]).toEqual([])
-  await Promise.all([host.context.close(), guest.context.close()])
-})
-
-test('a host who quits to the menu leaves the whole city to their friend, and nobody standing in it', async ({ browser }) => {
-  const { host, guest } = await pair(browser)
-  const left = await host.page.evaluate(() => {
-    const s = atx.sim.state,
-      p = s.players.p1
-    // A few far away, where the friend has never been, and a car moved there.
-    for (let i = 0; i < 12; i++) atx.sim.spawn(atx.sim.free(p.x + 420 + i * 3, p.z), '', 'shambler')
-    const v = s.vehicles.find((o) => Math.hypot(o.x - p.x, o.z - p.z) > 400)!
-    v.x += 25
-    return { id: v.id, x: v.x, zombies: s.zombies.length }
-  })
-  await host.page.keyboard.press('Escape')
-  if (!(await host.page.locator('#quit').isVisible())) await host.page.keyboard.press('Escape')
-  await host.page.locator('#quit').click()
-  await guest.page.waitForFunction(() => !atx.sim.puppet, undefined, { timeout: 60_000 })
-  await guest.page.waitForFunction(() => Object.keys(atx.sim.state.players).join() === 'p2', undefined, { timeout: 60_000 })
-  const now = await guest.page.evaluate((id) => ({ x: atx.sim.state.vehicles.find((v) => v.id === id)!.x, zombies: atx.sim.state.zombies.length }), left.id)
-  expect(Math.abs(now.x - left.x)).toBeLessThan(0.01)
-  expect(now.zombies).toBe(left.zombies)
-  await shoot(guest.page, 'left-alone')
   expect([...host.errors, ...guest.errors]).toEqual([])
   await Promise.all([host.context.close(), guest.context.close()])
 })
@@ -723,6 +699,78 @@ test('someone who has died sees the victory their friend wins', async ({ browser
   for (const { page } of [host, guest]) await expect(page.locator('#panel h2')).toHaveText('Austin is clear', { timeout: 60_000 })
   await expect(guest.page.locator('#play')).toHaveText('New game')
   await shoot(guest.page, 'victory-dead')
+  expect([...host.errors, ...guest.errors]).toEqual([])
+  await Promise.all([host.context.close(), guest.context.close()])
+})
+
+// In one room, for the relay lets nobody open many in a row.
+test('a host who quits leaves the whole city to their friend, and only then does the run keep a checkpoint', async ({ browser }) => {
+  const { host, guest } = await pair(browser, '&seed=7')
+  const auto = 'atx-auto-1',
+    stored = (page: Page) => page.evaluate((k) => decodeURIComponent((localStorage.getItem(k) ?? '').split('|')[1] ?? ''), auto),
+    later = (page: Page, minutes: number) =>
+      page.evaluate((n) => {
+        const s = atx.sim.state
+        s.tick += n * 3600
+        // A quiet moment, for that is when a run keeps itself.
+        if (s.pace) Object.assign(s.pace, { phase: 'quiet', until: s.tick + 1800 })
+      }, minutes)
+  await later(host.page, 10)
+  await host.page.waitForTimeout(5000)
+  for (const { page } of [host, guest]) expect(await stored(page)).toBe('')
+  // Whoever dies goes back to them.
+  await host.page.evaluate(() => Object.assign(atx.sim.state.players.p2, { hp: 0, down: 0 }))
+  await expect(guest.page.locator('#panel h2')).toHaveText('Overrun')
+  await expect(guest.page.locator('#panel #play')).toHaveText('Back to your friends')
+  await expect(guest.page.locator('#panel #checkpoint')).toHaveCount(0)
+  await expect(guest.page.locator('#panel #play')).toBeEnabled()
+  await guest.page.locator('#panel #play').click()
+  await guest.page.waitForFunction(() => atx.sim.state.players.p2?.hp === 100)
+  await expect(guest.page.locator('#hud')).toBeVisible()
+  // The other goes home, and it is theirs to keep.
+  const left = await host.page.evaluate(() => {
+    const s = atx.sim.state,
+      p = s.players.p1
+    // A few far away, where the friend has never been, and a car moved there.
+    for (let i = 0; i < 12; i++) atx.sim.spawn(atx.sim.free(p.x + 420 + i * 3, p.z), '', 'shambler')
+    const v = s.vehicles.find((o) => Math.hypot(o.x - p.x, o.z - p.z) > 400)!
+    v.x += 25
+    return { id: v.id, x: v.x, zombies: s.zombies.length }
+  })
+  await host.page.keyboard.press('Escape')
+  if (!(await host.page.locator('#quit').isVisible())) await host.page.keyboard.press('Escape')
+  await host.page.locator('#quit').click()
+  await guest.page.waitForFunction(() => !atx.sim.puppet, undefined, { timeout: 60_000 })
+  // Nobody is left standing in it.
+  await guest.page.waitForFunction(() => Object.keys(atx.sim.state.players).join() === 'p2', undefined, { timeout: 60_000 })
+  const now = await guest.page.evaluate((id) => ({ x: atx.sim.state.vehicles.find((v) => v.id === id)!.x, zombies: atx.sim.state.zombies.length }), left.id)
+  expect(Math.abs(now.x - left.x)).toBeLessThan(0.01)
+  expect(now.zombies).toBe(left.zombies)
+  await shoot(guest.page, 'left-alone')
+  await calm(guest.page)
+  await guest.page.waitForTimeout(1500)
+  await later(guest.page, 1)
+  await expect.poll(() => stored(guest.page)).toContain('"where":"crew"')
+  // A save they make takes its place, until the run has kept itself again.
+  await guest.page.keyboard.press('Escape')
+  await guest.page.locator('#save').click()
+  await expect.poll(() => stored(guest.page)).toBe('')
+  await guest.page.locator('#resume').click()
+  await expect(guest.page.locator('#overlay')).toBeHidden()
+  // It has seen where it goes on from.
+  await guest.page.waitForTimeout(1500)
+  await later(guest.page, 2)
+  await expect.poll(() => stored(guest.page)).toContain('"where":"crew"')
+  await guest.page.evaluate(() => (atx.sim.state.players[atx.local].hp = 0))
+  await expect(guest.page.locator('#panel #checkpoint')).toBeEnabled()
+  await guest.page.locator('#panel #quit').click()
+  await guest.page.locator('#menu #saves').click()
+  await expect(guest.page.locator(`#panel [data-save="${auto}"] small`)).toContainText('With ')
+  await guest.page.locator('#back').click()
+  await expect(guest.page.locator('#menu #load')).toContainText('Checkpoint')
+  await guest.page.locator('#menu #load').click()
+  await expect(guest.page.locator('#toast')).toHaveText('On your own now. Your friends can still join.')
+  expect(await stored(host.page)).toBe('')
   expect([...host.errors, ...guest.errors]).toEqual([])
   await Promise.all([host.context.close(), guest.context.close()])
 })

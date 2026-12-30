@@ -16,6 +16,8 @@
 import { dist } from '../city'
 import { wary } from '../instinct'
 import { hands } from '../openCraft'
+import { setupOf } from '../opening'
+import { newPace, type Pace } from '../pace'
 import { home } from '../saves'
 import { known, rescue, type Command, type Guest, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
 import {
@@ -58,8 +60,9 @@ type Input = { s: number; c: Packed[] }
 type Part = [copy: number, at: number, of: number, text: string]
 type Snapshot = {
   a: number
-  hd: { t: number; h: number; sp: number; st: number; w: boolean; r: number; wv: number; nw: number; inf: boolean; sk?: number; out?: number; tr?: number; id?: string; kp?: number; sec: [number, number][]; si: NonNullable<Simulation['state']['sightings']>; b?: Part }
-  c: [number, number, number]
+  hd: { t: number; h: number; sp: number; st: number; w: boolean; r: number; wv: number; nw: number; inf: boolean; sk?: number; out?: number; tr?: number; pc?: Pick<Pace, 'lull' | 'spared' | 'herd'>; id?: string; kp?: number; sec: [number, number][]; si: NonNullable<Simulation['state']['sightings']>; b?: Part }
+  // Round where it is, and how far off it has all of the living and all of the bodies.
+  c: number[]
   p: Player[]
   z: string
   zx: { [id: string]: Extra }
@@ -80,6 +83,9 @@ type Snapshot = {
 // 16 KB). About 100 KB a second to each of the others at most.
 const reach = 220
 const crowd = 220
+// Bodies that have lain this long (seconds) come after the living, and are gone after so long (src/sim.ts).
+const lain = 3
+const life = 240
 const largest = 12_000
 // The whole run goes to each of the others in pieces of this many characters,
 // one with every snapshot, and in the largest that fit when it changes hands.
@@ -151,7 +157,7 @@ export class Together {
   private kept?: number
   private had?: number
   // What the last snapshot covered.
-  private covered?: { x: number; z: number; radius: number; vehicles: Set<string> }
+  private covered?: { x: number; z: number; radius: number; bodies: number; vehicles: Set<string> }
   // The owner stepped aside while out of sight; or left for good, as the next one hears it.
   private aside = false
   private gone = ''
@@ -313,7 +319,7 @@ export class Together {
     this.run = {
       id: Math.random().toString(36).slice(2, 10),
       owner: this.me,
-      setup: sim.state.setup ?? { start: 'plaza', horde: 'heavy' },
+      setup: sim.state.setup ? setupOf(sim.state) : { start: 'plaza', horde: 'heavy' },
     }
     this.brokenCount = 0
     this.over = 0
@@ -553,9 +559,12 @@ export class Together {
     const center = (p.vehicle && s.vehicles.find((v) => v.id === p.vehicle)) || p
     const within = <T extends { x: number; z: number }>(list: readonly T[]) =>
       list.filter((a) => Math.abs(a.x - center.x) < reach && Math.abs(a.z - center.z) < reach && dist(a, center) < reach)
+    // Those who are up or falling first. After a fight the dead lie nearest, and
+    // would leave no room for whoever comes next.
     const nearest = within(sim.active ?? s.zombies)
-      .map((m) => [dist(m, center), m] as const)
-      .sort((a, b) => a[0] - b[0])
+      .map((m) => [dist(m, center), m, +(m.hp <= 0 && m.dead > lain)] as const)
+      .sort((a, b) => a[2] - b[2] || a[0] - b[0])
+    const up = nearest.filter((a) => !a[2]).length
     const own = new Set([id, p.vehicle || id])
     // Word of a crowd setting off goes to everyone, and of a breach: one of those coming in will do.
     let told = false
@@ -584,6 +593,8 @@ export class Together {
         ...(this.kept === undefined ? {} : { kp: this.kept }),
         // A quiet start, for as long as it keeps anyone calm.
         ...(s.truce && s.tick < s.truce + wary ? { tr: s.truce } : {}),
+        // Who is after nobody for now, so that no page plays them as if they were.
+        ...(s.pace && { pc: { lull: s.pace.lull, herd: s.pace.herd, ...((s.pace.spared ?? 0) > s.tick && { spared: s.pace.spared }) } }),
         si: s.sightings ?? {},
         sec: s.sectors.map((a) => [a.count, a.clear ? 1 : 0] as [number, number]),
       },
@@ -612,9 +623,11 @@ export class Together {
         const extra = extraOf(m)
         if (extra) zx[m.id] = extra
       }
-      // Within this radius, an infected the owner didn't send is gone.
-      const radius = n < nearest.length ? (nearest[n - 1]?.[0] ?? 0) : reach
-      return { ...common, c: [center.x, center.z, radius], z: packZombies(listed), zx }
+      // Within these radii, one of the living or a body the owner didn't send is gone.
+      // A body may lie a hand's breadth nearer on the other page.
+      const last = nearest[n - 1]?.[0] ?? 0,
+        bodies = n > up ? last - 0.5 : 0
+      return { ...common, c: [center.x, center.z, n < up ? last : reach, n < nearest.length ? bodies : reach], z: packZombies(listed), zx }
     }
     let count = Math.min(crowd, nearest.length)
     let body = build(count)
@@ -732,9 +745,12 @@ export class Together {
         zx: Snapshot['zx']
       }
       const beyond = (a: { x: number; z: number }) => dist(a, near) > reach
-      s.zombies = s.zombies.filter((m) => this.targets.has(m.id))
-      for (const r of unpackZombies(zombies))
-        if (!this.targets.has(r.id) && dist(r, near) > near.radius) s.zombies.push(body(r, zx[r.id]))
+      const told = (m: { x: number; z: number; hp: number }) => dist(m, near) <= (m.hp > 0 ? near.radius : near.bodies)
+      // Whoever was seen to fall here stays down, though the copy is from before that.
+      const fallen = new Map(s.zombies.filter((m) => m.hp <= 0 && !told(m)).map((m) => [m.id, m]))
+      s.zombies = s.zombies.filter((m) => this.targets.has(m.id) || (fallen.has(m.id) && dist(m, near) <= near.radius))
+      const ids = new Set(s.zombies.map((m) => m.id))
+      for (const r of unpackZombies(zombies)) if (!ids.has(r.id) && !told(r)) s.zombies.push(fallen.get(r.id) ?? body(r, zx[r.id]))
       const mine = new Map(s.vehicles.map((v) => [v.id, v]))
       s.vehicles = vehicles.map(known).map((v) => (near.vehicles.has(v.id) ? (mine.get(v.id) ?? v) : v))
       const listed = new Set(s.vehicles.map((v) => v.id))
@@ -815,6 +831,7 @@ export class Together {
     })
     s.outage = hd.out
     s.truce = hd.tr
+    if (hd.pc) Object.assign((s.pace ??= newPace(s.seed)), { lull: undefined, spared: undefined, herd: undefined }, hd.pc)
     if (hd.id) s.saved = hd.id
     else delete s.saved
     this.kept = hd.kp
@@ -825,7 +842,7 @@ export class Together {
     hd.sec.forEach(([count, clear], i) => {
       if (s.sectors[i]) Object.assign(s.sectors[i], { count, clear: !!clear })
     })
-    const [cx, cz, radius] = snap.c
+    const [cx, cz, radius, bodies = radius] = snap.c
     const center = { x: cx, z: cz }
     // Vehicles first: the one you drive is yours, corrected below.
     const driving = s.players[local]?.vehicle,
@@ -837,7 +854,7 @@ export class Together {
     // Commands go in batches, so that goes up and down a little: evened out for the infected.
     this.lag += (lag - this.lag) * (Math.abs(lag - this.lag) > 0.15 ? 1 : 0.15)
     this.clock = hd.h
-    this.covered = { ...center, radius, vehicles: new Set(snap.v.map((v) => v.id)) }
+    this.covered = { ...center, radius, bodies, vehicles: new Set(snap.v.map((v) => v.id)) }
     for (const v of snap.v.map(known)) {
       const mine = s.vehicles.find((a) => a.id === v.id)
       if (!mine) {
@@ -909,7 +926,12 @@ export class Together {
       this.targets.set(r.id, course)
     }
     let kept = 0
-    for (const m of s.zombies) if (seen.has(m.id) || dist(m, center) > radius) s.zombies[kept++] = m
+    for (const m of s.zombies) {
+      const lies = m.hp <= 0 && !seen.has(m.id)
+      // A body there was no room for lies on where it fell, for as long as one does.
+      if (lies && dist(m, center) <= radius && (m.dead += gap) > life) continue
+      if (seen.has(m.id) || dist(m, center) > (lies ? bodies : radius)) s.zombies[kept++] = m
+    }
     s.zombies.length = kept
     for (const id of this.targets.keys()) if (!seen.has(id)) this.targets.delete(id)
     s.pickups = s.pickups.filter((k) => dist(k, center) > reach).concat(snap.k)

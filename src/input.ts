@@ -69,6 +69,8 @@ export const cfg = {
   quiet: true,
   taught: false,
   begun: false,
+  // What the last run opened on (src/opening.ts). The next opens on something else.
+  opened: '',
   // What is not to be pointed out again: every lesson and hint (src/goals.ts)
   // they have had, or did by themselves, true by its name. The game before the
   // lessons kept `turn` and `horn` here in the same way, and opens this one too.

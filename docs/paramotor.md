@@ -1,6 +1,6 @@
 # Scout Austin by paramotor
 
-Choose **Start → County garage roof** for a run beside a rescue paramotor on the top deck of the Travis County garage at San Antonio and West 10th. Run east down the deck to launch: it needs under 10 m of the roughly 60 m. In other runs, look for the turquoise canopy on the district map. It tracks the surviving craft when you land elsewhere.
+Choose **Where → County garage roof** for a run beside a rescue paramotor on the top deck of the Travis County garage at San Antonio and West 10th. Run east down the deck to launch: it needs under 10 m of the roughly 60 m. In other runs, look for the turquoise canopy on the district map. It tracks the surviving craft when you land elsewhere.
 
 | In the game | Keyboard and mouse | Controller | Touch |
 |---|---|---|---|

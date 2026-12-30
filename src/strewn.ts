@@ -43,10 +43,18 @@ export function litter(
         g.add(lidded, 0x8f6f4a, a, y + 0.02, c, w, 0.035, w * 0.72, 0, turn)
         g.add(flat, 0x9d7d55, a + Math.cos(turn) * w * 0.52, y + 0.07, c - Math.sin(turn) * w * 0.52, 0.16, 0.012, w * 0.7, 0, turn, 0.7)
       } else {
-        g.oval(0x1d1f20, a, y + 0.17, c, 0.27 + 0.1 * size, 0.21, 0.25, 0, turn, 0, true)
+        sack(g, a, y, c, turn, size)
       }
     }
   }
+}
+
+// A rubbish sack that has slumped: round, dull with dust, and tied at the neck.
+function sack(g: Batch, x: number, y: number, z: number, turn: number, size: number) {
+  const out = 0.13 + 0.05 * size
+  g.oval(0x3b3e41, x, y + 0.13, z, 0.27 + 0.1 * size, 0.19, 0.25, 0, turn)
+  g.oval(0x45494b, x + Math.cos(turn) * out, y + 0.21, z - Math.sin(turn) * out, 0.17, 0.14, 0.18, 0.2, turn)
+  g.oval(0x54585a, x + Math.cos(turn) * out * 1.3, y + 0.36, z - Math.sin(turn) * out * 1.3, 0.035, 0.07, 0.045, 0.3, turn, 0.3, true)
 }
 
 // A sheet with a crease: two leaves meeting a few centimetres off the ground.

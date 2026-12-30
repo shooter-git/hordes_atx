@@ -78,6 +78,8 @@ export function breachWords(at: Spot, p: Spot & { yaw: number }) {
   const near = breaches.find((b) => Math.hypot(b.x - at.x, b.z - at.z) < 60)
   return (near?.says ?? 'More of them are coming in from the ' + compass(p, at)) + '. ' + opening(metres(far)) + ' ' + side(p, at) + '.'
 }
+/** Where a crowd on the move sets out and where it is bound, from the event that tells of it. A host on yesterday's page puts an arrow between them, which the relay lets nobody else have. */
+export const herdOf = (event: string) => event.slice(5).split(/ [/>] /)
 /** A crowd on the move, said only to those it is leaving or coming to. */
 export function herdWords(from: string, to: string, here: string) {
   if (here === to) return 'A crowd is on its way here from ' + inWords(from) + '.'

@@ -15,6 +15,9 @@ const smooth = (v: number) => ((v = clamp(v)), v * v * (3 - 2 * v))
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 const toward = (from: number, to: number, up: number, down: number) => from + clamp(to - from, -down, up)
 
+/** A shake of the ground after so long: gone altogether once it moves less than a third of a dot, for the reason below. */
+export const dyingAway = (shake: number, dt: number) => (shake < 0.005 ? 0 : shake * Math.exp(-dt * 7))
+
 /** A damped spring that is pushed and comes home. */
 export class Give {
   x = 0
@@ -63,6 +66,9 @@ export type Ending = {
   t: number
   /** What did it: a kind of infected, a cause such as Fire, or '' if nobody saw. */
   name: string
+  /** Whether one of them had hold of the player just before, and how many different ones struck at the end. */
+  held: boolean
+  many: number
   /** The one that comes on, if one is near, and its kind. */
   by: string
   kind: string
@@ -124,6 +130,9 @@ export class Nerves {
   /** The last one seen to land a blow, for the panel. */
   private last = { x: 0, z: 0, id: '', at: -9 }
   private cause = { name: '', at: -9 }
+  // When one of the ordinary ones last had hold of them, and who has struck lately.
+  private gripped = -9
+  private bites = new Map<string, number>()
   private rode = { id: '', at: -9 }
   private up = false
   // The clock when this life began, and when last looked at.
@@ -165,7 +174,8 @@ export class Nerves {
   reset() {
     for (const s of [this.roll, this.yaw, this.pitch, this.right, this.ahead, this.dive, this.lean, this.heave]) s.rest()
     Object.assign(this, { blow: undefined, marks: [], jolt: 0, effort: 0, fear: 0, weak: 0, wind: 0, lungs: 0, alarm: 0, roused: -99, known: [false, false, false, false], pound: 0, chest: 0, pulse: 0, ring: 0, soak: 0, wet: 0, ending: undefined, cause: { name: '', at: -9 }, rode: { id: '', at: -9 }, up: false, struckAt: -9, great: 0, was: undefined, pull: 0, swerve: 0, rush: 0, over: [], used: 0, stride: 0, startle: 0, dread: 0, since: 0, landed: false, bitten: false })
-    this.last.at = -9
+    this.last.at = this.gripped = -9
+    this.bites.clear()
     this.stains.clear()
   }
 
@@ -192,12 +202,15 @@ export class Nerves {
     }
     if (p.vehicle || p.seat) this.rode = { id: p.vehicle || p.seat || '', at: this.time }
     for (const e of events) {
-      if (e.type === 'blow' && e.name === 'hit' && Math.hypot(e.x - p.x, e.z - p.z) < 4) this.last = { x: e.x, z: e.z, id: e.id, at: this.time }
-      else if (e.type === 'hurt' && e.id === p.id) {
+      if (e.type === 'blow' && e.name === 'hit' && Math.hypot(e.x - p.x, e.z - p.z) < 4) {
+        this.last = { x: e.x, z: e.z, id: e.id, at: this.time }
+        this.bites.set(e.id, this.time)
+      } else if (e.type === 'hurt' && e.id === p.id) {
         this.struck(sim, p, e, events)
         this.roused = this.time
       }
     }
+    if (p.held && !p.held.ledge && ordinary.has(sim.state.zombies.find((m) => m.id === p.held!.by)?.kind ?? '')) this.gripped = this.time
     if (p.hp > 0) this.up = true
     else if (this.up) {
       this.up = false
@@ -526,7 +539,7 @@ export class Nerves {
     const side = by && Math.abs(Math.sin(bearing)) > 0.12 ? -Math.sign(Math.sin(bearing)) : 1
     // Shot out of the sky, or off a kerb: down to whatever is under it.
     const level = p.inside || p.roof ? p.y : Math.min(p.y, sim.support(p.x, p.z, p.y + 0.3).y)
-    this.ending = { t: lying ? dying.fall : 0, name: this.cause.name || by?.kind || '', by: by?.id ?? '', kind: by?.kind ?? '', bearing, far: by ? Math.max(0.6, Math.hypot(by.x - p.x, by.z - p.z)) : 0, side, tall: by && !ordinary.has(by.kind) ? 0.86 * (mindOf(by)?.hull?.(by).height ?? 1.9) : 0, foot: by?.y ?? 0, level, height: (lying ? 0.54 : 1.62) + p.y - level, vy: 0, lying, seated }
+    this.ending = { t: lying ? dying.fall : 0, name: this.cause.name || by?.kind || '', held: this.time - this.gripped < 3, many: [...this.bites.values()].filter((at) => this.time - at < 3).length, by: by?.id ?? '', kind: by?.kind ?? '', bearing, far: by ? Math.max(0.6, Math.hypot(by.x - p.x, by.z - p.z)) : 0, side, tall: by && !ordinary.has(by.kind) ? 0.86 * (mindOf(by)?.hull?.(by).height ?? 1.9) : 0, foot: by?.y ?? 0, level, height: (lying ? 0.54 : 1.62) + p.y - level, vy: 0, lying, seated }
     if (!lying) this.shove(by ? bearing : 0, 2)
     this.roused = this.time
   }

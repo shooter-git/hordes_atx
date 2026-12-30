@@ -3,6 +3,7 @@
 // from the run's own state, so a save or a friend's page needs nothing more.
 import { dist } from './city'
 import { horns } from './horns'
+import { hunting, reachOf } from './hunting'
 import { compass, crowded, few, inWords, last, metres, opening, side } from './placeWords'
 import { atArmsLength, push } from './shove'
 import { Director } from './soundtrack'
@@ -37,6 +38,11 @@ export const wayTo = (sim: Simulation, p: Player, to: Pos) => {
 }
 const nearest = (s: State, p: Pos) => s.sectors.filter((a) => a.count).sort((a, b) => dist(a, p) - dist(b, p))[0]
 export type Goal = 'kill' | 'restock' | 'dusk' | 'night' | 'clear' | 'hold'
+/** Whether what they have for their guns wouldn't see them through another fight. */
+export const low = (p: Player) => {
+  const guns = p.gear.filter((g) => weapons[g.name]?.reload)
+  return guns.length > 0 && guns.reduce((sum, g) => sum + (g.ammo + g.reserve) / weapons[g.name].mag, 0) < 3
+}
 /** The goal now. `aim` is the district being cleared, which stays the same until it is; `stocked`, that they have found a cache. */
 export function goal(s: State, p: Player, aim?: { count: number }, stocked = false): Goal {
   const hour = s.hours % 24
@@ -302,6 +308,8 @@ export class Goals {
   private wait = 0
   private stocked = false
   private kills = 0
+  /** The last fight: how many were after them at its worst, how long none has been, and how long ago anything was said. */
+  private fight = { most: 0, over: 0, said: 0 }
   private director = new Director()
   /** The district the player is in. */
   district(sim: Simulation, p: Player) {
@@ -325,6 +333,22 @@ export class Goals {
     }
     return this.lies.way
   }
+  // Once a fight is over there is a minute to use, and this is what for.
+  private rest(sim: Simulation, p: Player, passed: number) {
+    const { fight } = this,
+      reach = reachOf(p, sim.state)
+    fight.said = this.news ? 0 : fight.said + passed
+    let after = 0
+    for (const m of sim.active ?? sim.state.zombies) if (dist(m, p) < 34 && hunting(m, p, reach, sim.state)) after++
+    fight.most = p.hp > 0 ? Math.max(fight.most, after) : 0
+    fight.over = after ? 0 : fight.over + passed
+    if (fight.most < 8 || fight.over < 5 || this.news || this.moment || this.teacher.words) return
+    fight.most = 0
+    if (!p.vehicle && low(p) && this.way(sim, p)) this.say(() => ({ title: 'Fill up at an ammo cache', text: this.way(sim, p) ?? '' }), 8)
+    else if (fight.said > 90) this.say(() => this.now(sim, p))
+  }
+  /** A lesson is up, or only taking a breath before the next: one thing at a time. */
+  private hush = 0
   private announce(title: string, text: string) {
     this.moment = { title, text }
     this.momentLeft = 5
@@ -350,8 +374,8 @@ export class Goals {
         return aim ? { title: 'Clear ' + inWords(aim.name), text: left(sim, i) } : { title: 'Clear every district', text: '' }
     }
   }
-  /** Every frame. `busy`: something is being said beside what is said here. */
-  step(sim: Simulation, p: Player, events: Sfx[], dt: number, busy = false) {
+  /** Every frame. `busy`: something is being said beside what is said here; `telling`: and it is of what is coming, so all of this waits. */
+  step(sim: Simulation, p: Player, events: Sfx[], dt: number, busy = false, telling = false) {
     const s = sim.state
     // A friend's page takes its clock from whoever runs the game, and a little
     // step back is no other run.
@@ -367,6 +391,7 @@ export class Goals {
       this.wait = 1
       this.kills = p.kills
       this.stocked = false
+      this.fight = { most: 0, over: 0, said: 0 }
       this.director = new Director()
     }
     this.tick = s.tick
@@ -379,11 +404,12 @@ export class Goals {
       calm,
       horned: !!car && car.hp > 0 && !!horns[car.name],
       busy: busy || !!this.news,
-      covered: !!this.moment || !!p.held || !!p.helping,
+      covered: !!this.moment || telling || !!p.held || !!p.helping,
     })
+    this.hush = this.teacher.words ? 1 : Math.max(0, this.hush - dt)
     if (this.moment && (this.momentLeft -= dt) <= 0) this.moment = undefined
     this.gone.ago += dt
-    if (this.news && (this.news.left -= dt) <= 0) {
+    if (this.news && !telling && !this.hush && (this.news.left -= dt) <= 0) {
       this.gone = { title: this.news.line().title, ago: 0 }
       this.news = undefined
     }
@@ -441,6 +467,7 @@ export class Goals {
       if (thresholds.some((n) => now <= n && then > n && now)) this.say(() => this.about(sim, here))
     }
     this.counts = s.sectors.map((a) => a.count)
+    this.rest(sim, p, passed)
   }
   private about(sim: Simulation, i: number): Line {
     return { title: opening(inWords(sim.state.sectors[i].name)), text: left(sim, i) }
@@ -454,7 +481,7 @@ export class Goals {
   }
   /** What the quiet interface says at the top: news, or a district down to its last few. */
   line(sim: Simulation): Line | undefined {
-    if (this.moment) return
+    if (this.moment || this.hush) return
     if (this.news) return this.news.line()
     const a = sim.state.sectors[this.here]
     if (a?.count && a.count <= few) return this.about(sim, this.here)

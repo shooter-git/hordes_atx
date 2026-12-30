@@ -220,7 +220,7 @@ const rings = new Set([202683792, 202683794, 93097995, 202683789, 1131088137, 93
 /** The closed walks of the first map round monuments and fountains, which are laid anew as their own brick or stone. */
 export const laidAnew = ({ id, p }: { id: number; p: number[][] }) => rings.has(id) && p[0][0] === p.at(-1)![0] && p[0][1] === p.at(-1)![1]
 /** The short walks that join those rings to others, of the same red brick. */
-export const brickWalks = new Set([93097925, 93097977, 93097944, 93098002, 93097918, 93097935, 93097923, 93097942, 93097953, 93097930, 93097960])
+export const brickWalks = new Set([93097925, 93097979, 93097977, 93097944, 93098002, 93097918, 93097935, 93097923, 93097942, 93097953, 93097930, 93097960])
 
 /** Half the width and length of the brick round a monument, and the heading of its length. */
 const brickRings: { x: number; z: number; face: number; u: number; d: number }[] = [

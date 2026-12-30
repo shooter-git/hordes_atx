@@ -13,6 +13,12 @@ export type Cue = {
   spray?: readonly [count: number, colour: number, speed?: number]
   /** Birds within this many metres take off, and glass rattles. */
   startle?: number
+  /** Told of something that matters: from behind a house it keeps its sound up to this many hertz, where others go dull. */
+  clear?: number
+  /** For how many seconds the song gives way to it. */
+  over?: number
+  /** Never twice in the same rhythm, and now and then one fewer. */
+  loose?: true
   /** At least this many seconds between two from the same creature. */
   every?: number
 }

@@ -37,6 +37,14 @@ export class SteadyLights extends T.Group {
       }
     }
   }
+  /** One of them as it is on the whole and not this moment, whoever is hidden meanwhile. */
+  steady(lamp: Lamp, { at, hue, power }: { at: T.Vector3; hue: number; power: number }) {
+    const pair = this.pairs.find((p) => p.real === lamp)
+    if (!pair) return
+    pair.stand.position.copy(at)
+    pair.stand.color.setHex(hue)
+    pair.stand.intensity = power
+  }
   /** Puts out the brief ones, for a picture that will be kept. */
   only(...kept: Lamp[]) {
     for (const { real, stand } of this.pairs) if (!kept.includes(real)) stand.intensity = 0

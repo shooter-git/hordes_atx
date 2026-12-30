@@ -1,5 +1,46 @@
 # Development log
 
+## A run with a shape, 27 to 29 December
+
+- Every new game is dealt a city of its own and opens on one of [six scenes](docs/pace.md#no-two-alike), never the same twice running. A run goes round quiet, a build-up, a crowd and a rest, and the crowd is made of infected who already stood in the streets round about.
+- Shop windows are beaten in from inside, herds go by, and the rare ones come one at a time. Whoever does well meets more runners, a second crowd, some who head them off and some who hold on. Whoever is nearly dead is let go.
+- Alone, a run [keeps itself](docs/checkpoints.md) at quiet moments, and dying offers the last checkpoint.
+- Measured with computer players only. Real people and a physical phone remain open.
+
+## The Capitol's walk, benches and leaves, 28 and 29 December
+
+- The [Great Walk](docs/avenue.md#capitol-square-and-the-great-walk) is laid in diamonds between limestone kerbs, 25 feet apart, with its twelve seats in facing pairs. It follows the City's aerials of 2015 to 2025.
+- 54 of 112 benches and 21 of 81 bicycle stands turned by more than 30 degrees, to the walk they are beside.
+- One leaf without a direction could turn the whole picture black at Ultra. The glow now leaves out whatever is no number.
+
+## Being hurt, the night and the sound of the city, 27 December
+
+- A blow shows where it came from, and sight, heart and breath go as health does. [Night is dark](docs/night.md), and the grid is seen and heard to fail. The infected are heard by how far off and how many they are.
+- A new game begins at 17:40, and a game hour takes four minutes. Settings gained Brightness, Shake and claw marks, Music plays and Listening on.
+
+## Menus, saves, voice and turning round, 27 December
+
+- New menus, a screen that stays clear until something matters, and a first run that teaches the controls.
+- Three places for games alone and three for games with friends. [Voice chat](docs/coop.md#voice-chat) in a room is held to talk and off until it is turned on.
+- A quick turn-around, horns that draw herds, up and down inverted for controller and mouse, and calmer steering by touch.
+
+## The city from above and close up, 27 December
+
+- 3,734 [roofs](docs/roofs.md) have their colour from the aerial of January 2025, and 51 blocks their light courts. Eleven well-known places have [fronts drawn by hand](docs/fronts.md), five of them with steps to climb, and five offices a pattern fitted to photographs.
+- Upper [Congress Avenue](docs/congress-lanes.md) has its measured kerbs, nose-in bays with parked cars, lanes and brick walks. The [Blanton Museum](docs/blanton.md) stands as it has since 2023.
+- All twenty-two [monuments](docs/monuments.md) on the Capitol grounds, four [moonlight towers](docs/moonlight-towers.md), 1,819 more of the City's [bicycle racks](docs/bike-racks.md) and both garages at Fifth and West.
+- People and infected find their way round racks, benches and bins. Garage drives end in a clean line under the pavement.
+
+## Barton Springs, the railway and the dig, 26 December
+
+- [Barton Springs Pool](docs/barton-springs.md) is open, with its bathhouse, walks, dams and cliff. Waller Creek fills its bed above the pond in Waterloo Park.
+- The [Union Pacific line](docs/union-pacific.md) can be walked from the Amtrak station over the lake and off to the south. The [convention center's dig](docs/convention-site.md) and [Downtown Station](docs/downtown-station.md) stand as they did in December 2026.
+
+## The infected and the gunfight, 26 December
+
+- The infected stagger, drag a leg, lurch and press round one another. Shots to the head count, a shove makes room, a pipe bomb draws them in before it goes off, and guns run out.
+- The four police forces wear uniforms, patches and badges [of the game's own](docs/infected.md), and their cars carry its own markings.
+
 ## Upgrade kits, aircraft and entrances
 
 - Remodelled the [forty upgrade cases](docs/arsenal.md#kits-aircraft-and-street-items), the Grackle, the paramotor and everything fitted to them, the rim gun, the ammunition crate, the mariachi speaker, the charging pads and the building entrances. They load from a second file, `gear.bin`.
