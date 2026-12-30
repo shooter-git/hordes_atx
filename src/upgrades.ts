@@ -87,7 +87,7 @@ export const gear = {
   cell: { endurance: 1.5, speed: 0.92, climb: 0.85, ceiling: 330 },
   // Uncooled thermal core: warm bodies show to 300 m, in the dark and through
   // smoke. Walls and roofs stop it.
-  thermal: { range: 300, draw: 0.004 / 0.45, max: 80 },
+  thermal: { range: 300, draw: 0.004 / 0.45 },
   // A long-range voice and tone speaker: the crowd within 450 m goes to the
   // marked spot for a minute.
   speaker: { radius: 450, time: 60, reach: 600, draw: 0.006 / 0.45 },

@@ -334,6 +334,24 @@ test('it works from wherever a gun may be aimed: a seat, a harness, a basket, no
   }
 })
 
+test('the aircraft’s camera has bodies up and about as far out as it shows them, on a phone as well', async () => {
+  const { sim, s, p, drive, run } = await street(),
+    v = (await createSim(field, ['p'])).state.vehicles.find((a) => a.name === 'Grackle')!
+  sim.sight = 240
+  const at = [200, 290, 600]
+  s.zombies = at.map((d, i) => ({ id: 'z' + i, x: 0, y: 4, z: 100 - d, yaw: 0, phase: 0, speed: 0, hp: 60, kind: 'shambler', inside: '', roof: '', alert: 0 }) as never)
+  const up = () => (run(0.6), sim.active.map((m) => m.id))
+  assert.deepEqual(up(), ['z0'])
+  s.vehicles = [Object.assign(v, { x: 0, y: 4, z: 100 })]
+  drive(v)
+  assert.deepEqual(up(), ['z0'])
+  Object.assign(v.air!, { kits: { thermal: true }, thermal: true })
+  assert.deepEqual(up(), ['z0', 'z1'])
+  // On foot beside it nobody sees through it.
+  p.vehicle = v.driver = ''
+  assert.deepEqual(up(), ['z0'])
+})
+
 test('no cache, box of rounds or last search takes it for a gun, and it never is the last thing left', async () => {
   const { sim, s, p, run, heard, own } = await street()
   own().ammo = 5

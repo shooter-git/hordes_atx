@@ -1465,8 +1465,12 @@ export class Simulation extends City{
  // Infected out of every player's sight sleep where they stand. The renderer
  // never draws a body beyond its crowd range, so nothing is lost by not
  // moving it. Approach, gunfire, rotor noise, alarms and damage wake them.
- // sight is that crowd range plus a margin; the device sets it.
+ // sight is that crowd range plus a margin; the device sets it. The Grackle's
+ // thermal camera shows them farther out than a phone draws them.
  sight=840
+ private sees(p:Player){
+  return p.vehicle&&this.state.vehicles.find(v=>v.id===p.vehicle)?.air?.thermal?Math.max(this.sight,gear.thermal.range+60):this.sight
+ }
  private awake:Zombie[]=[]
  private roster?:Zombie[]
  private rosterSize=-1
@@ -1474,7 +1478,7 @@ export class Simulation extends City{
  /** Bodies the simulation and renderer currently need. */
  get active(){return this.awake}
  private wake(players:Player[]){
-  const s=this.state,r2=this.sight*this.sight
+  const s=this.state,eyes=players.map(p=>({p,r2:this.sees(p)**2}))
   this.awake.length=0
   this.sleeping=s.sectors.map(()=>0);this.sleepers=0;this.tallied=s.sectors
   for(const m of s.zombies){
@@ -1482,7 +1486,7 @@ export class Simulation extends City{
    // A lobby's occupants wake with a player inside or near their door.
    const {inside,roof}=m,at=inside?this.rooms.get(inside)?.door??m:m,{x,z}=at
    let near=false
-   for(const p of players)if((x-p.x)**2+(z-p.z)**2<r2||inside&&inside===p.inside||roof&&roof===p.roof&&parkingRoom(roof)){near=true;break}
+   for(const {p,r2} of eyes)if((x-p.x)**2+(z-p.z)**2<r2||inside&&inside===p.inside||roof&&roof===p.roof&&parkingRoom(roof)){near=true;break}
    if(near)this.awake.push(m)
    // The Drowned keep to the lake, which is no district street.
    else if(m.kind!=='drowned'){this.sleeping[this.district(m)]++;this.sleepers++}
@@ -3894,7 +3898,8 @@ export class Simulation extends City{
   l.spent=0
   if(!own.ammo)this.fx('pickup',p,'Note:The thermal imager is flat. Any motor vehicle charges it')
  }
- private plugged(p:Player){
+ /** Whether what they sit in or stand by would charge it. */
+ plugged(p:Player){
   const id=p.vehicle||p.seat,v=id&&this.state.vehicles.find(a=>a.id===id)
   if(v)return v.hp>0&&!motorless.has(v.name)
   return !p.inside&&this.chargers.some(c=>Math.hypot(c.x-p.x,c.z-p.z)<service.padReach&&Math.abs(c.y-p.y)<1.5&&this.powered(c))
