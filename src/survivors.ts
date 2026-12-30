@@ -705,7 +705,8 @@ function basis(along: V3, hinge: V3, out: T.Quaternion) {
 // across the chest. A handgun hangs low in front of the belt, arms easy, and is
 // pushed out to the eye. Clubs rest on the shoulder; what fits one hand hangs.
 type Six = [number, number, number, number, number, number]
-type Hold = { stock?: boolean; rest: Six; run: Six; up: Six; work: Six }
+// out: at the eye, how far below and ahead of where a first person has it.
+type Hold = { stock?: boolean; rest: Six; run: Six; up: Six; work: Six; out: [down: number, ahead: number] }
 // Place (of the butt from the shoulder's pocket, or of the grip from between the
 // shoulders), then pitch, yaw and roll.
 const long: Hold = {
@@ -718,14 +719,18 @@ const long: Hold = {
 const aimed: Six = [-0.03, 0.045, 0, 0, 0, 0]
 const short: Hold = {
   rest: [0.015, -0.44, -0.27, -0.92, 0.1, 0],
+  out: [0, 0],
   run: [0.15, -0.3, -0.25, -0.2, 0.3, 0.12],
   up: [0.012, -0.09, -0.52, 0, 0.02, 0],
   work: [0.035, -0.16, -0.31, 0.3, 0.12, -0.05],
 }
 const sill: Six = [0.03, 0.05, -0.3, 0.04, 0.02, 0]
-const holdOf = (name: string) => (compacts.has(name) || name === 'Nail gun' ? short : styles[name] || thrown(weapons[name]) || name === 'Chainsaw' || name === 'Compound bow' ? undefined : long)
+const holdOf = (name: string) => (name === 'Thermal imager' ? lens : compacts.has(name) || name === 'Nail gun' ? short : styles[name] || thrown(weapons[name]) || name === 'Chainsaw' || name === 'Compound bow' ? undefined : long)
 // The rest are carried from the eye as before, lower.
+  out: [-0.004, -0.15],
 const ready = (name: string): Six => {
+// The thermal imager: its hood all but against the brow.
+const lens: Hold = { ...short, rest: [0.02, -0.41, -0.29, -0.8, 0.04, 0], out: [-0.018, -0.062] }
   if (name === 'Compound bow') return [0.02, -0.56, -0.34, -0.5, 0.55, 0.5]
   if (name === 'Chainsaw') return [0.19, -0.67, -0.2, 0.12, 0.4, -0.1]
   return name === 'Propane tank' || name === 'Cinder block' ? [0, -0.56, -0.36, 0, 0, 0] : [0.25, -0.72, -0.12, -0.1, 0.15, -0.05]
@@ -1248,7 +1253,7 @@ export class Survivor extends T.Group {
         inhand.set(pose[0], pose[1], pose[2]).multiplyScalar(size).applyQuaternion(Q.slerpQuaternions(turns[1], line, Math.max(up, a))).add(between).add(small)
         if (a) {
           // Out to the eye, on the sights.
-          inhand.lerp(tmp.copy(h.position).add(tmp4.set(0, -0.004, -0.15)).applyQuaternion(line).add(eye), a)
+          inhand.lerp(tmp.copy(h.position).add(tmp4.set(0, ...hold.out)).applyQuaternion(line).add(eye), a)
           held.slerp(Q.copy(line).multiply(h.quaternion), a)
         }
       }
@@ -1369,7 +1374,7 @@ export class Survivor extends T.Group {
       const i = side < 0 ? 0 : 1,
         glove = arms.hand(side)
       // Getting up, they use them, until the weapon is back.
-      const free = stowed > 0.5 || !glove.visible || down || t > 0.3 || (side < 0 && hold === short && dash > 0.4 && !busy) || (side < 0 && club && !both && dash < 0.4 && !busy)
+      const free = stowed > 0.5 || !glove.visible || down || t > 0.3 || (side < 0 && hold && !hold.stock && dash > 0.4 && !busy) || (side < 0 && club && !both && dash < 0.4 && !busy)
       this.hold[i] = clamp(this.hold[i] + (free ? -dt : dt) * 3.8, 0, 1)
       const goal = goals[i]
       if (both) {
