@@ -6,7 +6,7 @@ import zilker from '../src/data/zilker.json'
 import { goal, Goals, left, outside, supply, wayTo, wording, type Goal } from '../src/goals'
 import { help, how, kitNote } from '../src/help'
 import { along, lines, type Stage } from '../src/loading'
-import { breaches, breachWords, crowdWords, herdOf, herdWords, lastRounds, noRounds, nothingLeft, side } from '../src/placeWords'
+import { breaches, breachWords, crowdWords, herdOf, herdWords, lastRounds, noMore, noRounds, nothingLeft, side } from '../src/placeWords'
 import { Quiet } from '../src/quiet'
 import { createSim, outbreaks, type Sfx } from '../src/sim'
 import { mendGround } from '../src/shoalSpans'
@@ -63,6 +63,7 @@ test('running dry says what else there is to shoot with, or the way to more, ind
   assert.equal(noRounds('Pistol', 'Rifle', '140 m ahead'), 'The pistol is empty. You still have the rifle.')
   assert.equal(noRounds('Pistol', undefined, '140 m ahead'), 'The pistol is empty. The nearest cache is 140 m ahead.')
   assert.equal(noRounds('Crossbow'), 'The crossbow is empty. Every cache is empty for now.')
+  assert.equal(noMore('Bazooka'), 'The bazooka is empty, and there are no more rockets for it.')
   assert.deepEqual([1, 4].map(lastRounds), ['Only 1 round left.', 'Only 4 rounds left.'])
   // With nothing at all, the search of the pockets is told of, and the way to more in the same breath.
   assert.equal(nothingLeft('140 m ahead'), 'Nothing left. Get clear and stand still to search your pockets. The nearest cache is 140 m ahead.')
@@ -532,6 +533,32 @@ test('the horn and the turn-around are pointed out once, in their moment, to who
   p.vehicle = ''
   pass(5, [bite])
   assert.equal(said(), '')
+})
+
+test('what comes out of the back of a shoulder tube is told of before the first shot, on foot', async () => {
+  const { sim, p } = await setup(),
+    goals = new Goals(),
+    { teacher } = goals,
+    learnt: string[] = [],
+    pass = (seconds: number, events: Partial<Sfx>[] = []) => {
+      for (let i = 0; i < seconds * 60; i++) goals.step(sim, p, i ? [] : (events as Sfx[]), 1 / 60)
+    }
+  teacher.learnt = (id) => learnt.push(id)
+  teacher.begin(false, ['quiet', 'horn', 'turn'])
+  pass(12)
+  assert.equal(teacher.words, undefined)
+  p.gear = [...p.gear, { name: 'Bazooka', ammo: 1, reserve: 4 }]
+  p.slot = p.gear.length - 1
+  p.seat = 'car'
+  pass(2)
+  assert.equal(teacher.words, undefined)
+  p.seat = ''
+  pass(2)
+  for (const text of Object.values(teacher.words!)) plain(text)
+  assert.match(teacher.words!.keys, /behind you/)
+  pass(1, [{ type: 'shot', id: p.id, name: 'Bazooka' }])
+  assert.equal(teacher.words, undefined)
+  assert.deepEqual(learnt, ['tube'])
 })
 
 test('a tip waits for the lessons and for a district cleared, and is still there after them', async () => {

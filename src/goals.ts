@@ -4,6 +4,7 @@
 import { dist } from './city'
 import { horns } from './horns'
 import { hunting, reachOf } from './hunting'
+import { launcher } from './launchers'
 import { compass, crowded, few, inWords, last, metres, opening, side } from './placeWords'
 import { atArmsLength, push } from './shove'
 import { Director } from './soundtrack'
@@ -138,8 +139,8 @@ const quiet: Lesson = {
   stays: 12,
   done: (t) => t.looked,
 }
-// Two things no button shows, for whoever hasn't found them: at the wheel of
-// something with a horn, and bitten on foot.
+// Three things no button shows, for whoever hasn't found them: at the wheel of
+// something with a horn, bitten on foot, and with a shoulder tube in the hands.
 const horn: Lesson = {
   id: 'horn',
   say: {
@@ -165,6 +166,16 @@ const turn: Lesson = {
   tip: true,
   done: (t) => t.turned,
   when: (t) => t.bitten > 0,
+}
+const behind = 'Fire it with no wall and no friend close behind you: the blast out of the back hurts'
+const tube: Lesson = {
+  id: 'tube',
+  say: { keys: behind, pad: behind, touch: behind },
+  stays: 8,
+  foot: true,
+  tip: true,
+  done: (_, p, e) => e.some((x) => x.id === p.id && x.type === 'shot' && launcher(x.name)),
+  when: (_, p) => launcher(p.gear[p.slot]?.name),
 }
 /** How things stand as the lessons look at them. */
 type Now = {
@@ -216,7 +227,7 @@ export class Teacher {
   /** For a first run the lessons, for any other only that the screen is quiet now, and for both the tips: whatever isn't among those `known`. */
   begin(first: boolean, known: readonly string[] = [quiet.id]) {
     // At the wheel the horn is the first thing to know.
-    const left = [...(first ? [...lessons, horn, chart] : [quiet, horn]), turn].filter((l) => !known.includes(l.id))
+    const left = [...(first ? [...lessons, horn, chart] : [quiet, horn]), turn, tube].filter((l) => !known.includes(l.id))
     Object.assign(this, { on: left.some((l) => !l.tip), time: 0, afoot: 0, had: {}, walked: 0, ran: 0, full: 1, charted: false, looked: false, calm: false, pressed: 0, bitten: 0, horned: false, turned: false, left, at: undefined, pause: 1.2, shown: 0, words: undefined })
   }
   /** Which of them is up. */
