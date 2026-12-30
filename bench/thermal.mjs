@@ -57,7 +57,7 @@ await p.evaluate(async (camera) => {
     h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d)
     return ((h ^ (h >>> 13)) >>> 0) / 4294967296
   }
-  let next = 1
+  let next = 1, flown
   const proto = structuredClone(all.find((z) => z.kind === 'shambler' && !z.inside))
   const called = (how) => {
     for (;;) {
@@ -106,7 +106,6 @@ await p.evaluate(async (camera) => {
     street: () => { stand(-170, 420, N); crowd(rows, N) },
     south: () => { stand(-170, 420, N + Math.PI); crowd(horde(60, 14, 8, 110), P.yaw) },
     near: () => { stand(-170, 420, N); crowd([[1.7, -0.9, 'fresh'], [2.1, 0.3, 'middling'], [2.4, 1.6, 'old'], [5, -2.4, 'fresh', 'runner'], [4, 2.8, 'old', 'crawler']], N) },
-    side: () => { stand(-262, 330, N + 0.4); crowd(horde(24, 12, 6, 70), P.yaw) },
     air60: high(60, -0.42),
     air150: high(150, -0.72),
     air250: high(250, -0.95),
@@ -135,8 +134,15 @@ await p.evaluate(async (camera) => {
       run(120, 0.5)
       Object.assign(v, { driver: '', speed: 0 })
     },
+    // At the Grackle's own switch, and not held on by the bench.
+    pilot: () => {
+      high(70, -0.3)()
+      flown = s.vehicles.find((v) => v.name === 'Grackle')
+      Object.assign(flown, { x: P.x, z: P.z, y: P.y, yaw: N, driver: P.id })
+      Object.assign(flown.air, { landed: false, battery: 1, vx: 0, vy: 0, vz: 0, thermal: false, kits: { ...flown.air.kits, thermal: true } })
+      P.vehicle = flown.id
+    },
     room: () => { lobby('austonian'); crowd([[7, -2, 'fresh'], [8.5, 0.6, 'middling'], [10, 2.6, 'old']], 0) },
-    hall: () => { lobby('', 12); crowd([[6, 1.5, 'old'], [10, -2, 'fresh']], 0) },
     friends: () => {
       stand(-170, 420, N)
       crowd([[13, 3.4, 'fresh'], [19, 1, 'old'], [24, -5, 'middling'], [8, -3.2, 'old']], N)
@@ -162,6 +168,7 @@ await p.evaluate(async (camera) => {
     for (const id of ['ally1', 'ally2', 'ally3']) if (place !== 'friends') delete s.players[id]
     s.hours = hours[light]
     s.fires = []
+    flown = undefined
     s.vehicles = cars.map((v) => ({ ...v }))
     places[place]()
     G.only = light === 'rain' ? 'storm' : 'clear'
@@ -169,7 +176,11 @@ await p.evaluate(async (camera) => {
     run(frames)
   }
   window.run = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) G.draw(sim, P, dt, []) }
-  window.look = (kind = camera, black = false) => { G.held = kind ? { kind, black } : undefined; run(3, 0.05) }
+  window.look = (kind = camera, black = false) => {
+    if (flown) flown.air.thermal = !!kind
+    else G.held = kind ? { kind, black } : undefined
+    run(3, 0.05)
+  }
   window.shot = (canvas, w, type = 'image/jpeg') => {
     const k = Object.assign(document.createElement('canvas'), { width: w, height: Math.round((w * canvas.height) / canvas.width) })
     k.getContext('2d').drawImage(canvas, 0, 0, k.width, k.height)
