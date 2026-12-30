@@ -176,6 +176,10 @@ export class Input {
   /** Told of the action that gave its key up to another: it has the other's now, or none. */
   moved = (_action: string) => {}
   private held = new Set<string>()
+  // Keys whose press was the game's own, not the browser's, and the arrow held
+  // since it was pressed in a menu.
+  private taken = new Set<string>()
+  private going = ''
   private edges: Command = {}
   /** The pad's own button to talk to friends: down on its D-pad, when that isn't the zoom. */
   talk = false
@@ -244,7 +248,17 @@ export class Input {
     }
     const action = (code: string) => Object.keys(cfg.keys).find((k) => cfg.keys[k] === code) ?? ''
     window.addEventListener('keydown', (e) => {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+      // Alt by itself would open the browser's own menu on Windows, and pause.
+      if (this.active && e.key === 'Alt') e.preventDefault()
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      // A key held down is sent again and again, and the browser would act on
+      // each: Tab goes from one thing to the next and at last out of the page,
+      // which pauses. It gets what its press got, and an arrow goes on in a menu.
+      if (e.repeat) {
+        const on = !this.active && this.going === e.code
+        if (on ? this.nav(e.code, true) !== false : this.active || this.taken.has(e.code)) e.preventDefault()
+        return
+      }
       if (e.code) this.desk = true
       if (this.remap) {
         e.preventDefault()
@@ -272,7 +286,10 @@ export class Input {
           if (this.active) e.preventDefault()
           return
         }
-        if (/^(Arrow(Up|Down|Left|Right)|Enter|Space)$/.test(e.code) && this.nav(e.code, true) !== false) e.preventDefault()
+        if (/^(Arrow(Up|Down|Left|Right)|Enter|Space)$/.test(e.code)) {
+          if (e.code.startsWith('Arrow')) this.going = e.code
+          if (this.nav(e.code, true) !== false) e.preventDefault()
+        }
         return
       }
       e.preventDefault()
@@ -298,7 +315,16 @@ export class Input {
       if (bound) tap(bound)
       else if (/^Digit[1-9]$/.test(e.code)) this.edges.slot = Number(e.code.at(-1)) - 1
     })
-    window.addEventListener('keyup', (e) => this.held.delete(action(e.code)))
+    window.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented) this.taken.add(e.code)
+      else if (!e.repeat) this.taken.delete(e.code)
+    })
+    window.addEventListener('keyup', (e) => {
+      if (this.active && e.key === 'Alt') e.preventDefault()
+      this.held.delete(action(e.code))
+      this.taken.delete(e.code)
+      if (this.going === e.code) this.going = ''
+    })
     const interrupt = () => {
       this.cancelControls()
       if (this.active) this.menu('pause')
