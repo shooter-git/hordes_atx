@@ -12,6 +12,7 @@ import type { GameView } from '../render'
 import { starts, type Player, type Role, type Simulation } from '../sim'
 import { handheld } from '../device'
 import { store } from '../store'
+import { Pending } from './pending'
 import { shelf } from './shelf'
 import { Together } from './together'
 import { watchDownloads } from './downloads'
@@ -129,10 +130,26 @@ export async function join() {
     if (button) button.textContent = text
   }
   let downloads: (() => void) | undefined
+  const watch = () => {
+    downloads = watchDownloads(() =>
+      window.dispatchEvent(new CustomEvent('atx-load-failed', { detail: 'stalled' }))
+    )
+  }
+  // What the processor has yet to draw.
+  let pending: Pending | undefined
   // Settles once the menu can start a run.
   const cityReady = new Promise<void>((resolve) =>
     window.addEventListener('atx-city-ready', () => resolve(), { once: true })
   )
+  // The menu's embers have the whole screen drawn again sixty times a second,
+  // which on the processor takes most of it from the city. They hang where they
+  // are until it is in.
+  if (cpu) {
+    const still = document.createElement('style')
+    still.textContent = '#ashes b{animation-play-state:paused}'
+    document.head.append(still)
+    void cityReady.then(() => still.remove())
+  }
   const api = {
     portal,
     /** Drawing on the processor: city() has made the shaders its own way. */
@@ -146,11 +163,13 @@ export async function join() {
     shown() {
       portal.progress(1)
       portal.ready()
-      downloads = watchDownloads(() =>
-        window.dispatchEvent(new CustomEvent('atx-load-failed', { detail: 'stalled' }))
-      )
+      watch()
       return new Promise<void>((resolve) => setTimeout(resolve, 600))
     },
+    /** The map and the modules are here: what follows is building, however long it takes. */
+    landed: () => downloads?.(),
+    /** Whether the last picture is still being drawn, where the processor does it. */
+    drawing: () => !!pending?.busy,
     /**
      * Builds the view, its city a slice at a time: the app takes a creation
      * that stops answering for a few seconds for a frozen one.
@@ -159,7 +178,10 @@ export async function join() {
       // Imported here: the city's modules load after ready().
       const { slicedView } = await import('../memory')
       report('Building downtown' + dots)
-      return slicedView(sim, View)
+      const view = await slicedView(sim, View)
+      // The view is still waiting for its pictures.
+      watch()
+      return view
     },
     /**
      * Streams the city in around a point, a slice at a time, dropping each
@@ -169,16 +191,26 @@ export async function join() {
       downloads?.()
       const { slicedCity } = await import('../memory')
       let shown = -1
+      const queue = cpu ? new Pending(view.renderer.getContext() as WebGL2RenderingContext) : undefined
       await slicedCity(view, player.x, player.z, cfg.quality, () => {
         const done = Math.floor(view.city.streamed * 100)
         if (done !== shown) report(`Loading downtown${dots} ${(shown = done)}%`)
+        return queue?.done()
       })
       // And makes its shaders, one at a time, before the first frame needs them all.
-      if (cpu) {
+      if (queue) {
         const { plainGear, warm } = await import('./warm')
-        plainGear(view)
+        const strip = plainGear(view)
         report('Preparing graphics' + dots)
-        await warm(view, player)
+        await queue.done()
+        await warm(view, player, queue, strip)
+        // From here on each picture of a run is waited for before the next.
+        const draw = view.draw
+        view.draw = (...now) => {
+          draw.apply(view, now)
+          queue.mark()
+        }
+        pending = queue
       }
     },
     wire(game: { pause(): void; role(): Role; joinable(): void; leaving(): void | Promise<void> }) {

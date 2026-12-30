@@ -257,7 +257,7 @@ export async function slicedView(sim: Simulation, View: new (sim: Simulation, ci
  * Streams the city in around a point, a slice at a time, dropping each block's
  * copies as it goes, so the page never holds the whole city twice.
  */
-export async function slicedCity(view: GameView, x: number, z: number, quality: number, after?: () => void) {
+export async function slicedCity(view: GameView, x: number, z: number, quality: number, after?: () => void | Promise<void>) {
   const memory = lighten(view)
   await slices(view.city.streaming(x, z, quality, true), 30, after)
   memory.fresh()

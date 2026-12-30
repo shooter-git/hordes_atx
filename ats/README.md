@@ -22,7 +22,8 @@ All the Spaces build. The host module connects to the app through its SDK
   seconds for a frozen one. `Downtown`'s constructor and `streaming()` are generators: on Pages
   they run straight through, as before (the city they build is identical); here the host runs their
   steps between the page's other work, at full pace in a background tab too, and shows how far it is
-  on the button of a run waiting for it. A download that stalls for a minute brings up Try again.
+  on the button of a run waiting for it. A download that stalls for a minute brings up Try again;
+  building the city, however long it takes, does not.
   `src/memory.ts` (phones on Pages use it too) drops the copies of city geometry the game never
   reads again once the graphics card has them.
 - **Browsers drawing on the processor** (no graphics card, as in the publishing checks): the
@@ -30,6 +31,10 @@ All the Spaces build. The host module connects to the app through its SDK
   without its reflection map, which three.js would filter for seconds in one go. `src/ats/warm.ts`
   draws each material once, alone, into one pixel, one per task, so the first frame of a run finds
   its shaders made. With a graphics card that costs more time than it saves, so it is left out.
+  What the page draws there is only queued, and the call that has to wait for a long queue stops
+  the page answering: so each slice of the city, each shader and each picture of a run waits, with
+  the page answering, until the one before is drawn (`src/ats/pending.ts`). The menu's embers hang
+  still until the city is in, since moving them takes most of a slow processor.
 - **Start:** every run begins under the canopy of the Blackwell-Thurman Criminal Justice Center
   (a start point added by the host module; the start picker is hidden).
 - **Screen:** the app's menu button keeps the top-left 56 px; touch targets are at least 44 px.
