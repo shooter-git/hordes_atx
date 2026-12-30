@@ -42,7 +42,7 @@ export function headOf(m: At, aloft = false): HeadAt | undefined {
     const stoop = 0.19 + (m.kind === 'runner' || m.act === 'burst' ? running.bend : g.bend)
     // As far as src/infected.ts lets a back bend, and straighter while it stares.
     let bend = own.bend < 0 ? Math.max(stoop, Math.min(0.67, stoop - own.bend)) : stoop - own.bend
-    if (m.act === 'notice' || m.act === 'stare') bend += (0.12 - bend) / 2
+    if (m.act === 'notice' || m.act === 'stare' || m.act === 'heed') bend += (0.12 - bend) / 2
     if (m.act === 'coil') bend += 0.5
     if (m.pile) bend = 0.62
     if (a) bend += (-a.chestX - bend) * w

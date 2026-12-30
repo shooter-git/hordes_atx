@@ -273,6 +273,24 @@ test('close-up bodies go to the living; the dead underfoot keep a few', () => {
   assert.equal(closest(list, (a) => a.d, (a) => a.still, () => false, 30, 400, 2), 18, 'with room for all, all have one')
 })
 
+test('one drawn close up stays so until another is a good deal nearer, or it is out of view', () => {
+  // Nine for whom there is room, seven metres off, and a tenth further back.
+  const whole = new Set(Array.from({ length: 9 }, (_, i) => 'old' + i)),
+    list = [...whole, 'new'].map((id) => ({ id, d: id === 'new' ? 12 : 7 })),
+    pick = () => {
+      const n = closest(list, (a) => a.d ** 2, () => false, (a) => whole.has(a.id), 9, 225, 2)
+      return list.slice(0, n).map((a) => a.id)
+    },
+    set = (id: string, d: number) => (list.find((a) => a.id === id)!.d = d)
+  set('new', 4.5)
+  assert.ok(!pick().includes('new'), 'two and a half metres nearer is not enough')
+  set('new', 3.8)
+  assert.ok(pick().includes('new'), 'three metres and more is')
+  set('new', 9)
+  set('old4', Infinity)
+  assert.ok(pick().includes('new') && !pick().includes('old4'), 'behind the back nobody keeps one')
+})
+
 test('the heap is widest at the foot, leaves no gaps and is climbed, not jumped up', () => {
   for (let n = 1; n <= 30; n++)
     for (const h of [0, 1.4, 3.7, 6]) {

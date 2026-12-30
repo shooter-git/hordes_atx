@@ -7,7 +7,7 @@
 // somebody's very first run nearly all of them do for a while (`mercy` there).
 import { dist } from './city'
 import { calls, turned } from './decoys'
-import { dull, dullness, mercy } from './instinct'
+import { dull, dullness, mercy, minding, spared } from './instinct'
 import { electric, fitted, type Lure, type Player, type Simulation, type State, type Zombie } from './sim'
 import { gear } from './upgrades'
 
@@ -27,10 +27,17 @@ export function reachOf(p: Player, s: Simulation['state']) {
 /** How far off one of them is to be heard or feared: from a high roof the whole street is a long way down. */
 export const away = (m: Pick<Zombie, 'x' | 'y' | 'z'>, p: Pick<Player, 'x' | 'y' | 'z'>) => Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z)
 
-type One = Pick<Zombie, 'id' | 'kind' | 'x' | 'z' | 'hp' | 'inside' | 'alert' | 'meal' | 'roused' | 'trek'>
+type One = Pick<Zombie, 'id' | 'kind' | 'x' | 'z' | 'hp' | 'inside' | 'alert' | 'meal' | 'roused' | 'trek' | 'act'>
 /** Whether this one is after them. `reach` is `reachOf` the player, `run` the run they are in, which may have begun quietly. */
-export const hunting = (m: One, p: Pick<Player, 'x' | 'z' | 'inside'> & Partial<Pick<Player, 'vehicle'>>, reach: number, run?: Pick<State, 'tick' | 'truce'>) =>
-  m.hp > 0 && m.inside === p.inside && (m.alert > 0 || dist(m, p) < reach * (run ? mercy(run, dist(m, p)) : 1) * (m.meal ? 0.5 : 1) * (!p.vehicle && dull(m) ? dullness : 1))
+export const hunting = (m: One, p: Pick<Player, 'x' | 'z' | 'inside'> & Partial<Pick<Player, 'vehicle' | 'speed'>>, reach: number, run?: Pick<State, 'tick' | 'truce' | 'pace'>) => {
+  const d = dist(m, p)
+  return (
+    m.hp > 0 &&
+    m.inside === p.inside &&
+    (m.alert > 0 ||
+      (m.act !== 'heed' && !(run && spared(run, m)) && d < reach * (run ? mercy(run, d) * (run.pace?.lull ?? 1) : 1) * minding(run ?? {}, m, p.vehicle ? 9 : (p.speed ?? 0)) * (!p.vehicle && dull(m) ? dullness : 1)))
+  )
+}
 
 const louder = new Set<string>(['speaker', 'flare', 'show'])
 /**

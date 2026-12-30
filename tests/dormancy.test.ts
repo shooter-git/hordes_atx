@@ -95,3 +95,18 @@ test('a replaced roster never leaves ghosts for shots to strike', async () => {
   assert.ok(real.hp < hp)
   assert.equal(ghost.hp, 5000)
 })
+
+test('the Drowned are no part of how many are left, asleep or awake', async () => {
+  const { sim, s, run } = await setup()
+  for (const z of [-40, -400]) {
+    sim.spawn({ x: 0, y: 4, z })
+    sim.spawn({ x: 6, y: 4, z }, '', 'drowned')
+  }
+  const left = () => [s.remaining, s.sectors.reduce((n, a) => n + a.count, 0)]
+  // Counted anew when somebody has come or gone, and otherwise from who is awake.
+  run(1)
+  assert.deepEqual(left(), [2, 2])
+  run(61)
+  assert.ok(sim.active.length < s.zombies.length)
+  assert.deepEqual(left(), [2, 2])
+})

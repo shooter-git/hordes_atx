@@ -6,7 +6,7 @@ import zilker from '../src/data/zilker.json'
 import { goal, Goals, left, outside, supply, wayTo, wording, type Goal } from '../src/goals'
 import { help, how, kitNote } from '../src/help'
 import { along, lines, type Stage } from '../src/loading'
-import { breaches, breachWords, crowdWords, herdWords, lastRounds, noRounds, nothingLeft, side } from '../src/placeWords'
+import { breaches, breachWords, crowdWords, herdOf, herdWords, lastRounds, noRounds, nothingLeft, side } from '../src/placeWords'
 import { Quiet } from '../src/quiet'
 import { createSim, outbreaks, type Sfx } from '../src/sim'
 import { mendGround } from '../src/shoalSpans'
@@ -52,6 +52,8 @@ test('a breach is told of only near enough to matter, with how far and which way
 })
 
 test('a crowd on the move is told of where it leaves and where it is going', () => {
+  assert.deepEqual(herdOf('Herd Zilker / South First'), ['Zilker', 'South First'])
+  assert.deepEqual(herdOf('Herd Zilker > South First'), ['Zilker', 'South First'], 'from a host on the page before')
   assert.equal(herdWords('Congress', 'Warehouse', 'Warehouse'), 'A crowd is on its way here from Congress.')
   assert.equal(herdWords('Congress', 'Warehouse', 'Congress'), 'A crowd here is moving off toward the Warehouse District.')
   assert.equal(herdWords('Congress', 'Warehouse', 'Zilker'), '')
@@ -126,6 +128,70 @@ test('a district cleared in a fight gets its moment, and the next one is named',
   assert.equal(goals.line(sim), undefined)
   for (let i = 0; i < 300; i++) goals.step(sim, p, [], 0.02)
   assert.equal(moment(), undefined)
+})
+
+test('after a fight there is a word on what to do with the rest, and none while it lasts', async () => {
+  const { sim, s, p } = await setup(),
+    goals = new Goals(),
+    pass = (seconds: number) => { for (let i = 0; i < seconds * 50; i++) goals.step(sim, p, [], 0.02) },
+    crowd = () => Array.from({ length: 10 }, (_, i) => Object.assign(sim.spawn({ x: p.x + 6 + i, y: p.y, z: p.z }, '', 'shambler', true), { alert: 9 }))
+  p.kills = 90
+  s.zombies = s.zombies.filter((m) => Math.hypot(m.x - p.x, m.z - p.z) > 120)
+  p.gear = [{ name: 'Pistol', ammo: 4, reserve: 10 }]
+  goals.step(sim, p, [], 0.2)
+  for (const c of s.caches!) c.ready = s.hours + (c === s.caches![0] ? -1 : 9)
+  pass(100)
+  const them = crowd()
+  sim['stale'] = true
+  s.zombies = [...s.zombies]
+  const seen = () => goals.line(sim)?.title
+  Object.defineProperty(sim, 'active', { value: them, configurable: true })
+  pass(10)
+  assert.notEqual(seen(), 'Fill up at an ammo cache')
+  for (const m of them) m.hp = 0
+  pass(4)
+  assert.notEqual(seen(), 'Fill up at an ammo cache')
+  pass(3)
+  assert.deepEqual([seen(), /^\d+ m /.test(goals.line(sim)!.text)], ['Fill up at an ammo cache', true])
+  pass(10)
+  assert.notEqual(seen(), 'Fill up at an ammo cache')
+  // With enough on them it is what comes next instead, and not every few seconds.
+  p.gear = [{ name: 'Pistol', ammo: 16, reserve: 90 }]
+  for (const m of them) m.hp = 40
+  pass(95)
+  for (const m of them) m.hp = 0
+  pass(7)
+  assert.match(seen() ?? '', /^(Clear|Last until|Dark in)/)
+  pass(8)
+  for (const m of them) m.hp = 40
+  pass(3)
+  for (const m of them) m.hp = 0
+  pass(8)
+  assert.equal(goals.fresh, undefined)
+})
+
+test('one thing is said at a time: the goal waits for a lesson, and both for word of what is coming', async () => {
+  const { sim, s, p } = await setup(),
+    goals = new Goals()
+  goals.teacher.begin(true)
+  s.zombies = s.zombies.filter((m) => Math.hypot(m.x - p.x, m.z - p.z) > 60)
+  let together = 0,
+    goal = 0,
+    lesson = 0
+  for (let i = 0; i < 100 * 50; i++) {
+    const telling = i > 1500 && i < 1800
+    if (i % 4 === 0) p.x += Math.sin(i / 90) * 0.12
+    const words = telling ? undefined : goals.teacher.words,
+      line = telling ? undefined : goals.line(sim)
+    if (words && line) together++
+    if (words) lesson++
+    if (line) goal++
+    goals.step(sim, p, i === 900 ? [{ type: 'shot', id: p.id, x: 0, y: 0, z: 0, name: 'Pistol' } as Sfx] : [], 0.02, telling, telling)
+  }
+  assert.equal(together, 0)
+  // Each gets its turn, and the goal is up for as long as it ever was.
+  assert.ok(lesson > 200, String(lesson))
+  assert.ok(goal * 0.02 > 5, `${(goal * 0.02).toFixed(1)} s`)
 })
 
 test('a big district is cleared however far off its middle is, and the last of all wherever it was', async () => {

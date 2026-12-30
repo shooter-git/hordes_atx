@@ -169,11 +169,14 @@ export type Guest={who:string,name?:string,id:string}&Pick<Player,'role'|'hp'|'g
 // outage: the hour the grid fails, 34 where it isn't said.
 // truce: until this tick the infected notice only who shoots or walks into them,
 // and after it only slowly further off again (someone's very first run).
-export type State={outage?:number,truce?:number,skies?:number,guests?:Guest[],crew?:number,saver?:string,saved?:string,slicks?:Slick[],hurled?:Hurled[],fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+// pace: how the run is going and what it does next (src/pace.ts), when it has one.
+// deal: the number this run's city was dealt from (src/opening.ts).
+export type State={pace?:Pace,deal?:number,outage?:number,truce?:number,skies?:number,guests?:Guest[],crew?:number,saver?:string,saved?:string,slicks?:Slick[],hurled?:Hurled[],fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
 import { makeBeast, type Beast } from './creatures/beast'
 import type { Arena, Hurled, Slick } from './creatures/arena'
 import { mindOf } from './creatures/minds'
-import { slowClock, usualClock } from './opening'
+import { newPace, Pacing, type Pace } from './pace'
+import { Deal, slowClock, splitStart, usualClock, roomAt } from './opening'
 import { howlerTune } from './creatures/howlerMind'
 import { spireTune } from './creatures/spireMind'
 import { drift, fallout, pace } from './creatures/fallout'
@@ -184,18 +187,20 @@ import catalog from './data/gear.json'
 import { City, clamp, dist, within, type Defer } from './city'
 import { atOnce, slices } from './slices'
 import { courseTop, searching, type Waypoint } from './airway'
-import { aside, blowAt, front, leaps, lunging, period as spell, reels, swivel } from './attacks'
+import { aside, blowAt, front, leaps, lunging, period as spell, reels, swivel, styleOf } from './attacks'
 import { among, apart, over } from './apart'
 import { clamber, topmost } from './heap'
 import { tempo } from './gaits'
+import events from './data/events.json'
 import { carry, fling, lands, reelOf, settled, type Fell, type Reel } from './falls'
-import { burstPace, calmDown, dull, dullness, facesWalls, held, mercy, nerve, notice, stands, swerve, type Act } from './instinct'
+import { burstPace, calmDown, dull, dullness, facesWalls, heed, heedless, held, mercy, minding, nerve, notice, passing, spared, stands, swerve, type Act } from './instinct'
 import { stature } from './wreck'
 import { feelOf, footingOf, kick, legless, roll, scatter, settle, sightLine, stray, type Recoil } from './recoil'
 import { advance, boxHit, breakables, cylinderHit, durability, gravity, lob, throwSpeed, type Breakable } from './ballistics'
 import { cover, force as spent, loads, skull, strike as volley, type Load } from './pellets'
 import { bodyHit, headshot, onHead } from './headZone'
 import { push, recover, rested, shovedBy, spend, type Brace } from './shove'
+import { dress } from './clothes'
 import { box, carries, destitute, finds, pocket, search, turnUp } from './scavenge'
 import { calls, decoys, heard, quiet, snap, turned } from './decoys'
 import { horn, horns } from './horns'
@@ -534,20 +539,26 @@ export class Simulation extends City{
   this.placeProps(breakables(world,(x,z)=>this.ground(x,z)))
   yield
   const setup:Setup={start:'congress',horde:'heavy',...options}
-  const choice=starts.find(a=>a.id===setup.start)??starts[0]
+  const {start:wanted,deal}=splitStart(setup.start)
+  const choice=starts.find(a=>a.id===wanted)??starts[0]
   setup.start=choice.id
   if(!outbreaks[setup.horde])setup.horde='heavy'
   const scale=outbreaks[setup.horde].scale
   const s:State={setup,shots:[],wear:{},broken:[],gas:[],players:{},sectors:[],zombies:[],vehicles:[],pickups:[],caches:[],streak:0,won:false,tick:0,hours:openingHour,secondsPerHour:1800,remaining:0,infiltration:true,waves:config.horde.initialWaves,nextWave:11.25,seed:12778,serial:0}
   this.state=s
+  const near=roomAt(choice.id)
+  const dealt=deal===undefined?undefined:new Deal(deal,near)
+  if(deal!==undefined){s.deal=deal;s.seed=deal;s.pace=newPace(deal)}
   const {x,z,road}=config.start
   // Congress anchors its district. The chosen start places the players.
   const start=this.road(x,z,road)
   const origin=this.origin(choice,start)
+  const rows=(dealt?.finds(config.sectors,origin.street)??config.sectors) as typeof config.sectors
   for(const [i,id] of ids.entries()){
-   const a=origin.roof?origin:offset(origin,origin.yaw,0,i*1.4)
+   const from=choice.id==='congress'&&dealt?.stand()||{ahead:0,right:0,turn:0}
+   const a=origin.roof?origin:offset(origin,origin.yaw,from.ahead,from.right+i*1.4)
    const spot=origin.roof?a:this.free(a.x,a.z)
-   const p:Player={...body(id,spot,origin.yaw),roof:origin.roof,pitch:choice.id==='shores'?-.205:0,role,gear:kitOf(role),slot:0,aim:false,kills:0,cooldown:0,reload:0,vehicle:'',vy:0,hurt:0,idle:0}
+   const p:Player={...body(id,spot,origin.yaw+from.turn),roof:origin.roof,pitch:choice.id==='shores'?-.205:0,role,gear:kitOf(role),slot:0,aim:false,kills:0,cooldown:0,reload:0,vehicle:'',vy:0,hurt:0,idle:0}
    if(choice.perk)p.perk=choice.perk
    for(const [name,extra] of choice.gear as [string,number][]){
     const held=p.gear.find(w=>w.name===name)
@@ -557,7 +568,7 @@ export class Simulation extends City{
    s.players[id]=p
   }
   const car=(name:string,a:Pos,yaw:number)=>s.vehicles.push({...body(this.next(),a,yaw),name,driver:''})
-  for(const [i,row] of config.sectors.entries()){
+  for(const [i,row] of rows.entries()){
    const [name,x,z,v,w1,w2]=row as [string,number,number,string,string,string]
    yield
    const a=name==='Congress'?start:this.road(x,z)
@@ -576,9 +587,11 @@ export class Simulation extends City{
    s.pickups.push({id:this.next(),...spot(pickup[0],pickup[1],1.5),name:w1,inside:''})
    const lobby=nearest(a,this.access)
    s.pickups.push(lobby?{id:this.next(),name:w2,...at(lobby),inside:lobby.id}:{id:this.next(),name:w2,...spot(-5,2),inside:''})
-   for(let j=0;j<config.horde.street*scale;j++){
-    const t=spot((j%2?1:-1)*(21+this.random()*139),this.random()*71-35)
-    if(dist(start,t)>14&&(choice.id==='congress'||dist(origin.street,t)>60))this.spawn(t)
+   for(let j=0;j<config.horde.street*scale*(dealt?.crowd(i,rows.length)??1);j++){
+    let t=spot((j%2?1:-1)*(21+this.random()*139),this.random()*71-35)
+    // What goes on where they arrive is not walked into by the district's own.
+    for(let k=0;k<4&&dealt&&dist(origin.street,t)<62;k++)t=spot((j%2?1:-1)*(75+this.random()*110),this.random()*71-35)
+    if(dist(start,t)>14&&(choice.id==='congress'&&!dealt||dist(origin.street,t)>60))this.spawn(t)
    }
   }
   yield
@@ -588,7 +601,8 @@ export class Simulation extends City{
    if(this.wet(a.x,a.z))car(name,{...a,y:0},Math.PI/2)
   }
   for(const a of this.access.slice(0,this.firstRooms)){
-   for(let i=0;i<config.horde.inside*scale;i++){
+   const share=dealt?.lobby()??1
+   for(let i=0;i<config.horde.inside*scale*share;i++){
     const pos=offset(a,0,this.random()*a.d*.45,(this.random()-.5)*a.w*.69)
     pos.y=lobbyY(a,pos.z)
     this.spawn(pos,a.id)
@@ -596,8 +610,52 @@ export class Simulation extends City{
   }
   // The opening crowd gathers ahead of the start, at street level. Other
   // starts leave room to use their advantage before the first contact.
-  const near=choice.id==='congress'?19:60
-  for(let i=0;i<config.horde.local;i++){
+  if(dealt){
+   let dead=''
+   const herd:Zombie[]=[],cast:Zombie[]=[]
+   for(const {ahead,right,as,to,held:time,herd:goes} of dealt.greet(config.horde.local,near)){
+    const a=offset(origin.street,origin.yaw,ahead,right),m=this.spawn(this.free(a.x,a.z),'',(as||to||goes)&&'shambler')
+    if(as==='dead'||as==='officer'){Object.assign(m,{hp:0,dead:20},as==='officer'&&{look:officer});dead=m.id}
+    if(as||to||goes)cast.push(m)
+    if(as==='feeding')m.meal=dead
+    if(to){
+     const b=offset(origin.street,origin.yaw,...to)
+     heed(m,b,time!)
+     m.yaw=Math.atan2(b.x-m.x,m.z-b.z)
+    }
+    if(goes)herd.push(m)
+   }
+   // Going by as they arrive, on the way to the end of that street.
+   if(herd.length){
+    const side=Math.sign(herd[0].x-herd.at(-1)!.x)||1,
+     to=this.free(herd[0].x+Math.cos(origin.yaw)*58*side,herd[0].z+Math.sin(origin.yaw)*58*side)
+    s.pace!.herd={ids:herd.map(m=>m.id),to,until:120*60,from:40*60,say:'A crowd is going by. Stand still and hold your fire.'}
+    for(const m of herd){m.yaw=Math.atan2(to.x-m.x,m.z-to.z);m.trek={x:to.x,z:to.z}}
+   }
+   // One of the cars from the curb nearby, or the police car: across the lanes
+   // with its lights going, burnt out and still burning, or sounding its alarm.
+   const scene=dealt.car(near),v=scene&&s.vehicles.filter(v=>scene.as==='police'?v.name==='Police cruiser':this.alarmable(v)).sort((a,b)=>dist(a,origin.street)-dist(b,origin.street))[0]
+   if(scene&&v){
+    const a=offset(origin.street,origin.yaw,scene.ahead,scene.right),yaw=origin.yaw+scene.turn
+    Object.assign(v,this.free(a.x,a.z,1.8),{yaw})
+    // Whoever had been put where it came to stand is moved out from under it.
+    for(const m of s.zombies){
+     const d=dist(m,v),far=scene.as==='fire'?3:Math.max(...hulls[v.name])+.6
+     if(m.hp<=0||m.inside||d>far||scene.as!=='fire'&&hullGap(v,m.x,m.z)>.45)continue
+     Object.assign(m,at(this.free(v.x+(m.x-v.x)/(d||1)*(far+.3),v.z+(m.z-v.z)/(d||1)*(far+.3))))
+    }
+    // It holds those who are there already, and calls nobody else.
+    if(scene.as==='alarm'){this.arena.alarm(v);Object.assign(s.lures!.at(-1)!,{radius:1,left:75})}
+    else press(v,{at:offset(v,yaw,3,-.5),by:'wall'},scene.as==='fire'?90:30,hulls[v.name])
+    if(scene.as==='police'){v.hp=70;v.lights=true}
+    // No wider than the wreck, and nobody's: it burns the players and no one else.
+    if(scene.as==='fire'){
+     v.hp=0
+     ;(s.fires??=[]).push({id:this.next(),x:v.x,y:v.y,z:v.z,r:1.7,left:240,owner:'',kind:'fuel'})
+    }
+   }
+   cast.forEach((m,i)=>dress(m,cast.slice(0,i)))
+  }else for(let i=0;i<config.horde.local;i++){
    const a=offset(origin.street,origin.yaw,near+i*2.5,(this.random()-.5)*14)
    this.spawn(this.free(a.x,a.z))
   }
@@ -610,7 +668,7 @@ export class Simulation extends City{
   }
   // The later street arsenal and ammo caches follow every legacy spawn so
   // their IDs leave earlier entities unchanged.
-  for(const [i,row] of config.sectors.entries()){
+  for(const [i,row] of rows.entries()){
    const a=s.sectors[i],w3=row[6] as string
    yield
    const {extra,ammo}=config.streetOffsets[a.name as keyof typeof config.streetOffsets]
@@ -626,9 +684,9 @@ export class Simulation extends City{
   yield
   this.placeLures()
   yield
-  this.placeSpecies()
+  this.placeSpecies(dealt?.shift)
   yield
-  yield* this.placeDepths()
+  yield* this.placeDepths(dealt?.shift)
   this.openGarage()
   this.addParamotor()
   this.addBalloon()
@@ -1402,19 +1460,18 @@ export class Simulation extends City{
  private wake(players:Player[]){
   const s=this.state,r2=this.sight*this.sight
   this.awake.length=0
+  this.sleeping=s.sectors.map(()=>0);this.sleepers=0;this.tallied=s.sectors
   for(const m of s.zombies){
    if(m.hp<=0||m.alert>0||m.climb>0||m.hit>0||m.attack>0||m.trek){this.awake.push(m);continue}
    // A lobby's occupants wake with a player inside or near their door.
-   const at=m.inside?this.rooms.get(m.inside)?.door??m:m
-   for(const p of players){
-    if(m.inside&&m.inside===p.inside||m.roof&&m.roof===p.roof&&parkingRoom(m.roof)||(at.x-p.x)**2+(at.z-p.z)**2<r2){this.awake.push(m);break}
-   }
+   const {inside,roof}=m,at=inside?this.rooms.get(inside)?.door??m:m,{x,z}=at
+   let near=false
+   for(const p of players)if((x-p.x)**2+(z-p.z)**2<r2||inside&&inside===p.inside||roof&&roof===p.roof&&parkingRoom(roof)){near=true;break}
+   if(near)this.awake.push(m)
+   // The Drowned keep to the lake, which is no district street.
+   else if(m.kind!=='drowned'){this.sleeping[this.district(m)]++;this.sleepers++}
   }
   this.roster=s.zombies;this.rosterSize=s.zombies.length;this.stale=false
-  const awake=new Set(this.awake)
-  this.sleeping=s.sectors.map(()=>0);this.sleepers=0;this.tallied=s.sectors
-  // The Drowned keep to the lake, which is no district street.
-  for(const m of s.zombies)if(m.hp>0&&m.kind!=='drowned'&&!awake.has(m)){this.sleeping[this.district(m)]++;this.sleepers++}
  }
  // Sleepers neither move nor die without waking, so their district tallies
  // are taken once per refresh and only the waking bodies are counted each step.
@@ -1435,10 +1492,16 @@ export class Simulation extends City{
  private wave(){
   const s=this.state
   if(!s.infiltration||s.waves<=0||s.hours<s.nextWave)return
+  if(s.pace&&!this.director().overdue())return
   // They come in along the park's own edges while someone is out there.
   const west=!!this.world.zilker&&Object.values(s.players).some(p=>p.hp>0&&p.x< -1850)
   const groups=west?[zilker.waves]:Object.values(config.waves),group=groups[s.waves%groups.length]
   const [x,z]=group[Math.floor(this.random()*group.length)]
+  this.breach([{x,y:0,z}])
+ }
+ /** The next wave comes in here, on however many sides, each at a place of its own if there are any: whoever it brought. */
+ breach(sides:Pos[],room?:(i:number)=>Pos|undefined):Zombie[]{
+  const s=this.state,[{x,z}]=sides
   const night=s.hours%24>=19||s.hours%24<6
   const scale=outbreaks[s.setup?.horde??'heavy']?.scale??1
   // More for more players, as far as there is room for them near where they come in.
@@ -1449,10 +1512,55 @@ export class Simulation extends City{
    for(const m of this.awake)if(m.hp>0&&Math.hypot(m.x-x,m.z-z)<company.near)about++
    extra=clamp(Math.round(usual*company.breach*(crew-1)),0,Math.max(0,company.most-about-usual))
   }
-  for(let i=0;i<usual+extra;i++)this.spawn(this.free(x+this.random()*8*Math.sqrt(scale),z+this.random()*8*Math.sqrt(scale)))
+  const came:Zombie[]=[]
+  for(let i=0;i<usual+extra;i++){
+   const at=sides[i%sides.length]
+   came.push(this.spawn(room?.(i)??this.free(at.x+this.random()*8*Math.sqrt(scale),at.z+this.random()*8*Math.sqrt(scale))))
+  }
   s.waves--
   s.nextWave=s.hours+config.horde.interval*(night?.5:1)*(1+this.random())*stretch(s.secondsPerHour,waveStretch)
+  return came
  }
+ // What gives the run its shape, for one that has it: made anew when a save or
+ // another player's copy has replaced the one it went by.
+ private pacing?:Pacing
+ // Whoever has turned away from someone nearly dead stays turned for a while, and
+ // a herd just told of can't be woken yet.
+ private spared(m:Zombie){
+  return spared(this.state,m)
+ }
+ // One of a herd going by has eyes for the back in front of it: what the player
+ // does wakes it, not another of them running past.
+ private passing(m:Zombie){return passing(this.state,m)}
+ private director(){
+  if(!this.pacing||this.pacing.kept!==this.state.pace)this.pacing=new Pacing(this)
+  return this.pacing
+ }
+ /** Puts one of the infected somewhere else, for when nobody can see it go. */
+ relocate(m:Zombie,to:Pos){
+  Object.assign(m,at(to),{tx:to.x,tz:to.z,roof:'',climb:0,speed:0})
+  delete m.meal;delete m.trek;delete m.way;delete m.drawn
+  calmDown(m)
+  this.stale=true
+ }
+ /** The ground that parked vehicles stand on, about a place: whoever is on foot goes round them. */
+ parked(at:{x:number,z:number},far:number){
+  const lots=new Map<number,Vehicle[]>(),lot=(x:number,z:number)=>Math.floor(x/12)*65536+Math.floor(z/12)
+  for(const v of this.state.vehicles){
+   if(v.driver||v.air||v.wing||v.bag||Math.abs(v.x-at.x)>far||Math.abs(v.z-at.z)>far||Math.abs(v.y-this.ground(v.x,v.z))>2)continue
+   const over=new Set([-9,9].flatMap(a=>[-9,9].map(b=>lot(v.x+a,v.z+b))).concat(lot(v.x,v.z)))
+   for(const k of over)lots.set(k,[...lots.get(k)??[],v])
+  }
+  return (x:number,z:number)=>!!lots.get(lot(x,z))?.some(v=>hullGap(v,x,z)<.45)
+ }
+ /** Whether some vehicle's side is that near to a place on foot. */
+ byVehicle(at:Pos,far:number){
+  return this.state.vehicles.some(v=>Math.abs(v.x-at.x)<9&&Math.abs(v.z-at.z)<9&&Math.abs(v.y-at.y)<2&&hullGap(v,at.x,at.z)<far)
+ }
+ /** A line of news for whoever is near there. */
+ tell(p:Pos,text:string){this.fx('pickup',{...at(p),id:'news'},text)}
+ /** Whether its alarm would go off if something touched it. */
+ alarmable(v:Vehicle){return v.hp>0&&!v.driver&&!v.alarmed&&alarmed.has(v.name)}
  // Pads within reach of a landed aircraft that have power right now.
  chargers:Charger[]=[]
  charger(v:Vehicle){
@@ -1734,12 +1842,14 @@ export class Simulation extends City{
    if(m.hp<=0||m.inside||m.alert<4)continue
    const cx=Math.floor(m.x/14+512),cz=Math.floor(m.z/14+512)
    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const n of cells.get((cx+i)*4096+cz+j)??[]){
-    if(n.alert>=m.alert-3||dist(n,m)>14||!sameLevel(n,m))continue
+    if(n.alert>=m.alert-3||dist(n,m)>14||!sameLevel(n,m)||this.spared(n)||this.passing(n))continue
     n.alert=m.alert-3;n.tx=m.tx;n.tz=m.tz
    }
   }
  }
  // info marks a prompt that only tells the player something; Use does nothing.
+ /** How fast somebody runs, with what they have in their hands. */
+ sprint(p:Player){return (p.role==='runner'?9.1:p.role==='demolitionist'?trades.demolitionist.sprint:7.2)*feelOf(p.gear[p.slot].name).carry}
  // One heave at a creature's grip: jump or Use, as fast as it can be pressed.
  private heave(held:NonNullable<Player['held']>){
   if(this.state.tick-(held.heave??-99)<6)return
@@ -2160,6 +2270,9 @@ export class Simulation extends City{
   if(mind?.struck)d=mind.struck(this.arena,m,{damage:d,part,by:p})
   m.hp=Math.max(0,m.hp-d)
   m.hit=.22;m.reaction=part
+  // One that had let go of somebody nearly dead (src/pace.ts) turns back on
+  // whoever hurts it, and it alone: the noise turns none of them.
+  if(m.hp&&this.spared(m)){m.alert=Math.max(m.alert,14);m.tx=p.x;m.tz=p.z;if(!this.passing(m))delete m.trek}
   this.events.push({type:'hit',id:m.id,...at(m),name:part,by:p.id,...m.hp?{}:{kill:true},...spot?{spot:[spot.x,spot.y,spot.z]}:{}})
   if(!m.hp&&m.beast)mind?.died?.(this.arena,m,{damage:d,part,by:p})
   if(!m.hp){m.dead=dt;if(!special.has(m.kind)&&!m.mother)m.fell??=fling(m,part,name,from,force,d);p.kills++;this.fx('death',m,m.kind);delete this.state.sightings?.[m.id]}
@@ -2210,8 +2323,10 @@ export class Simulation extends City{
   this.fx('shove',p,!moved.length?'miss':moved.every(m=>footingOf(m)<.4)?'heavy':'body')
   for(const m of moved){
    const k=footingOf(m),x=m.x-p.x,z=m.z-p.z,r=Math.hypot(x,z)||1
-   if(!m.alert)this.stale=true
-   m.alert=Math.max(m.alert,14);m.tx=p.x;m.tz=p.z;delete m.meal
+   if(!this.spared(m)){
+    if(!m.alert)this.stale=true
+    m.alert=Math.max(m.alert,14);m.tx=p.x;m.tz=p.z;delete m.meal
+   }
    if(!k)continue
    m.stun=Math.max(m.stun??0,push.stun*k);m.hit=.22;m.reaction='shove'
    if(!m.mother)m.reel=reelOf(m,'shove',push.stun*k,p)
@@ -2570,7 +2685,7 @@ export class Simulation extends City{
  private engineNoise(v:Vehicle,radius:number){
   if((this.state.tick+3)%30===0)for(const m of this.state.zombies){
    if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>radius||Math.abs(m.z-v.z)>radius)continue
-   if(Math.hypot(dist(m,v),v.y-m.y)>radius)continue
+   if(Math.hypot(dist(m,v),v.y-m.y)>radius||this.spared(m))continue
    if(!m.alert)this.stale=true
    m.alert=Math.max(m.alert,5);m.tx=v.x;m.tz=v.z
   }
@@ -2752,7 +2867,9 @@ export class Simulation extends City{
  private call(l:Lure){
   const near=l.kind in calls,wide=near?3:10
   for(const m of this.state.zombies){
-   if(m.hp<=0||m.inside!==(l.inside??'')||Math.abs(m.x-l.x)>l.radius||Math.abs(m.z-l.z)>l.radius||dist(m,l)>l.radius)continue
+   // One of their own knocks into a parked car: a herd going by takes no notice.
+   if(l.kind==='car'&&this.passing(m))continue
+   if(m.hp<=0||m.inside!==(l.inside??'')||Math.abs(m.x-l.x)>l.radius||Math.abs(m.z-l.z)>l.radius||dist(m,l)>l.radius||this.spared(m))continue
    if(!m.alert)this.stale=true
    m.alert=Math.max(m.alert,20)
    // Whatever it was at, or about to do: this comes first.
@@ -2847,7 +2964,7 @@ export class Simulation extends City{
   if(s.tick%15===0)this.fx('siren',v,v.name)
   if(s.tick%30)return
   for(const m of s.zombies){
-   if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>k.radius||Math.abs(m.z-v.z)>k.radius||dist(m,v)>k.radius)continue
+   if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>k.radius||Math.abs(m.z-v.z)>k.radius||dist(m,v)>k.radius||this.spared(m))continue
    if(!m.alert)this.stale=true
    m.alert=Math.max(m.alert,20);m.tx=v.x+(this.random()-.5)*8;m.tz=v.z+(this.random()-.5)*8
   }
@@ -2874,6 +2991,13 @@ export class Simulation extends City{
     const inside=(a:Pos)=>Math.abs(a.x-f.x)<f.r&&Math.abs(a.z-f.z)<f.r&&Math.hypot(a.x-f.x,a.z-f.z)<f.r&&Math.abs(a.y-f.y)<2
     for(const m of this.awake){
      if(m.inside||!inside(m))continue
+     // One that nobody lit, the wreck a run may open on, kills none of them:
+     // they are pushed round it.
+     if(m.hp>0&&!f.owner){
+      const l=Math.hypot(m.x-f.x,m.z-f.z)||1
+      this.move(m,(m.x-f.x)/l*1.6*dt,(m.z-f.z)/l*1.6*dt)
+      continue
+     }
      if(m.hp>0){this.scorch(m,owner,dps*dt);this.kindle(m,owner)}
      // Bodies in the fire burn away and feed no one.
      else m.flesh=Math.max(0,(m.flesh??1)-horde.corpse.burn*dt)
@@ -2941,6 +3065,11 @@ export class Simulation extends City{
  }
  // How far a walker at x,z would overlap the nearest parked or moving body.
  // A walker already caught inside one may still step out of it.
+ /** Whether a rail, a barrier or a bank keeps a body from walking from there to a place beside it. */
+ barred(from:Pos,x:number,z:number){
+  const r=.32
+  return latticeRail(x,z,from.y,r)||!!this.river&&riverBarrier(x,z,from.y,r)||!!this.first&&firstBarrier(x,z,from.y,r)||!!this.creeks&&shoalBarrier(x,z,from.y,r)||!!this.freeway&&freewayStops(from,x,z,r)
+ }
  private crowding(a:Pos,x:number,z:number,near:Vehicle[]=this.state.vehicles){
   let worst=0
   for(const v of near){
@@ -2955,7 +3084,15 @@ export class Simulation extends City{
    return parkingMove(site,a,dx,dz,this.ground)
   // Walkers only ever touch vehicles a few metres away; gather those once.
   let near:Vehicle[]|undefined
-  const close=()=>near??=this.state.vehicles.filter(v=>Math.abs(a.x-v.x)<9&&Math.abs(a.z-v.z)<9)
+  const close=()=>{
+   if(near)return near
+   near=[]
+   for(const v of this.state.vehicles)if(Math.abs(a.x-v.x)<9&&Math.abs(a.z-v.z)<9)near.push(v)
+   return near
+  }
+  // Where nothing is touched there is no need to ask how it stands now.
+  const roomy=(x:number,z:number)=>{const by=this.crowding(a,x,z,close());return by===0||by<=this.crowding(a,a.x,a.z,close())}
+  const unsnagged=(x:number,z:number)=>{const by=this.snag(x,z,walker,a.y);return by===0||by<=Math.max(0,this.snag(a.x,a.z,walker,a.y)-1e-6)}
   if(a.roof===sky||a.roof===roost.id){
    // Walk the building top the aircraft set down on. The edge holds.
    const here=this.support(a.x,a.z,a.y+.3).y
@@ -2977,9 +3114,21 @@ export class Simulation extends City{
   const oldFloor=ramp?garageWalk(a.x,a.z,a.y,this.ground):span?this.ground(a.x,a.z,a.jumpFloor??a.y):undefined
   // The level a step leads down to counts as well, or whoever walks down past the
   // top of a wall stands shut in for good. One who jumps may still come over a rail.
+  // Who has jumped down close beside a creek's wall is caught in its width. They may
+  // step out of it on the level they are on, or squeeze along it, but never through.
+  const spare=(x:number,z:number,level:number)=>{
+   let lo=0,hi=.32
+   for(let i=0;i<6;i++){const r=(lo+hi)/2;if(shoalBarrier(x,z,level,r))hi=r;else lo=r}
+   return lo
+  }
+  const eased=(x:number,z:number,level:number)=>{
+   if(!shoalBarrier(a.x,a.z,level,.32)||Math.abs(this.ground(x,z,level)-level)>=.3)return false
+   const now=spare(a.x,a.z,level)
+   return now<.006||spare(x,z,level)>Math.min(now,.12)
+  }
   const shut=(x:number,z:number)=>{
    const level=oldFloor??a.y
-   if(shoalBarrier(x,z,level,.32))return true
+   if(shoalBarrier(x,z,level,.32))return !eased(x,z,level)
    if(!byShoal(x,z)||this.wet(x,z))return false
    const y=this.ground(x,z,level)
    return y<level&&!('vy' in a&&(Number(a.vy)>0||a.y-y>.3))&&shoalBarrier(x,z,y,.32)
@@ -3005,10 +3154,10 @@ export class Simulation extends City{
     if(!water&&Math.abs(this.ground(x,z,oldFloor)-oldFloor)>(this.river&&riverDeck(x,z,oldFloor)!==undefined?.36:.22))return false
    }
    if(this.freeway&&!room&&!this.afloat(a.y,x,z)&&freewayStops(a,x,z,.32,'vy' in a&&a.vy!==0))return false
-   return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!(this.creeks&&shut(x,z))&&!this.blocked(x,z)&&this.crowding(a,x,z,close())<=this.crowding(a,a.x,a.z,close())&&
+   return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!(this.creeks&&shut(x,z))&&!this.blocked(x,z)&&roomy(x,z)&&
     // Tree trunks, posts and unbroken street fixtures stand in the way.
     // A walker already caught in one may still step out of it.
-    (a.inside||this.snag(x,z,walker,a.y)<=Math.max(0,this.snag(a.x,a.z,walker,a.y)-1e-6))
+    (a.inside||unsnagged(x,z))
   }
   const x0=a.x,z0=a.z
   if(garage&&(ramp||garageMouth(a.x,a.z))){
@@ -3077,8 +3226,9 @@ export class Simulation extends City{
   this.startle(p,p.inside,w.kind==='melee'?8:w.kind==='bolt'?35:thrown(w)?quiet:140)
  }
  private startle(a:Pos,inside:string,loud:number){
-  const radius=loud*this.temper()
+  const radius=loud*this.temper()*(this.state.pace?.lull??1)
   for(const m of this.state.zombies){
+   if(this.spared(m))continue
    // A body bent over a meal hears half as far.
    if(m.inside===inside&&dist(m,a)<radius*(m.meal?.5:1)){if(!m.alert)this.stale=true;m.alert=14;m.tx=a.x;m.tz=a.z;delete m.meal}
    else if(!inside&&m.inside&&dist(this.rooms.get(m.inside)!.door,a)<radius*.8){
@@ -3514,6 +3664,8 @@ export class Simulation extends City{
    if(p.down)this.lie(p,c)
    return
   }
+  // Whatever they are in. In a copy of a run, its owner says when they are let go.
+  if(p.held&&!this.puppet&&(p.held.until<s.tick||this.clung(p)&&(p.hp<=events.grip.least||p.held.grip>=1||!this.awake.some(m=>m.id===p.held!.by&&m.hp>0))))delete p.held
   const v=s.vehicles.find(a=>a.id===p.vehicle)
   if(p.strike){
    const free=!p.vehicle||openCraft(v)
@@ -3588,12 +3740,10 @@ export class Simulation extends City{
   if(afoot)this.scoop(p)
   if(seat)this.perch(p,seat)
   else if(!(p.rig&&this.skydive(p,p.rig,c))){
-  // In a copy of a run, its owner says when they are let go.
-  if(p.held&&!this.puppet&&p.held.until<s.tick)delete p.held
   const held=p.held
   const f=held?0:clamp(c.forward??0),r=held?0:clamp(c.right??0)
   const wet=!p.inside&&!p.roof&&(this.swimming(p)||p.y<1.2&&afloat(p.x,p.z))
-  const top=wet?2.85:(p.aim?2.3:c.sprint?(p.role==='runner'?9.1:p.role==='demolitionist'?trades.demolitionist.sprint:7.2):4.6)*feelOf(p.gear[p.slot].name).carry
+  const top=wet?2.85:p.aim||!c.sprint?(p.aim?2.3:4.6)*feelOf(p.gear[p.slot].name).carry:this.sprint(p)
   const d=top*pace(s.slicks,p)*dt/Math.max(1,Math.hypot(f,r))
   const a=offset(p,p.yaw,f*d,r*d)
   const x=p.x,z=p.z
@@ -3622,7 +3772,12 @@ export class Simulation extends City{
    if(soffit!==undefined&&p.y>soffit-1.76&&p.y<soffit+.6){p.y=Math.max(y,soffit-1.76);p.vy=Math.min(0,p.vy)}
   }
   if(p.y<=y)p.vy=0
-  if(held)Object.assign(p,held.at,{vy:0,speed:0})
+  if(held){
+   // Caught in the middle of a jump they come down: only a Spire holds anyone up.
+   const falls=this.clung(p)
+   if(falls)held.at.y=p.y
+   Object.assign(p,held.at,{vy:falls?Math.min(0,p.vy):0,speed:0})
+  }
   // The landing directly below a descending jump can move beyond
   // the layer tolerance before the player returns to the ground.
   if(p.vy&&!p.inside&&(parking||!p.roof&&byPfluger(p.x,p.z)))p.jumpFloor=y
@@ -3696,6 +3851,7 @@ export class Simulation extends City{
    get tick(){return sim.state.tick},
    get hours(){return sim.state.hours},
    get temper(){return sim.temper()},
+   get carry(){return sim.state.pace?.lull??1},
    get players(){return Object.values(sim.state.players)},
    get awake(){return sim.awake},
    get corpses(){return sim.corpses},
@@ -3790,6 +3946,7 @@ export class Simulation extends City{
     if(mother)m.mother=mother.id
     return m
    },
+   spared:o=>sim.spared(o),
    rouse(o,a,seconds){
     if(!o.alert)sim.stale=true
     o.alert=Math.max(o.alert,seconds);o.tx=a.x;o.tz=a.z;delete o.meal
@@ -3871,7 +4028,8 @@ export class Simulation extends City{
   if((s.tick+Number(m.id.slice(1)))%45===0){
    this.fx('crash',v,'Shove',.25)
    const blame=s.players[v.driver]??target??Object.values(s.players)[0]
-   if(blame)this.wreck(v,blame,1,'blow',{at:m,by:'body',up:.9})
+   // No alarm goes off for nothing in the first minute, while the opening holds.
+   if(blame&&(m.alert||s.deal===undefined||s.tick>3600))this.wreck(v,blame,1,'blow',{at:m,by:'body',up:.9})
   }
   return true
  }
@@ -3900,12 +4058,13 @@ export class Simulation extends City{
  }
  // Brood nests at the back of a lobby, one per few districts' worth of
  // lobbies; Drowned spread through open water away from the shore.
- private *placeDepths():Generator<void,void>{
+ private *placeDepths(shift=0):Generator<void,void>{
   const s=this.state,scale=outbreaks[s.setup?.horde??'heavy']?.scale??1
-  const lobbies=this.access.filter(a=>a.name==='Lobby')
+  // Dealt from a shuffled city, none lies in wait beside the start.
+  const from=Object.values(s.players)[0],lobbies=this.access.filter(a=>a.name==='Lobby'&&!(shift&&from&&dist(from,a.door)<150))
   const nests=Math.max(1,Math.round(s.sectors.length/species.brood.every))
   for(let i=0;i<nests&&lobbies.length;i++){
-   const a=lobbies[Math.floor((i+.5)*lobbies.length/nests)]
+   const a=lobbies[(Math.floor((i+.5)*lobbies.length/nests)+shift)%lobbies.length]
    // At the back of the lobby, away from the street door on its +z side.
    const at=offset(a,0,a.d*.32)
    const m=this.spawn({...at,y:lobbyY(a,at.z)},a.id,'brood')
@@ -3926,11 +4085,11 @@ export class Simulation extends City{
   for(let i=0;i<count;i++)this.spawn(spots[Math.floor((i+.5)*spots.length/count)],'','drowned')
  }
  // A few of each rare kind, spread through the districts away from the start.
- private placeSpecies(){
+ private placeSpecies(shift=0){
   const s=this.state,start=Object.values(s.players)[0]
   const scale=outbreaks[s.setup?.horde??'heavy']?.scale??1
-  s.sectors.forEach((sec,i)=>{
-   const kinds:Kind[]=[]
+  s.sectors.forEach((sec,n)=>{
+   const kinds:Kind[]=[],i=n+shift
    if(i%species.gorger.every===2)kinds.push('gorger')
    if(i%species.howler.every===0)for(let n=0;n<(scale>=4?2:1);n++)kinds.push('howler')
    if(i%species.spire.every===1)for(let n=0;n<(scale>=6?2:1);n++)kinds.push('spire')
@@ -4062,7 +4221,7 @@ export class Simulation extends City{
    m.trek={x:to.x+(this.random()-.5)*30,z:to.z+(this.random()-.5)*30}
    delete m.meal
   }
-  if(n){this.stale=true;this.fx('pickup',{...to,id:'herd'},'Herd '+source.name+' > '+to.name)}
+  if(n){this.stale=true;this.fx('pickup',{...to,id:'herd'},'Herd '+source.name+' / '+to.name)}
  }
  private court=new CourtPursuit((x,z,r)=>this.blocked(x,z,r))
  private corpses:Zombie[]=[]
@@ -4102,7 +4261,27 @@ export class Simulation extends City{
    target.hp=Math.max(0,target.hp-(m.kind==='gorger'?species.gorger.hit+species.gorger.hitGrow*mass:m.kind==='heavy'?23:9))
    target.hurt=4
    this.fx('hurt',target,m.kind)
+   this.cling(m,target)
   }
+ }
+ // A walker that takes hold with both hands, or a runner that lands on someone,
+ // hangs on for a moment while the others come. Only of someone on their own feet
+ // who can bear it, not with others beside them already, nor just after they were
+ // let go, and never twice in a row. Tearing free ends it, and so does shooting
+ // whoever it is, or the first blow that leaves them with little (`input`).
+ private clings=new Map<string,{by:string;tick:number}>()
+ clung(p:Player){
+  const h=p.held
+  let c=this.clings.get(p.id)
+  // Loaded, or taken over from a friend, in the middle of one: the hold itself says when it began.
+  if(h&&c?.by!==h.by&&this.awake.some(m=>m.id===h.by&&(m.kind==='shambler'||m.kind==='runner')))this.clings.set(p.id,c={by:h.by,tick:h.until-events.grip.time*60})
+  return !!c&&h?.by===c.by&&this.state.tick-c.tick<events.grip.time*60+2
+ }
+ private cling(m:Zombie,p:Player){
+  const {tick}=this.state,k=events.grip
+  if(p.held||p.vehicle||p.seat||p.rig&&p.rig.phase!=='spent'||p.hp<=k.least||m.kind!=='shambler'&&m.kind!=='runner'||!this.pacing?.grips(styleOf(m),p,tick-(this.clings.get(p.id)?.tick??-1e9)))return
+  this.clings.set(p.id,{by:m.id,tick})
+  p.held={by:m.id,at:at(p),grip:0,until:tick+k.time*60}
  }
  private think(m:Zombie,players:Player[],i:number){
   if(m.hp<=0){const was=m.dead;m.dead+=dt;this.tumble(m,was);return}
@@ -4111,6 +4290,8 @@ export class Simulation extends City{
   if(mind){
    m.beast??=makeBeast(m.id)
    m.hit=decay(m.hit);m.alert=decay(m.alert)
+   // Brought up along the streets by the pace, until it is there.
+   if(this.pacing?.leads(m))return
    if(mind.think(this.arena,m,players))return
   }
   if(m.climb>0){m.climb=decay(m.climb);m.speed=0;return}
@@ -4123,11 +4304,33 @@ export class Simulation extends City{
   if(m.sway&&!(m.sway=Math.max(0,m.sway-60*dt)))delete m.sway
   if(m.reel&&!m.hit&&!m.stun)delete m.reel
   if(m.shout)m.shout=decay(m.shout)
-  m.attack=decay(m.attack);m.hit=decay(m.hit);m.alert=decay(m.alert)
+  // Whoever has hold of somebody keeps its arms round them and tugs, till that is over.
+  const grip=this.clings.size&&players.some(p=>this.clings.get(p.id)?.by===m.id&&this.clung(p))?spell(m.kind)-blowAt(m)-.14:0
+  m.attack=grip&&m.attack<=grip+.02?grip-.05*(1-Math.cos(s.tick*.31+i)):decay(m.attack)
+  m.hit=decay(m.hit);m.alert=decay(m.alert)
   if(m.drawn)m.drawn=decay(m.drawn)
   // Shot or knocked back before the blow: it comes to nothing. A Heavy shrugs
   // off all but what makes it stagger.
   if(m.blow&&((m.stun??0)>reels||m.hit&&m.kind!=='heavy')){delete m.blow;m.attack=0}
+  // Something far off has its mind, until that is over, something rouses it or
+  // somebody comes right up to it: then those round it turn as well.
+  if(m.act==='heed'){
+   if(!this.spared(m)&&players.some(p=>p.hp>0&&p.inside===m.inside&&dist(p,m)<heedless(s,p)&&Math.abs(p.y-m.y)<4))m.alert=Math.max(m.alert,9)
+   if(m.alert||m.hit||m.stun||(m.left=decay(m.left??0))<=0)calmDown(m)
+   else{
+    // Right up against a car that sounds it beats on it, as long as it does.
+    if(m.blow&&m.attack<=spell(m.kind)-blowAt(m)){delete m.blow;this.fx('blow',m,'car')}
+    if(!m.attack&&(s.tick+i*17)%75===0&&s.lures?.length){
+     const l=s.lures.find(l=>l.kind==='car'&&dist(l,m)<3.6),v=l&&s.vehicles.find(v=>'car:'+v.id===l.id)
+     if(v&&hullGap(v,m.x,m.z)<1.3){m.attack=spell(m.kind);m.blow=true}
+    }
+    const turn=Math.atan2(m.tx-m.x,m.z-m.tz)-m.yaw
+    m.speed=0
+    if(m.left!<.9)m.yaw+=clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-3.4*dt,3.4*dt)
+    this.ease(m)
+    return
+   }
+  }
   let distance=Infinity,target:Player|undefined,contact=false
   for(const p of players){
    if(p.hp<=0||p.inside!==m.inside)continue
@@ -4178,8 +4381,8 @@ export class Simulation extends City{
   if(calm&&(s.tick+i)%period!==0)return
   const elapsed=calm?period/60:dt
   let routed=false
-  const keen=mercy(s,distance)*(1+company.senses*((s.crew??1)-1))
-  const active=target&&(sameDecks||distance<(target.vehicle?this.hushed.get(target.id)??89:(target.speed>5?48:31)*(dull(m)?dullness:1))*keen*(m.meal?.5:1)||m.alert)
+  const keen=mercy(s,distance)*(1+company.senses*((s.crew??1)-1))*(s.pace?.lull??1)
+  const active=target&&(m.alert||!this.spared(m)&&(sameDecks||distance<(target.vehicle?this.hushed.get(target.id)??89:(target.speed>5?48:31)*(dull(m)?dullness:1))*keen*minding(s,m,target.vehicle?9:target.speed)))
   // One with its mind on a lure has yet to see you.
   if(active){if(!turned(m,distance))notice(m,distance)}
   else if(m.roused){if(m.act)calmDown(m);if(!target||distance>45)delete m.roused}
@@ -4187,7 +4390,7 @@ export class Simulation extends City{
    if((distance<31*keen||target.vehicle||target.speed>5)&&!turned(m,distance)){m.tx=target.x;m.tz=target.z}
    // A runner is in the air before it is within arm's reach.
    const ready=!m.attack&&!m.hit&&!m.stun&&s.tick>=(this.spent.get(m)??0)&&Math.abs(aside(m,target))<front
-   if(ready&&(contact||m.kind==='runner'&&distance<leaps&&!target.vehicle&&!target.seat&&!target.roof===!m.roof&&Math.abs(target.y-m.y)<1.2&&this.visible({...at(m),y:m.y+1},{...at(target),y:target.y+1}))){
+   if(ready&&(contact||m.kind==='runner'&&distance<leaps&&!target.vehicle&&!target.seat&&!target.roof===!m.roof&&Math.abs(target.y-m.y)<1.2&&this.visible({...at(m),y:m.y+1},{...at(target),y:target.y+1}))&&(!this.pacing||this.pacing.turn(target))){
     m.attack=spell(m.kind);m.blow=true
     if(m.kind==='gorger'){this.fx('growl',m,'gorger-roar');this.sighted(m)}
     // What drives past within reach is struck as it goes by.
@@ -4223,12 +4426,13 @@ export class Simulation extends City{
    }else if(m.way)delete m.way
    // Under a player on a low roof, join or start a climbing pile at the wall.
    if(!site&&!routed&&this.climbTo(m,target))return
-  }else if(this.feed(m,elapsed,(s.tick+i)%240<elapsed*60)){
+  // Nobody on the way somewhere with all the others stops for a meal.
+  }else if(!this.passing(m)&&!this.spared(m)&&this.feed(m,elapsed,(s.tick+i)%240<elapsed*60)){
    return
   }else if(m.trek&&!m.inside){
    m.tx=m.trek.x;m.tz=m.trek.z
-   if(dist(m,m.trek)<horde.trek.arrive)delete m.trek
-  }else if(!m.drawn&&stands(m,s.tick)){m.speed=0;this.ease(m,elapsed);return}
+   if(dist(m,m.trek)<horde.trek.arrive||s.pace&&!this.spared(m)&&!this.passing(m)&&this.baulked(m))delete m.trek
+  }else if(!m.drawn&&!(this.passing(m)&&this.haste.has(m))&&stands(m,s.tick)){m.speed=0;this.ease(m,elapsed);return}
   else if((s.tick+i)%240<elapsed*60||dist(m,{x:m.tx,z:m.tz})<.2){
    m.tx=m.x+this.random()*12-6;m.tz=m.z+this.random()*12-6
    if(facesWalls(m))this.toWall(m)
@@ -4247,6 +4451,9 @@ export class Simulation extends City{
   const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1
   const was=m.speed
   m.speed=(active?mindOf(m)?.pace??velocities[m.kind]*tempo(m):m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit||m.stun?.15:1)*(m.blow?lunging(m):m.act==='burst'?burstPace:1)*this.temper()*heft
+  // Not while it is still turning round, or it would hurry the wrong way first.
+  const haste=this.haste.get(m)
+  if(haste&&!m.hit&&!m.stun)m.speed+=haste*Math.max(0,Math.cos(turn))
   // Foam underfoot takes most of a body's pace.
   if(s.foam?.length&&this.inFoam(m))m.speed*=gear.foam.slow
   const d=m.speed*elapsed
@@ -4267,7 +4474,7 @@ export class Simulation extends City{
    // Stopped by a corner while still coming round, it goes straight for a way
    // that is free: a quarter turn there would only bring it back, for ever.
    if(active&&d){
-    const q={...m}
+    const q={id:m.id,x,y:m.y,z,yaw:m.yaw,hp:m.hp,inside:m.inside,roof:m.roof,speed:m.speed}
     this.move(q,Math.sin(angle)*d,-Math.cos(angle)*d)
     if(q.x!==x||q.z!==z){m.yaw=angle;return}
    }
@@ -4278,6 +4485,18 @@ export class Simulation extends City{
    else{m.yaw+=(m.way?s.tick&4:turn<0)?-Math.PI/2:Math.PI/2;m.tx=m.x;m.tz=m.z}
   }
  }
+ // One sent a short way off that has got no further for twenty seconds gives it up,
+ // or it walks against the same house for the rest of the run and never sleeps.
+ // What it did in between, a meal or a chase, doesn't count. The evening herd has
+ // far to go and keeps at it.
+ private baulked(m:Zombie){
+  if(dist(m,m.trek!)>90)return false
+  const was=this.headway.get(m),{tick}=this.state
+  if(was&&tick-was.last<150&&dist(was,m)<1.5){was.last=tick;return tick-was.since>1200}
+  this.headway.set(m,{x:m.x,z:m.z,since:tick,last:tick})
+  return false
+ }
+ private headway=new WeakMap<Zombie,{x:number,z:number,since:number,last:number}>()
  // The nearest wall within a few steps, for one that goes and stands at it.
  private toWall(m:Zombie){
   if(m.inside||m.roof)return
@@ -4303,6 +4522,8 @@ export class Simulation extends City{
   if(v&&Math.hypot(v.x,v.z)>.3)m.y=this.move(m,v.x*t,v.z*t)
  }
  private push=new Map<Zombie,{x:number,z:number}>()
+ /** Metres a second that one of a crowd goes on top of its own pace, to keep up with the others (src/pace.ts). */
+ readonly haste=new WeakMap<Zombie,number>()
  private pressed:Zombie[]=[]
 
  // ---- Vehicle kits ----
@@ -4946,7 +5167,7 @@ export class Simulation extends City{
   if(s.tick%15===0)this.fx('siren',v,'police')
   if(s.tick%30)return
   for(const m of s.zombies){
-   if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>r||Math.abs(m.z-v.z)>r||dist(m,v)>r)continue
+   if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>r||Math.abs(m.z-v.z)>r||dist(m,v)>r||this.spared(m))continue
    if(!m.alert)this.stale=true
    m.alert=Math.max(m.alert,20);m.tx=v.x+(this.random()-.5)*6;m.tz=v.z+(this.random()-.5)*6
   }
@@ -4973,7 +5194,7 @@ export class Simulation extends City{
   for(const m of this.state.zombies){
    if(m.hp<=0||m.inside)continue
    const d=dist(m,v)
-   if(d>(m.kind==='gorger'?k.gorger:k.smell))continue
+   if(d>(m.kind==='gorger'?k.gorger:k.smell)||this.spared(m))continue
    if(!m.alert)this.stale=true
    m.alert=Math.max(m.alert,20);m.tx=v.x+(this.random()-.5)*8;m.tz=v.z+(this.random()-.5)*8
    delete m.meal
@@ -5025,7 +5246,7 @@ export class Simulation extends City{
  // Everything within earshot comes for the vehicle itself.
  private summon(v:Vehicle,r:number){
   for(const m of this.state.zombies){
-   if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>r||Math.abs(m.z-v.z)>r||dist(m,v)>r)continue
+   if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>r||Math.abs(m.z-v.z)>r||dist(m,v)>r||this.spared(m))continue
    if(!m.alert)this.stale=true
    m.alert=Math.max(m.alert,20);m.drawn=1;m.tx=v.x;m.tz=v.z;delete m.meal
   }
@@ -5058,7 +5279,7 @@ export class Simulation extends City{
   for(const f of [...s.fuel??[]]){
    if(Math.abs(f.x-a.x)>r+f.r||Math.abs(f.z-a.z)>r+f.r||Math.hypot(f.x-a.x,f.z-a.z)>r+f.r*.5||Math.abs(f.y-a.y)>2.5)continue
    s.fuel!.splice(s.fuel!.indexOf(f),1)
-   ;(s.fires??=[]).push({id:this.next(),x:f.x,y:f.y,z:f.z,r:f.r,left:k.burn,owner:'owner' in a?(a as Fire).owner:owner,kind:'fuel'})
+   ;(s.fires??=[]).push({id:this.next(),x:f.x,y:f.y,z:f.z,r:f.r,left:k.burn,owner:(a as Partial<Fire>).owner||owner,kind:'fuel'})
    if(s.tick%3===0)this.fx('ignite',{...at(f),id:f.id},'fuel')
   }
  }
@@ -5097,7 +5318,7 @@ export class Simulation extends City{
    }
    if(s.tick%30)continue
    for(const m of s.zombies){
-    if(m.hp<=0||m.inside||Math.abs(m.x-sp.x)>k.hear||Math.abs(m.z-sp.z)>k.hear||dist(m,sp)>k.hear)continue
+    if(m.hp<=0||m.inside||Math.abs(m.x-sp.x)>k.hear||Math.abs(m.z-sp.z)>k.hear||dist(m,sp)>k.hear||this.spared(m))continue
     if(!m.alert)this.stale=true
     m.alert=Math.max(m.alert,20);m.drawn=1;m.tx=sp.x+(this.random()-.5)*4;m.tz=sp.z+(this.random()-.5)*4;delete m.meal
    }
@@ -5161,6 +5382,7 @@ export class Simulation extends City{
   if(s.tick%30===0)this.spot(players)
   this.climbing()
   this.migrate()
+  if(s.pace)this.director().step(players)
   // Bodies stay until eaten, burned away or old; past the cap the oldest go.
   // Only awake bodies fall, so check those first.
   const c=horde.corpse

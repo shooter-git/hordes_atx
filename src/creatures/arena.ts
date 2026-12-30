@@ -100,6 +100,10 @@ export interface Arena {
   crowd(x: number, z: number, r: number): Zombie[]
   /** The scream heard across districts, which marks who made it. */
   howl(m: Zombie): void
+  /** How far a call carries, against as far as it can: less in the rest after a fight (src/pace.ts). */
+  readonly carry: number
+  /** It has let go of someone nearly dead, or goes by: no call turns it. */
+  spared(o: Zombie): boolean
   /** Wakes an infected and points it somewhere. */
   rouse(o: Zombie, at: { x: number; z: number }, seconds: number): void
   slick(at: Pos, r: number, seconds: number, kind: string): void

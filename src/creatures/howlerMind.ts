@@ -259,7 +259,7 @@ function swell(a: Arena, m: Zombie, t: Mark) {
   begin(b, howlerMoves, 'swell', t.p.id)
   a.cue('howler-breath', { x: m.x, y: m.y + 1.6, z: m.z, id: m.id })
   // Everything near it stops for the breath and turns to face it.
-  for (const o of a.crowd(m.x, m.z, k.choir)) if (o !== m && o.kind !== 'gorger' && !o.beast && !o.roof && flat(o, t.at) > 12) {
+  for (const o of a.crowd(m.x, m.z, k.choir)) if (o !== m && o.kind !== 'gorger' && !o.beast && !o.roof && !a.spared(o) && flat(o, t.at) > 12) {
     a.rouse(o, m, 6)
     o.drawn = Math.max(o.drawn ?? 0, at.swell + 0.1)
   }
@@ -271,7 +271,7 @@ function fill(a: Arena, m: Zombie, t: Mark) {
 function call(a: Arena, m: Zombie, t: Mark) {
   const b = m.beast!,
     n = b.mind
-  const crowd = a.crowd(m.x, m.z, k.reach).filter((o) => o !== m && o.kind !== 'gorger' && !o.beast)
+  const crowd = a.crowd(m.x, m.z, k.reach * a.carry).filter((o) => o !== m && o.kind !== 'gorger' && !o.beast && !a.spared(o))
   const by = crowd.filter((o) => flat(o, m) < 40).length,
     on = crowd.filter((o) => flat(o, t.at) < 28)
   const lost = !n.sees && a.tick - (n.last ?? 0) > 150

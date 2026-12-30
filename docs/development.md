@@ -157,7 +157,7 @@ Follow Congress south across the lake to the pizza storefronts near Elizabeth, t
 
 On West 10th and 11th, compare the lower courthouse wings with the twin green roofs to the west. The [county elevation study](../docs/avenue.md#county-block) explains the height difference across the block.
 
-From 11th Street, follow the checkerboard Great Walk uphill between the four monument groups. On the north Capitol grounds, look down through the railing at the intermediate gallery and the star in the lower courtyard. Follow the garden paths around the opening toward the Bullock Museum.
+From 11th Street, follow the Great Walk uphill over its paving of diamonds, between the four monument groups. On the north Capitol grounds, look down through the railing at the intermediate gallery and the star in the lower courtyard. Follow the garden paths around the opening toward the Bullock Museum.
 
 Walk north beneath the covered wing of Welch Hall to reach the open courtyard. The [campus route and building notes](../docs/halls.md) explain the changes in elevation around the Main Building.
 

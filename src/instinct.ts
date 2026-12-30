@@ -4,14 +4,14 @@
 // the id and the clock, never from the shared random numbers, so nothing else
 // in a run is disturbed and every page agrees.
 import { seeds } from './attacks'
-import type { State, Zombie } from './sim'
+import type { Player, State, Zombie } from './sim'
 
 /**
  * What one is held by. notice: it has just seen you. stare: it stops and looks.
  * coil: it gathers itself, then burst: it runs. knee: a Heavy brought down on
- * one knee.
+ * one knee. heed: something far off has its mind, and it stands and faces that.
  */
-export type Act = 'notice' | 'stare' | 'coil' | 'burst' | 'knee'
+export type Act = 'notice' | 'stare' | 'coil' | 'burst' | 'knee' | 'heed'
 
 /** How far off one that has let its senses go notices anyone, against the rest. */
 export const dullness = 0.4
@@ -27,6 +27,22 @@ export function mercy(s: Pick<State, 'tick' | 'truce'>, distance: number) {
   const part = (ticks: number) => Math.min(1, Math.max(0, (s.tick - s.truce!) / ticks))
   return distance > 3.5 + 5.5 * part(600) ? part(wary) : 1
 }
+/**
+ * It pays nobody any heed for now: it has turned away from someone nearly dead,
+ * or is one of a herd people have only just been told of (src/pace.ts).
+ */
+export function spared({ pace, tick }: Pick<State, 'tick' | 'pace'>, m: Pick<Zombie, 'id' | 'trek'>) {
+  return !!pace && ((!!m.trek && tick < (pace.spared ?? 0)) || (tick < (pace.herd?.from ?? 0) && pace.herd!.ids.includes(m.id)))
+}
+/** One of a herd going by (src/pace.ts). */
+export const passing = ({ pace }: Pick<State, 'pace'>, m: Pick<Zombie, 'id'>) => !!pace?.herd?.ids.includes(m.id)
+/**
+ * How much of its reach one has with its mind on something: half of it over a
+ * meal. In a herd it has eyes for the back in front of it, and goes by an arm's
+ * length off somebody who keeps still, as people are told to. Nine metres will do
+ * for someone walking, and twenty for a run or a motor.
+ */
+export const minding = (s: Pick<State, 'pace'>, m: Pick<Zombie, 'id' | 'meal'>, speed: number) => (m.meal ? 0.5 : passing(s, m) ? (speed > 5 ? 0.45 : speed > 0.6 ? 0.3 : 0.055) : 1)
 /** How fast a burst is, against the usual pace. A sprint gets away from it. */
 export const burstPace = 2.9
 /** One that gets up speed runs on for a moment at an angle, not straight at you (radians). */
@@ -68,6 +84,21 @@ const begin = (m: Zombie, act: Act, seconds: number) => {
 export function calmDown(m: Zombie) {
   delete m.act
   delete m.left
+}
+
+/** Something a long way off has its mind for so long: the head goes round to it first and then, in the last second, the body. */
+export function heed(m: Zombie, to: { x: number; z: number }, seconds: number) {
+  begin(m, 'heed', seconds)
+  m.tx = to.x
+  m.tz = to.z
+}
+/** It stops where it is and looks at whoever is there for so long. */
+export const gaze = (m: Zombie, seconds: number) => begin(m, 'stare', seconds)
+/** How near anyone can come to one that heeds something else: right up behind it, but not at a run, nor in a car. On a very first run, nearly into it. */
+export const heedless = (s: Pick<State, 'tick' | 'truce'>, p: Pick<Player, 'speed' | 'vehicle'>) => {
+  const far = p.vehicle ? 26 : p.speed > 5 ? 13 : 5.5,
+    least = p.vehicle ? far : 3
+  return s.truce ? least + (far - least) * Math.min(1, Math.max(0, (s.tick - s.truce) / wary)) : far
 }
 
 /** It has just become aware of someone: a moment of stillness first, unless there is no time for one. */

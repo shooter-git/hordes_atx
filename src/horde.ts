@@ -794,7 +794,9 @@ export class Horde extends T.Group{
    about.radius=lies?.5:1.3;about.center.set(a.x,a.y+(lies?.3:1),a.z)
    return !view.intersectsSphere(about)
   }
-  const score=(a:Zombie|Player)=>unseen(a)?Infinity:poses(a,p)/(enlarged.has(a)?magnification*magnification:1)*(few&&'kind' in a&&a.kind==='heavy'?.5:1)
+  // Of two as near the one in the middle of the view goes first.
+  const aside=(a:Zombie|Player)=>1+.7*(1-Math.cos(Math.atan2(a.x-p.x,p.z-a.z)-(p.yaw||0)))
+  const score=(a:Zombie|Player)=>unseen(a)?Infinity:poses(a,p)*(few?aside(a):1)/(enlarged.has(a)?magnification*magnification:1)*(few&&'kind' in a&&a.kind==='heavy'?.5:1)
   const nearCount=closest(entities,score,still,a=>!!this.clocks.get(a.id)?.close,[9,16,25,40][quality],[15,24,34,46][quality]**2,[2,3,5,8][quality])
   const mates=Object.values(sim.state.players).filter(q=>q.hp>0)
   this.eyes.begin(p,frame?.lamp??(p.inside?0:1-this.menagerie.day),quality,dt,frame?.haze??((this.parent as T.Scene|null)?.fog as T.FogExp2|null)?.density)
@@ -833,7 +835,7 @@ export class Horde extends T.Group{
    const delta=borne||z?.dead?0:heaped?dt*(.7+.5*seeds(a.id)):moved>.8||!prior?speed*dt:(back?-moved:moved)+(speed<.3?Math.min(.05,turned)*.35:0)
    const t=(prior?.t??z?.phase??0)+delta*rate/scale
    // It holds its breath while it takes you in.
-   const breath=(prior?.breath??z?.phase??0)+dt*2.35*(z?.act==='notice'||z?.act==='stare'?0:1)
+   const breath=(prior?.breath??z?.phase??0)+dt*2.35*(z?.act==='notice'||z?.act==='stare'?0:z?.act==='heed'?.4:1)
    const going=z?.dead?0:Math.max(speed,dt>0?Math.min(.7,(turned/dt)*.3):0,z?.stun&&dt>0?Math.min(1,moved/dt*.6):0)
    const paceWeight=prior?T.MathUtils.damp(prior.pace,going,18,dt):going
    const motion=gone&&rank>=nearCount&&prior?.motion&&!prior.close?prior.motion:rank>=nearCount||!z?crowdSample(t,breath,aloft?1:paceWeight,cycle,rush,crawl||aloft,z?.dead??0,feeding?0:z?.attack??0,aloft?0:z?.climb??0,dt,prior?.motion,this.worn.get(a.id)?.motion,z?.attack?blow(z):undefined,z?.dead?{fall:onto[fateOf(z)]}:feeding?{feed:breath/2.35}:{reel:own.reeling}):undefined

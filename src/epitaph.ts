@@ -54,7 +54,10 @@ export function epitaph(sim: Simulation, p: Player) {
   const s = sim.state,
     near = s.sectors.reduce<(typeof s.sectors)[number] | undefined>((a, b) => (!a || Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a), undefined),
     clock = [Math.floor(s.hours % 24), Math.floor((s.hours % 1) * 60)].map((n) => String(n).padStart(2, '0')).join(':')
-  const who = killers[nerves.ending?.name ?? ''] ?? 'The infected got you'
+  const { name = '', held, many = 0 } = nerves.ending ?? {},
+    common = name === 'shambler' || name === 'runner'
+  // Whoever has been dragged down by a crowd is told so, and not only who was the last of them.
+  const who = common && held && many > 1 ? killers[name].replace('got', 'held') + ' for the others' : common && many > 3 ? (name === 'runner' ? 'A pack of runners got you' : 'A crowd got you') : (killers[name] ?? 'The infected got you')
   // This life's own time: a friend may have come late to a long run, or died in it before.
   const lasted = nerves.lived
   let longest = 0

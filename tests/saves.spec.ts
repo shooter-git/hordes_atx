@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { Simulation } from '../src/sim'
 
-declare const atx: { sim: Simulation }
+declare const atx: { sim: Simulation; pause(): void }
 
 // Runs of one's own and runs with friends, each kept in places of their own
 // (src/saves.ts), from the menus.
@@ -10,8 +10,18 @@ const quiet = (page: Page) =>
   page.evaluate(() => {
     atx.sim.state.zombies.length = 0
   })
+/** Stops the next run the moment it is on the screen, before its first step. */
+const early = (page: Page) =>
+  page.evaluate(() => {
+    const hud = document.getElementById('hud')!
+    new MutationObserver((_, watch) => {
+      if (hud.hidden) return
+      watch.disconnect()
+      atx.pause()
+    }).observe(hud, { attributes: true })
+  })
 async function pause(page: Page) {
-  await page.keyboard.press('Escape')
+  if (await page.locator('#save').isHidden()) await page.keyboard.press('Escape')
   await expect(page.locator('#save')).toBeVisible()
 }
 async function deploy(page: Page) {
@@ -35,7 +45,11 @@ test('three runs are kept, and a fourth asks which it should replace', async ({ 
   await page.goto('/?debug=1')
   await expect(page.locator('#load, #saves')).toHaveCount(0)
   for (const n of [1, 2, 3]) {
+    // Whoever is quick, or on a slow computer, keeps one that never took a step.
+    // The next is another run all the same, with a place of its own.
+    if (n === 2) await early(page)
     await deploy(page)
+    if (n === 2) expect(await page.evaluate(() => atx.sim.state.tick), 'not a step').toBe(0)
     await save(page, n)
     await expect(page.locator('#toast')).toContainText('Progress saved')
     // Again: the same place.

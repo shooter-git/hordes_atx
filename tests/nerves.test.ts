@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import * as T from 'three'
 import { epitaph } from '../src/epitaph'
 import { kneel } from '../src/bearing'
-import { dying, Nerves, nerves } from '../src/nerves'
+import { dying, dyingAway, Nerves, nerves } from '../src/nerves'
 import { Pulse } from '../src/pulse'
 import { createSim, type Player, type Sfx, type Simulation, type Vehicle, type Zombie } from '../src/sim'
 import { afloat } from '../src/springsGround'
@@ -75,6 +75,13 @@ test('A mauling staggers the view within a limit, and a Heavy is worse', () => {
   const one = most('shambler', 999), crowd = most('shambler', 5), heavy = most('heavy', 999)
   assert.ok(crowd < 0.0815, 'crowd ' + crowd)
   assert.ok(heavy > one * 1.5 && heavy < 0.131, one + ' then ' + heavy)
+})
+test('A blow on a door down the street has stopped shaking the ground within half a second', () => {
+  // Twenty-four metres off: until it has, the whole street is drawn anew.
+  let shake = 0.12 / 4,
+    frames = 0
+  for (; shake && frames < 6000; frames++) shake = dyingAway(shake, step)
+  assert.ok(frames > 4 && frames < 30, frames + ' pictures')
 })
 test('With the shake turned off nothing moves, and turned down it is less', () => {
   const far = (motion: number) => {
@@ -461,6 +468,33 @@ test('The end of a run says who did it, where, when and how long it lasted', () 
   assert.equal(of(12, 30).tally, '30 kills in 12 min.')
   assert.equal(of(5, 4).tally, '4 kills in 5 min. Your longest run is 12 min.')
   assert.equal(of(75, 210).tally, '210 kills in 1 h 15 min. Your longest run yet.')
+})
+test('Whoever was held for the others, or had a crowd on them, is told so at the end', () => {
+  const said = (kind: string, others: number, hold?: object, ago = 1) => {
+    const p = body(), m = dead({ kind }), more = Array.from({ length: others }, (_, i) => dead({ id: 'o' + i, z: 1 + i * 0.2 }))
+    const s = world(p, [m, ...more])
+    Object.assign(s.state, { hours: 21.12, sectors: [{ name: 'Republic Square', x: 0, z: 0 }] })
+    nerves.reset()
+    Object.assign(nerves, { run: undefined })
+    if (hold) p.held = { by: 'z', at: { x: 0, y: 0, z: 0 }, grip: 0, until: 90, ...hold } as Player['held']
+    nerves.update(s, p, [], step)
+    delete p.held
+    for (let i = 0; i < ago * 60; i++) nerves.update(s, p, i < more.length ? [fx('blow', more[i], 'hit'), fx('hurt', p, more[i].kind)] : [], step)
+    p.hp = 0
+    nerves.update(s, p, [fx('blow', m, 'hit'), fx('hurt', p, kind)], step)
+    return epitaph(s, p).who.replace(' at Republic Square at 21:07.', '')
+  }
+  assert.equal(said('runner', 2, {}), 'A runner held you for the others')
+  assert.equal(said('shambler', 1, {}), 'A shambler held you for the others')
+  assert.equal(said('runner', 0, {}), 'A runner got you', 'there were no others')
+  assert.equal(said('runner', 2, {}, 4), 'A runner got you', 'that was a while ago')
+  assert.equal(said('shambler', 3), 'A crowd got you')
+  assert.equal(said('runner', 3), 'A pack of runners got you')
+  assert.equal(said('shambler', 2), 'A shambler got you')
+  // The Spire's hold is its own, and so is what is said of it.
+  assert.equal(said('spire', 5, {}), 'The Spire got you')
+  assert.equal(said('spire', 2, { ledge: 1 }), 'The Spire got you')
+  nerves.reset()
 })
 test('Every district reads as a place in the sentence', () => {
   const said = (name: string) => epitaph({ state: { tick: 0, hours: 1, sectors: [{ name, x: 0, z: 0 }] } } as never, { x: 0, z: 0, kills: 0 } as never).who

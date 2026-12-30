@@ -1,0 +1,35 @@
+{
+ "quiet":[24,40],"build":[32,62],"peak":55,"fade":28,"relief":55,"lull":0.55,"first":[70,105],
+ "strays":{"every":[14,24],"size":[2,4],"near":4,"reach":[30,75]},
+ "mob":{"reach":[28,60],"open":[85,150],"size":{"heavy":14,"outbreak":22,"apocalypse":31},"most":46,"full":0.95,"fuller":-0.12,"lean":42,"grow":0.07,"crew":0.55,"night":1.15,"runners":0.32,"swift":0.9,"crowded":60,"pack":0.2},
+ "power":{"start":0.8,"low":0.5,"high":3,"easy":20,"hard":60,"up":[1.25,1.5],"down":0.65},
+ "scar":{"at":46,"to":0.65,"low":0.95,"heals":1.25},
+ "letoff":{"edge":[20,16],"late":12,"after":6,"power":[1.4,2.6],"crowd":7,"wait":3,"hold":0.6,"more":1,"stare":3.5,"clear":6,"back":4,"little":12,"pause":1.3},
+ "pack":{"power":1,"walk":15,"near":10,"size":[3,18],"rest":4,"busy":7,"patience":12,"most":30,"call":1.3,"rush":2.4,"time":18,"apart":14},
+ "turns":{"least":32,"low":0.5,"held":0.3,"lands":0.6,"costs":10},
+ "grip":{"grab":1,"leap":1.4,"time":1.5,"rest":5.5,"least":40,"others":5,"beside":6},
+ "second":{"power":1.2,"chance":0.8,"after":[3,8],"share":0.75,"runners":0.6},
+ "cut":{"keen":0.25,"after":0.7,"reach":[28,115],"size":7,"share":0.85,"least":45},
+ "narrow":{"power":0.95,"wait":12,"open":0.86},
+ "company":{"power":1.1,"keen":0.3,"share":0.9},
+ "bold":{"after":[3,7],"share":0.35,"chance":0.2,"hold":4,"others":3,"beside":2},
+ "ease":[9,12.5],"early":{"by":3,"power":[1.8,2.8]},"keen":[1.2,2.6],"hush":[0.55,0.7],"dulled":0.4,
+ "events":[
+  {"id":"doors","phase":"build","minute":2,"rest":4,"tell":8.5,"reach":[10,38]},
+  {"id":"false","phase":"build","minute":3,"rest":8,"tell":5.5,"reach":[10,38]},
+  {"id":"alarm","phase":"build","minute":3,"rest":7,"tell":0,"reach":[32,95]},
+  {"id":"herd","phase":"build","minute":5,"rest":9,"tell":5,"reach":[9.5,30]},
+  {"id":"bells","phase":"build","minute":6,"rest":14,"tell":0,"reach":[60,280]},
+  {"id":"behind","phase":"fade","minute":4,"rest":7,"tell":5,"reach":[34,80],"chance":0.5}
+ ],
+ "herd":{"heavy":22,"outbreak":44,"apocalypse":58,"lean":36,"pace":1.7},
+ "bells":{"radius":180,"time":40},
+ "call":{"radius":14,"time":40},
+ "meet":[
+  {"kind":"spire","minute":4,"reach":[60,96]},
+  {"kind":"howler","minute":10,"reach":[52,90]},
+  {"kind":"gorger","minute":14,"reach":[42,78]},
+  {"kind":"brood","minute":6,"reach":[16,100]}
+ ],
+ "again":[5,8],"apart":4
+}

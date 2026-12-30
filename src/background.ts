@@ -105,8 +105,9 @@ export class Background {
       r.setRenderTarget(this.image)
       r.render(scene, camera)
       r.setRenderTarget(null)
-      lights?.restore()
+      // In sight again first: a lamp in a hidden group counts as out.
       hide.forEach((o) => (o.visible = true))
+      lights?.restore()
     }
     const clear = r.autoClear
     r.autoClear = false

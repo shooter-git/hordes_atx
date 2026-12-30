@@ -28,6 +28,9 @@ export function closest<X>(list: X[], score: (a: X) => number, still: (a: X) => 
     s.still = still(a)
     // One that has a body keeps it a little longer, so that none flickers.
     if (s.still && s.d < reach * 1.4 && had(a)) s.d *= 0.72
+    // Nor does a living one close by change under your eyes: another must be three
+    // metres nearer to take its place.
+    else if (!s.still && s.d < reach && had(a)) s.d = Math.max(0, Math.sqrt(s.d) - (s.d < 81 ? 3 : 1.2)) ** 2
     ;(s.d >= reach ? rest : s.still ? lying : near).push(s)
   }
   lying.sort(nearer)

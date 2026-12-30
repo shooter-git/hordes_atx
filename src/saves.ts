@@ -7,11 +7,11 @@
 // has room for two or three whole ones. What the lists show stands in front.
 import { fatten, pack, thin, unpack } from './checkpoint'
 import type { State } from './sim'
-import { store } from './store'
+import { auto, store } from './store'
 
 export type Where = 'solo' | 'crew'
-/** at: when, 0 where it was never noted. left: infected. who: friends in it. */
-export type Note = { run: string; at: number; hours: number; left: number; kills: number; who: string[] }
+/** at: when, 0 where it was never noted. left: infected. who: friends in it. tick, where: of a checkpoint, which is in neither list. */
+export type Note = { run: string; at: number; hours: number; left: number; kills: number; who: string[]; tick?: number; where?: Where }
 export type Entry = Note & { key: string; where: Where }
 
 const form = 'atx2'
@@ -42,11 +42,19 @@ function noteOf(text: string): Note | undefined {
       left: num(n.left),
       kills: num(n.kills),
       who: Array.isArray(n.who) ? n.who.map(String).slice(0, 3) : [],
+      ...(n.tick === undefined ? {} : { tick: num(n.tick), where: n.where === 'crew' ? 'crew' : 'solo' }),
     }
   } catch {
     return
   }
 }
+/** What the run kept of itself (src/keeper.ts), as it is written. */
+export function entryOf(text: string): Entry | undefined {
+  const note = noteOf(text)
+  return note && { where: 'solo', ...note, key: auto }
+}
+/** The one that lies in the browser. It is on neither list and takes none of the places. */
+export const checkpoint = () => entryOf(read(auto))
 
 /** What is kept, the latest first. */
 export const list = (where: Where): Entry[] =>
@@ -85,11 +93,15 @@ export async function put(key: string, s: State, save: () => string, note: Note)
   const text = thin(s, save)
   store.setItem(key, await sealed(text, note))
 }
-const sealed = async (text: string, note: Note) => form + '|' + encodeURIComponent(JSON.stringify(note)) + '|' + (await pack(text, note))
+/** `rest`: see pack. The note is read last, and may be filled in as the text is. */
+export async function sealed(text: string | Iterable<string>, note: Note, rest?: () => Promise<void>) {
+  const packed = await pack(text, note, rest)
+  return form + '|' + encodeURIComponent(JSON.stringify(note)) + '|' + packed
+}
 /** The run kept there, for Simulation.load. */
-export async function take(key: string) {
-  const text = read(key)
-  if (key === former) return text
+export const take = async (key: string) => (key === former ? read(key) : open(read(key)))
+/** The same from the text of it. */
+export async function open(text: string) {
   if (!noteOf(text)) throw new Error('Nothing kept there')
   return unpack(text.slice(text.indexOf('|', form.length + 1) + 1))
 }

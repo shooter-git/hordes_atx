@@ -531,12 +531,12 @@ export class Sound {
   }
  }
  /** The song gives way for a moment. */
- private dip(t:number){
+ private dip(t:number,hold=.6){
   const g=this.under?.gain
   if(!g)return
   g.cancelScheduledValues(t)
   g.setTargetAtTime(.56,t,.03)
-  g.setTargetAtTime(1,t+.6,.25)
+  g.setTargetAtTime(1,t+hold,.25)
  }
  // What a street gives back of something far off: four long echoes that feed one
  // another, each duller than the last, until they run together.
@@ -592,7 +592,8 @@ export class Sound {
    return
   }
   const loud=e.type==='shot'&&!['melee','throw','blast'].includes(arms(e.name)?.kind??'')||e.type==='blast'||e.type==='crash'
-  const {tone:b,group}=this.place(p,e,occluded?650:Math.max(2200,19000-d*95),occluded?.4:1,{reflect:loud||e.type==='growl',ears:theirs.has(e.type)&&!mine&&d>1&&d<headRange})
+  const cue=e.type==='beast'?cues[e.name]:undefined
+  const {tone:b,group}=this.place(p,e,occluded?cue?.clear??650:Math.max(2200,19000-d*95),occluded?cue?.clear?.8:.4:1,{reflect:loud||e.type==='growl',ears:theirs.has(e.type)&&!mine&&d>1&&d<headRange})
   const {speaker}=group
   switch(e.type){
    case 'shot':{
@@ -866,7 +867,13 @@ export class Sound {
     break
    case 'beast':
     // A creature's own noises: recordings already here, layered in src/creatures/cues.ts.
-    for(const [key,gain,rate,after=0] of cues[e.name]?.sounds??[])this.land(sim,key,at,b,t+after,gain,rate*(.97+Math.random()*.06),true)
+    // The front has given way with this: no more beating on it from inside, and nobody after it breaks it again.
+    if(e.name==='door-give')this.throng.burst(e.id,e,t)
+    for(const [key,gain,rate,after=0] of cue?.sounds??[]){
+     if(cue!.loose&&after&&Math.random()<.18)continue
+     this.land(sim,key,at,b,t+after*(cue!.loose?.75+.6*Math.random():1),gain,rate*(.97+Math.random()*.06),true)
+    }
+    if(cue?.over)this.dip(t,cue.over)
     // A Howler's shriek close to: the street goes dull, then comes back. Quieter, never louder.
     if(e.name==='howler-shriek'&&Math.hypot(e.x-p.x,e.z-p.z)<howlerTune.shriek.reach&&!p.vehicle&&!p.inside){
      const g=this.ears.gain
@@ -892,6 +899,8 @@ export class Sound {
     break
    }
    case 'pickup':
+    // A line of news is read, not heard.
+    if(e.id==='news'||e.id==='herd')break
     // Switching weapons racks the action; loose items rattle.
     if(arms(e.name)&&arms(e.name)!.kind!=='melee')this.play('rack',b,t,.4,1.1,mine)
     else this.play('pickup',b,t,.5,1,mine)

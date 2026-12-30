@@ -15,7 +15,7 @@ Model 3 and Model Y.
 | Vehicle | Kit | Site | Fit | What it does |
 | --- | --- | --- | --- | --- |
 | Grackle | Flamethrower kit | Seaholm Substation | 20 s | about 7.6 m of flame on the gun mount |
-| Grackle | Searchlight pod | Austin Police HQ | 20 s | a searchlight and a siren |
+| Grackle | Searchlight pod | Police headquarters, East 8th | 20 s | a searchlight and a siren |
 | Grackle | Cargo winch | Valero, I-35 service road | 20 s | lift a car or a crate on a sling and drop it |
 | Grackle | Spare flight battery | Rivian, South Congress | 20 s | half as much flight again, heavier and slower |
 | Grackle | Thermal camera | Dell Seton Medical Center | 20 s | see the infected through roofs and in the dark |
@@ -26,9 +26,9 @@ Model 3 and Model Y.
 | Fire truck | Charged hose | Austin Fire Station 2 | 20 s | knocks the infected flat and puts out fires |
 | Fire truck | Aerial ladder | Austin Fire Station 1 | 20 s | park beside a building and climb to its roof |
 | Fire truck | Foam tank | Chevron, North Lamar | 12 s | a slick that slows the infected walking through it |
-| Police cruiser | Push bumper | APD Garage, East 8th | 12 s | rams barely hurt the car and throw the infected aside |
-| Police cruiser | Light bar and PA | APD Downtown Patrol | 12 s | turns the infected within about 150 m toward the car |
-| Police cruiser | Road flare kit | Travis County Constable, Lavaca | 8 s | a line of flares behind the car the infected will not walk through |
+| Police cruiser | Push bumper | Police garage, East 8th | 12 s | rams barely hurt the car and throw the infected aside |
+| Police cruiser | Light bar and PA | Police station, East 8th near Sabine | 12 s | turns the infected within about 150 m toward the car |
+| Police cruiser | Road flare kit | Constable's office, West 10th and Guadalupe | 8 s | a line of flares behind the car the infected will not walk through |
 | City bus | Bus armor plating | Flixbus stop, East 9th | 20 s | takes a third of the damage, heavies cannot shove it |
 | City bus | Plow blade | Megabus stop, San Jacinto | 20 s | pushes cars, crowds and street fixtures aside |
 | Pickup | Truck searchlight | Yeti, South Congress | 12 s | a roof lamp that marks rare infected it lights |
@@ -36,7 +36,7 @@ Model 3 and Model Y.
 | Sedan | Remote car alarm | Gulf, East 7th | 8 s | set the alarm off from a distance |
 | Sedan | Run-flat tires | Firestone, South Congress | 12 s | crashes cannot finish it off |
 | Golf cart | Quiet motor kit | ChargePoint, Electric Drive | 12 s | the infected only hear it as close as a walker |
-| Golf cart | Ammo trailer | University Police Building | 12 s | carries a crate to restock the Grackle where it lands |
+| Golf cart | Ammo trailer | Campus police building, Robert Dedman Drive | 12 s | carries a crate to restock the Grackle where it lands |
 | E-scooter | Scooter battery | CapMetro Transit Store | 8 s | faster, and quicker off the mark |
 | Bike | Bike rack | Mellow Johnny's Bike Shop | 8 s | carries one item so your hands are free |
 | Pedicab | Passenger seat | Austin Tri Cyclist | 12 s | room for a third passenger, who shoots too |

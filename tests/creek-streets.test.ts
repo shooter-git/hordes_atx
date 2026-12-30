@@ -6,6 +6,7 @@ import { createSim } from '../src/sim'
 import { byRaised, creekStreet, creekStreetBarrier, creekStreets, hangs, keepOn, overCreek, walksBeside } from '../src/creekStreets'
 import { creekSoil } from '../src/creekStreetBridges'
 import { creekWays } from '../src/creekWay'
+import { shoalBarrier } from '../src/shoalSpans'
 import type { World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -155,4 +156,26 @@ test('A car an earlier save left in the creek bed stands on the bridge', async (
   delete saved.bedRevision
   later.load(JSON.stringify(saved))
   assert.ok(Math.abs(later.state.vehicles.find((a) => a.id === v.id)!.y - c.height(8, 2)) < 0.05)
+})
+
+test('Whoever comes down close beside a wall gets away from it again, and not through it', async () => {
+  const sim = await createSim(JSON.parse(readFileSync('public/data/world.json', 'utf8')), ['p']),
+    s = sim.state,
+    p = s.players.p
+  Object.assign(s, { zombies: [], vehicles: [], infiltration: false })
+  // At the foot of a bank and of a bridge's abutment, nearer to the wall than a walker can come.
+  for (const [x, y, z] of [[-1169.18, 5.54, 561.42], [128.7, 12.21, 1097.35]]) {
+    assert.ok(shoalBarrier(x, z, y, 0.32), 'beside a wall')
+    let far = 0
+    for (let k = 0; k < 16; k++) {
+      Object.assign(p, { x, y, z, vy: 0, inside: '', roof: '', hp: 100 })
+      for (let i = 0; i < 60; i++) {
+        const was = p.y
+        sim.step({ p: { yaw: (k * Math.PI) / 8, pitch: 0, forward: 1, sprint: true } })
+        assert.ok(Math.abs(p.y - was) < 0.35, `up the wall at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`)
+      }
+      far = Math.max(far, Math.hypot(p.x - x, p.z - z))
+    }
+    assert.ok(far > 4, `${far.toFixed(1)} m from ${x}, ${z}`)
+  }
 })
