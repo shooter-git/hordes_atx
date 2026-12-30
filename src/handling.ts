@@ -103,6 +103,10 @@ export class Handling {
   private time = 0
   private stride = 0
   private lastStep = 0
+  // Jumped, or fallen farther than a curb is high, and not yet down.
+  private aloft = false
+  private pace = 0
+  private running = false
   private raise = 0
   // 1 while it is carried as a sprinter does.
   sprint = 0
@@ -193,9 +197,16 @@ export class Handling {
 
     // In the air there is no stride: a jumper's speed is the wind's, not legs'.
     const rig = p.rig?.phase, flying = rig === 'freefall' || rig === 'deploy' || rig === 'canopy'
-    const speed = flying || vy || borne ? 0 : Math.abs(p.speed)
+    // Off a curb there is: the feet are down again before a stride is over.
+    this.aloft = vy !== 0 && (this.aloft || vy > 0.5 || vy < -3)
+    const pace = flying || this.aloft || borne ? 0 : Math.abs(p.speed)
+    // Along a wall or over rough ground the speed jumps about from one step to
+    // the next; the arms follow the run, not each step.
+    this.pace += (pace - this.pace) * (1 - Math.exp(-dt * 14))
+    const speed = pace && this.pace
     const stops = p.aim || p.reload > 0 || this.since < 0.4 || !!this.swing?.active
-    const sprinting = speed > 5.6 && !stops
+    this.running = speed > (this.running ? 4.9 : 5.6)
+    const sprinting = this.running && !stops
     this.sprint += clamp((sprinting ? 1 : 0) - this.sprint, -dt * 6.5, dt * (4.2 - 1.6 * heft))
     this.stride += dt * speed * (sprinting ? 1.62 : 2.06)
     const step = Math.floor(this.stride / Math.PI)
