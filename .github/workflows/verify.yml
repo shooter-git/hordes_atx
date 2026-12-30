@@ -9,10 +9,9 @@ permissions:
   contents: read
 
 jobs:
-  game:
+  code:
     runs-on: ubuntu-latest
-    # From 18 minutes to more than 35, by the machine it is given.
-    timeout-minutes: 55
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,15 +30,6 @@ jobs:
       - run: npm run privacy
       - name: Pack the All the Spaces creation
         run: node ats/pack.mjs "$RUNNER_TEMP/creation"
-      - run: npx playwright install --with-deps chromium
-      - name: Playwright smoke and Low frame regression
-        run: npm run smoke
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: browser-evidence
-          path: test-results/
-          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
@@ -48,6 +38,50 @@ jobs:
           if-no-files-found: error
           retention-days: 3
           overwrite: true
+
+  # One after the other these take 25 minutes to 45, by the machine they are
+  # given. Each test file goes whole to one of the two.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Playwright smoke and Low frame regression
+        run: npm run smoke -- --shard=${{ matrix.part }}/2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence-${{ matrix.part }}
+          path: test-results/
+          if-no-files-found: warn
+
+  # The check a pull request has to pass. It always runs, for one that was
+  # skipped would count as passed.
+  game:
+    needs: [code, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Everything passed
+        run: test "$CODE" = success && test "$BROWSER" = success
+        env:
+          CODE: ${{ needs.code.result }}
+          BROWSER: ${{ needs.browser.result }}
 
   friends:
     runs-on: ubuntu-latest

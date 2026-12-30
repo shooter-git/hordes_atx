@@ -30,7 +30,9 @@ for (const [seed, what] of [[6, 'fire'], [3, 'alarm']] as const)
     expect(first.near, 'somebody in the street').toBeGreaterThan(8)
     // Not to be killed, whatever comes: the test is of the minute, not the player.
     const whole = () => page.evaluate(() => void (atx.sim.state.players[atx.local].hp = 100))
-    for (let i = 0; i < 400 && (await about()).tick < first.tick + 3600; i++) {
+    // A slow machine gets through a third of a second in one.
+    const late = Date.now() + 280_000
+    for (let i = 0; Date.now() < late && (await about()).tick < first.tick + 3600; i++) {
       await whole()
       const key = 'wdsa'[i % 4]
       await page.keyboard.down(key)
