@@ -1491,11 +1491,12 @@ export function hud(
     html('notice', 'Grackle repaired')
   }
   // Work in progress beside the airframe, and charging on a pad.
-  const job = s.vehicles.find((v) => v.air?.mechanic === p.id)
-  if (job?.air) {
+  const job = s.vehicles.find((v) => (v.air ?? v.wing)?.mechanic === p.id),
+    work = job?.air ?? job?.wing
+  if (job && work) {
     const need = job.hp > 0 ? service.repair : service.field
     info = 0.3
-    html('notice', 'Repairing ' + Math.floor(((job.air.repair ?? 0) / need) * 100) + '% &nbsp; / &nbsp; stay beside the airframe')
+    html('notice', 'Repairing ' + Math.floor(((work.repair ?? 0) / need) * 100) + '% &nbsp; / &nbsp; stay beside ' + (job.air ? 'the airframe' : 'it'))
   } else if (p.carry && free()) {
     const kit = kitByName.get(p.carry)
     info = 0.3

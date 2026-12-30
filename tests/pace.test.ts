@@ -276,6 +276,25 @@ test('those of a crowd who were still far off when it is called off are in no hu
   for (const m of some.slice(12)) assert.equal(sim.haste.get(m), undefined)
 })
 
+test('a dozen of them who notice from a street away do not send the crowd on its way home', async () => {
+  const { sim, s, p } = await setup(5)
+  const director = sim['director']()
+  const some = s.zombies.filter((m) => m.kind === 'shambler').slice(0, 16)
+  const heed = (here: number, others: number, late: number) => {
+    Object.assign(s.pace!, { phase: 'peak', since: s.tick, until: s.tick + 3600, size: here + late, mob: [] })
+    director['mob'].length = 0
+    for (const m of some.slice(0, here)) director['join'](m, p)
+    director['late'] = late
+    director['called'] = some.slice(here, here + others)
+    director['heed'](p)
+    return [director['mob'].length, director['late']]
+  }
+  // Four here and fourteen to come: twelve more take the place of twelve of those.
+  assert.deepEqual(heed(4, 12, 14), [4, 2])
+  // More of them than were ever coming: they are the crowd now.
+  assert.deepEqual(heed(2, 13, 5), [13, 0])
+})
+
 test('while a crowd is still after them it is led to where they are, also as it fades', async () => {
   const { sim, s, p } = await setup(5)
   const director = sim['director']()
@@ -429,7 +448,7 @@ test('what takes them off somebody nearly dead is somewhere, and that is where t
     const heard: string[] = []
     let at = 0,
       still = 0
-    for (let i = 0; i < 60 * 60 && (!at || s.tick - at < 60 * 48); i++) {
+    for (let i = 0; i < 60 * 60 && (!at || s.tick - at < 60 * 56); i++) {
       if (at) p.hp = 100
       for (const e of sim.step({ one: {} })) if (e.name === 'far-shots' || (e.type === 'lure' && e.name === 'car')) heard.push(e.name)
       if (!at && s.pace!.did.relief) at = s.tick
