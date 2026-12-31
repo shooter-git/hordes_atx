@@ -1,4 +1,4 @@
-import { bazooka, rocketLauncher } from './launchers'
+import { bazooka, rocketLauncher, stays } from './launchers'
 
 // The hands' work on each kind of action: keyed moves of the gun, the left
 // and right hands and the gun's own parts through one reload, and through the
@@ -102,7 +102,7 @@ export const beats: Record<Kind, (j: { empty: boolean }) => [number, number, num
   single: () => [[0.14, -0.05, -1, 0], [0.45, -0.05, -0.4, 0], [0.84, 0.1, 1.3, 0]],
   span: () => [[0.5, 0, 0.9, 0], [0.8, -0.03, -0.3, 0]],
   nock: () => [[0.72, 0, 0, 0.25]],
-  toss: () => [[0.69, -0.12, -0.5, 0.3]],
+  toss: () => [[0.77, -0.12, -0.5, 0.3]],
   rear: () => [[0.35, 0.03, 0.15, -0.1], [0.6, 0.1, 0.35, -0.35], [0.7, -0.05, 0.1, 0.3], [0.94, -0.14, -0.45, 0.25]],
 }
 const part = (w: Work, name: string, hide = false) => {
@@ -112,16 +112,17 @@ const part = (w: Work, name: string, hide = false) => {
   return m
 }
 
-// A spent tube comes off the shoulder, goes across the body and is flung down
-// to the left: `t` seconds after its shot, over before the shot is.
-const letGo = 0.6
+// A spent tube comes off the shoulder, muzzle first and straight down out of the
+// view of what it has hit, and is flung away to the left below it: `t` seconds
+// after its shot, over before the shot is.
+export const letGo = 0.78
 export function cast(t: number): Work {
   const w = idle()
   w.gun = sweep([
-    [0.17, 0, 0, 0],
-    [0.36, -0.1, 0.01, -0.12, 0.08, 0.24, 0.14],
-    [letGo, -0.42, -0.17, -0.22, -0.12, 0.72, 0.7],
-    [0.98, -0.24, -0.66, -0.08, -0.4, 0.9, 0.8],
+    [stays, 0, 0, 0],
+    [0.62, -0.05, -0.12, -0.08, -0.2, 0.08, 0.12],
+    [letGo, -0.31, -0.22, -0.2, -0.24, 0.66, 0.6],
+    [0.98, -0.25, -0.46, -0.12, -0.5, 0.9, 0.8],
   ], t)
   part(w, 'load', true)
   if (t < letGo) return w
@@ -136,17 +137,18 @@ export function reload(kind: Kind, j: Job): Work {
   if (kind === 'toss') {
     // The next one comes up from the right side, where it hung, and the left
     // hand takes hold of it on the way.
-    const t = j.u * j.time, w = cast(Math.min(t, 0.86))
-    if (t >= 0.86) {
+    const t = j.u * j.time, away = 0.4, w = cast(stays + Math.min(t, away))
+    if (t >= away) {
+      const { x, y, z, rx, ry, rz } = w.gun
       w.gun = sweep([
-        [0.86, -0.283, -0.571, -0.113, -0.354, 0.89, 0.797],
-        [1.12, 0.06, -0.62, 0.06, 0.5, 0.2, -0.2],
-        [1.5, 0.05, -0.1, -0.1, 0.42, 0.06, -0.12],
-        [1.86, 0.005, 0.035, -0.02, 0.05, 0, 0.02],
-        [2.15, 0, 0, 0],
+        [away, x, y, z, rx, ry, rz],
+        [0.66, 0.06, -0.62, 0.06, 0.5, 0.2, -0.2],
+        [1.15, 0.05, -0.12, -0.1, 0.42, 0.06, -0.12],
+        [1.85, 0.005, 0.035, -0.02, 0.05, 0, 0.02],
+        [j.time, 0, 0, 0],
       ], t)
       w.parts.clear()
-      w.leftFree = 1 - between(t, 0.98, 1.32)
+      w.leftFree = 1 - between(t, 0.6, 1.1)
       w.gone = undefined
     }
     return w

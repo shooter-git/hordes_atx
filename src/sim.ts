@@ -90,7 +90,8 @@ export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:n
 export type Player=Body & {brace?:Brace,down?:number,help?:number,helping?:string,held?:{by:string,at:Pos,grip:number,until:number,heave?:number,ledge?:boolean},flung?:{x:number,z:number},recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,berth?:number,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
 // flesh: what is left of a body to feed on (1 when it falls). meal: the body
 // this one is feeding on. pile and rank: the climbing pile it is part of.
-// trek: where a migrating herd is bound.
+// trek: where a migrating herd is bound. With a y it is where a rocket was
+// fired, and they go there by the streets, to that level.
 export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'|'brood'|'drowned'
 // drawn: seconds still following a loudspeaker call or a flare, which
 // outweighs a player in sight farther than a few metres.
@@ -104,7 +105,7 @@ export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'
 // act, left, rests, roused: what holds it, for how long, the tick before which it
 // does nothing sudden again, and that it has noticed someone (src/instinct.ts).
 // sway: damage a Heavy has just taken; knelt: it has been brought to its knee once.
-export type Zombie=Body & {fell?:Fell,reel?:Reel,topple?:number,act?:Act,left?:number,rests?:number,roused?:boolean,sway?:number,knelt?:boolean,blow?:boolean,beast?:Beast,way?:[number,number],stun?:number,shove?:{x:number,z:number},legs?:number,look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
+export type Zombie=Body & {fell?:Fell,reel?:Reel,topple?:number,act?:Act,left?:number,rests?:number,roused?:boolean,sway?:number,knelt?:boolean,blow?:boolean,beast?:Beast,way?:[number,number],stun?:number,shove?:{x:number,z:number},legs?:number,look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,y?:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
 // ferry: flying itself to a charging pad after a call, from ox, oz through
@@ -176,6 +177,7 @@ import { makeBeast, type Beast } from './creatures/beast'
 import type { Arena, Hurled, Slick } from './creatures/arena'
 import { mindOf } from './creatures/minds'
 import { newPace, Pacing, type Pace } from './pace'
+import { cell, Ground, Way } from './ways'
 import { Deal, slowClock, splitStart, usualClock, roomAt } from './opening'
 import { howlerTune } from './creatures/howlerMind'
 import { spireTune } from './creatures/spireMind'
@@ -196,7 +198,7 @@ import { carry, fling, lands, reelOf, settled, type Fell, type Reel } from './fa
 import { burstPace, calmDown, dull, dullness, facesWalls, heed, heedless, held, mercy, minding, nerve, notice, passing, spared, stands, swerve, type Act } from './instinct'
 import { stature } from './wreck'
 import { feelOf, footingOf, kick, legless, roll, scatter, settle, sightLine, stray, type Recoil } from './recoil'
-import { advance, boxHit, breakables, cylinderHit, durability, gravity, lob, throwSpeed, type Breakable } from './ballistics'
+import { advance, boxHit, breakables, cylinderHit, durability, gravity, holdOver, lob, throwSpeed, type Breakable } from './ballistics'
 import { cover, force as spent, loads, skull, strike as volley, type Load } from './pellets'
 import { bodyHit, headshot, onHead } from './headZone'
 import { push, recover, rested, shovedBy, spend, type Brace } from './shove'
@@ -204,7 +206,7 @@ import { dress } from './clothes'
 import { box, carries, destitute, finds, pocket, search, turnUp } from './scavenge'
 import { calls, decoys, heard, quiet, snap, turned } from './decoys'
 import { horn, horns } from './horns'
-import { backBlast, burst, inBackBlast, kickback, launcherSites, muffled } from './launchers'
+import { backBlast, burst, inBackBlast, kickback, launcher, launcherSites, muffled, stays } from './launchers'
 
 // radius: blast reach in metres. feed: rounds load one at a time and
 // firing interrupts the reload, as with a tube magazine.
@@ -215,10 +217,11 @@ import { backBlast, burst, inBackBlast, kickback, launcherSites, muffled } from 
 // does to whatever it goes into, before it bursts. stock: rounds that come with
 // it besides the one loaded, and all there will ever be. single: thrown away
 // once it is empty. loud: how far off it is heard, in metres. afoot: fired
-// standing on one's own feet and from nothing else.
-export type Weapon={kind:string,mag:number,reload:number,range:number,delay:number,damage:number,radius:number,feed:boolean,speed:number,drag:number,direct?:number,stock?:number,single?:boolean,loud?:number,afoot?:boolean}
-type Entry=[string,number,number,number,number,number,{radius?:number,feed?:number,speed?:number,drag?:number,direct?:number,stock?:number,single?:number,loud?:number,afoot?:number}?]
-export const weapons:Record<string,Weapon>=Object.fromEntries(Object.entries(catalog.weapons as unknown as Record<string,Entry>).map(([k,[kind,mag,reload,range,delay,damage,extra]])=>[k,{kind,mag,reload,range,delay,damage,radius:extra?.radius??9,feed:!!extra?.feed,speed:extra?.speed??0,drag:extra?.drag??0,direct:extra?.direct,stock:extra?.stock,single:!!extra?.single,loud:extra?.loud,afoot:!!extra?.afoot}]))
+// standing on one's own feet and from nothing else. zero: how far off it still
+// strikes where its sights rest, in metres.
+export type Weapon={kind:string,mag:number,reload:number,range:number,delay:number,damage:number,radius:number,feed:boolean,speed:number,drag:number,direct?:number,stock?:number,single?:boolean,loud?:number,afoot?:boolean,zero?:number}
+type Entry=[string,number,number,number,number,number,{radius?:number,feed?:number,speed?:number,drag?:number,direct?:number,stock?:number,single?:number,loud?:number,afoot?:number,zero?:number}?]
+export const weapons:Record<string,Weapon>=Object.fromEntries(Object.entries(catalog.weapons as unknown as Record<string,Entry>).map(([k,[kind,mag,reload,range,delay,damage,extra]])=>[k,{kind,mag,reload,range,delay,damage,radius:extra?.radius??9,feed:!!extra?.feed,speed:extra?.speed??0,drag:extra?.drag??0,direct:extra?.direct,stock:extra?.stock,single:!!extra?.single,loud:extra?.loud,afoot:!!extra?.afoot,zero:extra?.zero}]))
 // Hand-thrown stock is used up. A launcher with a reload keeps a reserve.
 export const thrown=(w:Weapon)=>(w.kind==='throw'||w.kind==='blast')&&!w.reload
 // Whether caches, the dead and one's own pockets have anything for it.
@@ -503,13 +506,15 @@ const girth=(m:Zombie):number=>mindOf(m)?.hull?.(m).girth??(m.kind==='brood'?1.3
 //   they climb on each other, a body height at a time; once the pile is within
 //   reach of the edge they go up one after another.
 // - trek: each dusk part of the most crowded district sets off for the next.
+//   Those who heard a rocket trot to where it came from, as far as walk metres
+//   by the streets, till they are within near.
 export const horde={
  corpse:{life:240,cap:300,reach:22,eat:.025,burn:.3},
  spread:{gap:.9,chance:.3},
  temper:{night:1.25,heat:.82},
  pile:{body:.34,rate:.4,max:7,cap:30,climb:1.2,reach:1.3},
  knee:{damage:180,time:.95},
- trek:{hour:19.5,share:.12,max:60,speed:1.05,arrive:20},
+ trek:{hour:19.5,share:.12,max:60,speed:1.05,arrive:20,trot:1.3,near:8,walk:420},
 }
 export type Pile=Pos & {id:string,target:string,height:number,next:number,count:number}
 const elevation={shambler:1.64,runner:1.57,crawler:.55,heavy:2.04}
@@ -2438,7 +2443,10 @@ export class Simulation extends City{
   if(this.puppet)return
   for(const q of Object.values(this.state.players)){
    const d=Math.hypot(dist(q,a),Math.max(0,q.y-a.y,a.y-q.y-1.7))
-   if(q.hp>0&&q.inside===inside&&d<r&&(inside||this.visible({...at(a),y:a.y+.5},{...at(q),y:q.y+1},q.roof||roof)))this.injure(q,burst*(1-d/r),'Blast')
+   if(q.hp<=0||q.inside!==inside||d>=r)continue
+   // Felt out from them to it: at its end it may stand in the face of a wall.
+   const from={...at(q),y:q.y+1},x=a.x-from.x,y=a.y+.5-from.y,z=a.z-from.z,far=Math.hypot(x,y,z)
+   if(inside||this.gap(from,{x:x/far,y:y/far,z:z/far},far-.15,q.roof||roof)>=far-.15)this.injure(q,burst*(1-d/r),'Blast')
   }
  }
  // cause: how much of it this vehicle feels (src/toughness.ts). blow: where it
@@ -2913,12 +2921,39 @@ export class Simulation extends City{
    if(l.kind==='car'&&this.passing(m))continue
    if(m.hp<=0||m.inside!==(l.inside??'')||Math.abs(m.x-l.x)>l.radius||Math.abs(m.z-l.z)>l.radius||dist(m,l)>l.radius||this.spared(m))continue
    if(!m.alert)this.stale=true
-   // A rocket is not heard twice: they keep it in mind for as long as they have to walk.
-   m.alert=Math.max(m.alert,20,l.kind==='launch'&&!special.has(m.kind)?dist(m,l)/velocities[m.kind]*1.3:0)
+   // A rocket is not heard twice: they keep in mind where it was, and find their way.
+   if(l.kind==='launch'&&!special.has(m.kind)&&!m.roof&&!this.passing(m)){
+    m.trek={x:Math.round(l.x),y:Math.round(l.y),z:Math.round(l.z)}
+    delete m.meal
+    continue
+   }
+   m.alert=Math.max(m.alert,20)
    // Whatever it was at, or about to do: this comes first.
    if(near){m.drawn=2;delete m.meal;if(m.act!=='knee')calmDown(m)}
    else if(l.kind==='speaker'||l.kind==='flare'||l.kind==='show')m.drawn=1
    m.tx=l.x+(this.random()-.5)*wide;m.tz=l.z+(this.random()-.5)*wide
+  }
+ }
+ // The ways on foot to where rockets were fired, for those who heard one. Each is
+ // worked out a little every tick, and dropped once nobody goes by it.
+ private streets?:Ground
+ private routed=new Map<string,{way:Way,used:number}>()
+ private route(to:{x:number,y?:number,z:number}){
+  const id=to.x+'/'+to.z
+  let r=this.routed.get(id)
+  if(!r){
+   if(this.routed.size>3)return
+   const far=lures.launch.radius+5
+   r={way:new Way(this.streets??=new Ground(this),to,this.parked(to,far),2*Math.ceil(far/cell),horde.trek.walk),used:0}
+   this.routed.set(id,r)
+  }
+  r.used=this.state.tick
+  return r.way
+ }
+ private pave(){
+  for(const [id,{way,used}] of this.routed){
+   if(this.state.tick-used>300)this.routed.delete(id)
+   else if(!way.ready){way.spread(this.sight<=240?20:40);return}
   }
  }
  // ---- Grackle payloads ----
@@ -3293,20 +3328,29 @@ export class Simulation extends City{
   return {from,back,clear:this.stretch(from,back,backBlast.reach,p),wall:wall<backBlast.wall?wall:Infinity}
  }
  // How far it is open from here along dir, as far as `far`, before a wall, the
- // ground or a vehicle. In short steps: a wall may be thinner than those of visible().
+ // ground or a vehicle.
  private stretch(a:Pos,dir:Pos,far:number,p:Body){
-  const to=(d:number)=>({x:a.x+dir.x*d,y:a.y+dir.y*d,z:a.z+dir.z*d}),room=p.inside?this.rooms.get(p.inside):undefined
-  let clear=far,was=a
-  if(!room)for(const v of this.state.vehicles)if(Math.abs(v.x-a.x)<far+7&&Math.abs(v.z-a.z)<far+7){
-   const t=hullHit(a,to(far),v)
+  const to={x:a.x+dir.x*far,y:a.y+dir.y*far,z:a.z+dir.z*far}
+  let clear=far
+  if(!p.inside)for(const v of this.state.vehicles)if(Math.abs(v.x-a.x)<far+7&&Math.abs(v.z-a.z)<far+7){
+   const t=hullHit(a,to,v)
    if(t!==undefined)clear=Math.min(clear,t*far)
   }
-  for(let d=.25;d<=clear;d+=.25){
-   const q=to(d)
-   if(room?!open(room,q):!this.visible(was,q,p.roof)||this.solid(q.x,q.y,q.z,was,p.roof))return d-.25
+  return this.gap(a,dir,clear,p.roof,p.inside)
+ }
+ // The same for walls and the ground alone. In short steps: a wall may be thinner
+ // than those of visible(). That looks through the building of whoever stands on a
+ // roof, but nothing goes down through it, or into what stands up from it.
+ private gap(a:Pos,dir:Pos,far:number,roof:string,inside=''){
+  const room=this.rooms.get(inside),step=.1
+  const under=(q:Pos)=>{const top=this.roofTop(q.x,q.z,q.y);return !!top?.inside&&top.id===roof},over=!!roof&&!under(a)
+  let was=a
+  for(let d=step;d<=far;d+=step){
+   const q={x:a.x+dir.x*d,y:a.y+dir.y*d,z:a.z+dir.z*d}
+   if(room?!open(room,q):!this.visible(was,q,roof)||this.solid(q.x,q.y,q.z,was,roof)||over&&under(q))return d-step
    was=q
   }
-  return clear
+  return far
  }
  // What comes out of the back, on whoever stands behind and on the shooter.
  private vent(p:Player,{from,back,wall}:ReturnType<Simulation['rear']>,name:string){
@@ -3342,10 +3386,12 @@ export class Simulation extends City{
    const s=this.state
    // Firearms launch along the line of sight; thrown stock is lobbed onto
    // whatever the reticle rests on. Both then fly under gravity, and
-   // rounds lose speed to the air as they go.
+   // rounds lose speed to the air as they go. A rocket is slow, and its sights
+   // allow for what it drops on the way to where they rest.
    const luck=roll(p)
    const from=gun?at(gun):this.eyes(p),dir=gun?{x:Math.sin(gun.yaw)*Math.cos(gun.pitch),y:Math.sin(gun.pitch),z:-Math.cos(gun.yaw)*Math.cos(gun.pitch)}:thrown(w)?look(p):stray(look(p),scatter(p,name),luck)
    const v=thrown(w)?lob(from,this.aimPoint(p,w),throwSpeed(w.range),p.yaw,p.pitch):{x:dir.x*w.speed,y:dir.y*w.speed,z:dir.z*w.speed}
+   if(w.zero){const to=this.aimPoint(p,w,w.zero);holdOver(v,Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z),w.drag)}
    const craft=gun?undefined:this.craft(p)
    if(craft)this.convey(v,craft,dir,assist&&!thrown(w))
    const shot:Shot={id:this.next(),owner:p.id,name,...from,vx:v.x,vy:v.y,vz:v.z,travel:0,age:0,inside:p.inside,roof:p.roof,hits:[],cone:assist?.032:0,...(loads[name]?{cone:assist?.08:loads[name].open+.01,pellets:loads[name].pellets}:{})}
@@ -3934,7 +3980,7 @@ export class Simulation extends City{
     const n=Math.min(w.feed?1:w.mag,w.mag-loot.ammo,loot.reserve);loot.reserve-=n;loot.ammo+=n
     if(w.feed&&loot.ammo<w.mag&&loot.reserve){p.reload=w.reload;this.fx('reload',p,loot.name)}
    }
-  }else if((c.reload||!loot.ammo)&&loot.reserve&&loot.ammo<w.mag){
+  }else if((c.reload||!loot.ammo&&!(launcher(loot.name)&&p.cooldown>w.delay-stays))&&loot.reserve&&loot.ammo<w.mag){
    p.reload=w.reload;this.fx('reload',p,loot.name)
   }else if(c.fire&&!p.cooldown&&loot.ammo>0){
    p.cooldown=w.delay
@@ -3947,11 +3993,14 @@ export class Simulation extends City{
  }
  // Something used up for good leaves the player's gear.
  private discard(p:Player,i:number){
-  const a=p.gear[i]
+  const a=p.gear[i],single=weapons[a?.name]?.single&&i===p.slot
   if(!a||a.ammo||a.reserve||weapons[a.name].reload&&!weapons[a.name].single||p.gear.length<2)return
   p.gear.splice(i,1)
   if(i<p.slot)p.slot--
   p.slot%=p.gear.length
+  // After a spent tube a gun that fires, or at least something of use.
+  const able=(k:Item)=>!!(k.ammo||k.reserve),next=single?p.gear.find(k=>able(k)&&supplied(weapons[k.name]))??p.gear.find(able):undefined
+  if(next)p.slot=p.gear.indexOf(next)
  }
  // What the creatures' minds (src/creatures) may ask and do.
  readonly arena:Arena=this.stage()
@@ -4489,7 +4538,7 @@ export class Simulation extends City{
   // when the player is waiting at the mouth of the same garage.
   const sameDecks=parking&&target&&(target.roof===m.roof||
    (!target.roof&&!target.inside&&nearParkingGate(parking,target)))
-  const calm=distance>30&&!m.alert&&!sameDecks,period=distance>300?60:distance>180?30:2
+  const calm=distance>30&&!m.alert&&!sameDecks,period=distance<=180?2:m.trek?.y!==undefined?6:distance>300?60:30
   if(calm&&(s.tick+i)%period!==0)return
   const elapsed=calm?period/60:dt
   let routed=false
@@ -4539,11 +4588,19 @@ export class Simulation extends City{
    // Under a player on a low roof, join or start a climbing pile at the wall.
    if(!site&&!routed&&this.climbTo(m,target))return
   // Nobody on the way somewhere with all the others stops for a meal.
-  }else if(!this.passing(m)&&!this.spared(m)&&this.feed(m,elapsed,(s.tick+i)%240<elapsed*60)){
+  }else if(!this.passing(m)&&!this.spared(m)&&m.trek?.y===undefined&&this.feed(m,elapsed,(s.tick+i)%240<elapsed*60)){
    return
   }else if(m.trek&&!m.inside){
-   m.tx=m.trek.x;m.tz=m.trek.z
-   if(dist(m,m.trek)<horde.trek.arrive||s.pace&&!this.spared(m)&&!this.passing(m)&&this.baulked(m))delete m.trek
+   const {trek}=m,heard=trek.y!==undefined
+   if(heard&&(s.tick+i)%20<elapsed*60){
+    // One that is held up goes from cell to cell for a while, or round what is in its way.
+    const way=this.route(trek),was=this.headway.get(m)
+    if(was&&s.tick-was.since>90)was.slow=s.tick+240
+    const slow=(was?.slow??0)>s.tick,to=way&&(slow&&way.round(m,3,q=>this.walks(m,q))||way.next(m,slow?1:3))
+    if(to)m.way=[to.x,to.z];else delete m.way
+   }
+   [m.tx,m.tz]=heard&&m.way||[trek.x,trek.z]
+   if(dist(m,trek)<(heard?horde.trek.near:horde.trek.arrive)||(heard||s.pace&&!this.spared(m)&&!this.passing(m))&&this.baulked(m)){delete m.trek;delete m.way}
   }else if(!m.drawn&&!(this.passing(m)&&this.haste.has(m))&&stands(m,s.tick)){m.speed=0;this.ease(m,elapsed);return}
   else if((s.tick+i)%240<elapsed*60||dist(m,{x:m.tx,z:m.tz})<.2){
    m.tx=m.x+this.random()*12-6;m.tz=m.z+this.random()*12-6
@@ -4562,7 +4619,7 @@ export class Simulation extends City{
   else{const quick=active&&m.way?15:5;m.yaw+=clamp(turn,-elapsed*quick,elapsed*quick)}
   const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1
   const was=m.speed
-  m.speed=(active?mindOf(m)?.pace??velocities[m.kind]*tempo(m):m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit||m.stun?.15:1)*(m.blow?lunging(m):m.act==='burst'?burstPace:1)*this.temper()*heft
+  m.speed=(active?mindOf(m)?.pace??velocities[m.kind]*tempo(m):m.trek?m.trek.y===undefined?horde.trek.speed:velocities[m.kind]*tempo(m)+(m.kind==='runner'||m.kind==='crawler'?0:horde.trek.trot):.54)*(.92+.17*Math.sin(m.phase))*(m.hit||m.stun?.15:1)*(m.blow?lunging(m):m.act==='burst'?burstPace:1)*this.temper()*heft
   // Not while it is still turning round, or it would hurry the wrong way first.
   const haste=this.haste.get(m)
   if(haste&&!m.hit&&!m.stun)m.speed+=haste*Math.max(0,Math.cos(turn))
@@ -4602,13 +4659,19 @@ export class Simulation extends City{
  // What it did in between, a meal or a chase, doesn't count. The evening herd has
  // far to go and keeps at it.
  private baulked(m:Zombie){
-  if(dist(m,m.trek!)>90)return false
+  if(m.trek!.y===undefined&&dist(m,m.trek!)>90)return false
   const was=this.headway.get(m),{tick}=this.state
   if(was&&tick-was.last<150&&dist(was,m)<1.5){was.last=tick;return tick-was.since>1200}
-  this.headway.set(m,{x:m.x,z:m.z,since:tick,last:tick})
+  this.headway.set(m,{x:m.x,z:m.z,since:tick,last:tick,slow:was?.slow})
   return false
  }
- private headway=new WeakMap<Zombie,{x:number,z:number,since:number,last:number}>()
+ private headway=new WeakMap<Zombie,{x:number,z:number,since:number,last:number,slow?:number}>()
+ /** Whether a body gets from where it is to a place close by. */
+ walks(m:Zombie,to:Pos){
+  const body={...m},n=Math.ceil(dist(m,to)/.5)
+  for(let i=n;i>0;i--)if(this.arena.walk(body,(to.x-body.x)/i,(to.z-body.z)/i)<.6)return false
+  return dist(body,to)<1
+ }
  // The nearest wall within a few steps, for one that goes and stands at it.
  private toWall(m:Zombie){
   if(m.inside||m.roof)return
@@ -5491,6 +5554,7 @@ export class Simulation extends City{
   this.herd()
   this.burn()
   this.lure()
+  this.pave()
   if(s.tick%30===0)this.spot(players)
   this.climbing()
   this.migrate()

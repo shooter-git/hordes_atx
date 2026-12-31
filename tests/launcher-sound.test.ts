@@ -4,6 +4,7 @@ import { Sound } from '../src/audio'
 import bank from '../src/data/sfx.json'
 import { bazooka, rocketLauncher } from '../src/launchers'
 import { nerves } from '../src/nerves'
+import { letGo } from '../src/reloads'
 import type { Player, Sfx, Simulation } from '../src/sim'
 
 type Played = { key: string; t: number; gain: number; rate: number }
@@ -38,7 +39,7 @@ test('a rocket is heard blocks away, late, as a thump that comes back off the ho
 })
 
 test('the tube thrown away is heard once, whether or not there is another', () => {
-  const swings = (type: 'shot' | 'reload', reserve: number) => heard({ type, name: rocketLauncher }, 0, { mine: true, reserve }).played.filter((a) => a.key === 'swing' && a.t < 0.6).length
+  const swings = (type: 'shot' | 'reload', reserve: number) => heard({ type, name: rocketLauncher }, 0, { mine: true, reserve }).played.filter((a) => a.key === 'swing' && a.t < letGo).length
   assert.deepEqual([swings('shot', 0), swings('shot', 1), swings('reload', 1)], [1, 0, 1])
   assert.ok(heard({ type: 'foley', name: 'tube', gain: 1 }, 1).played.length)
 })

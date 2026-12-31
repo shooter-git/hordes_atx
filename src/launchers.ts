@@ -30,6 +30,9 @@ export const backBlast = {
   room: 20,
   most: 40,
 }
+// So long after the shot the tube stays on the shoulder and the eye on its sights,
+// to see the rocket strike. Only then is it taken down. Seconds.
+export const stays = 0.46
 // What the rocket itself does to a player at the middle of its burst.
 export const burst = 60
 // Fired indoors it comes out into the street through the door, and is heard

@@ -145,8 +145,8 @@ test('every reload runs its course: the hand goes out, and all is back in place 
         for (const m of [w.gun, w.left, w.right, ...w.parts.values()])
           for (const k of ['x', 'y', 'z', 'rx', 'ry', 'rz'] as const) assert.ok(Number.isFinite(m[k]) && Math.abs(m[k]) < 3, name)
         // Nothing jumps from one drawn frame to the next. A tube is swung about at
-        // up to 2.7 metres a second.
-        const most = Math.max(0.02, (2.7 * weapons[name].reload) / 240)
+        // up to 3 metres a second.
+        const most = Math.max(0.02, (3 * weapons[name].reload) / 240)
         assert.ok(Math.hypot(w.gun.x - last.gun.x, w.gun.y - last.gun.y, w.gun.z - last.gun.z) < most, name + ' ' + u)
         far = Math.max(far, w.leftFree, w.rightFree)
         last = w
@@ -166,12 +166,20 @@ test('a spent tube is let go before the next thing comes up, and handed on once'
   for (let i = 0; i < 60; i++) hands.update(p, 1 / 60, [])
   assert.ok(h.aim === 1 && !h.work.parts.get('load')?.hide)
   p.gear[0].ammo = 0
-  let loose = 0, tossed = 0, away = 0
+  let loose = 0, tossed = 0, away = 0, aimed = 0
   for (let t = 0; t < 1.6; t += 1 / 60) {
     // As the rules do it: gone from the bag once its delay is over.
     if (t > weapons[rocketLauncher].delay && p.gear.length > 1) p.gear.shift()
     hands.update(p, 1 / 60, t ? [] : [{ type: 'shot', id: 'p', name: rocketLauncher, x: 0, y: 0, z: 0 }])
     if (h.name === rocketLauncher) assert.ok(h.work.parts.get('load')?.hide, 'the round is out of it')
+    // The sights stay on what it was fired at until it has struck, and nothing
+    // crosses the middle of the view on the way down.
+    if (h.name === rocketLauncher) {
+      if (h.aim === 1) aimed = t
+      hands.updateWorldMatrix(true, false)
+      const mouth = hands.localToWorld(hands.muzzle.clone())
+      if (t > 0.6) assert.ok(mouth.z > 0 || mouth.y < 0.12 * mouth.z, `${t}: ${mouth.toArray()}`)
+    }
     if (h.loose) {
       loose++
       away = Math.max(away, h.loose.position.length())
@@ -182,7 +190,8 @@ test('a spent tube is let go before the next thing comes up, and handed on once'
       assert.ok(h.tossed.out.length() > 1.5)
     }
   }
-  assert.ok(loose > 12 && away > 0.3, `${loose} frames, ${away} m`)
+  assert.ok(aimed > 0.4 && aimed < 0.5, `${aimed} s`)
+  assert.ok(loose > 5 && away > 0.12, `${loose} frames, ${away} m`)
   assert.equal(tossed, 1)
   assert.ok(!h.loose && h.name === 'Pistol')
 })

@@ -6,8 +6,8 @@ import { howlerTune } from './creatures/howlerMind'
 import { dist } from './city'
 import { arms, electric, fitted, thermite, thrown, vehicles, type Player, type Pos, type Sfx, type Simulation, type Zombie } from './sim'
 import { cycles, horns, stretch } from './horns'
-import { audible, launcher } from './launchers'
-import { kinds, racked } from './reloads'
+import { audible, launcher, stays } from './launchers'
+import { kinds, letGo, racked } from './reloads'
 import { feelOf } from './recoil'
 import { follow, layers, takes, voices, type Motor } from './motors'
 import bank from './data/sfx.json'
@@ -626,7 +626,7 @@ export class Sound {
      this.rocket(b,t,blocks?'far':'fired')
      if(mine&&p.inside)nerves.ring=1
      // A spent one on its way off the shoulder, unless the next is to be heard as well.
-     if(w.single&&d<40&&!sim.state.players?.[e.id]?.gear.find(a=>a.name===e.name)?.reserve)this.play('swing',b,t+.44,.2,.6,mine)
+     if(w.single&&d<40&&!sim.state.players?.[e.id]?.gear.find(a=>a.name===e.name)?.reserve)this.play('swing',b,t+letGo-.16,.2,.6,mine)
     }else if(w.kind==='blast'){
      // A flare cartridge: a hollow pop, then the burning star.
      this.play('fireworks',b,t,.6,.7,true)
@@ -660,7 +660,7 @@ export class Sound {
     if(e.name==='Ammo')this.play('pickup',b,t,.55,.9,mine)
     else if(kind==='toss'){
      // One tube away, the next one up, and its sights out.
-     this.play('swing',b,t+.44,.2,.6,mine)
+     this.play('swing',b,t+letGo-stays-.16,.2,.6,mine)
      this.play('swing',b,t+r*.5,.18,.75)
      this.play('hit-blunt',b,t+r*.77,.16,.62)
      this.play('bolt',b,t+r*.86,.5,1.15,mine)

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { launcher } from './launchers'
+import { launcher, stays } from './launchers'
 import { feelOf } from './recoil'
 import { along, beats, between, cast, hump, idle, kinds, racked, reload, still, stroke, strokes, type Work } from './reloads'
 import { palm, thrust } from './shove'
@@ -304,7 +304,7 @@ export class Handling {
     this.string(name, busy, item.ammo, dt)
 
     // ---- Up to the eye ----
-    const wants = p.aim && !busy && !(spent && this.since > 0.16) && (gun || name === 'Chainsaw')
+    const wants = p.aim && !busy && !(spent && this.since > stays) && (gun || name === 'Chainsaw')
     this.aim = clamp(this.aim + (wants ? dt : -dt * 1.15) / sight.time, 0, 1)
     const a = this.aim * this.aim * (3 - 2 * this.aim), free = 1 - a
 

@@ -19,7 +19,7 @@ type Land = {
 /** Metres a cell. */
 export const cell = 2.5
 // Cells a side, so 130 m each way, and the longest walk it follows (metres).
-const side = 104
+const usual = 104
 const furthest = 150
 const shut = 65535
 // Half metres a step: along, and across the diagonal.
@@ -118,21 +118,26 @@ export class Way {
   ready = false
   private readonly i0: number
   private readonly j0: number
-  private readonly d = new Uint16Array(side * side).fill(shut)
+  private readonly d: Uint16Array
   // The level each was reached on: on a bridge, or on what goes under it.
-  private readonly h = new Float32Array(side * side)
+  private readonly h: Float32Array
   // Which of the steps led there.
-  private readonly by = new Uint8Array(side * side)
+  private readonly by: Uint8Array
   private rings: number[][] = Array.from({ length: slant + 1 }, () => [])
   private at = 0
   /** How many cells it leads through. */
   cells = 0
-  /** `keep`: ground to stay off, however open it is. */
+  /** `keep`: ground to stay off, however open it is. `side` and `most`: how many cells a side and how long a walk, where that is not enough. */
   constructor(
     private readonly ground: Ground,
     readonly to: Flat & { y?: number },
-    private readonly keep?: (x: number, z: number) => boolean
+    private readonly keep?: (x: number, z: number) => boolean,
+    private readonly side = usual,
+    private readonly most = furthest
   ) {
+    this.d = new Uint16Array(side * side).fill(shut)
+    this.h = new Float32Array(side * side)
+    this.by = new Uint8Array(side * side)
     this.i0 = Math.floor(to.x / cell) - side / 2
     this.j0 = Math.floor(to.z / cell) - side / 2
     // Someone on a low roof or against a wall is reached from the open ground round them.
@@ -170,13 +175,14 @@ export class Way {
   }
   /** Goes on with it until this many cells have been looked up or walked, and says whether it is done. */
   spread(look: number, walk = look * 16) {
-    const until = this.ground.looked + look
+    const until = this.ground.looked + look,
+      { side } = this
     while (!this.ready && this.ground.looked < until && walk > 0) {
       const ring = this.rings[this.at % this.rings.length]
       const c = ring.pop()
       if (c === undefined) {
         // An empty ring all the way round: everywhere it can get to is done.
-        if (++this.at > furthest * 2 || this.rings.every((r) => !r.length)) {
+        if (++this.at > this.most * 2 || this.rings.every((r) => !r.length)) {
           this.ready = true
           this.rings = []
         }
@@ -214,7 +220,8 @@ export class Way {
     return this.ready
   }
   private index(p: Flat) {
-    const i = Math.floor(p.x / cell) - this.i0,
+    const { side } = this,
+      i = Math.floor(p.x / cell) - this.i0,
       j = Math.floor(p.z / cell) - this.j0
     return i < 1 || j < 1 || i >= side - 1 || j >= side - 1 ? -1 : i * side + j
   }
@@ -226,7 +233,7 @@ export class Way {
     let d = this.d[c]
     if (d === shut)
       for (const [i, j] of steps) {
-        const n = c + i * side + j
+        const n = c + i * this.side + j
         if (p.y === undefined || Math.abs(p.y - this.h[n]) < 2) d = Math.min(d, this.d[n])
       }
     return d === shut ? Infinity : d / 2
@@ -239,7 +246,7 @@ export class Way {
       if (this.d[c] === shut) c = this.beside(c)[0] ?? c
       else {
         const [i, j] = steps[this.by[c]]
-        c -= i * side + j
+        c -= i * this.side + j
       }
     }
     if (this.d[c] === shut) return
@@ -247,7 +254,8 @@ export class Way {
   }
   // The cell and those round it that are on the way, the nearest to the end of it first.
   private beside(c: number) {
-    const i = (c / side) | 0,
+    const { side } = this,
+      i = (c / side) | 0,
       j = c % side
     if (i < 1 || j < 1 || i >= side - 1 || j >= side - 1) return []
     return [c, ...steps.map(([u, v]) => c + u * side + v)].filter((n) => this.d[n] !== shut).sort((a, b) => this.d[a] - this.d[b])
@@ -268,6 +276,7 @@ export class Way {
   }
   /** The other way: this many cells further off, along whatever leads there. */
   away(p: Flat, ahead: number): Pos | undefined {
+    const { side } = this
     let c = this.index(p)
     if (c < 0) return
     if (this.d[c] === shut) c = this.beside(c).pop() ?? c
@@ -289,11 +298,12 @@ export class Way {
     return this.d[c] === shut ? undefined : this.spot(c)
   }
   private spot(c: number): Pos {
-    return { x: (this.i0 + ((c / side) | 0) + 0.5) * cell, y: this.h[c], z: (this.j0 + (c % side) + 0.5) * cell }
+    return { x: (this.i0 + ((c / this.side) | 0) + 0.5) * cell, y: this.h[c], z: (this.j0 + (c % this.side) + 0.5) * cell }
   }
   /** One of its cells, by a number from 0 to 1. */
   pick(r: number): Pos & { walk: number } {
-    const c = Math.min(side * side - 1, Math.floor(r * side * side))
+    const all = this.d.length,
+      c = Math.min(all - 1, Math.floor(r * all))
     return { ...this.spot(c), walk: this.d[c] === shut ? Infinity : this.d[c] / 2 }
   }
 }
