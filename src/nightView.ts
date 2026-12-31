@@ -139,6 +139,8 @@ float tube(vec3 c){
   float leaf=max(0.,c.g-max(c.r,c.b))/(c.r+c.g+c.b+.04);
   return min(1.,dot(c,vec3(.5,.42,.08))*(1.+1.1*smoothstep(.03,.14,leaf)));
 }
+// Alpha is 0 for what is held near, 0.9 for a body, which is never a lamp, and else 1.
+float close(float a){return clamp(1.-a/.9,0.,1.);}
 `
 // A quarter as wide and high: red the light, green what is a lamp, blue what is
 // held close. Every pixel of the sixteen is read, or a far lamp would twinkle.
@@ -149,7 +151,7 @@ void main(){
   ivec2 at=ivec2(gl_FragCoord.xy)*4,edge=textureSize(view,0)-1;float s=0.,lamp=0.,near=0.;
   for(int i=0;i<16;i++){
     vec4 t=texelFetch(view,min(at+ivec2(i%4,i/4),edge),0);vec3 c=seen(t.rgb);
-    s+=tube(c);near+=clamp(1.-t.a,0.,1.);lamp+=smoothstep(bulb,bulb+.02,dot(c,vec3(.4,.45,.15)));
+    s+=tube(c);near+=close(t.a);lamp+=smoothstep(bulb,bulb+.02,dot(c,vec3(.4,.45,.15)))*smoothstep(.92,.98,t.a);
   }
   // Six pixels make a whole lamp. A star is one or two, and gets no disc.
   gl_FragColor=vec4(s/16.,clamp((lamp-2.)*.25,0.,1.),near/16.,1.);
@@ -198,8 +200,8 @@ void main(){
   vec2 at=(gl_FragCoord.xy-square.xy)/square.z,q=at-.5;float r=2.*length(q);
   if(r>1.){gl_FragColor=vec4(0.,0.,0.,1.);return;}
   vec4 t=texture2D(view,at),w=texture2D(wide,at);
-  float s=tube(seen(t.rgb)),own=clamp(1.-t.a,0.,1.),over=smoothstep(.04,.9,w.a);
-  s=mix(mix(s,(w.g-w.b)/max(.04,1.-w.a),own),w.b/max(.02,w.a),over);
+  float s=tube(seen(t.rgb)),own=close(t.a),over=smoothstep(.04,.9,w.a);
+  s=mix(mix(s,(w.g-w.b)/max(.04,1.-w.a),own),min(.6,w.b/max(.02,w.a)),over);
   vec4 a=texelFetch(held,ivec2(0),0),b=texelFetch(held,ivec2(1,0),0);
   vec2 quick=a.rg+a.ba/255.,slow=b.rg+b.ba/255.;
   float mean=max(quick.r,slow.r),wash=min(.85,look.z+min(.4,slow.g));

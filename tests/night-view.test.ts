@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { nightLight, noLamp } from '../src/actorLight'
 import { darkUniforms, moonlight, nightSky } from '../src/darkness'
 import { shine } from '../src/eyeshine'
 import { FriendLamps } from '../src/friendLamps'
@@ -260,7 +261,10 @@ test('the goggles draw the street once, square and brighter than it is, and leav
 test('what is held is out of focus in the goggles, and what lies on the ground is not', () => {
   patchHeat()
   const { dithering_fragment: code } = T.ShaderChunk
-  assert.match(code, /#if \(defined\(HELD\)\|\|defined\(GRIPPED\)\)&&defined\(OPAQUE\)[\s\S]*heatOn\.x<0\.&&dot\(vViewPosition,vViewPosition\)<1\.5\)gl_FragColor\.a=0\./)
+  assert.match(code, /#ifdef OPAQUE[\s\S]*#if defined\(HELD\)\|\|defined\(GRIPPED\)[\s\S]*heatOn\.x<0\.&&dot\(vViewPosition,vViewPosition\)<1\.5\)gl_FragColor\.a=0\./)
+  // Pale skin close to the goggles' own lamp is as bright as a street lamp. It gets no disc.
+  assert.match(code, /heatOn\.x<0\.&&heat>=0\.\)gl_FragColor\.a=\.9;/)
+  assert.ok(nightLight.includes(noLamp) && noLamp.includes('heatOn.x < 0.) heat = 0.;'))
   // A thermal camera is the only thing over nothing: a mere "is it on" would take goggles for one.
   for (const name of ['lake.ts', 'heatShade.ts', 'signArt.ts']) assert.doesNotMatch(readFileSync('src/' + name, 'utf8'), /!heatUniforms\.heatOn|heatOn\.x!=0/)
 })
