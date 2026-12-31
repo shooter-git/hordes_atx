@@ -1,5 +1,6 @@
 import type { ZoomStep } from './focus'
 import { bars } from './glyphs'
+import { asked, offered } from './lamp'
 import { stops } from './balloonKits'
 import { arc, openCraft, reachOf } from './openCraft'
 import { slowClock, usualClock } from './opening'
@@ -23,6 +24,8 @@ export const defaults: Record<string, string> = {
   shove: 'KeyV',
   turn: 'KeyT',
   horn: 'KeyH',
+  lamp: 'KeyG',
+  goggles: 'KeyN',
   // In the aircraft: the next payload on the Fire trigger.
   arm: 'KeyX',
   // Held: everything the quiet interface leaves out.
@@ -211,6 +214,13 @@ export class Input {
   // A thumb on Power also banks as it slides to either side.
   private lever = -1
   private leverX = 0
+  // The lamp or the goggles, or whichever of the two the one button of a touch
+  // screen now offers; and when the last such press was, or the picture could
+  // be made to flicker.
+  private wish?: 'lamp' | 'goggles' | 'offered'
+  private wished = -Infinity
+  /** Told of a press on the lamp where it always burns. */
+  indoors = () => {}
   // A quick turn-around asked for, and one under way: how many steps of it
   // are done, and to which side.
   private about = false
@@ -242,6 +252,10 @@ export class Input {
       }
       if (s === 'arm') {
         this.edges.arm = 1
+        return
+      }
+      if (s === 'lamp' || s === 'goggles' || s === 'offered') {
+        this.want(s)
         return
       }
       this.held.add(s)
@@ -389,6 +403,7 @@ export class Input {
         ['power', 'Burn', '70%', '40%'],
         ['jump', 'Jump', '25%', '9%'],
         ['horn', 'Horn', '18%', '26%'],
+        ['lamp', 'Lamp', '21%', '82%'],
         ['map', 'Map', '12%', '82%'],
         ['pause', bars, '3%', '82%'],
       ]
@@ -469,7 +484,7 @@ export class Input {
           this.leverX = e.clientX
         }
         if (s === 'aim') this.aim = !this.aim
-        else tap(s)
+        else tap(s === 'lamp' ? 'offered' : s)
       }
     }
     // A held finger, on Fire or dragging to look, otherwise brings up iOS's
@@ -515,6 +530,7 @@ export class Input {
       if (e.type !== 'pointercancel') return
       if (s === 'aim') this.aim = false
       if (s === 'zoom-step') this.zoomStep = 0
+      if (s === 'lamp') this.wish = undefined
       if (s === 'jump' || s === 'fire' || s === 'use' || s === 'cycle' || s === 'shove') delete this.edges[s]
     }
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
@@ -540,6 +556,12 @@ export class Input {
       } catch {
         /* drag aiming */
       }
+  }
+  private want(what: 'lamp' | 'goggles' | 'offered') {
+    const now = performance.now()
+    if (now - this.wished < 350) return
+    this.wished = now
+    this.wish = what
   }
   look(x: number, y: number, gain: number) {
     const focus = this.aim || this.held.has('aim') || this.btn[6]
@@ -615,6 +637,7 @@ export class Input {
     this.fireDrag.clear()
     this.edges = {}
     this.about = false
+    this.wish = undefined
     this.spin.side = 0
     this.aim = false
     this.zoomStep = 0
@@ -664,7 +687,12 @@ export class Input {
       if (press(11)) this.edges.shove = true
       // RB is the throttle in an open craft, so LB alone goes round the gear.
       if (press(4) || (press(5) && !this.open)) this.edges.cycle = press(4) && !this.open ? -1 : 1
-      if (press(15)) this.edges.arm = 1
+      // Aboard, right goes round the kits, so up does what the touch button does.
+      if (press(15)) {
+        if (this.vehicle) this.edges.arm = 1
+        else this.want('goggles')
+      }
+      if (press(12) && !this.canZoom) this.want(this.vehicle ? 'offered' : 'lamp')
       if (press(1)) this.about = true
     } else {
       if (press(12) || press(13)) this.nav(press(12) ? 'ArrowUp' : 'ArrowDown')
@@ -697,6 +725,11 @@ export class Input {
     this.wheel = driving ? this.wheel + Math.min(turnIn, Math.max(-turnIn, steer - this.wheel)) : 0
     const e = this.edges
     this.edges = {}
+    if (this.wish) {
+      e.head = this.wish === 'offered' ? offered(p) : asked(p, this.wish)
+      if (!e.head && this.wish === 'lamp') this.indoors()
+      this.wish = undefined
+    }
     return {
       yaw: this.yaw,
       pitch: this.pitch,

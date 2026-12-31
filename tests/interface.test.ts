@@ -561,6 +561,73 @@ test('what comes out of the back of a shoulder tube is told of before the first 
   assert.deepEqual(learnt, ['tube'])
 })
 
+test('the lamp is told of when it has been seen, and the goggles once they are found', async () => {
+  const { sim, s, p, congress } = await setup(20),
+    goals = new Goals(),
+    { teacher } = goals,
+    learnt: string[] = [],
+    can = { out: true, down: true },
+    pass = (seconds: number, events: Partial<Sfx>[] = []) => {
+      for (let i = 0; i < seconds * 60; i++) goals.step(sim, p, i ? [] : (events as Sfx[]), 1 / 60, false, false, can)
+    },
+    saw = (name: string) => ({ type: 'saw', id: 'z1', name }) as const
+  teacher.learnt = (id) => learnt.push(id)
+  congress.count = 200
+  s.remaining = 900
+  teacher.begin(false, ['quiet', 'horn', 'turn'])
+  pass(12)
+  // A friend's lamp is no news of theirs.
+  pass(2, [saw('another')])
+  assert.equal(teacher.showing, undefined)
+  // Nor is it said while the one button of a phone would do something else.
+  can.out = false
+  pass(11, [saw(p.id)])
+  assert.equal(teacher.showing, undefined)
+  // And by then it is old.
+  can.out = true
+  pass(2)
+  assert.equal(teacher.showing, undefined)
+  pass(2, [saw(p.id)])
+  assert.equal(teacher.showing, 'lamp')
+  for (const text of Object.values(teacher.words!)) plain(text)
+  p.unlit = true
+  pass(1)
+  assert.deepEqual([teacher.showing, learnt], [undefined, ['lamp']])
+  can.down = false
+  p.goggles = 'up'
+  pass(5)
+  assert.equal(teacher.showing, undefined)
+  can.down = true
+  pass(3)
+  assert.equal(teacher.showing, 'goggles')
+  assert.match(teacher.words!.keys, /^\[goggles\] for the goggles/)
+  p.goggles = 'down'
+  pass(1)
+  assert.deepEqual([teacher.showing, learnt], [undefined, ['lamp', 'goggles']])
+})
+
+test('when the power fails it is said where there are goggles, or that the only light is theirs', async () => {
+  for (const goggles of [undefined, 'up'] as const) {
+    const { sim, s, p } = await setup(33.9),
+      goals = new Goals()
+    if (goggles) p.goggles = goggles
+    goals.step(sim, p, [], 0.2)
+    assert.ok(!goals.moment)
+    s.hours = 34.01
+    goals.step(sim, p, [], 0.2)
+    const { title, text } = { ...(goals as Goals).moment! }
+    assert.equal(title, 'The power is out')
+    assert.match(text, goggles ? /only light on the street is yours/ : /Dell Seton Medical Center/)
+    plain(text)
+    // Once, and not to whoever comes back to a run in which it is long out.
+    const later = new Goals()
+    later.step(sim, p, [], 0.2)
+    s.hours = 34.1
+    later.step(sim, p, [], 0.2)
+    assert.equal(later.moment, undefined)
+  }
+})
+
 test('a tip waits for the lessons and for a district cleared, and is still there after them', async () => {
   const { sim, s, p } = await setup(),
     goals = new Goals(),
@@ -611,6 +678,8 @@ test('the words are for what is in hand, and with no key for it they say where t
   assert.equal(wording(words, 'touch', () => false), words.touch)
   // The page of controls has both for each, and says more about them below.
   for (const device of ['keys', 'pad', 'touch'] as const) for (const what of ['Turn around', 'Horn']) assert.ok(how(device, (a) => a).includes('<dt>' + what + '</dt>'), device + ' ' + what)
+  for (const [device, rows] of [['keys', ['Headlamp', 'Night vision goggles']], ['pad', ['Headlamp', 'Night vision goggles']], ['touch', ['Headlamp and goggles']]] as const)
+    for (const what of rows) assert.ok(how(device, (a) => a).includes('<dt>' + what + '</dt>'), device + ' ' + what)
   // Talking is spoken of only where there is someone to talk to.
   for (const device of ['keys', 'pad', 'touch'] as const)
     for (const voice of [false, true]) assert.equal(how(device, (a) => a, voice).includes('Talk to friends'), voice, device)
@@ -623,6 +692,7 @@ test('the words are for what is in hand, and with no key for it they say where t
   const usual: Record<string, string | undefined> = { turn: 'T', horn: 'H', arm: 'X', jump: 'Space', sprint: 'Shift', forward: 'W', left: 'A', back: 'S', right: 'D' }
   assert.match(help((a) => usual[a]), /To turn right around, press T, B on a pad/)
   assert.match(help((a) => usual[a]), /have a horn: hold H, B on a pad/)
+  assert.match(help((a) => (a === 'lamp' ? 'G' : usual[a])), /Put it out with G, D-pad up or Lamp out/)
   assert.match(help((a) => usual[a]), /Fly with WASD or the left stick; Space, A or Up climbs, Shift, LB/)
   const other = help((a) => ({ ...usual, turn: undefined, horn: 'G', forward: 'Up' })[a])
   assert.match(other, /press its key \(not set\), B on a pad/)

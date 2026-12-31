@@ -2,9 +2,10 @@
 // played; and words for a district cleared or a night lasted. All of it is read
 // from the run's own state, so a save or a friend's page needs nothing more.
 import { dist } from './city'
+import { outageHour } from './gridPower'
 import { horns } from './horns'
 import { hunting, reachOf } from './hunting'
-import { afterDark, dark, sunrise } from './lamp'
+import { afterDark, dark, lampOn, sunrise } from './lamp'
 import { launcher } from './launchers'
 import { compass, crowded, few, inWords, last, metres, opening, side } from './placeWords'
 import { atArmsLength, push } from './shove'
@@ -166,6 +167,35 @@ const turn: Lesson = {
   done: (t) => t.turned,
   when: (t) => t.bitten > 0,
 }
+// As it happens, and to somebody who can do something about it there and then.
+const lamp: Lesson = {
+  id: 'lamp',
+  say: {
+    keys: 'The infected saw your headlamp. [lamp] puts it out',
+    pad: 'The infected saw your headlamp. [D-pad up] puts it out',
+    touch: 'The infected saw your headlamp. [Lamp out] puts it out',
+    keyless: 'The infected saw your headlamp. Choose a key to put it out in Controls',
+  },
+  stays: 8,
+  foot: true,
+  tip: true,
+  done: (_, p) => !lampOn(p),
+  when: (t, p) => t.seen > 0 && t.out && !p.inside,
+}
+const goggles: Lesson = {
+  id: 'goggles',
+  say: {
+    keys: '[goggles] for the goggles. Your lamp goes out, and you can still shoot',
+    pad: '[D-pad right] for the goggles. Your lamp goes out, and you can still shoot',
+    touch: '[Goggles] puts them on. Your lamp goes out, and you can still shoot',
+    keyless: 'Your lamp goes out with the goggles on, and you can still shoot. Choose a key for them in Controls',
+  },
+  stays: 8,
+  foot: true,
+  tip: true,
+  done: (_, p) => p.goggles === 'down',
+  when: (t, p) => !!p.goggles && t.down,
+}
 const behind = 'Fire it with no wall and no friend close behind you: the blast out of the back hurts'
 const tube: Lesson = {
   id: 'tube',
@@ -201,6 +231,9 @@ type Now = {
   busy: boolean
   /** The middle of the screen is taken, or their hands are: held fast, or helping a friend up. */
   covered: boolean
+  /** The lamp can be put out, and the goggles lowered, with one press: always, but for a button that offers something else. */
+  out: boolean
+  down: boolean
 }
 export class Teacher {
   /** Told once they know it all, to remember it. */
@@ -224,6 +257,10 @@ export class Teacher {
   pressed = 0
   /** Seconds more that a bite is fresh, for someone on foot. */
   bitten = 0
+  /** Seconds more that it is fresh that their headlamp has been seen. */
+  seen = 0
+  out = true
+  down = true
   /** At the wheel of something with a horn. */
   horned = false
   /** They have turned right around. */
@@ -239,8 +276,8 @@ export class Teacher {
   /** For a first run the lessons, for any other only that the screen is quiet now, and for both the tips: whatever isn't among those `known`. */
   begin(first: boolean, known: readonly string[] = [quiet.id]) {
     // At the wheel the horn is the first thing to know.
-    const left = [...(first ? [...lessons, horn, chart] : [quiet, horn]), turn, tube, camera].filter((l) => !known.includes(l.id))
-    Object.assign(this, { on: left.some((l) => !l.tip), time: 0, afoot: 0, had: {}, walked: 0, ran: 0, full: 1, charted: false, looked: false, calm: false, pressed: 0, bitten: 0, horned: false, turned: false, left, at: undefined, pause: 1.2, shown: 0, words: undefined })
+    const left = [...(first ? [...lessons, horn, chart] : [quiet, horn]), turn, lamp, goggles, tube, camera].filter((l) => !known.includes(l.id))
+    Object.assign(this, { on: left.some((l) => !l.tip), time: 0, afoot: 0, had: {}, walked: 0, ran: 0, full: 1, charted: false, looked: false, calm: false, pressed: 0, bitten: 0, seen: 0, horned: false, turned: false, left, at: undefined, pause: 1.2, shown: 0, words: undefined })
   }
   /** Which of them is up. */
   get showing() {
@@ -257,6 +294,9 @@ export class Teacher {
     if (afoot) this.afoot += dt
     this.calm = !!now.calm
     this.horned = !!now.horned
+    this.out = now.out ?? true
+    this.down = now.down ?? true
+    this.seen = events.some((e) => e.type === 'saw' && e.name === p.id) ? 10 : Math.max(0, this.seen - dt)
     this.pressed = now.close ? 2.5 : Math.max(0, this.pressed - dt)
     this.bitten = afoot && events.some((e) => e.id === p.id && e.type === 'hurt') ? 10 : afoot ? Math.max(0, this.bitten - dt) : 0
     const gun = p.gear[p.slot]
@@ -397,8 +437,8 @@ export class Goals {
         return aim ? { title: 'Clear ' + inWords(aim.name), text: left(sim, i) } : { title: 'Clear every district', text: '' }
     }
   }
-  /** Every frame. `busy`: something is being said beside what is said here; `telling`: and it is of what is coming, so all of this waits. */
-  step(sim: Simulation, p: Player, events: Sfx[], dt: number, busy = false, telling = false) {
+  /** Every frame. `busy`: something is being said beside what is said here; `telling`: and it is of what is coming, so all of this waits. `can`: what a press does on a touch screen (Now). */
+  step(sim: Simulation, p: Player, events: Sfx[], dt: number, busy = false, telling = false, can: Partial<Pick<Now, 'out' | 'down'>> = {}) {
     const s = sim.state
     // A friend's page takes its clock from whoever runs the game, and a little
     // step back is no other run.
@@ -428,6 +468,7 @@ export class Goals {
       horned: !!car && car.hp > 0 && !!horns[car.name],
       busy: busy || !!this.news,
       covered: !!this.moment || telling || !!p.held || !!p.helping,
+      ...can,
     })
     this.hush = this.teacher.words ? 1 : Math.max(0, this.hush - dt)
     if (this.moment && (this.momentLeft -= dt) <= 0) this.moment = undefined
@@ -461,6 +502,9 @@ export class Goals {
     const dawn = 24 + sunrise
     if (this.hour < dawn && s.hours >= dawn && p.hp > 0 && s.remaining)
       this.announce('You lasted the night', count(s.sectors.filter((a) => a.count).length, 'district') + ' to take back.')
+    const outage = s.outage ?? outageHour
+    if (this.hour < outage && s.hours >= outage && p.hp > 0)
+      this.announce('The power is out', p.goggles ? 'Tonight the only light on the street is yours.' : 'There are night vision goggles at Dell Seton Medical Center.')
     this.hour = s.hours
     // The district being cleared: the one the fight is in, kept until it is won.
     if (this.aim < 0 || !s.sectors[this.aim]?.count) this.aim = s.sectors.indexOf(nearest(s, p))

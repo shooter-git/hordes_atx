@@ -722,20 +722,20 @@ test('an action whose usual key was taken has none, says so, and can be given on
   assert.equal(named('reload'), 'Not set')
   assert.equal(bound('reload'), false)
   input.remap = 'reload'
-  key('KeyG')
-  assert.equal(named('reload'), 'G')
+  key('KeyJ')
+  assert.equal(named('reload'), 'J')
   // Two that both have one change places, as ever.
   input.remap = 'reload'
   key('KeyR')
-  assert.deepEqual([named('reload'), named('shove')], ['R', 'G'])
+  assert.deepEqual([named('reload'), named('shove')], ['R', 'J'])
 })
 
 test('no key does two things to begin with, and whoever had one of the new ones on something else keeps it', async (t) => {
   await controls(t)
   const { bound, cfg, defaults, key: named, loadPrefs } = await import('../src/input')
   assert.equal(new Set(Object.values(defaults)).size, Object.keys(defaults).length)
-  const { turn: _, horn: __, status: ___, talk: ____, ...older }: Record<string, string> = defaults
-  for (const [action, code, newcomer] of [['reload', 'KeyT', 'turn'], ['map', 'KeyH', 'horn'], ['cycle', 'Tab', 'status'], ['use', 'KeyB', 'talk']]) {
+  const { turn: _, horn: __, status: ___, talk: ____, lamp: _____, goggles: ______, ...older }: Record<string, string> = defaults
+  for (const [action, code, newcomer] of [['reload', 'KeyT', 'turn'], ['map', 'KeyH', 'horn'], ['cycle', 'Tab', 'status'], ['use', 'KeyB', 'talk'], ['shove', 'KeyG', 'lamp'], ['reload', 'KeyN', 'goggles']]) {
     localStorage.getItem = () => JSON.stringify({ keys: { ...older, [action]: code } })
     loadPrefs()
     assert.equal(cfg.keys[action], code)
@@ -798,4 +798,115 @@ test('what a player has learnt is read from every game that kept it, and the one
   for (const action of Object.keys(liveKeys)) assert.equal(typeof there.keys[action], 'string', action)
   there.learnt = { ...there.learnt, horn: true }
   assert.deepEqual(known(there), ['turn', 'quiet', 'horn'])
+})
+
+test('the lamp and the goggles have a key, a pad button and one touch button, and each says how it should be', async (t) => {
+  const { input, p, key, press, release } = await controls(t)
+  const { Input } = await import('../src/input')
+  let clock = 1000,
+    told = 0
+  const now = performance.now
+  performance.now = () => clock
+  t.after(() => (performance.now = now))
+  input.indoors = () => told++
+  const head = () => {
+      const h = input.command(p).head
+      // Said once.
+      assert.equal(input.command(p).head, undefined)
+      clock += 400
+      return h
+    },
+    by = (code: string) => {
+      key(code)
+      key(code, false)
+      return head()
+    }
+  assert.equal(by('KeyG'), 'out')
+  // Nothing to lower yet.
+  assert.equal(by('KeyN'), undefined)
+  p.unlit = true
+  assert.equal(by('KeyG'), 'lit')
+  p.goggles = 'up'
+  assert.equal(by('KeyN'), 'down')
+  p.goggles = 'down'
+  assert.equal(by('KeyN'), 'up')
+  assert.equal(by('KeyG'), 'lit')
+  // Where it always burns, the key says so.
+  Object.assign(p, { goggles: undefined, inside: 'hall' })
+  // Whatever was held at the door is let go there.
+  input.command(p)
+  assert.equal(told, 0)
+  assert.equal(by('KeyG'), undefined)
+  assert.equal(told, 1)
+  Object.assign(p, { inside: '', unlit: undefined })
+  input.command(p)
+  // Hammered or held, it does not make the picture flicker.
+  let count = 0
+  for (let i = 0; i < 60; i++) {
+    key('KeyG', true, i > 0)
+    if (i % 2) key('KeyG', false)
+    if (input.command(p).head) count++
+    clock += 1000 / 60
+  }
+  assert.ok(count > 0 && count <= 3, String(count))
+  clock += 1000
+
+  // One button on glass: out, then the goggles for who has them, then light.
+  const tap = () => {
+    press('lamp', 4)
+    release(4)
+    return head()
+  }
+  assert.equal(tap(), 'out')
+  p.unlit = true
+  assert.equal(tap(), 'lit')
+  p.goggles = 'up'
+  assert.equal(tap(), 'down')
+  p.goggles = 'down'
+  assert.equal(tap(), 'lit')
+  // A tap the phone takes away again asks for nothing.
+  press('lamp', 4)
+  release(4, 'pointercancel')
+  assert.equal(head(), undefined)
+
+  const pads = Input.gamepads
+  t.after(() => (Input.gamepads = pads))
+  const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }))
+  Input.gamepads = () => [{ connected: true, axes: [0, 0, 0, 0], buttons } as unknown as Gamepad]
+  const push = (n: number) => {
+    buttons[n].pressed = true
+    input.poll()
+    const c = input.command(p)
+    buttons[n].pressed = false
+    input.poll()
+    clock += 400
+    return [c.head, c.arm]
+  }
+  Object.assign(p, { goggles: 'up', unlit: undefined, vehicle: '' })
+  input.aboard(undefined)
+  assert.deepEqual([push(12), push(15)], [['out', undefined], ['down', undefined]])
+  // Zooming, up is the zoom.
+  input.canZoom = true
+  assert.deepEqual(push(12), [undefined, undefined])
+  input.canZoom = false
+  // Aboard, right goes round the kits, and up does what the touch button does.
+  p.vehicle = 'car'
+  input.aboard({ name: 'Sedan' } as Vehicle)
+  input.command(p)
+  assert.deepEqual([push(12), push(15)], [['out', undefined], [undefined, 1]])
+  p.unlit = true
+  assert.deepEqual(push(12), ['down', undefined])
+  p.goggles = 'down'
+  assert.deepEqual(push(12), ['lit', undefined])
+})
+
+test('the README names the keys the game begins with', async (t) => {
+  await controls(t)
+  const { defaults } = await import('../src/input')
+  const { readFileSync } = await import('node:fs')
+  const readme = readFileSync('README.md', 'utf8'),
+    letter = (action: string) => defaults[action].replace('Key', '')
+  for (const [row, action] of [['Headlamp on or off', 'lamp'], ['Night vision goggles, once found', 'goggles'], ['Shove', 'shove'], ['Reload', 'reload'], ['Turn right around', 'turn']])
+    assert.ok(readme.includes('| ' + row + ' | ' + letter(action) + ' |'), row)
+  assert.ok(readme.includes('**' + letter('lamp') + '** puts it out'))
 })

@@ -72,6 +72,7 @@ const p = () => sim.state.players[local],
   sound = new Sound()
 const input = new Input(menu, navigate)
 input.moved = ui.moved
+input.indoors = () => ui.indoors(p())
 let graphics: ReturnType<typeof meter> | undefined
 let time = 0,
   debt = 0,
@@ -528,7 +529,7 @@ function frame(now: number) {
     )
   }
   input.magnification = view.focus.scale
-  ui.hud(sim, p(), input, view.camera, events, dt, view.focus)
+  ui.hud(sim, p(), input, view.camera, events, dt, view.focus, { gloom: view.gloom, washed: view.washed })
   sound.update(sim, p(), events)
   if (now - looked > 500) {
     looked = now
@@ -698,7 +699,7 @@ const ready = (spaces ? spaces.shown().then(city) : city())
           play,
           // The interface over a frame that a bench has drawn itself.
           hud: (from: Partial<Input>, events: Sfx[]) =>
-            ui.hud(sim, p(), Object.assign(Object.create(input) as Input, from), view.camera, events, 1 / 60, view.focus),
+            ui.hud(sim, p(), Object.assign(Object.create(input) as Input, from), view.camera, events, 1 / 60, view.focus, { gloom: view.gloom, washed: view.washed }),
           pause: () => menu('pause'),
           bind: (id: string) => {
             if (sim.state.players[id]) {
