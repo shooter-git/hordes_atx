@@ -36,6 +36,23 @@ async function boot(page: Page, quality = 'Low', players = 1, profile = players 
   await expect(page.locator('#play')).toBeVisible()
 }
 
+// Which of a touch screen's buttons and words lie over each other or off its edge, and whether `must` is among them.
+const overlaps = (page: Page, must: string) => page.evaluate(must => {
+  const nodes = [...document.querySelectorAll<HTMLElement>('#touch button,#stick,#top,#health,#ammo,#heading,#prompt,#lesson,#bearing')]
+    .filter(el => el.offsetWidth)
+  const bad:string[] = nodes.some(el => el.matches(must)) ? [] : ['no ' + must]
+  for (const [i,a] of nodes.entries()) {
+    const r=a.getBoundingClientRect()
+    if (r.top<0 || r.left<0 || r.bottom>innerHeight+.1 || r.right>innerWidth+.1) bad.push(a.id||a.className)
+    for (const b of nodes.slice(i+1)) {
+      const v=b.getBoundingClientRect()
+      if (r.top<v.bottom && r.bottom>v.top && r.left<v.right && r.right>v.left)
+        bad.push([a.id||a.className,b.id||b.className].join(' / '))
+    }
+  }
+  return bad
+}, must)
+
 async function frames(page: Page, count: number) {
   await page.evaluate(async n => {
     for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame)
@@ -482,28 +499,36 @@ test.describe('touch', () => {
     for (const [width,height] of [[320,568],[390,844],[768,1024],[568,320],[740,360],[844,390]]) {
       await page.setViewportSize({width,height})
       await frames(page,2)
-      const errors = await page.evaluate(() => {
-        const nodes = [...document.querySelectorAll<HTMLElement>('#touch button,#stick,#top,#health,#ammo,#heading,#prompt,#lesson,#bearing')]
-          .filter(el => el.offsetWidth)
-        const bad:string[] = nodes.some(el => el.matches('.lamp')) ? [] : ['no lamp']
-        for (const [i,a] of nodes.entries()) {
-          const r=a.getBoundingClientRect()
-          if (r.top<0 || r.left<0 || r.bottom>innerHeight+.1 || r.right>innerWidth+.1) bad.push(a.id||a.className)
-          for (const b of nodes.slice(i+1)) {
-            const v=b.getBoundingClientRect()
-            if (r.top<v.bottom && r.bottom>v.top && r.left<v.right && r.right>v.left)
-              bad.push([a.id||a.className,b.id||b.className].join(' / '))
-          }
-        }
-        return bad
-      })
-      expect(errors, width + ' × ' + height).toEqual([])
+      expect(await overlaps(page, '.lamp'), width + ' × ' + height).toEqual([])
       if (width===390 || width===568) await capture(page, info, width===390 ? 'portrait.png' : 'landscape.png')
     }
     await page.locator('#touch .pause').tap()
     await page.locator('#save').tap()
     await page.locator('#resume').tap()
     await expect(page.locator('#stick')).toBeVisible()
+  })
+  test('with the thermal imager at the eye no button lies over another', async ({page}, info) => {
+    await boot(page, 'Low', 1, false)
+    await page.locator('#play').tap()
+    await expect(page.locator('#stick')).toBeVisible({timeout: 90_000})
+    await page.evaluate(() => {
+      const s = atx.sim.state, p = s.players[atx.local]
+      s.zombies = []
+      s.infiltration = false
+      p.gear[1] = {name:'Thermal imager',ammo:100,reserve:0}
+      p.slot = 1
+    })
+    await expect(page.locator('#ammo')).toContainText('100%')
+    await page.locator('#touch .aim').tap()
+    await expect(page.locator('#zoom-step')).toBeVisible()
+    await lampUp(page)
+    // Where the buttons lie is the page's own doing: spare it drawing the street again.
+    await page.evaluate(() => { window.requestAnimationFrame = () => 0 })
+    for (const [width,height] of [[844,390],[740,360],[568,320],[390,844],[320,568]]) {
+      await page.setViewportSize({width,height})
+      expect(await overlaps(page, '.lamp'), width + ' × ' + height).toEqual([])
+      if (height<=390) await capture(page, info, 'imager-' + width + '.png')
+    }
   })
   test('two taps turn a player around, and a driver has a horn', async ({page}, info) => {
     // Two to three minutes on GitHub's machines, which draw all of it in software.
@@ -575,22 +600,7 @@ test.describe('touch', () => {
     for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [568, 320], [740, 360], [844, 390]]) {
       await page.setViewportSize({width, height})
       await frames(page, 2)
-      const errors = await page.evaluate(() => {
-        const nodes = [...document.querySelectorAll<HTMLElement>('#touch button,#stick,#top,#health,#ammo,#heading,#prompt,#lesson,#bearing')]
-          .filter(el => el.offsetWidth)
-        const bad: string[] = nodes.some(el => el.matches('.lamp')) ? [] : ['no lamp']
-        for (const [i, a] of nodes.entries()) {
-          const r = a.getBoundingClientRect()
-          if (r.top < 0 || r.left < 0 || r.bottom > innerHeight + .1 || r.right > innerWidth + .1) bad.push(a.id || a.className)
-          for (const b of nodes.slice(i + 1)) {
-            const v = b.getBoundingClientRect()
-            if (r.top < v.bottom && r.bottom > v.top && r.left < v.right && r.right > v.left)
-              bad.push([a.id || a.className, b.id || b.className].join(' / '))
-          }
-        }
-        return bad
-      })
-      expect(errors, width + ' × ' + height).toEqual([])
+      expect(await overlaps(page, '.lamp'), width + ' × ' + height).toEqual([])
       if (width === 390 || width === 568) await capture(page, info, width === 390 ? 'driving-portrait.png' : 'driving-landscape.png')
     }
     await fit({}, '')

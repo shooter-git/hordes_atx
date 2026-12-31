@@ -2575,6 +2575,8 @@ export class Simulation extends City{
   if((cause==='crash'||cause==='ram')&&fitted(v,'runflat')){v.hp=Math.max(Math.min(v.hp,gear.runflat.floor),v.hp-amount*gear.runflat.crash);return}
   v.hp=Math.max(0,v.hp-amount)
   if(!v.hp){
+   // Burnt out, it has nothing left to sound its alarm or flash its lights with.
+   this.state.lures=this.state.lures?.filter(l=>l.id!=='car:'+v.id)
    if(v.air?.sling)this.letGo(v,v.air)
    if(v.slung){
     const carrier=this.state.vehicles.find(a=>a.id===v.slung)

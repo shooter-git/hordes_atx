@@ -27,6 +27,15 @@ function stance(material: T.Material) {
   return held
 }
 
+/** Stands in, for a rehearsal, for what is out of sight until it is needed. */
+export function twin(o: T.Mesh) {
+  const many = o as T.InstancedMesh
+  if (!many.isInstancedMesh) return new T.Mesh(o.geometry, o.material)
+  const one = new T.InstancedMesh(o.geometry, o.material, 1)
+  if (many.instanceColor) one.setColorAt(0, new T.Color())
+  return one
+}
+
 /**
  * Runs `draw`, a frame of `stage` as the game draws it, without drawing. Then,
  * a step each, every material is compiled for the target, lights and way of

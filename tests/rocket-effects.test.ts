@@ -101,3 +101,13 @@ test('a spent tube strikes the ground, comes to rest flat and goes in the end', 
     assert.equal(tubes.live, 0)
   }
 })
+
+test('A rehearsal has one of everything a first shot throws about, drawn the way the real one is', () => {
+  const effects = new Effects(),
+    kinds = effects.children.filter((o): o is T.Mesh => o instanceof T.Mesh),
+    shape = (o: T.Mesh) => [(o.material as T.Material).uuid, o.geometry.uuid, !!(o as T.InstancedMesh).isInstancedMesh, !!(o as T.InstancedMesh).instanceColor].join()
+  // Out of sight until they are needed, the pools themselves are passed over.
+  assert.ok(kinds.length >= 6)
+  assert.deepEqual(effects.sample().map(shape).sort(), kinds.map(shape).sort())
+  assert.ok(effects.sample().every((o) => o.visible))
+})
