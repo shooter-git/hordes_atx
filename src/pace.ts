@@ -1229,7 +1229,8 @@ export class Pacing {
       found = [...this.lurking].some((m) => m.hp <= 0 || m.hit) || there.some((m) => dist(m, p) < 18 && !this.hidden.get(m))
     if (!found && (tick - this.sounded < table.pack.apart * second || (since < k.most * second && !(this.full && since > k.rest * second && (busy || tick - this.full > k.patience * second))))) return
     this.last = tick
-    const list = there.slice(0, n),
+    // And whoever has been come upon, however many are nearer on foot.
+    const list = there.filter((m, i) => i < n || dist(m, p) < 18),
       most = far.get(list[list.length - 1])!
     for (const m of list) {
       this.freed.set(m, tick + (k.call + (most - far.get(m)!) / (4.7 + k.rush * this.keen())) * second)
@@ -1354,7 +1355,8 @@ export class Pacing {
         const free = tick >= (this.freed.get(m) ?? Infinity),
           waits = own && this.packs && m.kind === 'runner' && !free,
           on = waits && !seen && walk < Infinity ? way!.next(m, 3) : undefined
-        if (seen ? waits && this.lurking.has(m) && d > 18 : on && d > table.pack.near && (walk < table.pack.walk || this.seen(on, players, 130))) this.lurking.add(m)
+        // Come upon, it stays until `pack` has seen that too, or it would come without a call.
+        if (seen ? waits && this.lurking.has(m) : on && d > table.pack.near && (walk < table.pack.walk || this.seen(on, players, 130))) this.lurking.add(m)
         else this.lurking.delete(m)
         const creeps = this.lurking.has(m) && d > 21 && !this.eyed(m, players)
         if ((this.lurking.has(m) && !creeps) || (own && to && !seen && !free && !slow && d > 14 && walk < this.rank - 4)) {
