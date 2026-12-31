@@ -416,6 +416,8 @@ class Lines {
   readonly hidden = new Set<string>()
   /** Pages at work on a long picture at this tick: they hear nothing, and then all of it at once. */
   readonly busy: { [id: string]: (tick: number) => boolean } = {}
+  /** And at the ticks at which the next picture comes before what has come in. */
+  readonly deaf: { [id: string]: (tick: number) => boolean } = {}
   /** Ticks under way, for each message anew. */
   way = () => 1.5
   readonly said: { from: string; body: { s: number; c: unknown[]; k?: number }; to: string }[] = []
@@ -491,7 +493,7 @@ class Lines {
     const owed: { [id: string]: number } = {}
     for (let i = 0; i < ticks; i++) {
       this.tick++
-      const due = this.wire.filter((m) => m.at <= this.tick && !this.busy[m.to]?.(this.tick))
+      const due = this.wire.filter((m) => m.at <= this.tick && !this.busy[m.to]?.(this.tick) && !this.deaf[m.to]?.(this.tick))
       this.wire = this.wire.filter((m) => !due.includes(m))
       for (const m of due) m.go()
       await null
@@ -638,13 +640,18 @@ made('a host whose page stands still for a moment does not take a long way for a
 })
 
 made('a slow host sends a snapshot with every picture, or as many as the line carries', {}, async () => {
-  for (const [rate, from, to, share] of [[undefined, 7, 15, 0.98], [undefined, 10, 30, 0.98], [0.4, 10, 30, 0.85], [0.4, 7, 15, 0.48]] as const) {
+  // At every other picture or so the next one is begun before anything that came in is heard.
+  for (const [rate, from, to, late, share] of [
+    [undefined, 7, 15, 0, 0.98], [undefined, 7, 15, 0.5, 0.98], [undefined, 20, 40, 0.5, 0.98], [0.4, 10, 30, 0, 0.85], [0.4, 7, 15, 0, 0.48], [0.6, 10, 30, 0.5, 0.85],
+  ] as const) {
     const lines = await Lines.open(['p1', 'p2'], rate ? { p2: rate } : {}),
       roll = dice(7),
       drawn = new Set<number>()
     for (let t = 1; t < 60 * 60; t += Math.floor(from + roll() * (to - from))) drawn.add(t)
     lines.way = () => 5 + (roll() - 0.5) * 4.8
+    const deaf = new Set([...drawn].filter(() => roll() < late))
     lines.busy.p1 = (t) => !drawn.has(t)
+    lines.deaf.p1 = (t) => deaf.has(t)
     await lines.go(60 * 50)
     const { list, age } = lines.to('p2', 60 * 10),
       pictures = [...drawn].filter((t) => t >= 60 * 10 && t <= lines.tick).length

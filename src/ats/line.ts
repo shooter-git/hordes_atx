@@ -12,14 +12,20 @@ export const usual = 1 / 10
 /** And at most. */
 const widest = 0.5
 // So much longer there and back than at its best, and too many are leaving; no
-// more than this, and there is room for more.
-const crowded = 0.18
-const free = 0.11
+// more than this, and there is room for more. A twentieth of a second less than
+// is meant, as a trip is taken for the least it can have been (`came`).
+const crowded = 0.13
+const free = 0.06
 // The oldest without an answer has been away so much longer than at best: wait
 // for it, though not for ever, as it may have been lost. One more every half a
 // second would be more than a very thin line carries, or one that three share.
 const stuck = 0.7
 const lost = 3
+// Or so many have none, and nothing at all has been heard since: a page that takes
+// long over its pictures may not have come to listening yet.
+const many = 6
+// What is heard within so long of each other came in one go.
+const together = 0.01
 // The best of the last so many seconds, which is never taken to be longer than this.
 const memory = 30
 const longest = 1
@@ -33,6 +39,9 @@ export class Line {
   private away: { tick: number; at: number }[] = []
   private trips: { at: number; took: number }[] = []
   private took = 0
+  // When they were last heard, and the time before that.
+  private heard = -Infinity
+  private before = -Infinity
 
   /** `since`: seconds into the time between two, so that all who get ten a second get them with the same picture. */
   constructor(private since = 0) {}
@@ -45,7 +54,9 @@ export class Line {
   due(now: number, passed: number) {
     this.since += passed
     if (this.since < this.every) return false
-    if (this.tells && this.away.length && now - this.away[0].at > this.best + stuck && now - this.last < lost) return false
+    const [oldest] = this.away,
+      waits = this.best + stuck
+    if (this.tells && oldest && now - this.last < lost && (this.heard - oldest.at > waits || (this.away.length > many && now - oldest.at > waits))) return false
     this.since %= this.every
     return true
   }
@@ -58,18 +69,21 @@ export class Line {
   }
 
   /**
-   * The one of this tick is the newest they have. The word of it may have lain
-   * here for up to `waited` seconds, while this page was at work on a picture:
-   * that is not the line's doing.
+   * The one of this tick is the newest they have. They say so twenty times a
+   * second, and what counts is when they had last said otherwise. Since then
+   * this page may have been at work on a long picture, or two, while the word
+   * lay here: that is not the line's doing.
    */
-  came(tick: number, now: number, waited = 0) {
+  came(tick: number, now: number) {
     this.tells = true
+    if (now - this.heard > together) this.before = this.heard
+    this.heard = now
     const one = this.away.find((a) => a.tick === tick)
     this.away = this.away.filter((a) => a.tick > tick)
     if (!one) return
     this.trips = this.trips.filter((a) => now - a.at < memory)
     this.trips.push({ at: now, took: now - one.at })
-    const took = Math.max(this.best, now - one.at - waited),
+    const took = Math.max(this.best, this.before - one.at),
       over = took - this.best
     this.took += (took - this.took) * (this.took ? 0.2 : 1)
     if (over > crowded) this.every = Math.min(widest, this.every * (1 + Math.min(0.25, (over - crowded) / 1.5)))

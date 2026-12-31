@@ -174,9 +174,6 @@ export class Together {
   // Of those far off, the last one each player was told of.
   private turn = new Map<string, number>()
   private beat = 0
-  // By the clock: when this page set to work on the last picture, and on the one it is at.
-  private woke = 0
-  private began = 0
   // Everyone else: commands not yet sent, and where they left the player.
   private outbox: Packed[] = []
   private seq = 0
@@ -583,7 +580,6 @@ export class Together {
   commands(sim: Simulation, local: string, command: Command): { [id: string]: Command | Command[] } {
     if (sim !== this.sim || !this.run || this.run.ended) return { [local]: command }
     if (this.owns()) {
-      this.began ||= seconds()
       const all: { [id: string]: Command | Command[] } = { [local]: command }
       for (const [id, q] of this.queues) {
         const p = sim.state.players[id]
@@ -628,8 +624,6 @@ export class Together {
         this.dropped += 1000
         this.events.splice(0, 1000)
       }
-      this.woke = this.began || seconds()
-      this.began = 0
       this.snapshots(sim, local, passed)
       this.beat = (this.beat + passed) % usual
       this.share(sim)
@@ -703,7 +697,7 @@ export class Together {
 
   private receive(from: string, body: Input) {
     if (!this.owns() || !this.sim?.state.players[from] || !Array.isArray(body?.c)) return
-    if (typeof body.k === 'number') this.line(from).came(body.k, seconds(), seconds() - this.woke)
+    if (typeof body.k === 'number') this.line(from).came(body.k, seconds())
     let q = this.queues.get(from)
     if (!q) this.queues.set(from, (q = { list: [], last: {}, seq: body.s - 1, dry: 0 }))
     body.c.forEach((c, i) => q.list.push({ seq: body.s + i, c: unpackCommand(c) }))
@@ -1515,18 +1509,20 @@ function keepTo(v: Pose, c: Course, dt: number, k: number, turns = true) {
   v.yaw += spin * on
   follow(v, { x: c.x + whole.x * t + c.gone.x, y: c.y + c.vy * t + c.gone.y, z: c.z + whole.z * t + c.gone.z, yaw: c.yaw + spin * t }, k)
 }
-// Someone running at a player, carried on past them: back to arm's length on the side they came from.
+// Someone running at a player, carried on past them: back to arm's length on the side they came from,
+// or to where the owner has them if that is nearer.
 const arm = 1.45
 function stopAt(m: Pose, p: Pose, c: Course) {
-  if (Math.abs(p.y - m.y) > 2 || Math.hypot(c.x - p.x, c.z - p.z) < arm) return
+  if (Math.abs(p.y - m.y) > 2) return
+  const least = Math.min(arm, Math.hypot(c.x - p.x, c.z - p.z))
   const wx = m.x - c.x,
     wz = m.z - c.z,
     way = wx * wx + wz * wz
   if (way < 1e-4) return
   const t = Math.max(0, Math.min(1, ((p.x - c.x) * wx + (p.z - c.z) * wz) / way))
   const off = Math.hypot(c.x + wx * t - p.x, c.z + wz * t - p.z)
-  if (off >= arm) return
-  const s = Math.max(0, t - Math.sqrt(arm * arm - off * off) / Math.sqrt(way))
+  if (off >= least) return
+  const s = Math.max(0, t - Math.sqrt(least * least - off * off) / Math.sqrt(way))
   m.x = c.x + wx * s
   m.z = c.z + wz * s
 }
