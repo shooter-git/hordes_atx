@@ -23,7 +23,7 @@ import { setupOf } from '../opening'
 import { newPace, type Pace } from '../pace'
 import { home } from '../saves'
 import { Line, usual } from './line'
-import { known, rescue, species, type Command, type Guest, type Kind, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
+import { arms, known, rescue, species, type Command, type Guest, type Kind, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
 import { gear as kits } from '../upgrades'
 import {
   extraKeys,
@@ -160,6 +160,11 @@ const slow = 0.3
 const astray = 1e-4
 // What a shot does here it does for the owner with the same command, give or take so many ticks.
 const doubt = 8
+// But a bolt flies by the owner's ticks. Commands that had to wait there are used
+// two and three a tick, and are past the hit before it lands. So with a bow the
+// ticks count, and by how many the owner was behind at the most, lately: half a
+// second more than now, and that fades by so many a second.
+const fades = 6
 // If it missed there they get up, and are where the owner has them after so long (seconds).
 const rise = 0.5
 // A correction larger than this (metres) is made at once, not eased in.
@@ -200,8 +205,10 @@ export class Together {
   // Those far off: where the owner has them, the seconds left to get there, and when that was heard.
   // `more`: nothing was yet, and one of so many snapshots has to say it is still there.
   private distant = new Map<string, Far & { left: number; at: number; more?: number }>()
-  // Whom this player has killed here, with the command it was done by.
-  private felled = new Map<string, number>()
+  // Whom this player has killed here, with the command it was done by. How many
+  // ticks the owner was behind with the commands at the most, lately.
+  private felled = new Map<string, { at: number; bolt: boolean }>()
+  private behind = -Infinity
   // Vehicles others drive: where the owner last had each, and its way since the time before.
   private cars = new Map<string, Course>()
   // How many more of the infected may be looked at with this picture (`runOn`).
@@ -649,7 +656,8 @@ export class Together {
     }
     for (const e of events)
       if (e.type === 'hit' && e.kill && e.by === local) {
-        this.felled.set(e.id, this.seq)
+        const p = sim.state.players[local]
+        this.felled.set(e.id, { at: this.seq, bolt: arms(p?.gear[p.slot]?.name)?.kind === 'bolt' })
         const course = this.targets.get(e.id)
         if (course) course.lies = true
       }
@@ -1083,7 +1091,11 @@ export class Together {
     // takes to act on a command: the ones sent but not yet used.
     const gap = (hd.h - this.clock) * hd.sp,
       lag = Math.min(0.35, Math.max(0, this.seq - snap.a) * tick)
-    if (snap.a > this.begun) this.shortest = Math.min(this.shortest, Math.max(1, this.seq - snap.a) * tick)
+    if (snap.a > this.begun) {
+      this.shortest = Math.min(this.shortest, Math.max(1, this.seq - snap.a) * tick)
+      const now = hd.t - snap.a
+      this.behind = Math.max(now, Math.min(now + patience, this.behind - gap * fades))
+    }
     const apart = this.now - this.shown
     this.apart += (apart - this.apart) * (this.apart ? 0.2 : 1)
     this.shown = this.now
@@ -1164,7 +1176,7 @@ export class Together {
           dress(m, r, snap.zx[r.id])
           Object.assign(m, { dead: Math.max(dead + gap, r.dead) }, fell && { fell })
           if (r.dead > lain) this.felled.delete(r.id)
-        } else if (snap.a < shot + doubt) {
+        } else if (!this.used(r.id, snap)) {
           m.dead += gap
           // How they go on meanwhile is for when they get up.
           this.targets.set(r.id, { ...course, lies: true })
@@ -1194,7 +1206,7 @@ export class Together {
         if (m && m.hp > 0 && d > radius - edge) this.distant.set(id, { id, kind: m.kind, up: true, x: m.x, y: m.y, z: m.z, left: 0, at: this.now, ...(d <= radius && { more: soon }) })
         this.targets.delete(id)
       }
-    if (hd.fr) this.afar(unpackFar(hd.fr, center).filter((r) => !seen.has(r.id)), s.zombies, byId, snap.a)
+    if (hd.fr) this.afar(unpackFar(hd.fr, center).filter((r) => !seen.has(r.id)), s.zombies, byId, snap)
     let kept = 0
     for (const m of s.zombies) {
       const lies = m.hp <= 0 && !seen.has(m.id)
@@ -1222,9 +1234,15 @@ export class Together {
       events.push({ type, id, name, x, y, z, ...(by ? { by } : {}), ...(kill ? { kill: true } : {}), ...(spot.length === 3 ? { spot: spot as [number, number, number] } : {}) } as Sfx)
   }
 
+  // Whether the owner must have used the shot by which this one fell here.
+  private used(id: string, { a, hd }: Snapshot) {
+    const shot = this.felled.get(id)
+    return !shot || (shot.bolt ? hd.t - this.behind : a) >= shot.at + doubt
+  }
+
   // Those too far off to be told of in full: each goes on to where it is said to
   // be, in about the time until it is said again.
-  private afar(list: Far[], all: Zombie[], byId: Map<string, Zombie>, ack: number) {
+  private afar(list: Far[], all: Zombie[], byId: Map<string, Zombie>, snap: Snapshot) {
     for (const r of list) {
       const m = byId.get(r.id)
       if (!m) {
@@ -1244,7 +1262,7 @@ export class Together {
       }
       if (m.hp <= 0) {
         // Hit here, and not where the owner had them.
-        if (ack < (this.felled.get(r.id) ?? -Infinity) + doubt) continue
+        if (!this.used(r.id, snap)) continue
         Object.assign(m, { hp: full(m.kind), dead: 0 })
         delete m.fell
         this.felled.delete(r.id)
@@ -1421,6 +1439,7 @@ export class Together {
   private unknown() {
     this.newest = this.hosts = undefined
     this.quickest = this.shortest = Infinity
+    this.behind = -Infinity
     this.delay = this.apart = 0
     this.begun = this.seq
     this.shown = this.now

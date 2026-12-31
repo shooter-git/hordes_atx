@@ -1104,6 +1104,40 @@ made('one that gets up again after a shot that missed for the host runs to where
   }
 })
 
+made('whoever falls to a bolt falls once, though the commands reach the host in a heap', {}, async () => {
+  for (const [gun, flight, hits] of [['Crossbow', 14, true], ['Compound bow', 20, true], ['Crossbow', 14, false], ['Pistol', 0, true]] as const) {
+    const { lines, sim, copy, m, fell } = await chased('shambler', 24),
+      host = lines.at.get('p1')!.together as unknown as { queues: Map<string, { seq: number }> },
+      friend = lines.at.get('p2')!.together as unknown as { seq: number }
+    lines.way = () => 6
+    for (const s of [sim, copy]) Object.assign(s.state.players.p2, { gear: [{ name: gun, ammo: 5, reserve: 5 }], slot: 0 })
+    await lines.go(120)
+    // The line stands still for a moment just as the friend shoots, and the host works it off two and three commands a tick.
+    const from = lines.tick,
+      shot = friend.seq + 1,
+      up = [true]
+    lines.deaf.p1 = (t) => t < from + 31
+    let used = Infinity
+    await lines.go(
+      150,
+      () => {
+        if (used === Infinity && host.queues.get('p2')!.seq >= shot) used = lines.tick
+        if (hits && lines.tick >= used + flight) Object.assign(m, { hp: 0, dead: (lines.tick - used - flight + 1) / 60 })
+      },
+      () => {
+        const z = copy.state.zombies.find((a) => a.id === m.id)!
+        if (lines.tick === from + flight + 1) fell(z)
+        up.push(z.hp > 0)
+      },
+    )
+    assert.ok(used > from + 25 && used < from + 40, `the host used it after ${used - from} ticks`)
+    const changes = up.filter((v, i) => i && v !== up[i - 1]).length
+    assert.equal(changes, hits ? 1 : 2, `with a ${gun} it fell and got up ${changes} times`)
+    // One that was missed does not lie there for long.
+    if (!hits) assert.ok(up.lastIndexOf(false) - up.indexOf(false) < 60, `for ${up.lastIndexOf(false) - up.indexOf(false)} ticks`)
+  }
+})
+
 made('one first told of from far off takes as much and wears the same as for the host', {}, async () => {
   const { lines, sim, copy, m, at, fell } = await chased('heavy', 240),
     { together } = lines.at.get('p2')!,
