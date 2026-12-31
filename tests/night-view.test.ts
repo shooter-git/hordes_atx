@@ -294,7 +294,7 @@ test('what is held is out of focus in the goggles, and what lies on the ground i
 
 test('the eyes of one that has seen you show far down the street, and no others', () => {
   const at = (d: number, keen: boolean, tubes = false) => shine(d, 1, 1, 1, keen, tubes)
-  assert.ok(at(70, true) > 0.05 && at(50, true) > 0.4)
+  assert.ok(at(70, true) > 0.05 && at(50, true) > 0.9)
   assert.equal(at(86, true), 0)
   assert.equal(at(31, false), 0)
   assert.equal(at(12, true), at(12, false))

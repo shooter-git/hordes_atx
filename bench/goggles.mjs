@@ -211,6 +211,8 @@ await p.evaluate(async () => {
     if (name) P.gear[P.slot] = { ...P.gear[P.slot], name: name.replace('+', ''), ammo: name.includes('Double') ? 2 : 9, reserve: 50 }
   }
   window.set = (place, light, item, frames = 40) => {
+    // The same bodies each time, or two pictures of one place could not be told apart by the light alone.
+    next = 1
     for (const id of Object.keys(s.players)) if (id !== P.id) delete s.players[id]
     s.hours = hours[light]
     s.fires = []

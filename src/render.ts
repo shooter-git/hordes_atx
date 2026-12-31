@@ -1200,7 +1200,8 @@ export class GameView {
     this.mates.update(sim, p, cam, this.gloomy, dt, this.quality >= 2, haze, lines, (id, at, turned) => this.horde.head(id, at, turned))
     this.contacts.update(sim, p, this.props, this.city.paving, this.horde.soles, haze)
     unstage?.()
-    this.hands.dim = this.goggled ? 0.35 : 1
+    // Straight to the screen, light added to finished colours is stronger: there a flash went on and off beneath the darkened picture.
+    this.hands.dim = !this.goggled ? 1 : this.quality >= 2 && this.composer ? 0.35 : 0.04
     this.hands.update(p, dt, events)
     this.grip.scale.set(this.focus.close, this.focus.close, 1)
     const sway = this.hands.handling

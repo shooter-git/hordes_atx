@@ -27,7 +27,9 @@ void main() {
   c.xyz += mat3(viewMatrix) * across.xyz * corner.z * clamp(1.9 * dot1, ${half}, .072);
   // In front of its own face.
   c.xyz *= 1. - .12 / far;
-  float size = max(.0095, 1.42 * dot1);
+  // Past the lamp's own reach only those of one that has seen you are left, and
+  // on a phone they were less than a dot: they are to be noticed.
+  float size = max(.0095, mix(1.42, 1.95, smoothstep(30., 42., far)) * dot1);
   c.xy += corner.xy * size;
   vAt = corner.xy;
   // The lamp still shows a face at ten metres: there they have to outdo it.
@@ -49,7 +51,7 @@ void main() {
 
 const smooth = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b)
 const fades = (d: number, keen: boolean, tubes: boolean) =>
-  tubes ? 1 - smooth(24, 44, d) : keen ? (1 - 0.4 * smooth(16, 31, d)) * (1 - smooth(60, 85, d)) : 1 - smooth(16, 31, d)
+  tubes ? 1 - smooth(24, 44, d) : keen ? 1 - smooth(60, 85, d) : 1 - smooth(16, 31, d)
 /**
  * How bright a pair is: `d` metres off, `facing` how squarely it looks at you
  * and `aim` how squarely your lamp points at it (cosines), `dark` how dark it
