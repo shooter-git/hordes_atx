@@ -1655,9 +1655,9 @@ article a {
 #touch :is(.use, .shove)[hidden] {display:none}
 /* Over Reload, beside Use. */
 #touch .shove {background:#b8431fcc}
-/* With the imager in the hands a phone's buttons keep off its screen. */
+/* With the imager in the hands a phone's buttons keep off its screen: Zoom goes over the stick. */
 @media (max-height: 500px) and (orientation: landscape) {
-  #touch:is([data-eye=on], [data-eye=off]) #zoom-step {left:max(122px, 14.5%)}
+  #touch:is([data-eye=on], [data-eye=off]) #zoom-step {left:calc(6% + 53px);bottom:calc(max(19%, 5vh + 62px) + 116px)}
 }
 @media (max-width: 480px) and (orientation: portrait) {
   #touch[data-driving=false]:is([data-eye=on], [data-eye=off]) .fire {bottom:calc(28% - 36px) !important}
@@ -1699,6 +1699,7 @@ article a {
 }
 @media (max-width: 700px) and (orientation: landscape) {
   #touch #zoom-step {left:177px}
+  #touch:is([data-eye=on], [data-eye=off]) #zoom-step {left:calc(4% + 53px)}
   #touch #stick {left:4%}
 }
 

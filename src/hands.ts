@@ -6,6 +6,7 @@ import { Coated } from './coatings'
 import { contactShade, movingShade, ownShade } from './contactShade'
 import { rake, supportFits, supportOffset, type Fit, type SupportFit } from './fit'
 import { MuzzleFlash } from './flash'
+import { twin } from './shaders'
 import { flexible } from './flex'
 import { armor, model } from './gear'
 import { glove } from './gloves'
@@ -157,6 +158,7 @@ export class Hands extends T.Group {
       out.add(this.held.clone())
     }
     this.nameHeld = ''
+    out.add(twin(this.flash))
     return out
   }
   // Learn the model: which parts it has and where its working points are.
