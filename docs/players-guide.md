@@ -137,7 +137,25 @@ Friends, vehicles, entrances, the paramotor and the balloon are marked too.
 - **Rounds on the dead.** One in 14 carries some, and one in two of those in uniform. Walk over the box. It is always for the gun that needs it most.
 - **Ammo caches.** There are 31, and each fills every gun you carry.
 - **Nothing left.** With every weapon empty, get 15 m clear of them and stand still for six seconds. You find one load in your pockets.
+- **Look for warmth.** [A thermal imager](#the-thermal-imager) shows the freshly turned in the dark and through smoke. Not the old ones.
 - **Night.** Your headlamp comes on by itself and reaches 46 m. Their eyes shine back at you.
+
+### The thermal imager
+
+A camera like the ones firefighters carry. There are two in the city, in every run: one lies on Trinity Street before the engine doors of Fire Station 1, the other inside Fire Station 2 on West Martin Luther King Jr. Boulevard. It takes a place among your weapons, and you can't shoot while it is in your hands.
+
+| Action | Keyboard & mouse | Gamepad | Touch |
+| --- | --- | --- | --- |
+| Hold it to your eye | Right click | LT | Look |
+| Swap black and white | Left click | RT | Invert |
+| 1× or 2× | Wheel or + / − | D-pad up / down | Zoom |
+
+- **What it shows:** the city in cold greys, and whatever is warm in amber and white. Fires, running engines and your friends show too. Darkness and smoke don't matter to it.
+- **Not all of them:** about a third of the walkers turned not long ago, and they glow, as every runner does. Another third are lukewarm. The rest are a degree or two warmer than the street. You find those only if you look closely, so a street that looks empty may not be. The Drowned are as cold as the lake.
+- **What stops it:** walls, roofs, glass and water.
+- **The time of day:** streets and walls hold the sun's heat into the evening. The picture is clearest late at night.
+- **The battery:** two minutes of looking. It fills in a minute and a half in any seat of a vehicle with a motor, or beside a charging pad that has power, but not while it is at your eye. When it is flat the screen goes dark.
+- **The price:** you walk slowly, you see nothing beside the screen, and they still see you. You can shove with it in your hands, and it comes down when one of them grabs you.
 
 ## How the horde behaves
 
@@ -316,7 +334,7 @@ Police cruiser kits also fit the state trooper SUV. Sedan kits also fit the Tesl
 - **Searchlight pod:** A searchlight and a siren. *East Eighth by Interstate 35.*
 - **Cargo winch:** Lifts a car or a crate on a sling and drops it. *The filling station at East Ninth and Interstate 35.*
 - **Spare flight battery:** Half as much flight again, heavier and slower. *South Congress, by Barton Springs Road.*
-- **Thermal camera:** Shows the infected through roofs and in the dark. *Dell Seton Medical Center.*
+- **Thermal camera:** Shows whatever is warm, in the dark and through smoke. *Dell Seton Medical Center, on East 15th.*
 - **Loudspeaker:** Calls the crowd to the spot under the sight. *City Hall, West Second.*
 
 [How each kit is used and refilled](upgrades.md#using-them)
@@ -354,7 +372,7 @@ Its M249 sits on a powered, stabilized mount under the nose. Let go of aim and i
 - **Searchlight** (kit): a helicopter-class lamp slaved to the gun mount. Fire switches it on and off. It costs about 4% more battery while it burns.
 - **Siren** (same kit as the searchlight): Fire switches it on and off. It turns every infected within about 450 m toward the aircraft, waking those asleep.
 - **Winch** (kit): picks up a car or a crate on a 6 m line. A car costs the aircraft much of its speed and climb. Let go, and it falls on whoever is below.
-- **Thermal camera** (kit): shows bodies through roofs and lobbies, up to 300 m away.
+- **Thermal camera** (kit): Fire switches it on and off, and it fills your view, in the gun sight as well. Warm bodies glow up to 300 m away, in the dark and through smoke. Walls and roofs hide them, and [the old ones barely show](#the-thermal-imager). It costs about 1% more battery while it is on.
 - **Loudspeaker** (kit): the crowd within 450 m goes to the spot you mark and keeps going there for a minute.
 
 Fitting a kit takes 20 seconds beside the airframe, and getting hurt pauses the work. If the Grackle is rebuilt after a wreck, its kits are lost and new ones wait where the first ones did.

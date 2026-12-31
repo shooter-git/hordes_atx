@@ -121,6 +121,8 @@ export function creekMaterial(mirror: T.ShaderMaterial) {
       float glancing=1.-max(0.,dot(toward,normal));
       outgoingLight=mix(outgoingLight,seen,.02+.9*glancing*glancing*glancing*glancing*glancing);
     }
+    // Flat and cold to a thermal camera, like the lake.
+    if(heatOn.x>0.){heat=heatFar(heatAir.x+.02+.1*(ripple.x+smallWave.y)+.07*shore,length(vViewPosition));sheer=1.;}
     #include <opaque_fragment>
    `
         )

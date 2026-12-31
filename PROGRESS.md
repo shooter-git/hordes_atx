@@ -1,5 +1,12 @@
 # Development log
 
+## Two thermal cameras, 30 December
+
+- The Grackle's kit gives a [real thermal picture](docs/thermal.md) in place of dots that shone through roofs. Two handheld imagers lie at the first and second fire stations.
+- About a third of the walkers are fresh and glow, and a third are nearly as cold as the street. Walls, roofs, glass and water block it.
+- The city is drawn once, small and by its temperature. That takes less time than the normal picture, on Low as on High, and switching compiles nothing.
+- No source says that these stations keep an imager. A physical phone remains open.
+
 ## A run with a shape, 27 to 29 December
 
 - Every new game is dealt a city of its own and opens on one of [six scenes](docs/pace.md#no-two-alike), never the same twice running. A run goes round quiet, a build-up, a crowd and a rest, and the crowd is made of infected who already stood in the streets round about.

@@ -3,7 +3,7 @@ import { byCourts, byPolice } from './guardedGround'
 import { policeId } from './policeHqPlan'
 import { parkingLocal, parkingPoint } from './parkingSites'
 import { packedWing, powerWing, pad, shores, type Wing } from './paramotor'
-import { aloft, carried, changeOver, eyeIn, hands, openCraft, shoved, wingMode, wingModes } from './openCraft'
+import { aloft, armed, carried, changeOver, eyeIn, gunning, hands, openCraft, shoved, wingMode, wingModes } from './openCraft'
 import { berthOf, berths, cabined, seated, vacancy } from './seating'
 import { aboard, balloonName, balloonSpec, drift as float, envelopeHit, moored, mooring, stood, type Bag } from './balloon'
 import { bomb, gunAt, hung, manned, parked, placed, reel, rocket, tooLow, tube } from './balloonKits'
@@ -87,7 +87,8 @@ export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:n
 // good. help: seconds a friend has been at it. helping: who this player is
 // helping up.
 // brace: the arms after a shove (src/shove.ts).
-export type Player=Body & {brace?:Brace,down?:number,help?:number,helping?:string,held?:{by:string,at:Pos,grip:number,until:number,heave?:number,ledge?:boolean},flung?:{x:number,z:number},recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,berth?:number,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
+// lens: the thermal imager they carry (src/thermal.ts).
+export type Player=Body & {brace?:Brace,lens?:Lens,down?:number,help?:number,helping?:string,held?:{by:string,at:Pos,grip:number,until:number,heave?:number,ledge?:boolean},flung?:{x:number,z:number},recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,berth?:number,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
 // flesh: what is left of a body to feed on (1 when it falls). meal: the body
 // this one is feeding on. pile and rank: the climbing pile it is part of.
 // trek: where a migrating herd is bound.
@@ -208,6 +209,7 @@ import { dress } from './clothes'
 import { box, carries, destitute, finds, pocket, search, turnUp } from './scavenge'
 import { calls, decoys, heard, quiet, snap, turned } from './decoys'
 import { horn, horns } from './horns'
+import { imager, type Lens } from './thermal'
 
 // radius: blast reach in metres. feed: rounds load one at a time and
 // firing interrupts the reload, as with a tube magazine.
@@ -290,6 +292,8 @@ export type LureSite={id:string,kind:'alarm'|'bells',name:string,at:Pos,source:P
 const alarmed=new Set(['Sedan','Pickup','Tesla Model 3','Tesla Model Y','Cybertruck','Cybercab','Waymo','Zoox'])
 // Cars with no engine to hear.
 export const electric=new Set(['Tesla Model 3','Tesla Model Y','Cybertruck','Cybercab','Waymo','Zoox'])
+// Nothing aboard to charge anything from.
+const motorless=new Set(['Bike','Pedicab','Kayak',balloonName])
 export const thermite='Thermite'
 // Things carried in the hands rather than held as gear: the kits and the speaker.
 const kitNames=new Set([...Object.values(kitName),mariachi])
@@ -731,6 +735,7 @@ export class Simulation extends City{
   this.openPlace(lastSwim.beside,lastSwim,origin.street)
   this.openPlace(lastShift.beside,lastShift,origin.street)
   this.openPlace(lineSide.beside,lineSide,origin.street)
+  this.placeImagers()
   this.recount()
  }
  // Where the players begin: a street point, a lawn beside the Grackle or a
@@ -865,6 +870,16 @@ export class Simulation extends City{
     s.vehicles.some(v=>fitted(v,kit)||v.rack===name)||(s.resupply??[]).some(r=>r.name===name)
    // The balloon's came later: IDs of their own keep every other's.
    if(!somewhere)s.pickups.push({id:kits[kit].vehicle===balloonName?'kit:'+kit:this.next(),...this.free(x,z,.6),name,inside:''})
+  }
+ }
+ // The fire brigade's thermal imagers: one before the Engine 1 door of its
+ // first station, one in the lobby of its second. They lie there in every run,
+ // with IDs of their own, so that everything else stays where it was.
+ private placeImagers(){
+  for(const [id,x,z,station,indoors] of config.imagers as [string,number,number,string,string?][]){
+   if(!this.world.buildings.some(b=>b.id===station))continue
+   const room=indoors&&this.rooms.get(station)
+   this.state.pickups.push({id,...(room?{x,y:lobbyY(room,z),z}:this.free(x,z,.6)),name:imager.name,inside:room?station:''})
   }
  }
  // A kit lost with its vehicle, or dropped in the lake, waits at its site again.
@@ -1046,9 +1061,9 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:2,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:9,poolRevision:1,siteRevision:1,railRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:2,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:9,poolRevision:1,siteRevision:1,railRevision:1,imagerRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision,poolRevision,siteRevision,railRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision,poolRevision,siteRevision,railRevision,imagerRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -1294,6 +1309,7 @@ export class Simulation extends City{
   if(!poolRevision)this.openPlace(lastSwim.beside,lastSwim)
   if(!siteRevision)this.openPlace(lastShift.beside,lastShift)
   if(!railRevision)this.openPlace(lineSide.beside,lineSide)
+  if(!imagerRevision)this.placeImagers()
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){
@@ -1454,8 +1470,12 @@ export class Simulation extends City{
  // Infected out of every player's sight sleep where they stand. The renderer
  // never draws a body beyond its crowd range, so nothing is lost by not
  // moving it. Approach, gunfire, rotor noise, alarms and damage wake them.
- // sight is that crowd range plus a margin; the device sets it.
+ // sight is that crowd range plus a margin; the device sets it. The Grackle's
+ // thermal camera shows them farther out than a phone draws them.
  sight=840
+ private sees(p:Player){
+  return p.vehicle&&this.state.vehicles.find(v=>v.id===p.vehicle)?.air?.thermal?Math.max(this.sight,gear.thermal.range+60):this.sight
+ }
  private awake:Zombie[]=[]
  private roster?:Zombie[]
  private rosterSize=-1
@@ -1463,7 +1483,7 @@ export class Simulation extends City{
  /** Bodies the simulation and renderer currently need. */
  get active(){return this.awake}
  private wake(players:Player[]){
-  const s=this.state,r2=this.sight*this.sight
+  const s=this.state,eyes=players.map(p=>({p,r2:this.sees(p)**2}))
   this.awake.length=0
   this.sleeping=s.sectors.map(()=>0);this.sleepers=0;this.tallied=s.sectors
   for(const m of s.zombies){
@@ -1471,7 +1491,7 @@ export class Simulation extends City{
    // A lobby's occupants wake with a player inside or near their door.
    const {inside,roof}=m,at=inside?this.rooms.get(inside)?.door??m:m,{x,z}=at
    let near=false
-   for(const p of players)if((x-p.x)**2+(z-p.z)**2<r2||inside&&inside===p.inside||roof&&roof===p.roof&&parkingRoom(roof)){near=true;break}
+   for(const {p,r2} of eyes)if((x-p.x)**2+(z-p.z)**2<r2||inside&&inside===p.inside||roof&&roof===p.roof&&parkingRoom(roof)){near=true;break}
    if(near)this.awake.push(m)
    // The Drowned keep to the lake, which is no district street.
    else if(m.kind!=='drowned'){this.sleeping[this.district(m)]++;this.sleepers++}
@@ -3692,6 +3712,7 @@ export class Simulation extends City{
    if(p.down)this.lie(p,c)
    return
   }
+  this.power(p)
   // Whatever they are in. In a copy of a run, its owner says when they are let go.
   if(p.held&&!this.puppet&&(p.held.until<s.tick||this.clung(p)&&(p.hp<=events.grip.least||p.held.grip>=1||!this.awake.some(m=>m.id===p.held!.by&&m.hp>0))))delete p.held
   const v=s.vehicles.find(a=>a.id===p.vehicle)
@@ -3832,7 +3853,7 @@ export class Simulation extends City{
    if(i!==p.slot&&p.gear[i]&&!club(i)){p.slot=i;p.reload=0;this.fx('pickup',p,p.gear[i].name)}
   }
   if(club(p.slot)&&!p.strike){
-   const usable=p.gear.findIndex((a,i)=>!club(i)&&(a.ammo||a.reserve)),i=usable<0?p.gear.findIndex((_,i)=>!club(i)):usable
+   const usable=p.gear.findIndex((a,i)=>!club(i)&&a.name!==imager.name&&(a.ammo||a.reserve)),i=usable<0?p.gear.findIndex((_,i)=>!club(i)):usable
    if(i<0)return false
    p.slot=i;p.reload=0
   }
@@ -3841,9 +3862,12 @@ export class Simulation extends City{
  // The weapon in a player's hands: switching, reloading, firing and throwing.
  private handle(p:Player,c:Command,strapped=false){
   if(!this.choose(p,c,strapped))return
-  const loot=p.gear[p.slot],w=weapons[loot.name]
-  p.idle=!p.speed&&!loot.ammo&&!loot.reserve&&destitute(p)&&!this.awake.some(m=>m.hp>0&&m.inside===p.inside&&dist(m,p)<search.clear&&Math.abs(m.y-p.y)<4)?p.idle+dt:0
+  const loot=p.gear[p.slot],w=weapons[loot.name],lens=loot.name===imager.name
+  // Nobody keeps it to their eye while something has hold of them, or with both hands in a shove.
+  if(lens&&(p.held||p.brace?.busy))p.aim=false
+  p.idle=!p.speed&&!(lens&&p.aim)&&destitute(p)&&!this.awake.some(m=>m.hp>0&&m.inside===p.inside&&dist(m,p)<search.clear&&Math.abs(m.y-p.y)<4)?p.idle+dt:0
   if(p.idle>=search.time){p.idle=0;this.fx('pickup',p,'Found:'+turnUp(p).name)}
+  if(lens){this.view(p,c);return}
   // A shove takes both hands: a reload waits for it.
   if(p.brace?.busy)return
   // A tube-fed weapon can fire whatever is already loaded.
@@ -3864,13 +3888,53 @@ export class Simulation extends City{
    if(!(p.strike&&thrown(w)))this.discard(p,p.slot)
   }
  }
- // Something used up for good leaves the player's gear.
+ // Something used up for good leaves the player's gear, but never the last weapon in it.
  private discard(p:Player,i:number){
-  const a=p.gear[i]
-  if(!a||a.ammo||a.reserve||weapons[a.name].reload||p.gear.length<2)return
+  const a=p.gear[i],held=i===p.slot
+  if(!a||a.ammo||a.reserve||weapons[a.name].reload||!p.gear.some(g=>g!==a&&g.name!==imager.name))return
   p.gear.splice(i,1)
   if(i<p.slot)p.slot--
   p.slot%=p.gear.length
+  // The hands go on to a weapon.
+  if(held&&p.gear[p.slot].name===imager.name)p.slot=(p.slot+1)%p.gear.length
+ }
+ // ---- The thermal imager ----
+ /** Whether it is at this player's eye, with its screen on or dark. */
+ raised(p:Player){
+  if(!p.aim||p.hp<=0||p.gear[p.slot]?.name!==imager.name)return false
+  const v=p.vehicle?this.state.vehicles.find(a=>a.id===p.vehicle):undefined
+  return armed(p,v)&&!gunning(p,v)
+ }
+ /** Whether what this player sees is its picture. */
+ looking(p:Player){return this.raised(p)&&p.gear[p.slot].ammo>0}
+ // In the hands: Fire turns its greys round, once a press.
+ private view(p:Player,c:Command){
+  const l=p.lens!
+  if(this.looking(p)&&c.fire&&!l.trigger){l.black=!l.black;this.fx('reload',p,'Payload')}
+  l.trigger=!!c.fire
+ }
+ // Looking uses its battery up. In the seat of a working motor vehicle, or by
+ // a charging pad that has power, it fills again. Every page of a shared run
+ // does this for its own player, in coarse steps, so that they agree.
+ private power(p:Player){
+  const own=p.gear.find(g=>g.name===imager.name)
+  if(!own)return
+  const l=p.lens??={spent:0},on=this.looking(p),whole=imager.last*imager.step/100,full=weapons[imager.name].mag
+  if(on&&!l.on)this.fx('reload',p,'Payload')
+  l.on=on
+  if(on)l.spent+=dt
+  // Not at the eye: it would come on, go flat and come on again.
+  else if(!this.raised(p)&&this.plugged(p))l.spent=Math.max(own.ammo<full?-whole:0,l.spent-dt*imager.last/imager.refill)
+  if(Math.abs(l.spent)<whole-1e-6)return
+  own.ammo-=Math.sign(l.spent)*imager.step
+  l.spent=0
+  if(!own.ammo)this.fx('pickup',p,'Note:The thermal imager is flat. '+(this.plugged(p)?'It charges once you lower it':'Any motor vehicle charges it'))
+ }
+ /** Whether what they sit in or stand by would charge it. */
+ plugged(p:Player){
+  const id=p.vehicle||p.seat,v=id&&this.state.vehicles.find(a=>a.id===id)
+  if(v)return v.hp>0&&!motorless.has(v.name)
+  return !p.inside&&this.chargers.some(c=>Math.hypot(c.x-p.x,c.z-p.z)<service.padReach&&Math.abs(c.y-p.y)<1.5&&this.powered(c))
  }
  // What the creatures' minds (src/creatures) may ask and do.
  readonly arena:Arena=this.stage()

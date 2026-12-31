@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { heatGlsl, heatUniforms } from './heatShade'
 import { bang, gridCut, gridPower, gridShare } from './gridPower'
 import { moods, type Air } from './skyMood'
 import { finish } from './weathering'
@@ -241,7 +242,7 @@ export function patchHaze() {
 // The dome: that sky, high streaks and low fair-weather cloud, the disc,
 // and stars once it is dark. Replaces the fragment half of three's Sky.
 export function dome(material: T.ShaderMaterial) {
-  Object.assign(material.uniforms, skyUniforms)
+  Object.assign(material.uniforms, skyUniforms, heatUniforms)
   material.vertexShader = `
 varying vec3 vRay;
 void main(){
@@ -261,6 +262,7 @@ void main(){
 varying vec3 vRay;
 uniform float time,cloudCoverage;uniform vec4 hazeLow;
 ${skyGlsl}
+${heatGlsl}
 float hash12(vec2 p){
   vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);
   return fract((q.x+q.y)*q.z);
@@ -276,6 +278,14 @@ float fbm(vec2 p){
 }
 void main(){
   vec3 ray=normalize(vRay);
+  if(heatOn.x>0.){
+    // Nothing is colder than a clear sky overhead. The air low down has a
+    // little of the day in it, and so has the underside of a cloud.
+    float up=max(0.,ray.y),lid=cloudCoverage>0.?smoothstep(.45,.8,fbm(ray.xz/(up+.14)*1.3+time*.002)):0.;
+    float h=.15*exp(-up*9.)+.035*exp(-up*2.2)+(.05*cloudCoverage*lid+.09*skyDeck.x*(.6+.8*lid))*smoothstep(0.,.12,up);
+    gl_FragColor=heatOut(h);
+    return;
+  }
   vec3 c=clearSky(ray);
   float day=smoothstep(-.16,.06,hazeSun.y);
   float mu=max(0.,dot(ray,hazeSun));

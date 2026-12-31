@@ -227,7 +227,7 @@ export function* laying(ground: (x: number, z: number) => number): Generator<voi
 // and the walks across them differ by a uniform, so they need one program.
 function park(paved: number) {
   const m = finish(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))
-  m.customProgramCacheKey = () => 'park-ground'
+  m.customProgramCacheKey = () => 'park-ground-2'
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, weatherUniforms, { turfMap: turf, paved: { value: paved } })
     s.vertexShader =
@@ -252,7 +252,7 @@ function park(paved: number) {
  diffuseColor.rgb*=.83+.17*masonry;
  }else diffuseColor.rgb=lawnAt(w.xz,diffuseColor.rgb)*(.97+.05*sin(floor(w.x*.13+w.z*.044)*3.14));
 `
-      )
+      ).replace('#include <opaque_fragment>','if(heatOn.x>0.&&(paved<.5||(normal*mat3(viewMatrix)).y>.8))heat=heatGround(diffuseColor.rgb,vViewPosition,paved<.5?1.:-.8);\n#include <opaque_fragment>')
     canopyLight(s)
   }
   return m

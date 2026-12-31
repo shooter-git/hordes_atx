@@ -84,6 +84,12 @@ if (kind < .5) {
 }
 if (cover < .012) discard;
 diffuseColor.a = min(cover, .96);
+// To a thermal camera what swims below is not there. What it stirs up is a
+// little less cold than the skin of the water was.
+#ifdef HEAT
+heat = heatAir.x + .07;
+sheer = kind < 1.5 ? 0. : .6 * diffuseColor.a;
+#endif
 `
 
 export class Wake {
@@ -98,7 +104,7 @@ export class Wake {
     this.own = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(T.DynamicDrawUsage)
     square.setAttribute('own', this.own)
     const mat = new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 })
-    mat.customProgramCacheKey = () => 'creature-wake-v4'
+    mat.customProgramCacheKey = () => 'creature-wake-v5'
     mat.onBeforeCompile = (s) => {
       s.vertexShader = vertex + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOwn = own; vSpot = position.xz;')
       s.fragmentShader = fragment + s.fragmentShader.replace('#include <color_fragment>', paint).replace('#include <opaque_fragment>', 'outgoingLight += light;\n#include <opaque_fragment>')

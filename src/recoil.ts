@@ -68,6 +68,7 @@ export const feels: Record<string, Feel> = {
   'Road sign': f({ stagger: 0.9, push: 0.8, contact: 0.21, carry: 0.97, arc: 0.95, cleave: 4 }),
   Sledgehammer: f({ stagger: 0.9, push: 1, contact: 0.26, carry: 0.94, arc: 0.6, cleave: 5, fade: 0 }),
   Shovel: f({ stagger: 0.7, push: 0.45, contact: 0.17, carry: 0.98, arc: 0.85, cleave: 2 }),
+  'Thermal imager': f({}),
   // What a blast does to those who live through it.
   'Propane tank': f({ contact: 0.3, carry: 0.92, stagger: 1.2, push: 1.6 }),
   Molotov: f({ contact: 0.2 }),

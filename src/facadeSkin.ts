@@ -86,7 +86,7 @@ vec4 roomBehind(vec2 from,vec2 size,float depth,vec3 into,float r){
 //   12 folded precast  13+ campus brick
 export function facadeSkin(night: { value: number }, horizon: { value: T.Texture | null }) {
   const m = finish(new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true }))
-  m.customProgramCacheKey = () => 'facade-v5'
+  m.customProgramCacheKey = () => 'facade-v6'
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, skyUniforms, { uNight: night, gridPower, skyline: horizon, ...weatherUniforms })
     s.vertexShader =
@@ -119,6 +119,12 @@ export function facadeSkin(night: { value: number }, horizon: { value: T.Texture
           #endif
           if(style==14.)totalEmissiveRadiance+=uNight*gridPower*(1.-pane)*vec3(.69,.34,.095)*(.47+.53*cell.y);
           totalEmissiveRadiance+=glow;`
+        )
+        // To a thermal camera (src/heatShade.ts): cold panes in the masonry, and open decks that keep the day.
+        .replace(
+          '#include <opaque_fragment>',
+          `if(heatOn.x>0.)heat=mix(heatOf(diffuseColor.rgb,normal,vViewPosition,0.),style==5.?heatOn.z+.05:heatPane(r,normal,vViewPosition),pane);
+          #include <opaque_fragment>`
         )
   }
   return m

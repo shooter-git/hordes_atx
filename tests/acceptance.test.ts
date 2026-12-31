@@ -140,7 +140,7 @@ test('all equipment classes are present and can be picked up or boarded in the c
   // Supply crates refill the aircraft's gun and are not carried by hand;
   // the Grackle's upgrade kits are carried to it and fitted.
   const carried = s.pickups.filter(a => a.name !== ammoCrate && !carryables.includes(a.name))
-  assert.equal(new Set(carried.map(a => a.name)).size, 26)
+  assert.equal(new Set(carried.map(a => a.name)).size, 27)
   assert.equal(new Set(s.vehicles.map(v => v.name)).size, 21)
   for (const loot of carried) {
     const {x, y, z, inside} = loot

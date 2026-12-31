@@ -29,7 +29,7 @@ export const kits: Record<Kit, KitSpec> = {
   pod: { name: 'Searchlight pod', vehicle: 'Grackle', fit: 20, site: grackle.pod },
   winch: { name: 'Cargo winch', vehicle: 'Grackle', fit: 20, site: [573, 634] }, // Valero, I-35 service road
   cell: { name: 'Spare flight battery', vehicle: 'Grackle', fit: 20, site: [-595, 1663] }, // Rivian, South Congress
-  thermal: { name: 'Thermal camera', vehicle: 'Grackle', fit: 20, site: [549, -244] }, // Dell Seton Medical Center
+  thermal: { name: 'Thermal camera', vehicle: 'Grackle', fit: 20, site: [572, -95] }, // Dell Seton Medical Center, East 15th Street
   speaker: { name: 'Loudspeaker', vehicle: 'Grackle', fit: 20, site: [-692, 1100] }, // Austin City Hall
   wing: { name: 'Large paramotor wing', vehicle: 'Paramotor', fit: 12, site: [-1277, 324] }, // REI, North Lamar
   flares: { name: 'Hand flares', vehicle: 'Paramotor', fit: 8, site: [-752, 1421] }, // Lone Star Riverboat dock
@@ -85,8 +85,9 @@ export const gear = {
   winch: { reach: 4.5, below: [2.5, 30], line: 6, car: { speed: 0.6, climb: 0.55, draw: 1.6 }, crate: { speed: 0.9, climb: 0.9, draw: 1.1 }, crush: 26, hurt: 6 },
   // A second pack: 1.5 times the endurance for about 11 kg more.
   cell: { endurance: 1.5, speed: 0.92, climb: 0.85, ceiling: 330 },
-  // Uncooled thermal core: bodies read through roofs and lobbies to 300 m.
-  thermal: { range: 300, draw: 0.004 / 0.45, max: 80 },
+  // Uncooled thermal core: warm bodies show to 300 m, in the dark and through
+  // smoke. Walls and roofs stop it.
+  thermal: { range: 300, draw: 0.004 / 0.45 },
   // A long-range voice and tone speaker: the crowd within 450 m goes to the
   // marked spot for a minute.
   speaker: { radius: 450, time: 60, reach: 600, draw: 0.006 / 0.45 },

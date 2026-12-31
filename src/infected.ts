@@ -328,9 +328,9 @@ export function sculpted(look: number) {
 
 // A body's own numbers, where its shader looks for them (src/actorLight.ts):
 // a seed, how far it is drained, its eyes, and what it has lost with how fresh
-// its blood is behind the point; how thin its arms are, where they hang and
-// whether they come out of short sleeves.
-function own(mesh: T.SkinnedMesh, seed: number, thin: number, lost = 0) {
+// its blood is behind the point; how thin its arms are, where they hang,
+// whether they come out of short sleeves, and how warm it is (src/thermal.ts).
+function own(mesh: T.SkinnedMesh, seed: number, thin: number, lost = 0, warm = 0) {
   const { skeleton } = mesh
   if (!skeleton.boneTexture) {
     skeleton.computeBoneTexture()
@@ -347,6 +347,7 @@ function own(mesh: T.SkinnedMesh, seed: number, thin: number, lost = 0) {
   to[o + 4] = thin
   to[o + 5] = mesh.userData.shoulder
   to[o + 6] = mesh.userData.sleeved ? 1 : 0
+  to[o + 7] = warm
 }
 
 // The bones each loss takes, in the order of its bits.
@@ -358,11 +359,12 @@ const nothing = 0.001
  * near set's meshes change owners as the crowd moves, so everything is set
  * every frame. `calm` is how little of the body an attack has, or kneeling or
  * climbing. Hips and legs stay as the contact solver left them, and a crawler
- * flat on the ground. `stands`: on its feet, which may be turned out.
+ * flat on the ground. `stands`: on its feet, which may be turned out. `warm`:
+ * how warm it is.
  */
-export function wear(mesh: T.SkinnedMesh, b: Wreck, breath: number, calm: number, crawl: boolean, stands = true) {
+export function wear(mesh: T.SkinnedMesh, b: Wreck, breath: number, calm: number, crawl: boolean, stands = true, warm = 0) {
   const { bones } = mesh.skeleton
-  own(mesh, b.seed, crawl ? 1 : b.thin, b.lost)
+  own(mesh, b.seed, crawl ? 1 : b.thin, b.lost, warm)
   for (let k = 0; k < lostBones.length; k++) bones[lostBones[k]].scale.setScalar(b.lost & (1 << k) ? nothing : 1)
   bones[2].scale.set(b.skull[0], b.skull[1], b.skull[2])
   const k = crawl ? 0 : calm
