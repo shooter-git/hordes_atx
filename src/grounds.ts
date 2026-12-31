@@ -252,7 +252,7 @@ function park(paved: number) {
  diffuseColor.rgb*=.83+.17*masonry;
  }else diffuseColor.rgb=lawnAt(w.xz,diffuseColor.rgb)*(.97+.05*sin(floor(w.x*.13+w.z*.044)*3.14));
 `
-      ).replace('#include <opaque_fragment>','if(heatOn.x>0.&&paved<.5)heat=heatGround(diffuseColor.rgb,vViewPosition,1.);\n#include <opaque_fragment>')
+      ).replace('#include <opaque_fragment>','if(heatOn.x>0.&&(paved<.5||(normal*mat3(viewMatrix)).y>.8))heat=heatGround(diffuseColor.rgb,vViewPosition,paved<.5?1.:-.8);\n#include <opaque_fragment>')
     canopyLight(s)
   }
   return m

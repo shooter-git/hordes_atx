@@ -18,6 +18,7 @@ import { Background } from './background'
 import { clouded, groundLight, lampAtlas, soaked } from './lighting'
 import { Rain } from './rain'
 import { patchHeat } from './heatShade'
+import { imager } from './thermal'
 import { ThermalView, setHeat, type Seeing } from './thermalView'
 import { dome, fogAt, hazeAt, patchHaze, setSky, skyNow, sunlight, weatherHaze, lamplight } from './skyLight'
 import { airAt, moods, type Air, type Mood } from './skyMood'
@@ -151,10 +152,8 @@ export class GameView {
     restore: () => this.lamps.update(),
   }
   private streetShadow = new StreetShadow()
-  /** The thermal camera the eye is at, if any, and one a bench holds on. */
+  /** The thermal camera the eye is at, if any. */
   thermal?: Seeing
-  held?: Seeing
-  private under = false
   private sensor = new ThermalView()
   private composer?: EffectComposer
   private bloom?: EffectPass
@@ -776,7 +775,6 @@ export class GameView {
   }
   /** Which thermal camera the player is looking through. */
   private seeing(sim: Simulation, p: Player, ride?: Vehicle): Seeing | undefined {
-    if (this.held) return this.held
     if (ride?.air?.thermal && ride.driver === p.id) return { kind: 'aircraft', black: false }
     if (this.focus.kind === 'imager' && this.focus.concealed && sim.looking(p)) return { kind: 'imager', black: !!p.lens?.black }
   }
@@ -789,7 +787,7 @@ export class GameView {
     r.info.reset()
     for (const o of unseen) o.visible = false
     setHeat(true, this.hour, this.air.wet, !this.city.visible, this.level)
-    const drawn = this.sensor.render(r, this.scene, this.camera, seeing, this.elapsed, !(this.quality >= 2 && this.composer), this.under)
+    const drawn = this.sensor.render(r, this.scene, this.camera, seeing, this.elapsed, !(this.quality >= 2 && this.composer))
     setHeat(false)
     for (const o of unseen) o.visible = true
     if (!drawn) return
@@ -799,8 +797,7 @@ export class GameView {
   }
   view(x: number, y: number, z: number, yaw: number, pitch: number, hour: number, fov = 65, tick = 0) {
     if (cfg.quality !== this.quality) this.resize()
-    this.thermal = this.held
-    this.under = false
+    this.thermal = undefined
     this.camera.position.set(x, y, z)
     this.camera.rotation.set(pitch, -yaw, 0, 'YXZ')
     this.focus.reset()
@@ -897,9 +894,10 @@ export class GameView {
     await slices(this.readying(sim, p))
     const sheen = await this.sheen()
     // One of each thing that may walk or drive into view, and a driver's seat.
+    // The imager's little screen is like nothing else a phone's player may carry.
     const gorger = new GorgerBody(),
       extras = new T.Group()
-    extras.add(gorger.object, sampler(), roostModel(), balloonModel(), speck(), this.horde.sample(), this.hands.sample(handheld ? p.gear.map((g) => g.name) : undefined))
+    extras.add(gorger.object, sampler(), roostModel(), balloonModel(), speck(), this.horde.sample(), this.hands.sample(handheld ? [...p.gear.map((g) => g.name), imager.name] : undefined))
     extras.traverse((o) => (o.frustumCulled = false))
     this.scene.add(extras)
     const pictures = new Set<T.Texture>()
@@ -908,7 +906,7 @@ export class GameView {
     for (let i = this.quality < 2 ? 3 : 1; i > 0; i--) {
       await slices(rehearse(this.renderer, this.scene, () => this.draw(sim, p, 0, []), pictures))
     }
-    // The sensor's own pass is the one shader a thermal camera adds.
+    // A thermal camera's own pass over the screen.
     await slices(rehearse(this.renderer, this.scene, () => this.sensor.quad.render(this.renderer)))
     this.scene.remove(extras)
     gorger.dispose()
@@ -1021,7 +1019,7 @@ export class GameView {
     this.light(sim.state.hours, !!p.inside, sim.state.tick, sim.state.skies, sim.ground(cam.position.x, cam.position.z, cam.position.y), sim.state.secondsPerHour, sim.state.outage)
     // Pulled under by one of the Drowned: green dark, and nothing past your hands.
     this.thermal = this.seeing(sim, p, ride)
-    const below = (this.under = !p.inside && cam.position.y < 0.055 && sim.water(cam.position.x, cam.position.z))
+    const below = !p.inside && cam.position.y < 0.055 && sim.water(cam.position.x, cam.position.z)
     const dry = this.air.rain > 0 ? this.shelter(sim, p, below, open ? undefined : ride) : 0
     this.rain.update(this.air.rain, dry, sim.state.tick / 60, this.quality, mobile, skyNow.edge, this.headlamp.strength * 0.57, (2 * Math.tan((cam.fov * Math.PI) / 360)) / this.renderer.domElement.height, dt)
     // A lobby something has taken: its lamps are out, and what light there is

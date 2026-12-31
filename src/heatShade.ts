@@ -48,7 +48,7 @@ float heatPane(float dice,vec3 n,vec3 view){
   mat3 back=mat3(viewMatrix);
   vec3 ray=normalize(-view)*back,r=reflect(ray,n*back);
   float edge=1.-abs(dot(ray,n*back));
-  return heatFar(mix(heatOn.z-.02+.05*(dice-.5)+.06*step(.93,dice),r.y>0.?mix(.13,.02,min(1.,r.y*2.)):heatOn.y,.16+.6*edge*edge*edge),length(view));
+  return heatFar(mix(heatOn.z-.02+.05*(dice-.5)+.02*step(.93,dice),r.y>0.?mix(.13,.02,min(1.,r.y*2.)):heatOn.y,.16+.6*edge*edge*edge),length(view));
 }
 // Earth and what grows on it are colder than paving.
 float heatGround(vec3 tone,vec3 view,float green){
@@ -56,6 +56,7 @@ float heatGround(vec3 tone,vec3 view,float green){
   float grain=heatGrain(at*.6)*.5+heatGrain(at*4.1)*.5-.5;
   return heatFar(heatOn.y-.025-.055*green+(.4-sqrt(dot(tone,vec3(.2126,.7152,.0722))))*.16+grain*.045,length(view));
 }
+// Nothing here may come near a body's warmth, or an empty street looks lived in.
 // Whatever says nothing about itself: masonry, metal and paint, by its colour,
 // the way it faces, how high it is and where the sun was.
 float heatOf(vec3 tone,vec3 n,vec3 view,float metal){
@@ -73,9 +74,9 @@ float heatOf(vec3 tone,vec3 n,vec3 view,float metal){
   // What faces the sky is a walk at the street's level and a roof above it.
   float h=mix(heatOn.z,mix(heatOn.w,heatOn.y-.01,exp(-max(0.,at.y-heatAir.w)/3.)),smoothstep(.3,.85,up));
   // The street warms what stands in it and what looks down on it.
-  h+=.04*smoothstep(.2,.9,-up)+.045*(1.-abs(up))*exp(-max(0.,at.y-heatAir.w)/6.);
+  h+=.04*smoothstep(.2,.9,-up)+.02*(1.-abs(up))*exp(-max(0.,at.y-heatAir.w)/6.);
   h+=heatSun.w*max(0.,dot(w,heatSun.xyz))*(1.2-shade);
-  h+=(.42-shade)*mix(.13,.075,max(0.,up))+grain*.035;
+  h+=min(.02,(.42-shade)*.1)+grain*.035;
   vec3 r=reflect(ray/max(far,1e-3),w);
   h=mix(h,r.y>0.?mix(.13,.02,min(1.,r.y*2.)):heatOn.y,min(.75,.45*edge+.6*metal));
   return heatFar(h,far);
@@ -104,7 +105,7 @@ if(heatOn.x>0.){
     heat=heatOf(diffuseColor.rgb,normal,vViewPosition,0.);
   #else
     // A lamp, a sign, a dial: a little warmer than what it hangs on.
-    heat=heatOn.z+.03+.1*sqrt(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));
+    heat=heatOn.z+.01+.04*sqrt(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));
   #endif
   }
   gl_FragColor=heatOut(heat+warmer);

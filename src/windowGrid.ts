@@ -306,7 +306,7 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       totalEmissiveRadiance+=frame*(glaze*reflected+blind)*(1.-.85*uDarkness);
       reflectedLight.directDiffuse*=frame;
       reflectedLight.indirectDiffuse*=frame;
-      if(heatOn.x>0.)heat=heatPane(hashRoom,normal,vViewPosition)+.05*(1.-frame);
+      if(heatOn.x>0.)heat=heatPane(hashRoom,normal,vViewPosition)+.02*(1.-frame);
     }
     if(vSuite.x>=15200. && vSuite.x<15216. && uDarkness>.0001){
       float h=vSuite.y;

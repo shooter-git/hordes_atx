@@ -111,10 +111,6 @@ test('a thermal picture is the city drawn once, small, without shadows, and leav
   assert.ok(view.render(r, scene, camera, { kind: 'imager', black: false }, 12, false))
   const other = drawn.at(-2)!.target!
   assert.ok(other !== target && !(other as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget && other.texture.colorSpace === T.NoColorSpace)
-  // Under water there is nothing to see, so nothing is drawn but the picture of that.
-  const n = drawn.length
-  assert.ok(view.render(r, scene, camera, { kind: 'imager', black: false }, 13, false, true))
-  assert.equal(drawn.length, n + 1)
   let freed = 0
   other.addEventListener('dispose', () => freed++)
   assert.ok(view.on)

@@ -20,6 +20,8 @@ export type Seeing = { kind: 'aircraft' | 'imager'; black: boolean }
 export const sensors = { aircraft: { rows: 480, across: 0, noise: 0.6 }, imager: { rows: 288, across: 334, noise: 1 } }
 /** New pictures a second. */
 export const rate = 30
+/** Seconds from black to a clear picture once it is on: noise first, and then the street out of it. */
+export const waking = 0.24
 
 const afternoon = sunlight(16)
 /** The city's temperatures for a picture, or no camera at all. */
@@ -36,11 +38,21 @@ export function setHeat(on: boolean, hour = 0, wet = 0, inside = false, level = 
   heatUniforms.heatSun.value[3] = 0.1 * held * (1 - 0.6 * wet)
   ;[lake, contrast, +inside, level].forEach((v, i) => (heatUniforms.heatAir.value[i] = v))
 }
+/**
+ * What the gain takes for the middle of a picture at the least: a little over
+ * the paving, or the walls of a room. A black sky would otherwise draw a warm
+ * road up into the colours of a body.
+ */
+function middle() {
+  const [, street, wall] = heatUniforms.heatOn.value
+  return 1.12 * (heatUniforms.heatAir.value[2] ? wall : street)
+}
 
 const fragment = `
 uniform sampler2D heat;
 uniform vec4 size; // of the sensor's picture, and one over it
-uniform vec3 look; // its noise, black for hot, a number of its own for each picture
+uniform vec4 look; // its noise, black for hot, a number of its own for each picture, and how awake it is
+uniform float least; // of the gain's middle
 varying vec2 v;
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float warm(vec3 c){return (c.r+c.g+c.b)/3.;}
@@ -75,7 +87,7 @@ void main(){
   float h=warm(c),near=warm(textureLod(heat,v,2.6).rgb),wide=warm(textureLod(heat,v,4.6).rgb),all=warm(textureLod(heat,v,16.).rgb);
   // The gain follows the whole picture a little, and small differences are
   // drawn out against what is round them, as such cameras do.
-  float mid=clamp(all,.11,.3),t=h<mid?.32*pow(h/mid,1.45):.32+.68*(h-mid)/(1.-mid);
+  float mid=clamp(all,least,.34),t=h<mid?.32*pow(h/mid,1.45):.32+.68*(h-mid)/(1.-mid);
   float d=h-near,e=h-wide;
   t+=1.1*d/(1.+18.*abs(d))+.9*e/(1.+9.*abs(e));
   // What is hot bleeds into the glass.
@@ -84,14 +96,17 @@ void main(){
   // Every sensor's square has its own noise, and every column its own error.
   vec2 cell=floor(v*size.xy);
   float grain=hash(cell+look.z*vec2(37.,17.))+hash(cell+look.z*vec2(11.,53.)+91.)-1.;
-  t+=look.x*(.03*grain+.012*(hash(vec2(cell.x,7.))-.5)+.012*(hash(vec2(cell.y,look.z))-.5));
-  t=clamp(t,0.,1.);
+  float noise=.03*grain+.012*(hash(vec2(cell.x,7.))-.5)+.012*(hash(vec2(cell.y,look.z))-.5);
+  // Just switched on, it has more noise than picture.
+  float up=smoothstep(.15,.9,look.w);
+  t=clamp(mix(look.y>.5?.55:.16,t,up)+noise*(look.x+4.*(1.-up)),0.,1.);
+  bloom*=up;
   vec3 o=look.y>.5?blackHot(t+.25*bloom):whiteHot(t)+bloom*vec3(.62,.3,.09)*(1.-.6*t);
   // Rows, only just, and the lens darkens to its corners.
   float row=abs(fract(v.y*size.y)-.5)*2.;
   o*=1.-.05*row*row;
   vec2 q=v-.5;
-  o*=1.-.75*dot(q,q);
+  o*=(1.-.75*dot(q,q))*smoothstep(0.,.35,look.w);
   gl_FragColor=vec4(o,1.);
 }`
 
@@ -100,11 +115,12 @@ export class ThermalView {
   private direct = false
   private screen = new T.Vector2()
   private drawn = -Infinity
+  private since = 0
   private last = ''
   private was = new T.Color()
   readonly quad = new FullScreenQuad(
     new T.ShaderMaterial({
-      uniforms: { heat: { value: null }, size: { value: new T.Vector4() }, look: { value: new T.Vector3() } },
+      uniforms: { heat: { value: null }, size: { value: new T.Vector4() }, look: { value: new T.Vector4() }, least: { value: 0 } },
       vertexShader: `varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
       fragmentShader: fragment,
       depthTest: false,
@@ -135,9 +151,9 @@ export class ThermalView {
   }
   /**
    * Draws the scene as this camera sees it. `now` in seconds: between two of
-   * its pictures the screen keeps the last. `cold` is for an eye under water.
+   * its pictures the screen keeps the last.
    */
-  render(r: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera, seeing: Seeing, now: number, direct: boolean, cold = false) {
+  render(r: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera, seeing: Seeing, now: number, direct: boolean) {
     const { rows, across, noise } = sensors[seeing.kind],
       { x, y } = r.getDrawingBufferSize(this.screen),
       height = Math.min(Math.max(rows, Math.round((across * y) / x)), y),
@@ -145,6 +161,7 @@ export class ThermalView {
       key = [x, y, seeing.kind, seeing.black].join()
     // A little early will do, or a screen of 60 would sometimes wait for its third.
     if (key === this.last && now >= this.drawn && now - this.drawn < 0.85 / rate) return false
+    if (!this.on) this.since = now
     this.last = key
     this.drawn = now
     const target = this.aim(direct, width, height),
@@ -160,23 +177,20 @@ export class ThermalView {
     r.autoClear = false
     scene.background = null
     r.setRenderTarget(target)
-    r.setClearColor(cold ? this.water(direct) : 0x000000, 1)
+    r.setClearColor(0x000000, 1)
     r.clear()
-    if (!cold) r.render(scene, camera)
+    r.render(scene, camera)
     r.setRenderTarget(null)
     r.setClearColor(this.was, alpha)
     u.heat.value = target.texture
     u.size.value.set(width, height, 1 / width, 1 / height)
-    u.look.value.set(noise, +seeing.black, Math.floor(now * rate) % 997)
+    u.look.value.set(noise, +seeing.black, Math.floor(now * rate) % 997, Math.min(1, (now - this.since) / waking))
+    u.least.value = middle()
     this.quad.render(r)
     scene.background = background
     r.autoClear = autoClear
     r.shadowMap.autoUpdate = autoUpdate
     return true
-  }
-  private cold = new T.Color()
-  private water(direct: boolean) {
-    return this.cold.setRGB(3 * heatUniforms.heatAir.value[0], 0, 0, direct ? T.SRGBColorSpace : T.LinearSRGBColorSpace)
   }
   get on() {
     return !!this.target

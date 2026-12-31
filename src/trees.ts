@@ -139,8 +139,8 @@ function wooded(kind:'limb'|'leaf'){
           outgoingLight+=diffuseColor.rgb*vec3(1.06,1.1,.5)*directionalLights[0].color*(through*through*through)*.16;
         }
       #endif
-      // To a thermal camera (src/heatShade.ts) leaves are as cool as the air, trunks keep a little of the day.
-      if(heatOn.x>0.)heat=heatFar(limb?heatOn.z+.035+.1*(.4-diffuseColor.g):mix(heatOn.w,heatOn.z,.55)+.34*(.24-sqrt(diffuseColor.g))+.02*normal.y,length(vViewPosition));
+      // To a thermal camera (src/heatShade.ts) leaves are as cool as the air, and bark hardly warmer: a trunk is as tall as somebody standing.
+      if(heatOn.x>0.)heat=heatFar(limb?heatOn.z-.02+.04*(.4-diffuseColor.g):mix(heatOn.w,heatOn.z,.55)+.34*(.24-sqrt(diffuseColor.g))+.02*normal.y,length(vViewPosition));
       #include <opaque_fragment>`)
   }
   return m

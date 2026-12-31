@@ -4,6 +4,8 @@
 // camera; plain (fixed views and frames by eye alone, as png, to compare two
 // builds); switch (the shaders, the draws, the memory and the picture by eye,
 // before, during and after); cost (time a frame by eye and through each camera);
+// glow (how much of the picture has the colours of a body in 240 places with
+// nobody there, on foot and from the air, and the worst of them);
 // turned (the screen's size changed while a camera is on, and the graphics
 // context lost). PHONE=1 draws a phone's screen, CAMERA=imager looks through
 // the one in the hands, BLACK=1 has the hot parts black. Places: see `places`.
@@ -49,7 +51,10 @@ await p.evaluate(async (camera) => {
   freeze()
   const sim = atx.sim, s = sim.state, P = s.players[atx.local], G = atx.game, all = s.zombies, cars = s.vehicles
   s.infiltration = false
-  Object.assign(window, { sim, s, P, G, camera })
+  // Through a camera nobody holds, until it is told otherwise.
+  const own = G.seeing
+  const hold = (kind, black = false) => (G.seeing = kind ? () => ({ kind, black }) : own)
+  Object.assign(window, { sim, s, P, G, all, camera, hold })
   // Which are fresh and which are old goes by the name (src/thermal.ts).
   const seeds = (id) => {
     let h = 2166136261
@@ -172,14 +177,15 @@ await p.evaluate(async (camera) => {
     s.vehicles = cars.map((v) => ({ ...v }))
     places[place]()
     G.only = light === 'rain' ? 'storm' : 'clear'
-    G.held = undefined
+    hold()
     run(frames)
   }
   window.run = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) G.draw(sim, P, dt, []) }
   window.look = (kind = camera, black = false) => {
     if (flown) flown.air.thermal = !!kind
-    else G.held = kind ? { kind, black } : undefined
-    run(3, 0.05)
+    else hold(kind, black)
+    // It takes a moment to wake.
+    run(8, 0.05)
   }
   window.shot = (canvas, w, type = 'image/jpeg') => {
     const k = Object.assign(document.createElement('canvas'), { width: w, height: Math.round((w * canvas.height) / canvas.width) })
@@ -255,9 +261,9 @@ for (const w of want.split(',')) {
         await png()
         // Two by eye with nothing between them, and then one after the cameras.
         const a = await png(), had = await programs(), before = await now()
-        await p.evaluate(() => { G.held = { kind: 'aircraft', black: false }; G.elapsed += 1; run(1, 0) })
+        await p.evaluate(() => { hold('aircraft'); G.elapsed += 1; run(1, 0) })
         const during = await now(), made = (await programs()).filter(([id]) => !had.some(([i]) => i === id))
-        await p.evaluate(() => { G.held = { kind: 'imager', black: true }; G.elapsed += 1; run(1, 0); G.held = undefined; G.elapsed -= 2 })
+        await p.evaluate(() => { hold('imager', true); G.elapsed += 1; run(1, 0); hold(); G.elapsed -= 2 })
         const c = await png(), after = await now(), left = (await programs()).length - had.length
         await save(`switch-${place}-before.png`, a.data)
         await save(`switch-${place}-after.png`, c.data)
@@ -269,16 +275,49 @@ for (const w of want.split(',')) {
           set(a, l, 20)
           const gl = G.renderer.getContext(), px = new Uint8Array(4), o = {}
           for (const kind of ['', 'aircraft', 'imager']) {
-            G.held = kind ? { kind, black: false } : undefined
+            hold(kind)
             const t = []
             // Every frame a new picture: in play every second one is.
             for (let i = 0; i < 70; i++) { P.x += 0.02; const a = performance.now(); G.draw(sim, P, 0.034, []); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); t.push(performance.now() - a) }
             t.sort((a, b) => a - b)
             o[kind || 'eye'] = { ms: +t[35].toFixed(2), calls: G.stats().calls, triangles: G.stats().triangles }
           }
-          G.held = undefined
+          hold()
           return o
         }, [place, light])) }))
+    } else if (w === 'glow') {
+      const found = await p.evaluate(async () => {
+        set('street', 'night', 20)
+        let k = 5
+        const r = () => ((k = (k * 16807) % 2147483647) / 2147483647),
+          spots = all.filter((z) => !z.inside && !z.roof && z.hp > 0 && z.kind !== 'drowned').map(({ x, y, z }) => ({ x, y, z })),
+          c = document.querySelector('#world'), out = {}
+        for (let i = 0; i < 240; i++) {
+          const a = spots[Math.floor(r() * spots.length)], up = i % 4 === 3 ? 50 : 0, yaw = r() * 6.283
+          s.hours = [17.9, 22, 28.5][i % 3]
+          stand(a.x, a.z, yaw, { y: a.y + up, pitch: up ? -0.4 : 0.02 })
+          s.zombies = []
+          sim.awake = []
+          // The street about this place is fetched while it is drawn.
+          for (let j = 0; j < 5; j++) { run(1, 0.1); await new Promise((q) => setTimeout(q, 15)) }
+          hold(up ? 'aircraft' : 'imager')
+          run(1, 0.05)
+          run(1, 0.5)
+          const t = shot(c, 640, ''), d = t.getContext('2d').getImageData(0, 0, 640, t.height).data, n = d.length / 4
+          let warm = 0, amber = 0, light = 0
+          for (let j = 0; j < d.length; j += 4) { const by = d[j] - d[j + 2]; if (by > 12) warm++; if (by > 45) amber++; light += (d[j] + d[j + 1] + d[j + 2]) / 3 }
+          ;(out[s.hours + (up ? ' air' : '')] ??= []).push({ warm: +((100 * warm) / n).toFixed(2), amber: +((100 * amber) / n).toFixed(2), light: Math.round(light / n), at: [Math.round(a.x), Math.round(a.z), +yaw.toFixed(2)], picture: t.toDataURL('image/jpeg', 0.9) })
+          hold()
+          run(1)
+        }
+        return out
+      })
+      for (const [hour, list] of Object.entries(found)) {
+        const of = (f) => { const v = list.map(f).sort((a, b) => a - b); return [v[v.length >> 1], v[Math.floor(v.length * 0.9)], v.at(-1)] },
+          [worst] = [...list].sort((a, b) => b.warm - a.warm)
+        await save(`glow-${hour.replace(' ', '-')}.jpg`, worst.picture)
+        console.log(JSON.stringify({ hour, places: list.length, 'per cent warm: median, nine in ten, worst': of((o) => o.warm), amber: of((o) => o.amber), light: of((o) => o.light), worst: worst.at }))
+      }
     } else if (w === 'turned') {
       await p.evaluate(() => { set('street', 'night', 30); look() })
       for (const [i, size] of [[390, 844], [844, 390], [1280, 720]].entries()) {
@@ -298,7 +337,7 @@ for (const w of want.split(',')) {
         await new Promise((r) => setTimeout(r, 1500))
       })
       await save('turned-restored.jpg', await p.evaluate(() => { run(3, 0.05); const c = document.querySelector('#world'); return shot(c, c.width) }))
-      await save('turned-eye.jpg', await p.evaluate(() => { G.held = undefined; run(6, 0.05); const c = document.querySelector('#world'); return shot(c, c.width) }))
+      await save('turned-eye.jpg', await p.evaluate(() => { hold(); run(6, 0.05); const c = document.querySelector('#world'); return shot(c, c.width) }))
     } else {
       const [place, light] = w.split('-')
       await save(`${process.env.PREFIX || 'view'}-${w}${process.env.BLACK ? '-black' : ''}.jpg`, await p.evaluate(([a, l, w, black]) => { set(a, l); return pair(w, black) }, [place, light, +(process.env.WIDE || 960), !!process.env.BLACK]))
