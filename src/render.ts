@@ -897,7 +897,7 @@ export class GameView {
     // The imager's little screen is like nothing else a phone's player may carry.
     const gorger = new GorgerBody(),
       extras = new T.Group()
-    extras.add(gorger.object, sampler(), roostModel(), balloonModel(), speck(), this.horde.sample(), this.hands.sample(handheld ? [...p.gear.map((g) => g.name), imager.name] : undefined))
+    extras.add(gorger.object, sampler(), roostModel(), balloonModel(), speck(), this.horde.sample(), ...this.effects.sample(), this.hands.sample(handheld ? [...p.gear.map((g) => g.name), imager.name] : undefined))
     extras.traverse((o) => (o.frustumCulled = false))
     this.scene.add(extras)
     const pictures = new Set<T.Texture>()

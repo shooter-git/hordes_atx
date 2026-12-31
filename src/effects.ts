@@ -16,6 +16,7 @@ import { fire, glow, look, noise, Puffs, turn, type Puff } from './puffs'
 import { mark, pools, Scars } from './scars'
 import { Openings, type Pane } from './panes'
 import { SpentTubes, tubes } from './spentTubes'
+import { twin } from './shaders'
 import { groundSurface, namedSurface, struck, wallSurface, type Surface } from './surfaces'
 import { waterAt } from './waterside'
 import { dyingAway } from './nerves'
@@ -101,6 +102,11 @@ export class Effects extends T.Group {
     super()
     this.add(this.burst, this.openings, this.scars, this.chips, this.brass, this.hulls, this.puffs, this.spent)
     this.ray.firstHitOnly = true
+  }
+  // One of each thing a shot or a blast throws about: the first of a run would
+  // hold up its frame for their shaders.
+  sample() {
+    return [this.puffs, this.scars, this.chips, this.brass, this.hulls, this.openings].map((o) => twin(o as unknown as T.Mesh))
   }
   // The light and haze everything drawn here should sit in. `haze`: per metre, at the eye.
   light(hemi: T.HemisphereLight, sun: T.DirectionalLight, night: number, fog: T.FogExp2 | T.Fog | null, haze: number, quality: number, height: number) {
