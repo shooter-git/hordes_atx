@@ -133,6 +133,10 @@ export async function warm(view: GameView, player: Player, queue: Pending, strip
     }
     await queue.done()
   }
+  // And what the thermal imager and the goggles draw over the screen.
+  renderer.setViewport(0, 0, 1, 1)
+  for (const _ of view.passes()) await queue.done()
+  renderer.setViewport(viewport)
   for (const light of lights) light.layers.disable(layer)
   for (const c of creatures) view.horde.remove(c.object)
   scene.remove(vehicles, lying)

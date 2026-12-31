@@ -97,7 +97,7 @@ test('no weapon held on makes the picture change more than once in a second', ()
         since = bang ? dt : since + dt
         dazzle.update(bang, dt)
         eyes.update(true, dazzle.on, dt, calm < 1 ? 0.585 : 0.17)
-        for (const [key, v] of [['tube', 1 - 0.42 * calm * dazzle.shock], ['eye', eyes.wide(1, 0) / 3]] as const) {
+        for (const [key, v] of [['tube', 1 - 0.42 * calm * dazzle.shock], ['eye', eyes.wide(1, 0) / 2.3]] as const) {
           const w = was[key]
           assert.ok(v <= 1 + 1e-9, name)
           // A tenth of the light one way, and then a tenth the other.
@@ -135,7 +135,7 @@ test('eyes get used to the dark over some seconds, in few steps, and lose it at 
   go(true, 1)
   assert.ok(eyes.wide(1, 0) > 1.2 && eyes.wide(1, 0) < 1.9)
   go(true, 14)
-  assert.ok(Math.abs(eyes.wide(1, 0) - 3) < 1e-9 && Math.abs(eyes.wide(1, 1) - 1.5) < 1e-9)
+  assert.ok(Math.abs(eyes.wide(1, 0) - 2.3) < 1e-9 && Math.abs(eyes.wide(1, 1) - 1.5) < 1e-9)
   // By day, and from high up where the night is lit more already, there is less to get used to.
   assert.equal(eyes.wide(0, 0), 1)
   assert.ok(eyes.wide(1, 0, 1.9) < 1.6 && eyes.wide(1, 1, 1.9) === 1)
@@ -256,6 +256,29 @@ test('the goggles draw the street once, square and brighter than it is, and leav
     assert.ok(!view.on)
   }
   assert.ok(disc.tall < 1)
+})
+
+test('a rehearsal has every pass of the goggles in it, a step each and into the kind of target it is used with', () => {
+  for (const direct of [true, false]) {
+    const view = new NightView(),
+      { r, drawn, left } = stand(1920, 1080),
+      kind = ({ target: t, scene }: (typeof drawn)[number]) => [((scene as T.Mesh).material as T.Material).uuid, t && [t.texture.type, t.texture.colorSpace, t.samples]].join()
+    view.lids.set(true)
+    view.wear(true, false, 1 / 60)
+    view.adjust(0.18, 0, false, 0, 1 / 60)
+    view.aim(r, new T.PerspectiveCamera(70, 16 / 9), 2, false)
+    view.render(r, new T.Scene(), { exposure: 1.1, bright: 1, haze: new T.Color(), calm: 1, soft: 0.02, now: 5, dt: 1 / 60, direct })
+    const used = drawn.splice(0).slice(1).map(kind)
+    view.release()
+    let steps = 0
+    for (const _ of view.rehearse(r, direct)) {
+      assert.equal(drawn.length, ++steps)
+      // What comes between two steps draws to the screen (src/ats/warm.ts).
+      assert.equal(left().at(-1), null)
+    }
+    assert.deepEqual(drawn.map(kind), used)
+    view.release()
+  }
 })
 
 test('what is held is out of focus in the goggles, and what lies on the ground is not', () => {

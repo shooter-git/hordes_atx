@@ -81,9 +81,12 @@ export class DarkEyes {
   set(far: number) {
     this.far = this.keen = far
   }
-  /** What they make of the light, times. `dark`: how much of the daylight is gone; `power`: of the grid; `high`: what the scene does already from high up. */
+  /**
+   * What they make of the light, times. `dark`: how much of the daylight is gone; `power`: of the grid; `high`: what the scene does already from high up.
+   * Enough for shapes: at three times a street in a blackout showed more than it does with the lamp, and the goggles were hardly missed.
+   */
   wide(dark: number, power: number, high = 1) {
-    return Math.max(1, (1 + dark * (2 - 1.5 * power)) / high) ** this.keen
+    return Math.max(1, (1 + dark * (1.3 - 0.8 * power)) / high) ** this.keen
   }
 }
 
@@ -422,15 +425,16 @@ export class NightView {
     r.setClearColor(this.was, alpha)
     r.autoClear = autoClear
   }
-  /** The passes over the picture, each into the kind of target it is used with, for a rehearsal (src/shaders.ts). */
-  rehearse(r: T.WebGLRenderer, direct: boolean) {
+  /** The passes over the picture, a step each and into the kind of target it is used with, for a rehearsal (src/shaders.ts). */
+  *rehearse(r: T.WebGLRenderer, direct: boolean) {
     this.targets(direct, 4)
     const { quarter, spread, memory, green } = this.quads
     for (const [quad, target] of [[quarter, this.small!], [spread, this.wide!], [memory, this.held[0]], [green, null]] as const) {
       r.setRenderTarget(target)
       quad.render(r)
+      r.setRenderTarget(null)
+      yield
     }
-    r.setRenderTarget(null)
   }
   get on() {
     return !!this.view

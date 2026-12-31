@@ -979,9 +979,7 @@ export class GameView {
     for (let i = this.quality < 2 ? 3 : 1; i > 0; i--) {
       await slices(rehearse(this.renderer, this.scene, () => this.draw(sim, p, 0, []), pictures))
     }
-    // A thermal camera's own pass over the screen, and those of the goggles.
-    await slices(rehearse(this.renderer, this.scene, () => this.sensor.quad.render(this.renderer)))
-    await slices(rehearse(this.renderer, this.scene, () => this.night.rehearse(this.renderer, !(this.quality >= 2 && this.composer))))
+    await slices(rehearse(this.renderer, this.scene, () => void [...this.passes()]))
     this.night.release()
     this.scene.remove(extras)
     gorger.dispose()
@@ -994,6 +992,12 @@ export class GameView {
     // A phone takes them as they come into view: it has no room to spare.
     if (!handheld) await sent(this.renderer, pictures)
     await made(this.renderer, report)
+  }
+  /** A thermal camera's own pass over the screen and those of the goggles, a step each. */
+  *passes() {
+    this.sensor.quad.render(this.renderer)
+    yield
+    yield* this.night.rehearse(this.renderer, !(this.quality >= 2 && this.composer))
   }
   draw(sim: Simulation, p: Player, dt: number, events: Sfx[], zoomStep: ZoomStep = 0) {
     this.elapsed += dt
