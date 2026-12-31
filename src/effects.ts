@@ -88,6 +88,7 @@ export class Effects extends T.Group {
   private walls = 0
   private tick = 0
   private stand: { sim: Simulation; p: Player; city: Downtown; camera: T.Camera } | undefined
+  private told = new Set<string>()
   ray = new T.Raycaster()
   // The bench asks for one surface after another here.
   kindOf?: Surface
@@ -102,7 +103,7 @@ export class Effects extends T.Group {
     this.height = height
     if (quality !== this.quality) {
       this.quality = quality
-      for (const pool of [this.puffs, this.scars, this.chips, this.brass, this.hulls, this.openings]) pool.setQuality(quality)
+      for (const pool of [this.puffs, this.scars, this.chips, this.brass, this.hulls, this.openings]) this.apart(() => pool.setQuality(quality))
     }
     this.openings.material.uniforms.dusk.value = night
     for (const m of [this.puffs.material, this.scars.material, this.openings.material]) {
@@ -122,7 +123,9 @@ export class Effects extends T.Group {
   }
   /** A window going, or one round through a windscreen. */
   shatter(at: { x: number; y: number; z: number }, out: { x: number; y: number; z: number }, whole: boolean) {
-    if (!this.stand) return
+    if (this.stand) this.apart(() => this.burstOut(at, out, whole))
+  }
+  private burstOut(at: { x: number; y: number; z: number }, out: { x: number; y: number; z: number }, whole: boolean) {
     const p = V(at.x, at.y, at.z), n = V(out.x, out.y, out.z)
     // Crumbs the size of a pea, from all over the pane, some of them inward.
     if (!whole) this.scraps(p, 6, 2, 0xb9d6de, 0.01, n)
@@ -178,13 +181,33 @@ export class Effects extends T.Group {
     for (let i = this.puffs.many(n); i > 0; i--) this.puffs.emit(Array.isArray(color) ? color[i % color.length] : color, make(i))
   }
 
+  /**
+   * The picture, what the player reads and the frame's sounds all come after the
+   * effects. What goes wrong with one of them costs that one alone. It is still
+   * told, once for each place it happens in, as any fault of the page is.
+   */
+  private apart(run: () => void) {
+    try {
+      run()
+    } catch (e) {
+      const { stack, message } = e as Error,
+        // Without the words, which may name another corner of a wall every time.
+        place = stack?.replace(message, '') ?? String(e)
+      if (this.told.has(place)) return
+      this.told.add(place)
+      setTimeout(() => {
+        throw e
+      })
+    }
+  }
+
   // The renderer's own clock, by which the lenses of light bars flash.
   clock = 0
   update(sim: Simulation, p: Player, camera: T.PerspectiveCamera, city: Downtown, dt: number, events: Sfx[], room?: T.Mesh, hands?: Hands, leaves?: Leaves) {
     this.leaves = leaves
     this.stand = { sim, p, city, camera }
     if (this.activeRoom !== p.inside) {
-      for (const pool of [this.puffs, this.scars, this.chips, this.brass, this.hulls]) pool.empty()
+      for (const pool of [this.puffs, this.scars, this.chips, this.brass, this.hulls]) this.apart(() => pool.empty())
       this.later.length = 0
       this.burning.clear()
       this.pooled.clear()
@@ -192,7 +215,7 @@ export class Effects extends T.Group {
       this.burst.intensity = 0
     }
     // The clock went back: another run, in a city still whole.
-    if (sim.state.tick < this.tick - 60) this.openings.empty()
+    if (sim.state.tick < this.tick - 60) this.apart(() => this.openings.empty())
     this.tick = sim.state.tick
     this.time += dt
     this.walls = 0
@@ -203,24 +226,27 @@ export class Effects extends T.Group {
     if (this.later.some((l) => l.t <= 0)) {
       const due = this.later.filter((l) => l.t <= 0)
       this.later = this.later.filter((l) => l.t > 0)
-      for (const l of due) l.run()
+      for (const l of due) this.apart(l.run)
     }
     for (const e of events) if (e.type === 'shot' && e.id === p.id) this.lastShot = { t: this.time, name: e.name }
-    for (const e of events) this.react(e, sim, p, camera, city, room, hands)
-    if (hands?.visible) this.handle(p, hands, dt, sim.state.vehicles.find((v) => v.id === (p.vehicle || p.seat))?.yaw)
-    this.fly(sim, p, camera, dt)
-    this.trace(sim, p, camera)
-    this.blaze(sim, p, camera, dt)
-    this.signal(sim, p, camera)
-    this.meals(sim, p, dt)
-    this.kits(sim, p, camera, dt)
-    this.puffs.update(dt, camera, this.height)
+    for (const e of events) this.apart(() => this.react(e, sim, p, camera, city, room, hands))
     this.scars.eye = p
-    this.scars.update(dt)
-    this.openings.update(camera.position, !!p.inside)
-    this.chips.update(dt)
-    this.brass.update(dt)
-    this.hulls.update(dt)
+    for (const step of [
+      () => hands?.visible && this.handle(p, hands, dt, sim.state.vehicles.find((v) => v.id === (p.vehicle || p.seat))?.yaw),
+      () => this.fly(sim, p, camera, dt),
+      () => this.trace(sim, p, camera),
+      () => this.blaze(sim, p, camera, dt),
+      () => this.signal(sim, p, camera),
+      () => this.meals(sim, p, dt),
+      () => this.kits(sim, p, camera, dt),
+      () => this.puffs.update(dt, camera, this.height),
+      () => this.scars.update(dt),
+      () => this.openings.update(camera.position, !!p.inside),
+      () => this.chips.update(dt),
+      () => this.brass.update(dt),
+      () => this.hulls.update(dt),
+    ])
+      this.apart(step)
     // A jolt is a few quick swings of the head, not noise on every frame.
     const s = Math.min(1, this.shake), t = this.time
     this.jar.x = s * 0.05 * (noise(t * 13, 1, 5) - 0.5) * 2
