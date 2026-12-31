@@ -55,6 +55,19 @@ export function lob(from: P, to: P, top: number, yaw: number, pitch: number): P 
   return { x: ux * flat, y: Math.sin(angle) * speed, z: uz * flat }
 }
 
+// Turns the launch v up, at the same speed, by what the round will have dropped
+// `far` metres on, so that it passes through the point it was aimed at there.
+export function holdOver(v: P, far: number, drag: number) {
+  const speed = Math.hypot(v.x, v.y, v.z)
+  if (far < 1) return
+  const t = (Math.exp(drag * far) - 1) / (drag * speed)
+  v.y += (gravity * t * t * speed) / (2 * far)
+  const k = speed / Math.hypot(v.x, v.y, v.z)
+  v.x *= k
+  v.y *= k
+  v.z *= k
+}
+
 // First fraction t of a→b inside an upright cylinder, or undefined.
 export function cylinderHit(a: P, b: P, cx: number, cz: number, r: number, y0: number, y1: number) {
   const dx = b.x - a.x,

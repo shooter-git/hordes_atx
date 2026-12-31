@@ -1,6 +1,7 @@
 import * as T from 'three'
+import { launcher, stays } from './launchers'
 import { feelOf } from './recoil'
-import { along, beats, hump, idle, kinds, racked, reload, stroke, strokes, type Work } from './reloads'
+import { along, beats, between, cast, hump, idle, kinds, racked, reload, still, stroke, strokes, type Work } from './reloads'
 import { palm, thrust } from './shove'
 import { Fall } from './fall'
 import { sightOf } from './sights'
@@ -39,6 +40,7 @@ const hefts: Record<string, number> = {
   'Lever-action': 0.45, 'Double-barrel': 0.5, Crossbow: 0.6, 'Compound bow': 0.3, Chainsaw: 1, 'Propane tank': 1,
   'Cinder block': 0.9, Molotov: 0.15, 'Pipe bomb': 0.15, Fireworks: 0.15, Sledgehammer: 1, 'Fire axe': 0.65,
   'Road sign': 0.6, Guitar: 0.45, 'Baseball bat': 0.35, Shovel: 0.5, 'Golf club': 0.25, Crowbar: 0.35, Machete: 0.15,
+  'Rocket launcher': 0.75, Bazooka: 1,
   'Thermal imager': 0.42,
 }
 export const heftOf = (name: string) => hefts[name] ?? 0.4
@@ -54,6 +56,8 @@ export const hip = (name: string): Six => {
   if (compacts.has(name)) return [0.1, -0.125, -0.4, 0.05, 0.1, 0.02]
   if (name === 'Nail gun') return [0.12, -0.13, -0.38, 0.05, 0.12, -0.02]
   if (name === 'Crossbow') return [0.13, -0.15, -0.36, 0.05, 0.09, -0.03]
+  // On the right shoulder, beside the head, its mouth up in the corner.
+  if (launcher(name)) return [0.24, -0.17, -0.22, 0.06, 0, 0.03]
   if (thrown(weapons[name])) return [0.207, -0.155, -0.433, -0.22, 0.192, -0.1]
   return [0.125, -0.145, -0.33, 0.045, 0.085, -0.035]
 }
@@ -63,6 +67,8 @@ export const run = (name: string): Six => {
   if (name === 'Thermal imager') return [-0.06, 0.02, 0.02, -0.12, 0.45, 0.15]
   if (compacts.has(name)) return [0.03, -0.045, 0.06, 0.42, 0.12, 0.05]
   if (thrown(weapons[name])) return [0, -0.05, 0.05, -0.1, 0.1, -0.1]
+  // It stays on the shoulder, steadied by both hands.
+  if (launcher(name)) return [0.015, -0.03, 0.03, 0.14, -0.05, 0.05]
   return [-0.025, -0.05, 0.07, -0.34, 0.68, 0.24]
 }
 export type Cue =
@@ -99,6 +105,16 @@ export class Handling {
   // -1 let go. And whether there is anything on it.
   draw = 0
   nocked = true
+  // The weapon let go and on its way to the ground: where, in the hands' own space.
+  loose?: { position: T.Vector3; quaternion: T.Quaternion }
+  // The same before the eye, with how fast it goes.
+  private flung?: { name: string; at: T.Vector3; q: T.Quaternion; v: T.Vector3 }
+  // For the one frame when something else has to go on with it from there.
+  tossed?: { name: string; at: T.Vector3; turned: T.Quaternion; out: T.Vector3 }
+  private casting = false
+  // How far a reload has brought something before the eye that has to stay there
+  // on a narrow screen too.
+  centred = 0
   // The button of a thermal imager under the thumb, 0 to 1.
   press = 0
   private greys = false
@@ -178,6 +194,7 @@ export class Handling {
     const item = p.gear[p.slot], name = item.name, w = weapons[name]
     const dt = Math.min(0.06, Math.max(0, frame))
     this.cues = []
+    this.tossed = undefined
     if (name !== this.name) this.take(name)
     this.time += dt
     const heft = heftOf(name), feel = feelOf(name), sight = sightOf(name)
@@ -237,6 +254,11 @@ export class Handling {
       }
     } else if (name === 'Chainsaw') this.saw(p, dt, events, w.range)
     this.jolt *= Math.exp(-dt * 11)
+    // A tube with nothing more to fire leaves the hands before the next weapon
+    // comes up. With nothing else to hold, it is taken up again.
+    const spent = !!w.single && item.ammo === 0 && !item.reserve && this.since < w.delay + 0.4
+    if (this.casting && !spent) this.raise = 0
+    this.casting = spent
 
     // ---- Reloading and working the action ----
     const kind = gun ? kinds[name] : undefined
@@ -282,6 +304,8 @@ export class Handling {
       }
       if (gun && item.ammo === 0 && name === 'Pistol') this.locked = true
       else if (item.ammo) this.locked = false
+      if (spent) work = cast(this.since)
+      else if (launcher(name) && item.ammo === 0) work.parts.set('load', { ...still(), hide: true })
     }
     // A tube topped up round by round stays at the loading gate between them.
     // It comes level again quicker, for a shot that cuts the loading short.
@@ -294,6 +318,7 @@ export class Handling {
       work.rightFree *= Math.min(1, this.lying * 1.8)
     }
     this.work = work
+    this.centred = busy && kind === 'rear' ? 0.7 * between(-work.gun.ry, 0.3, 1.1) : 0
     this.string(name, busy, item.ammo, dt)
 
     // The thumb turns its greys round, and the whole of it nods.
@@ -307,7 +332,7 @@ export class Handling {
     this.greys = black
 
     // ---- Up to the eye ----
-    const wants = p.aim && !busy && (gun || name === 'Chainsaw')
+    const wants = p.aim && !busy && !(spent && this.since > stays) && (gun || name === 'Chainsaw')
     this.aim = clamp(this.aim + (wants ? dt : -dt * 1.15) / sight.time, 0, 1)
     const a = this.aim * this.aim * (3 - 2 * this.aim), free = 1 - a
 
@@ -442,6 +467,8 @@ export class Handling {
       if (fired) this.foley('cloth', 0.5)
     }
 
+    if (this.flung || work.gone !== undefined) this.fly(name, work.gone !== undefined, dt)
+
     // ---- A shove, over whatever the hands were doing ----
     this.pushed += dt
     const shoved = events.find((e) => e.type === 'shove' && e.id === p.id)
@@ -476,6 +503,20 @@ export class Handling {
     this.head.pitch = drop * 0.03 + kx * 0.02 - swing * 0.008 * (0.4 + heft)
     this.head.yaw = 0
     this.head.roll = -lean * 0.0011 + kr * 0.03 + ty * 0.0012 + s * 0.004 * beat
+  }
+  // Something let go turns over once on its way down, and is somebody else's to
+  // draw when the hands have the next thing (or the same again) in them.
+  private fly(name: string, going: boolean, dt: number) {
+    const f = (this.flung ??= { name, at: this.position.clone(), q: this.quaternion.clone(), v: new T.Vector3(-1.75, 0.1, -0.9) })
+    f.v.y -= 9.8 * dt
+    f.at.addScaledVector(f.v, dt)
+    f.q.premultiply(this.q.setFromAxisAngle(this.reach.set(0.35, 0.9, 0.25).normalize(), dt * 2.6))
+    const back = this.quaternion.clone().invert(), position = f.at.clone().sub(this.position).applyQuaternion(back)
+    const quaternion = back.clone().multiply(f.q)
+    this.loose = going ? { position, quaternion } : undefined
+    if (going) return
+    this.tossed = { name: f.name, at: position, turned: quaternion, out: f.v.clone().applyQuaternion(back) }
+    this.flung = undefined
   }
   // Knocked aside by a blow, heaving with hard breath, and never still when
   // close to death. On the sights it is all much less.
@@ -538,6 +579,18 @@ export class Handling {
       return
     }
     if (thrown(w) || name === 'Chainsaw') return
+    if (launcher(name)) {
+      // Nothing comes back into the shoulder. The air strikes, and the tube
+      // leaps forward and up as the weight leaves it.
+      const loose = 1 - 0.4 * this.aim
+      this.back.v -= 0.95 * loose
+      this.lift.v += 1.05 * loose
+      this.twist.v += (0.6 + 0.5 * this.rnd()) * loose
+      this.bump.v += 0.55
+      this.jolt += 1.2
+      this.flash = 1
+      return
+    }
     // How hard it comes back, from what it does to the view.
     const punch = clamp(feel.climb / 0.045, 0.12, 1.6), hold = 1 - 0.45 * this.aim
     const slow = 1 - 0.25 * heft

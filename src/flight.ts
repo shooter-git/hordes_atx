@@ -4,6 +4,7 @@ import { missile } from './balloonModel'
 import { pickup } from './gear'
 import { Batch, lit } from './mesh'
 import { thermiteGrenade } from './grackle'
+import { launcher } from './launchers'
 import { arms, thermite, thrown, type Player, type Shot, type Simulation } from './sim'
 
 // Bodies slow enough to follow by eye, and the arc a held throwable would
@@ -35,6 +36,11 @@ export function fromHand(s: Shot, p: Player, camera: T.Camera, out: T.Vector3, l
   if (s.name === flareGun) {
     // It leaves the barrel, low and to the right unless the sights are up.
     out.add(ahead.set((p.aim ? 0 : 0.15) * left, (p.aim ? -0.05 : -0.12) * left, 0).applyQuaternion(camera.quaternion))
+    return 0
+  }
+  if (launcher(s.name)) {
+    // Out of the mouth of a tube on the shoulder, which the sights stand to the left of.
+    out.add(ahead.set((p.aim ? 0.105 : 0.2) * left, (p.aim ? -0.05 : -0.125) * left, 0).applyQuaternion(camera.quaternion))
     return 0
   }
   if (!tossed(s)) return 0
@@ -142,6 +148,17 @@ function make(s: Shot): T.Object3D {
     const b = new Batch()
     b.oval(0xffe2d2, 0, 0, 0, 0.012, 0.012, 0.018)
     group.add(b.mesh(lit))
+  } else if (launcher(s.name)) {
+    // A rocket, nose along +z: a pointed head, a thin body and six fins that
+    // sprang open as they left the tube.
+    const b = new Batch(), a = Math.PI / 2
+    b.oval(0x4b5038, 0, 0, 0.13, 0.033, 0.033, 0.15)
+    b.cyl(0x4b5038, 0, 0, 0.09, 0.033, 0.1, a)
+    b.cyl(0xb08a2c, 0, 0, 0.12, 0.0336, 0.012, a)
+    b.oval(0x3f4430, 0, 0, 0.04, 0.033, 0.033, 0.07)
+    b.cyl(0x3a3d31, 0, 0, -0.09, 0.019, 0.26, a)
+    for (let i = 0; i < 6; i++) b.box(0x8b9094, Math.sin(i * 1.047) * 0.045, Math.cos(i * 1.047) * 0.045, -0.18, 0.003, 0.06, 0.07, 0, 0, -i * 1.047)
+    group.add(b.mesh())
   } else {
     // A bolt or nail: shaft along +z with dark vanes at the tail.
     const b = new Batch()
