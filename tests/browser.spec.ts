@@ -1262,6 +1262,7 @@ test('what the goggles and the dark do to the eyes, the lights and the words', a
       return said ? since && performance.now() - since : Infinity
     }
   })
-  expect(wait).toBeGreaterThan(1900)
+  // Not at the first glance. The picture that blinded them counts already, so it is a little less than two seconds.
+  expect(wait).toBeGreaterThan(1500)
   expect(wait).toBeLessThan(60_000)
 })
