@@ -59,7 +59,7 @@ if (trace) {
   addEventListener('unhandledrejection', (e) => failed(e.reason))
   setInterval(() => {
     if (document.hidden) return
-    trace.beat({ graphics: graphics?.megabytes() ?? 0, quality: qualityNames[cfg.quality] })
+    trace.beat({ graphics: graphics?.megabytes() ?? 0, quality: qualityNames[cfg.quality], ...party()?.figures })
   }, 1000)
 }
 let local = ids[0],
@@ -319,7 +319,7 @@ let runner = ''
 function pausePanel() {
   runner = party()?.owner ?? ''
   ui.pause(friends?.label, kept(), p().hp > 0, ui.standing(sim, p()), lastSave())
-  ui.behind(!!party()?.shared, p())
+  ui.behind(!!party()?.shared, p(), party()?.connection)
   if (blind) ui.reload($('panel'))
   profile?.button($('panel'))
 }
@@ -460,7 +460,7 @@ function frame(now: number) {
     if (party()?.due(local)) void save(undefined, true)
     if (screen === 'pause' && (party()?.owner ?? '') !== runner) pausePanel()
     if (paused && p()) {
-      if (screen === 'pause') ui.behind(!!party()?.shared, p())
+      if (screen === 'pause') ui.behind(!!party()?.shared, p(), party()?.connection)
       if (party()?.shared && p().hp < hp) sound.struck()
     }
     // The street behind the menu follows the slider.

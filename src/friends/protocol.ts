@@ -67,11 +67,19 @@ export const plain = (text: string) => !unsafe.test(text)
 
 const roles = new Set<unknown>(['runner', 'marksman', 'clearer', 'medic', 'mechanic', 'demolitionist'])
 const snapKeys = new Set(['a', 'hd', 'c', 'p', 'z', 'zx', 'v', 'k', 'q', 'f', 'l', 's', 'g', 'h', 'e'])
+/**
+ * What this relay lets through that the first one threw away. It says so to
+ * whoever comes in, and a page sends none of it unasked: so either may be
+ * updated before the other. `k`: with a friend's commands, the newest snapshot
+ * they have, by which the run's owner sends no more than their line carries.
+ */
+export const takes = ['k'] as const
 const shapes: { [kind: string]: (b: unknown) => boolean } = {
   // A few ticks of commands: numbers only.
   in: (b) =>
     isObject(b) &&
-    Object.keys(b).length === 2 &&
+    Object.keys(b).every((k) => k === 's' || k === 'c' || k === 'k') &&
+    (b.k === undefined || (Number.isInteger(b.k) && (b.k as number) >= 0)) &&
     Number.isInteger(b.s) &&
     Array.isArray(b.c) &&
     b.c.length <= 120 &&
@@ -128,7 +136,8 @@ export type ToRelay =
   | { t: 'bye' }
   | { t: 'p' }
 export type FromRelay =
-  | { t: 'in'; you: string; token: string; room: Room; values: [string, Json][] }
+  // `takes`: as above. A relay from before that says nothing of it.
+  | { t: 'in'; you: string; token: string; room: Room; values: [string, Json][]; takes?: readonly string[] }
   | { t: 'room'; room: Room }
   | { t: 'set'; k: string; b: Json; by: string }
   | { t: 'm'; k: string; b: Json; from: string }

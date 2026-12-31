@@ -49,6 +49,7 @@ export class Link implements Company {
   private since = 0
   private retry = 0
   private heard = 0
+  private takes: readonly string[] = []
   private readonly pulse: number
   private readonly values = new Map<string, Json>()
   private readonly changes = new Map<string, Ear<[Json, string | null]>[]>()
@@ -60,10 +61,14 @@ export class Link implements Company {
     private readonly build: string,
     private readonly watch: Watch
   ) {
-    const present = () => this.mates()
+    const present = () => this.mates(),
+      answers = () => this.takes.includes('k')
     this.session = {
       get players() {
         return present()
+      },
+      get answers() {
+        return answers()
       },
       get: <T extends Json>(key: string) => (this.values.get(key) as T | undefined) ?? null,
       set: async (key, value) => {
@@ -130,6 +135,7 @@ export class Link implements Company {
           this.me.id = m.you
           this.token = m.token
           this.room = m.room
+          this.takes = m.takes ?? []
           try {
             sessionStorage.setItem(shelf, m.token)
           } catch {
