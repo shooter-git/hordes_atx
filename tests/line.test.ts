@@ -12,7 +12,7 @@ type Ends = {
   way: (t: number) => number
   back?: (t: number) => number
   /** What the line carries, in megabits a second; none: whatever comes. */
-  rate?: number
+  rate?: number | ((t: number) => number)
   /** How long each snapshot is. */
   size?: (t: number) => number
   /** Seconds a picture takes. Over a long one the page hears late, and slowly. */
@@ -39,7 +39,7 @@ function play({ seconds, way, back = way, rate = Infinity, size = () => 14_000, 
     next = picture?.() ?? 1 / 60
     const at = t + (picture ? 0.85 * next : 0)
     if (line.due(at, at - last)) {
-      free = Math.max(at, free) + (size(at) * 8) / (rate * 1e6)
+      free = Math.max(at, free) + (size(at) * 8) / ((typeof rate === 'number' ? rate : rate(at)) * 1e6)
       line.left(sent.length, at)
       sent.push({ left: at, came: Math.max(sent.at(-1)?.came ?? 0, free + way(at)) })
     }
@@ -68,14 +68,40 @@ const near =
     m + (roll() - 0.5) * 2 * by
 const at = (l: number[], p: number) => l[Math.floor(l.length * p)]
 
-test('a line that is long and not thin carries ten a second, however long it is', () => {
-  for (const long of [1.1, 1.2, 1.5, 2])
+test('a line that is long and not thin carries as many as are any use, however long it is', () => {
+  for (const [long, least] of [
+    [0.6, 9.9],
+    [1, 9.9],
+    [1.1, 7],
+    [1.2, 6],
+    [1.5, 4],
+    [2, 3],
+  ])
     for (const since of [0, 10]) {
       const short = near(0.03, 0.01),
         far = near(long / 2, 0.01),
         { rate } = play({ seconds: 70, way: (t) => (t < since ? short() : far()) }).from(40)
-      assert.ok(rate > 9.5, `${rate} a second at ${long} s there and back from ${since} s on`)
+      assert.ok(rate > least, `${rate} a second at ${long} s there and back from ${since} s on`)
     }
+})
+
+test('when a long line turns thin, not much stands in the row', () => {
+  for (const [long, rate, most] of [
+    [1.2, 0.3, 5.5],
+    [1.6, 0.3, 5],
+    [1.6, 0.2, 6.5],
+    [2, 0.3, 5],
+    [2, 0.2, 6],
+  ]) {
+    const { ages } = play({ seconds: 60, way: near(long / 2, 0.01), rate: (t) => (t < 40 ? Infinity : rate) }).from(40)
+    assert.ok(ages.at(-1)! < most, `${ages.at(-1)} s old, at ${long} s there and back and ${rate}`)
+  }
+})
+
+test('once a thin line has room again they are soon as many as before', () => {
+  const { rate, ages } = play({ seconds: 60, way: near(0.03, 0.01), rate: (t) => (t > 20 && t < 40 ? 0.3 : Infinity) }).from(42, 52)
+  assert.ok(rate > 7, `${rate} a second in the ten seconds after`)
+  assert.ok(at(ages, 0.95) < 0.3, `${at(ages, 0.95)} s old`)
 })
 
 test('the thinnest line is not taken for a long one', () => {

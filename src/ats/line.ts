@@ -139,6 +139,8 @@ export class Line {
       this.trips = latest
       this.guessed = 0
       if (longer && !this.trial && this.every > usual && now - this.failed > memory) this.trial = Infinity
+      // There and back in a third of the time between two of them: there is room for twice as many.
+      if (latest.every((a) => a.took < this.every / 3)) this.every = this.half
     }
     const trip = Math.max(this.best, least),
       over = trip - this.best
@@ -148,7 +150,7 @@ export class Line {
       this.moved = now
       this.then = trip
       this.every = Math.min(widest, this.every * (1 + Math.min(0.25, (over - crowded) / 1.5)))
-    } else if (over < free) this.every = Math.max(usual, this.every * 0.985)
+    } else if (over < free) this.every = Math.max(this.least, this.every * 0.985)
   }
 
   /** How old the world on their screen is lately, on the whole (seconds), or by now, if no word comes any more; 0 while they haven't said. */
@@ -160,6 +162,11 @@ export class Line {
     return this.trips.reduce((n, a) => Math.min(n, a.took), this.long)
   }
   private get half() {
-    return Math.max(usual, this.every / 2)
+    return Math.max(this.least, this.every / 2)
+  }
+  // Over a longer line they leave farther apart, however much it carries: whatever
+  // is under way when it turns thin stands in the row.
+  private get least() {
+    return Math.min(0.3, usual * Math.max(1, this.best / longest) ** 2)
   }
 }
