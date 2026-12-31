@@ -11,6 +11,8 @@
 | The evening | `lamplight`, `keys` in `src/skyLight.ts` | windows, signs and the Capitol come on with the height of the sun: a third of the way at 17:00, nearly full by 17:40, when a new game begins, always ahead of the dark. The horizon is gold from an hour before sunset; the light of the sky on a face stays as at noon until the sun is down |
 | Street lamps | `src/pools.ts`, `src/poolLight.ts` | pools of their light on the asphalt, and on whatever is painted or lies on it: `streetLit` marks what a batch lays flat on a street, or by night a white line is darker than the road |
 | The blackout | `failing`, `dips`, `bangs` in `src/gridPower.ts` | 13.6 s: the lights sink, then go block by block from the lake north, the Capitol last |
+| Eyes used to the dark | `DarkEyes` in `src/nightView.ts`, `nightEyes` in `src/skyLight.ts` | with the lamp out, over about five seconds: 3 times the light in a blackout, 1.5 times under lit street lamps, with most of the colour gone. A shot or a blast leaves a sixth of it; the lamp ends it at once |
+| Night vision goggles | `src/nightView.ts`, `amplify` in `src/render.ts`, `infrared` in `src/headlamp.ts` | light turned up 1.4 to 24 times by how much there is, a small infrared lamp of their own, a round picture 0.84 of the screen's height; street lamps, fog and daylight wash it out (`washOf`), lamps and fire veil it, a shot darkens it |
 | Smoke over the town | `src/plumes.ts` | four columns, one draw, never in front of the Capitol |
 
 The number of lights in the scene never changes, because three.js would make every shader again. The headlamp and the car's lights are therefore one spotlight, and it has a stand-in like the others (`src/steadyLights.ts`). Its falloff is the game's own: a spotlight whose `decay` is negative gets it, in the lighting chunks `patchLights` changes.
@@ -23,7 +25,11 @@ Being hurt (`src/hurt.ts`) closes the edges of the picture in by day. After dark
 
 The gloves (`src/gloves.ts`) have a sheen of the sky painted on them, which no light makes: `sheen` in `src/spatter.ts` takes it away with the light, or they would glow in a dark street, and the blood on them too.
 
-Eyes shine by the headlamp's own strength, so they also show in dark lobbies and parking decks. From eight metres they are half as bright again, except at Low, where light is added to finished colours and is strong enough.
+The goggles draw the street once more, by their own light, and never tint the finished picture: past the film curve a black coat in a blackout is nothing at all. At Low and Medium materials grade into the target as they do for the screen, with the exposure raised; at High and Ultra the target keeps the light itself and the passes grade it. Four small passes follow: a quarter picture, the discs about lamps and the blur of what is held near, two texels that remember how light the picture was, and the green. The target is let go when they are off. All of it is rehearsed with the other shaders, so the first press makes none.
+
+In the goggles nothing may flash. A shot closes the picture down and never lights it up, whatever repeats within 0.35 s only keeps it closed (`Dazzle`), and the lightest green stays short of white. Less shake in Settings halves the grain and the shock, and a shot then spoils eyes used to the dark by less.
+
+Eyes shine by the headlamp's own strength, so they also show in dark lobbies and parking decks. With the lamp out none do; in the goggles they shine by the infrared lamp. From eight metres they are half as bright again, except at Low, where light is added to finished colours and is strong enough.
 
 The grid fails at 10:00 on the second day (`outageHour` in `src/gridPower.ts`). A run can name another hour in `State.outage`; no game does so now, only tests and pictures. Friends are told that hour with everything else about the run. It is heard as four transformers going at the edges of the city, each just after its flash (`grid` in `src/audio.ts`), by the run's own clock, so that a pause holds them too. The flashes and the sweep follow from the hour alone, so everyone sees the same.
 
@@ -35,4 +41,4 @@ Any shader that reads `gridPower` or `redLight` and has fog reads them for its o
 
 The street behind the menu follows the Brightness slider, and all of the menu but that row steps aside while it moves, by mouse, finger, keys or pad (`src/main.ts`, `aside` in `src/ui.ts` and `src/style.css`).
 
-`bench/night.mjs` takes the pictures and measures how far a body stands out from the street by distance.
+`bench/night.mjs` takes the pictures and measures how far a body stands out from the street by distance. `bench/goggles.mjs` does the same with the headlamp, with it out and in the goggles, and measures flashes for every weapon (`comfort`), the shaders and pictures before and after (`switch`) and the time a frame takes (`cost`).

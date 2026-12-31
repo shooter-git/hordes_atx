@@ -9,7 +9,7 @@ import * as T from 'three'
 // Typed arrays, for the reason given in src/skyLight.ts.
 const share = (n: number) => ({ value: new Float32Array(n) as unknown as number[] })
 export const heatUniforms = {
-  // Whether a camera is looking, then paving, walls and roofs.
+  // Whether a camera is looking (-1: goggles, which see light), then paving, walls and roofs.
   heatOn: share(4),
   // Where the sun stood in the afternoon, and how much of it the walls still hold.
   heatSun: share(4),
@@ -95,6 +95,15 @@ export function patchHeat() {
   // light goes through heat does not, but for holes in a picture (`sheer`).
   chunk.dithering_pars_fragment += heatGlsl + 'float heat=-1.,warmer=0.,sheer=-1.;\n'
   chunk.dithering_fragment += `
+#ifdef OPAQUE
+// Less than nothing is a pair of night vision goggles (src/nightView.ts), told
+// by alpha what is a body and no lamp. They are focused on the street: what is
+// held within 1.2 m of the eye is a blur.
+if(heatOn.x<0.&&heat>=0.)gl_FragColor.a=.9;
+#if defined(HELD)||defined(GRIPPED)
+if(heatOn.x<0.&&dot(vViewPosition,vViewPosition)<1.5)gl_FragColor.a=0.;
+#endif
+#endif
 if(heatOn.x>0.){
 #if defined(OPAQUE)||defined(ALPHA_TO_COVERAGE)||defined(LAMBERT)||defined(STANDARD)||defined(PHONG)
   float cover=gl_FragColor.a;

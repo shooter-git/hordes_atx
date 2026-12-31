@@ -85,6 +85,7 @@ export function movingShade(base: T.MeshStandardMaterial, main: T.Mesh, support?
     for (let i = 0; i < wrists.length; i++)
       inverse[i].copy(wrists[i].matrixWorld).invert().premultiply(space[i])
   }
+  material.defines!.GRIPPED = ''
   material.customProgramCacheKey = () => base.customProgramCacheKey() + '-wrist-contact'
   material.onBeforeCompile = (s, r) => {
     base.onBeforeCompile(s, r)
@@ -123,6 +124,7 @@ export function movingShade(base: T.MeshStandardMaterial, main: T.Mesh, support?
 export function contactShade(base: T.MeshStandardMaterial, pose: Carry, hands: T.BufferGeometry[]) {
   const material = base.clone()
   const map = shadowField(pose, hands)
+  material.defines!.GRIPPED = ''
   material.customProgramCacheKey = () => base.customProgramCacheKey() + '-hand-contact'
   material.onBeforeCompile = (s, r) => {
     base.onBeforeCompile(s, r)
@@ -147,6 +149,8 @@ export function contactShade(base: T.MeshStandardMaterial, pose: Carry, hands: T
 // shader, so nothing is compiled for it.
 export function ownShade(base: T.MeshStandardMaterial) {
   const material = base.clone()
+  // Out of focus in the night vision goggles (src/heatShade.ts).
+  material.defines!.GRIPPED = ''
   material.customProgramCacheKey = base.customProgramCacheKey
   material.onBeforeCompile = (s, r) => {
     base.onBeforeCompile(s, r)

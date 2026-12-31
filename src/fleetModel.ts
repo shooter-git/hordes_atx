@@ -645,6 +645,8 @@ const glowFinish = new T.ShaderMaterial({
         float along=smoothstep(0.,.12,v.y)*pow(1.-v.y,1.5);
         float across=exp(-pow(p.x/(.25+.75*v.y),2.)*3.);
         c=vec3(1.,.88,.68)*power.x*along*across*.34;
+        // In the goggles (src/nightView.ts) the road is bright enough without it.
+        if(heatOn.x<0.)c*=.04;
       }
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
@@ -781,8 +783,8 @@ export function barGlow(v: { name: string; x: number; y: number; z: number; yaw:
   return out
 }
 type Seen = { dents?: Dent[]; name: string; hp: number; driver: string; speed: number; lights?: boolean }
-/** Level of detail, lamps and damage for one vehicle, once a frame. */
-export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: number, night: number, t: number, dt: number, ablaze = false) {
+/** Level of detail, lamps and damage for one vehicle, once a frame. out: it is driven without lights. */
+export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: number, night: number, t: number, dt: number, ablaze = false, out = false) {
   const s = stateOf(o)
   if (!s) return
   const reach = (v.name === 'City bus' || v.name === 'Fire truck' ? 1.5 : 1) * [0.55, 0.75, 1, 1.4][quality]
@@ -826,7 +828,7 @@ export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: numb
   const flash = (on || v.lights) && (v.name === 'Police cruiser' || v.name === 'State trooper SUV' || v.name === 'Fire truck') ? siren(v.name, t) : 0
   // A robotaxi with nobody in it stands with its hazards going.
   const waiting = !v.driver && v.hp > 0 && robotaxis.has(v.name) && level < 2 ? (t % 0.9 < 0.45 ? 1 : 0) : 0
-  lamps.value.set(on ? 0.35 + 0.65 * night : waiting * 0.25, on ? 0.3 * Math.max(night, 0.25) + s.brake : waiting * 0.8, flash, waiting)
+  lamps.value.set(on ? (out ? 0 : 0.35 + 0.65 * night) : waiting * 0.25, on ? (out ? 0 : 0.3 * Math.max(night, 0.25)) + s.brake : waiting * 0.8, flash, waiting)
   if (on && night > 0.15 && level < 2 + quality) {
     if (!s.glow && (s.glow = glowFor(v.name))) {
       s.glow.onBeforeRender = () => {

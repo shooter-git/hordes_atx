@@ -244,7 +244,7 @@ for (const w of want.split(',')) {
       await p.evaluate(() => { const el = document.querySelector('#brightness'); el.value = '1'; el.dispatchEvent(new Event('input')) })
     } else if (w === 'seen') {
       for (const light of ['noon', 'night', 'dark'])
-        console.log(JSON.stringify({ seen: light, r: await p.evaluate((l) => { set('street', l, 12); return [5, 10, 15, 20, 25, 35].map((d) => seen(0.32, d)) }, light) }))
+        console.log(JSON.stringify({ seen: light, r: await p.evaluate((l) => { set('street', l, 12); return [5, 10, 15, 20, 25, 35, 45, 60].map((d) => seen(0.32, d)) }, light) }))
     } else if (w === 'cost') {
       for (const [place, light] of [['street', 'dark'], ['street', 'noon'], ['deck', 'dark'], ['lobby', 'dark'], ['friends', 'dark']])
         console.log(JSON.stringify({ cost: place + '-' + light, ms: await p.evaluate(([a, l]) => {
