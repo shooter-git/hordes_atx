@@ -48,14 +48,18 @@ void main() {
 `
 
 const smooth = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b)
+const fades = (d: number, keen: boolean, tubes: boolean) =>
+  tubes ? 1 - smooth(24, 44, d) : keen ? (1 - 0.4 * smooth(16, 31, d)) * (1 - smooth(60, 85, d)) : 1 - smooth(16, 31, d)
 /**
  * How bright a pair is: `d` metres off, `facing` how squarely it looks at you
  * and `aim` how squarely your lamp points at it (cosines), `dark` how dark it
  * is. It fades from sixteen metres to thirty, as the lamp does, and up close,
- * where the eyes themselves are seen.
+ * where the eyes themselves are seen. Those of one that has seen you (`keen`)
+ * show much further off, which is how you know. Goggles (`tubes`) make more of
+ * all of them.
  */
-export const shine = (d: number, facing: number, aim: number, dark: number) =>
-  dark <= 0.25 ? 0 : smooth(0.25, 0.9, dark) * smooth(2.8, 6, d) * (1 - smooth(16, 31, d)) * smooth(0.45, 0.85, facing) * (0.12 + 0.88 * smooth(0.6, 0.94, aim))
+export const shine = (d: number, facing: number, aim: number, dark: number, keen = false, tubes = false) =>
+  dark <= 0.25 ? 0 : smooth(0.25, 0.9, dark) * smooth(2.8, 6, d) * fades(d, keen, tubes) * smooth(0.45, 0.85, facing) * (0.12 + 0.88 * smooth(0.6, 0.94, aim))
 
 const side = new T.Vector3(),
   ahead = new T.Vector3(),
@@ -71,6 +75,8 @@ export class Eyeshine extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial
   private most = 0
   private time = 0
   private haze = 0
+  // How far goggles turn the light up, 0 without them.
+  private gain = 0
   // How far off each pair held is, and which is furthest. The crowd comes in no
   // order (src/nearSet.ts), and where there are too many the nearest count.
   private gaps = new Float32Array(Math.max(...pairs))
@@ -112,27 +118,28 @@ export class Eyeshine extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial
     const target = renderer.getRenderTarget(),
       { line, bright } = this.material.uniforms
     line.value = 2 / Math.max(1, target?.height ?? renderer.domElement.height)
-    bright.value = target ? 1.12 : 0.42
+    bright.value = this.gain ? 1 / this.gain : target ? 1.12 : 0.42
     this.material.uniformsNeedUpdate = true
   }
 
-  /** Starts a frame seen from `p`'s eyes. `dark` is how much of your headlamp is on. */
-  begin(p: { x: number; y: number; z: number; yaw: number; pitch: number }, dark: number, quality: number, dt: number, haze = 0) {
+  /** Starts a frame seen from `p`'s eyes. `dark` is how much of your headlamp is on, `gain` how far goggles turn the light up. */
+  begin(p: { x: number; y: number; z: number; yaw: number; pitch: number }, dark: number, quality: number, dt: number, haze = 0, gain = 0) {
     this.time += dt
     this.dark = dark
     this.haze = haze
+    this.gain = gain
     this.most = dark > 0.25 ? pairs[quality] : 0
     this.geometry.instanceCount = 0
     this.eye.set(p.x, p.y + 1.62, p.z)
     const flat = Math.cos(p.pitch || 0)
     this.view.set(Math.sin(p.yaw || 0) * flat, Math.sin(p.pitch || 0), -Math.cos(p.yaw || 0) * flat)
   }
-  /** Whether one `d2` square metres off could show. */
-  wants(d2: number) {
-    return this.most > 0 && d2 > 5 && d2 < 900 && (this.geometry.instanceCount < this.most || d2 < this.gaps[this.worst] ** 2)
+  /** Whether one `d2` square metres off could show, one that has seen you (`keen`) or not. */
+  wants(d2: number, keen = false) {
+    return this.most > 0 && d2 > 5 && d2 < (this.gain ? 45 : keen ? 80 : 30) ** 2 && (this.geometry.instanceCount < this.most || d2 < this.gaps[this.worst] ** 2)
   }
   /** A posed body's, from its head bone, whose matrices this frame's draw has yet to bring up to date. */
-  near(mesh: T.SkinnedMesh, seed: number) {
+  near(mesh: T.SkinnedMesh, seed: number, keen = false) {
     const { bones } = mesh.skeleton
     mesh.updateMatrix()
     chain.copy(mesh.matrix)
@@ -140,22 +147,22 @@ export class Eyeshine extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial
       bones[i].updateMatrix()
       chain.multiply(bones[i].matrix)
     }
-    this.glint(spot.copy(brow).applyMatrix4(chain), ahead.set(0, 0, -1).transformDirection(chain), side.set(1, 0, 0).transformDirection(chain), seed)
+    this.glint(spot.copy(brow).applyMatrix4(chain), ahead.set(0, 0, -1).transformDirection(chain), side.set(1, 0, 0).transformDirection(chain), seed, keen)
   }
   /** A distant body's, from the pose its clip was baked in (`glances`), between two frames of it. */
-  far(glances: Float32Array, from: number, to: number, weight: number, matrix: T.Matrix4, seed: number) {
+  far(glances: Float32Array, from: number, to: number, weight: number, matrix: T.Matrix4, seed: number, keen = false) {
     const mix = (k: number) => glances[from * 6 + k] + (glances[to * 6 + k] - glances[from * 6 + k]) * weight
     spot.set(mix(0), mix(1), mix(2)).applyMatrix4(matrix)
     ahead.set(mix(3), mix(4), mix(5)).transformDirection(matrix)
     side.set(-ahead.z, 0, ahead.x).normalize()
-    this.glint(spot, ahead, side, seed)
+    this.glint(spot, ahead, side, seed, keen)
   }
-  private glint(at: T.Vector3, look: T.Vector3, across: T.Vector3, seed: number) {
+  private glint(at: T.Vector3, look: T.Vector3, across: T.Vector3, seed: number, keen: boolean) {
     const x = this.eye.x - at.x,
       y = this.eye.y - at.y,
       z = this.eye.z - at.z,
       d = Math.hypot(x, y, z) || 1
-    let glow = shine(d, (look.x * x + look.y * y + look.z * z) / d, -(this.view.x * x + this.view.y * y + this.view.z * z) / d, this.dark)
+    let glow = shine(d, (look.x * x + look.y * y + look.z * z) / d, -(this.view.x * x + this.view.y * y + this.view.z * z) / d, this.dark, keen, this.gain > 0)
     if (glow < 0.01) return
     const n = this.geometry.instanceCount,
       full = n >= this.most,

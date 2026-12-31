@@ -10,6 +10,10 @@ export const worn = { angle: 0.75, soft: 1, reach: 46, power: 480, spill: 0.09, 
 /** A car's, wider and longer. Both lamps are drawn as one, just ahead of the nose. */
 export const carLamps = { angle: 0.75, soft: 1, reach: 62, power: 620, spill: 0.12, near: 6, lift: 0.42 }
 export type Beam = typeof worn
+/** The small lamp on the goggles, a sixth as strong: nobody sees it without a pair of their own. */
+export const infrared: Beam = { ...worn, power: 80, reach: 60 }
+/** Put out, beside a car's that burns. */
+export const unlit: Beam = { ...worn, power: 0, spill: 0 }
 /** Where a car's lamps are, and where they point: a direction on the map, and down. */
 export type CarLamps = { x: number; y: number; z: number; yaw: number; dip: number; power: number }
 
@@ -30,8 +34,8 @@ export class Headlamp extends T.SpotLight {
   constructor() {
     super(0xffecd0, 0, worn.reach, worn.angle, worn.soft, -1)
   }
-  /** need: 0 to 1, by how dark it is. zoom: how far the view is magnified. */
-  follow(camera: T.PerspectiveCamera, need: number, dt: number, zoom = 1, car?: CarLamps) {
+  /** need: 0 to 1, by how dark it is. zoom: how far the view is magnified. lamp: the one you wear. */
+  follow(camera: T.PerspectiveCamera, need: number, dt: number, zoom = 1, car?: CarLamps, lamp: Beam = worn) {
     camera.getWorldDirection(to)
     own.setFromMatrixPosition(camera.matrixWorld)
     // From the brow, a little to the left, so that a gun held in front of you
@@ -55,7 +59,7 @@ export class Headlamp extends T.SpotLight {
     else this.aim.lerp(to, 1 - Math.exp(-dt / 0.07)).normalize()
     this.fresh = false
     this.from.copy(at)
-    const mix = (key: keyof Beam) => worn[key] + (carLamps[key] - worn[key]) * k,
+    const mix = (key: keyof Beam) => lamp[key] + (carLamps[key] - lamp[key]) * k,
       tight = 1 + (Math.max(1, zoom) - 1) * (1 - k)
     // Down a scope it narrows to what the scope shows, and carries further.
     this.angle = mix('angle') / tight ** 0.55

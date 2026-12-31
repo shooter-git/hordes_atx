@@ -741,8 +741,8 @@ export class ActorLight {
   private lamps = { value: null as T.Texture | null }
 
   /** amount: how much of a night it is. Without an atlas no street lamp is lit. */
-  set(amount: number, atlas: T.Texture | null) {
-    this.night.value = T.MathUtils.clamp(amount, 0, 2)
+  set(amount: number, atlas: T.Texture | null, keen = 1) {
+    this.night.value = T.MathUtils.clamp(amount, 0, 2) * keen
     this.lamps.value = atlas ?? unlit
   }
 

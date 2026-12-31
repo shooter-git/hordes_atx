@@ -2,7 +2,7 @@ import { animateWing } from './wingModel'
 import { animateBalloon, balloonModel } from './balloonModel'
 import { bang, gridCut, powerAt, setGridTime } from './gridPower'
 import { darkUniforms, moonlight, nightSky, patchLights, shadeDecks } from './darkness'
-import { Headlamp } from './headlamp'
+import { Headlamp, infrared, unlit, worn } from './headlamp'
 import { FriendLamps } from './friendLamps'
 import { DrivingLamps } from './drivingLamps'
 import { lightRoom, roomSky } from './roomLight'
@@ -20,7 +20,9 @@ import { Rain } from './rain'
 import { patchHeat } from './heatShade'
 import { imager } from './thermal'
 import { ThermalView, setHeat, type Seeing } from './thermalView'
-import { dome, fogAt, hazeAt, patchHaze, setSky, skyNow, sunlight, weatherHaze, lamplight } from './skyLight'
+import { DarkEyes, dazzling, filmed, lightAt, NightView } from './nightView'
+import { lampOn } from './lamp'
+import { dome, fogAt, hazeAt, patchHaze, setSky, skyNow, sunlight, weatherHaze, lamplight, skyUniforms } from './skyLight'
 import { airAt, moods, type Air, type Mood } from './skyMood'
 import { setFineDetail } from './weathering'
 import { treeShadows } from './trees'
@@ -86,6 +88,8 @@ const ember = new T.Color(0xff9a4a)
 // Where shadows are wanted from while none are drawn.
 const nowhere = new T.Frustum()
 nowhere.planes[0].constant = -Infinity
+const hazy = new T.Color(),
+  graded = new T.Color()
 export class GameView {
   ready: Promise<unknown>
   camera = new T.PerspectiveCamera(70, 1, 0.045, 5900)
@@ -155,6 +159,12 @@ export class GameView {
   /** The thermal camera the eye is at, if any. */
   thermal?: Seeing
   private sensor = new ThermalView()
+  /** Whether the picture is that of the night vision goggles. */
+  goggled = false
+  private night = new NightView()
+  // Seconds since the last frame, and of one in the goggles, on the average.
+  private step = 0
+  private tubed = 0
   private composer?: EffectComposer
   private bloom?: EffectPass
   private rain = new Rain()
@@ -301,9 +311,14 @@ export class GameView {
     return this.gloomy
   }
   /** Too much light for the goggles over the eyes. */
-  get washed(): boolean {
-    return false
+  get washed() {
+    return this.goggled && this.night.wash > 0.6
   }
+  // What the light of the night is already turned up from high up, how deep the eye is in a parking deck, and the power there.
+  private high = 1
+  private decked = 0
+  private power = 1
+  private eyes = new DarkEyes()
   // How much of the daylight is gone. `night` is ahead of it: windows and signs
   // are lit while the sun still stands low.
   private dark = 0
@@ -319,12 +334,16 @@ export class GameView {
     this.dark = 1 - day
     night.value = lamplight(dir.y)
     this.horde.menagerie.day = day
-    const power = powerAt(pos.x, pos.z),
-      lift = cfg.brightness * outdoors * (1 + 0.9 * T.MathUtils.smoothstep(pos.y - street, 25, 80)),
-      deck = inside ? 0 : shadeDecks(pos.x, pos.y, pos.z)
+    const power = (this.power = powerAt(pos.x, pos.z)),
+      high = (this.high = 1 + 0.9 * T.MathUtils.smoothstep(pos.y - street, 25, 80)),
+      lift = cfg.brightness * outdoors * high,
+      deck = (this.decked = inside ? 0 : shadeDecks(pos.x, pos.y, pos.z))
     this.gloomy = Math.max(this.dark, 0.9 * deck)
-    darkUniforms.lampSoft.value[2] = 0.42 * power
-    this.horde.light(inside ? 0 : this.dark * cfg.brightness * outdoors, power > 0.5 ? lampAtlas.value : null)
+    // Eyes used to the dark find a little in a deck without lamps, and a pale edge on
+    // whoever stands in it. To the goggles skin and most cloth are paler than to an eye.
+    const found = (this.goggled ? 1 : this.eyes.keen) * this.dark * (1 - power)
+    darkUniforms.lampSoft.value[2] = Math.max(0.42 * power, 0.1 * found)
+    this.horde.light(inside ? 0 : this.dark * cfg.brightness * outdoors, power > 0.5 ? lampAtlas.value : null, 1 + (this.goggled ? 3.5 : 1.5) * found)
     groundLight(hour)
     squareSun.value.copy(dir)
     this.city.clock?.setTime(hour)
@@ -455,7 +474,7 @@ export class GameView {
           for (const m of stale.children) if (m instanceof T.Mesh) m.geometry.dispose()
         }
         const o = prop(key, () => vehicle(v.name, v.id))
-        dressVehicle(o, v, dist(p, v) / this.focus.scale, this.quality, night.value, this.elapsed, dt, v.hp <= 0 && !!sim.state.fires?.some((f) => dist(f, v) < 2.5))
+        dressVehicle(o, v, dist(p, v) / this.focus.scale, this.quality, night.value, this.elapsed, dt, v.hp <= 0 && !!sim.state.fires?.some((f) => dist(f, v) < 2.5), !!sim.state.players[v.driver] && !lampOn(sim.state.players[v.driver]))
         dressKits(o, v, this.elapsed)
         this.windows.dress(o, v)
         if (v.wing) {
@@ -736,6 +755,7 @@ export class GameView {
   private prepareScene() {
     if (this.city.visible) {
       this.camera.updateMatrixWorld()
+      const eye = this.goggled ? this.night.tube : this.camera
       if (this.thermal) {
         // Heat casts no shadows.
         this.city.water.update(this.quality, this.elapsed, this.camera.position)
@@ -747,8 +767,8 @@ export class GameView {
       // A solar update may fall between the background cache's minute
       // boundaries. Render the casters before hiding the city for compositing.
       if (shadow && !this.sun.shadow.autoUpdate) this.background.invalidate()
-      const reflecting = this.city.water.update(this.quality, this.elapsed, this.camera.position, () => this.city.look(this.camera, shadow))
-      return this.city.cull(this.camera, this.quality, reflecting, shadow)
+      const reflecting = this.city.water.update(this.quality, this.elapsed, this.camera.position, () => this.city.look(eye, shadow))
+      return this.city.cull(eye, this.quality, reflecting, shadow)
     }
   }
   render() {
@@ -761,15 +781,20 @@ export class GameView {
       this.sense(this.thermal)
       return
     }
-    if (this.sensor.on) {
+    if (this.sensor.on || (this.night.on && !this.goggled)) {
       // Back to the eye. What keeps its last picture draws it anew.
       this.sensor.release()
+      if (!this.goggled) this.night.release()
       this.background.invalidate()
       this.sun.shadow.needsUpdate = true
       this.city.water.forget()
     }
     r.info.reset()
     this.lamps.update()
+    if (this.goggled) {
+      this.amplify()
+      return
+    }
     if (this.quality >= 2 && this.composer) this.composer.render()
     else if (this.quality <= 1 && this.city.visible && hour !== undefined && this.camera.position.z < 750)
       this.background.composite(
@@ -812,9 +837,37 @@ export class GameView {
     this.calls = r.info.render.calls
     this.triangles = r.info.render.triangles
   }
+  // The picture in the goggles, in place of the frame. Of the lights that come
+  // and go only a fire that burns on is left, and little of that: the others
+  // would turn the picture white.
+  private amplify() {
+    const r = this.renderer,
+      { hearth, burst } = this.effects
+    if (!this.night.on) this.background.rest()
+    this.lamps.only(this.city.dome, this.headlamp)
+    if (hearth) this.lamps.steady(burst, { ...hearth, power: hearth.power * 0.1 })
+    this.night.render(r, this.scene, {
+      exposure,
+      bright: 0.65 + 0.35 * Math.min(1.5, cfg.brightness),
+      haze: (this.scene.fog as T.FogExp2).color,
+      calm: cfg.shake < 1 ? 0.5 : 1,
+      // Sights at the eye are near enough to clear to be aimed with.
+      soft: T.MathUtils.lerp(0.02, 0.005, this.hands.handling.aim),
+      now: this.elapsed,
+      dt: this.step,
+      direct: !(this.quality >= 2 && this.composer),
+    })
+    this.frames++
+    this.calls = r.info.render.calls
+    this.triangles = r.info.render.triangles
+  }
   view(x: number, y: number, z: number, yaw: number, pitch: number, hour: number, fov = 65, tick = 0) {
     if (cfg.quality !== this.quality) this.resize()
     this.thermal = undefined
+    this.goggled = false
+    this.night.lids.set(false)
+    this.eyes.set(0)
+    skyUniforms.hazeSeen.value[3] = 0
     this.camera.position.set(x, y, z)
     this.camera.rotation.set(pitch, -yaw, 0, 'YXZ')
     this.focus.reset()
@@ -924,8 +977,10 @@ export class GameView {
     for (let i = this.quality < 2 ? 3 : 1; i > 0; i--) {
       await slices(rehearse(this.renderer, this.scene, () => this.draw(sim, p, 0, []), pictures))
     }
-    // A thermal camera's own pass over the screen.
+    // A thermal camera's own pass over the screen, and those of the goggles.
     await slices(rehearse(this.renderer, this.scene, () => this.sensor.quad.render(this.renderer)))
+    await slices(rehearse(this.renderer, this.scene, () => this.night.rehearse(this.renderer, !(this.quality >= 2 && this.composer))))
+    this.night.release()
     this.scene.remove(extras)
     gorger.dispose()
     sheen()
@@ -940,8 +995,9 @@ export class GameView {
   }
   draw(sim: Simulation, p: Player, dt: number, events: Sfx[], zoomStep: ZoomStep = 0) {
     this.elapsed += dt
-    // A thermal camera's frames say nothing about the normal picture's.
-    const plain = !this.thermal
+    this.step = dt
+    // The frames of a thermal camera or the goggles say nothing about the normal picture's.
+    const plain = !this.thermal && !this.goggled
     // First-use shader compilation and texture uploads distort the first few
     // samples. Start the phone average after the city and actors have drawn.
     if (plain && mobile) {
@@ -952,6 +1008,11 @@ export class GameView {
           ? (this.avg * this.frames + dt) / (this.frames + 1)
           : T.MathUtils.lerp(this.avg, dt, 0.08)
     }
+    // But a phone too slow for the goggles is helped: their own average may
+    // only make the picture coarser.
+    if (this.goggled && this.night.lids.open === 1) this.tubed = this.tubed ? T.MathUtils.lerp(this.tubed, dt, 0.08) : dt
+    else this.tubed = 0
+    const avg = this.goggled ? this.tubed : this.avg
     if (cfg.quality !== this.quality || cfg.adaptive !== this.adaptive) {
       this.adaptive = cfg.adaptive
       this.scale = 1
@@ -959,16 +1020,17 @@ export class GameView {
     }
     const sample = mobile
       ? this.frames > 0 && this.frames % 24 === 0
-      : this.frames % (this.avg > 0.045 ? 15 : 60) === 4
-    if (cfg.adaptive && sample && plain) {
-      const next = mobile
-        ? phoneScale(this.scale, this.avg, this.quality)
+      : this.frames % (avg > 0.045 ? 15 : 60) === 4
+    if (cfg.adaptive && sample && (plain || avg)) {
+      const best = mobile
+        ? phoneScale(this.scale, avg, this.quality)
         : clamp(
             this.scale +
-              (this.avg > 0.045 ? -0.36 : this.avg > 0.023 ? -0.12 : this.avg < 0.018 ? 0.04 : 0),
+              (avg > 0.045 ? -0.36 : avg > 0.023 ? -0.12 : avg < 0.018 ? 0.04 : 0),
             [0.64, 0.64, 0.84, 0.92][this.quality],
             1
           )
+      const next = plain ? best : Math.min(best, this.scale)
       if (next !== this.scale) {
         this.scale = next
         this.resize()
@@ -1034,12 +1096,27 @@ export class GameView {
     cam.near = this.focus.near
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
+    this.thermal = this.seeing(sim, p, ride)
+    const calm = cfg.shake < 1 ? 0.5 : 1,
+      lit = lampOn(p)
+    if (p.hp <= 0) this.night.lids.set(false)
+    const down = this.night.wear(p.goggles === 'down' && p.hp > 0, dazzling(events, p), dt),
+      turned = this.night.gain || 1
+    // A thermal camera at the eye comes before them.
+    this.goggled = down && !this.thermal
+    if (this.goggled) this.night.aim(this.renderer, cam, this.quality, this.focus.kind === 'round' && this.focus.concealed)
+    // Lines of the picture from the top of the view to its foot.
+    const lines = this.goggled ? this.night.lines : this.renderer.domElement.height
+    // With no lamp on, the eyes get used to the dark. A lamp or a shot spoils that at once.
+    if (down) this.eyes.set(0)
+    else this.eyes.update(!lit && !p.inside && !this.thermal, this.night.dazzle.on, dt, calm < 1 ? 0.585 : 0.17)
     this.light(sim.state.hours, !!p.inside, sim.state.tick, sim.state.skies, sim.ground(cam.position.x, cam.position.z, cam.position.y), sim.state.secondsPerHour, sim.state.outage)
     // Pulled under by one of the Drowned: green dark, and nothing past your hands.
-    this.thermal = this.seeing(sim, p, ride)
     const below = !p.inside && cam.position.y < 0.055 && sim.water(cam.position.x, cam.position.z)
     const dry = this.air.rain > 0 ? this.shelter(sim, p, below, open ? undefined : ride) : 0
-    this.rain.update(this.air.rain, dry, sim.state.tick / 60, this.quality, mobile, skyNow.edge, this.headlamp.strength * 0.57, (2 * Math.tan((cam.fov * Math.PI) / 360)) / this.renderer.domElement.height, dt)
+    // Turned up like the rest, rain would be a white curtain.
+    const drops = hazy.copy(skyNow.edge).multiplyScalar(this.goggled ? 0.3 : 1)
+    this.rain.update(this.air.rain, dry, sim.state.tick / 60, this.quality, mobile, drops, this.headlamp.strength * 0.57 * (this.goggled ? 1.2 / turned : 1), (2 * Math.tan((cam.fov * Math.PI) / 360)) / lines, dt)
     // A lobby something has taken: its lamps are out, and what light there is
     // comes from the thing itself.
     const taken = !!p.inside && this.horde.menagerie.taken(sim, p.inside),
@@ -1058,7 +1135,13 @@ export class GameView {
       this.sun.intensity = 0.12
       this.gloomy = 0.55
     }
-    this.headlamp.follow(cam, this.gloomy, dt, this.focus.scale, this.driving.at(sim, p.inside ? undefined : (ride ?? sim.state.vehicles.find((v) => cabined(v, p))), dt))
+    // Whoever drives has the switch of the car's lights. To a passenger's goggles they are far too much.
+    const within = p.inside ? undefined : (ride ?? sim.state.vehicles.find((v) => cabined(v, p))),
+      burning = this.driving.at(sim, within, dt),
+      driver = within?.driver ? sim.state.players[within.driver] : undefined,
+      beams = driver && !lampOn(driver) ? undefined : burning
+    if (beams && this.goggled) beams.power *= 0.15
+    this.headlamp.follow(cam, lit || beams || this.goggled ? this.gloomy : 0, dt, this.focus.scale, beams, this.goggled ? infrared : lit ? worn : unlit)
     nerves.dim = clamp(this.gloomy * (p.inside ? 1 : 1 - 0.55 * powerAt(p.x, p.z)), 0, 1)
     sheen.value = 1 - 0.85 * nerves.dim
     // The eye takes in less of a dark room, the daylight in its windows too.
@@ -1073,6 +1156,23 @@ export class GameView {
       this.sky.visible = false
       this.scene.background = murk.copy(fog.color)
     } else if (this.scene.background === murk) this.scene.background = null
+    if (this.goggled) {
+      this.night.adjust(lightAt(this.hemi, this.sun, this.decked, darkUniforms.lampSoft.value[2]), taken ? 0 : p.inside ? (1 - this.gloomy) / 0.75 : this.power * this.dark, !!p.inside, fogAt(cam.position.y), dt)
+      nerves.dim = 1
+      // A painted light, turned up with the rest.
+      sheen.value = 0.1
+    }
+    const { keen } = this.eyes
+    if (keen > 0) {
+      // From high up they are used to it already.
+      const wide = this.eyes.wide(this.dark, this.power, this.high)
+      this.renderer.toneMappingExposure *= wide
+      sheen.value /= wide
+      // The haze as the sky behind it is graded. Colours go, but for a fifth of them.
+      const { color } = this.scene.fog as T.FogExp2
+      hazy.copy(color).convertLinearToSRGB().lerp(filmed(graded.copy(color), this.renderer.toneMappingExposure), keen).toArray(skyUniforms.hazeSeen.value)
+      skyUniforms.hazeSeen.value[3] = 1 + 0.8 * this.dark * (1 - 0.75 * this.power) * keen
+    } else skyUniforms.hazeSeen.value[3] = 0
     this.windows.update(sim.state, events, dt, (at, out, whole) => this.effects.shatter(at, out, whole))
     const room = this.place(sim, p, dt)
     const visible = this.prepareScene()
@@ -1089,11 +1189,12 @@ export class GameView {
       visible,
       this.actorDetail * (this.focus.kind ? this.focus.scale : 1),
       this.city.paving,
-      { events, model: (v) => this.props.get(v.id + v.name), seat: (v, q) => (q.seat ? lap(v, q) : seats[v.name]), lamp: this.thermal ? 0 : this.headlamp.strength, haze, reach: this.thermal?.kind === 'aircraft' ? kits.thermal.range : 0 }
+      { events, model: (v) => this.props.get(v.id + v.name), seat: (v, q) => (q.seat ? lap(v, q) : seats[v.name]), lamp: this.thermal ? 0 : this.headlamp.strength, tubes: this.goggled ? this.night.gain : 0, haze, reach: this.thermal?.kind === 'aircraft' ? kits.thermal.range : 0 }
     )
-    this.mates.update(sim, p, cam, this.gloomy, dt, this.quality >= 2, haze, this.renderer.domElement.height, (id, at, turned) => this.horde.head(id, at, turned))
+    this.mates.update(sim, p, cam, this.gloomy, dt, this.quality >= 2, haze, lines, (id, at, turned) => this.horde.head(id, at, turned))
     this.contacts.update(sim, p, this.props, this.city.paving, this.horde.soles, haze)
     unstage?.()
+    this.hands.dim = this.goggled ? 0.35 : 1
     this.hands.update(p, dt, events)
     this.grip.scale.set(this.focus.close, this.focus.close, 1)
     const sway = this.hands.handling
@@ -1116,7 +1217,7 @@ export class GameView {
       const eye = sim.eyes(q)
       return out.sub(new T.Vector3(eye.x, eye.y, eye.z))
     }
-    this.effects.light(this.hemi, this.sun, this.dark, this.scene.fog as T.FogExp2, haze, this.quality, this.renderer.domElement.height)
+    this.effects.light(this.hemi, this.sun, this.dark, this.scene.fog as T.FogExp2, haze, this.quality, lines)
     this.effects.clock = this.elapsed
     this.effects.update(sim, p, cam, this.city, dt, events, room, this.hands, leaves)
     // The sounds of handling join the frame's events, after everything that

@@ -53,6 +53,8 @@ export const skyUniforms = {
   skyDeck: share(4),
   // The failing grid (src/gridPower.ts).
   gridCut,
+  // The haze as eyes used to the dark see it, in the screen's colours; w 1 while it counts.
+  hazeSeen: share(4),
 }
 /** What the weather adds to the haze, per metre, for water: it has a haze of its own. */
 export const weatherHaze = { value: 0 }
@@ -127,6 +129,16 @@ export function setSky(dir: T.Vector3, air: Air = moods.clear, level = 0) {
 
 // How far the haze brightens toward the sun: a broad warm veil with a tighter
 // core. Shared by the dome and by the haze in front of the buildings.
+export const rods = `
+#ifndef NIGHT_EYES
+#define NIGHT_EYES
+// Eyes used to the dark hardly see colours, but for what is bright.
+vec3 nightEyes(vec3 c,float much){
+  float k=clamp(much-1.,0.,1.)*(1.-smoothstep(.55,.95,max(c.r,max(c.g,c.b))));
+  return mix(c,dot(c,vec3(.17,.62,.21))*vec3(.84,.98,1.2),k);
+}
+#endif
+`
 export const veil = `
 #ifndef HAZE_VEIL
 #define HAZE_VEIL
@@ -194,7 +206,7 @@ const vertexBody = `
 const pars = `
 #ifdef USE_FOG
   uniform vec3 fogColor;
-  uniform vec4 hazeLow;
+  uniform vec4 hazeLow,hazeSeen;
   varying vec4 vHaze;varying vec2 vGridAt;
   // Every lamp, sign and lit window reads the power of its own block. Only
   // shaders that name gridPower pay for it, and only while it is failing.
@@ -206,6 +218,7 @@ const pars = `
     uniform float fogFar;
   #endif
   ${veil}
+  ${rods}
 #endif`
 const body = `
 #ifdef USE_FOG
@@ -218,7 +231,12 @@ const body = `
   // A grey day takes the colour out of everything but blood.
   vec3 hazeTone=gl_FragColor.rgb;
   hazeTone=mix(hazeTone,vec3(dot(hazeTone,vec3(.2126,.7152,.0722))),hazeLow.w*(1.-smoothstep(2.4,4.2,hazeTone.r/(max(hazeTone.g,hazeTone.b)+.004))));
-  gl_FragColor.rgb=mix(hazeTone,fogColor+hazeGlow*vHaze.w,fogFactor);
+  vec3 hazeFar=fogColor;
+  #ifdef TONE_MAPPING
+  if(hazeSeen.w>0.)hazeFar=hazeSeen.rgb;
+  #endif
+  gl_FragColor.rgb=mix(hazeTone,hazeFar+hazeGlow*vHaze.w,fogFactor);
+  if(hazeSeen.w>1.)gl_FragColor.rgb=nightEyes(gl_FragColor.rgb,hazeSeen.w);
 #endif`
 
 /** Density of the air at the camera, which thins by e in 420 m. */
@@ -236,7 +254,7 @@ export function patchHaze() {
   chunk.fog_pars_fragment = pars
   chunk.fog_fragment = body
   for (const lib of Object.values(T.ShaderLib) as { uniforms?: Record<string, unknown> }[])
-    if (lib.uniforms?.fogColor) Object.assign(lib.uniforms, { hazeSun: skyUniforms.hazeSun, hazeGlow: skyUniforms.hazeGlow, hazeLow: skyUniforms.hazeLow, gridCut })
+    if (lib.uniforms?.fogColor) Object.assign(lib.uniforms, { hazeSun: skyUniforms.hazeSun, hazeGlow: skyUniforms.hazeGlow, hazeLow: skyUniforms.hazeLow, hazeSeen: skyUniforms.hazeSeen, gridCut })
 }
 
 // The dome: that sky, high streaks and low fair-weather cloud, the disc,
@@ -260,7 +278,8 @@ void main(){
 #define FINE_DETAIL
 #endif
 varying vec3 vRay;
-uniform float time,cloudCoverage;uniform vec4 hazeLow;
+uniform float time,cloudCoverage;uniform vec4 hazeLow,hazeSeen;
+${rods}
 ${skyGlsl}
 ${heatGlsl}
 float hash12(vec2 p){
@@ -344,6 +363,7 @@ void main(){
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  if(hazeSeen.w>1.)gl_FragColor.rgb=nightEyes(gl_FragColor.rgb,hazeSeen.w);
 }`
   material.needsUpdate = true
 }

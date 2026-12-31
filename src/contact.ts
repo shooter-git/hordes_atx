@@ -37,7 +37,7 @@ export class Contacts extends T.InstancedMesh {
         varying float alpha;
         void main(){
           float a=1.-smoothstep(.026,1.,dot(v,v));
-          gl_FragColor=vec4(.011,.008,.007,alpha*.79*a*(.42+.58*a));
+          gl_FragColor=vec4(.0025,.0025,.003,alpha*.79*a*(.42+.58*a));
           #include <colorspace_fragment>
         }`,
     })
