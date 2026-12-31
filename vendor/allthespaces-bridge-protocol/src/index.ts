@@ -60,7 +60,7 @@ export type SaveScope = 'shared' | 'personal';
  * - `not-linked`: the person hasn't linked their account at the connector's service, or the link
  *   stopped working: offer `connector:link`.
  * - `not-approved`: this version doesn't declare that operation, or no Architect approved it.
- * - `trial`: an Architect trying a version that isn't live can only read.
+ * - `trial`: an Architect trying a version can only read.
  * - `clash`: the service said the thing changed in the meantime (409): read it again.
  * - `rejected`: what was sent doesn't fit the operation (or the service refused it as invalid).
  * - `upstream`: the service is unreachable, busy or failing (or the app is offline): try later.
@@ -158,8 +158,13 @@ export type HostMessage =
 
 export type CreationMessage =
   /** The creation is listening; the host answers with `init`. */
-  /** `saveVersion`: the shape of the data this build saves (see the SDK's `save.version`). */
-  | { type: 'hello'; sdkVersion: string; saveVersion?: number }
+  /**
+   * `saveVersion`: the shape of the data this build saves (see the SDK's `save.version`).
+   * `underStatusBar`: it draws behind the phone's clock as well, so its frame may start at the very
+   * top of the screen (`safeArea.top` then says how far down the clock reaches). Added within
+   * version 1: older hosts ignore it.
+   */
+  | { type: 'hello'; sdkVersion: string; saveVersion?: number; underStatusBar?: boolean }
   /** Loaded and showing: the host lifts its veil. */
   | { type: 'ready' }
   | { type: 'progress'; value: number; label?: string }
@@ -278,7 +283,8 @@ export function readCreationMessage(data: unknown): CreationMessage | null {
       return typeof msg.sdkVersion === 'string' &&
         msg.sdkVersion.length < 32 &&
         (msg.saveVersion === undefined ||
-          (isId(msg.saveVersion) && (msg.saveVersion as number) <= 1_000_000))
+          (isId(msg.saveVersion) && (msg.saveVersion as number) <= 1_000_000)) &&
+        (msg.underStatusBar === undefined || typeof msg.underStatusBar === 'boolean')
         ? (msg as CreationMessage)
         : null;
     case 'progress':
