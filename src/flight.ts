@@ -72,7 +72,8 @@ export class Flight extends T.Group {
     this.mark.rotation.x = -Math.PI / 2
     this.add(this.arc, this.mark)
   }
-  update(sim: Simulation, p: Player, camera: T.Camera, leaves?: Leaves) {
+  /** gain: how far goggles turn the light up. What is only there to aim by is no light, and stays as thin as it is without them. */
+  update(sim: Simulation, p: Player, camera: T.Camera, leaves?: Leaves, gain = 1) {
     const seen = new Set<string>()
     for (const s of sim.state.shots) {
       // Vehicle-mounted guns are not in the carried-weapon table.
@@ -100,7 +101,8 @@ export class Flight extends T.Group {
       }
     const drop = sim.predictDrop(p.id),
       path = drop?.path ?? sim.predictThrow(p.id)
-    ;(this.mark.material as T.MeshBasicMaterial).color.setHex(drop?.low ? 0xff4a34 : 0xffd38a)
+    ;(this.mark.material as T.MeshBasicMaterial).color.setHex(drop?.low ? 0xff4a34 : 0xffd38a).multiplyScalar(1 / gain)
+    ;(this.arc.material as T.MeshBasicMaterial).color.setHex(0xfff1d6).multiplyScalar(1 / gain)
     this.arc.visible = this.mark.visible = !!path
     if (!path) return
     this.mark.geometry = drop ? this.zone : this.near

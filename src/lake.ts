@@ -231,8 +231,9 @@ export function lake(polygons: Point[][], sunset: { value: number }, before?: Po
   #ifdef TONE_MAPPING
   if(hazeSeen.w>0.)hazeFar=hazeSeen.rgb;
   #endif
+  if(darkEyes.x>0.)gl_FragColor.rgb=nightFar(gl_FragColor.rgb,d);
   gl_FragColor.rgb=mix(gl_FragColor.rgb,hazeFar+hazeGlow*hazeVeil(sight),1.-exp(-lost*lost));
-  if(hazeSeen.w>1.)gl_FragColor.rgb=nightEyes(gl_FragColor.rgb,hazeSeen.w);
+  if(darkEyes.x>0.)gl_FragColor.rgb=nightEyes(gl_FragColor.rgb);
   // To a thermal camera: flat, cold, and nothing under it. The wind's streaks
   // turn up what is a little less cold.
   if(heatOn.x>0.)gl_FragColor=heatOut(heatFar(heatAir.x+.05*bank+.025*(swell.x+broad.y)+.02*(1.-fresnel),d));

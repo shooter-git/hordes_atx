@@ -347,12 +347,22 @@ test("the light bar's glow keeps the lenses' time and colours", () => {
   }
   // Nor over the head of whoever drives it.
   assert.equal(barGlow({ ...v, x: 0, z: 0, yaw: 0 }, new T.Vector3(-0.37, 1.46, -0.37), 7.6, 1).length, 0)
+  // By another beat than the rest of the car goes by: in the night vision
+  // goggles the bar burns, or a sixth of the picture would flash.
+  const steady = new Set<number>()
+  for (let t = 7; t < 9; t += 1 / 60) {
+    dressVehicle(o, v, 12, 2, 1, t, 0, false, false, 0)
+    steady.add(vehicleWear(o)!.lamps.value.z)
+  }
+  assert.deepEqual([...steady], [siren(v.name, 0)])
+  assert.ok(siren(v.name, 0) && siren('State trooper SUV', 0) && siren('Fire truck', 0))
   // A loaded save or a shared game has another clock than the page: both must
   // be given the page's.
   const [draw, puffs] = ['render', 'effects'].map((f) => readFileSync(`src/${f}.ts`, 'utf8'))
-  assert.match(draw, /dressVehicle\([^)]*\)[^\n]*this\.elapsed, dt[,)]/)
-  assert.match(draw, /this\.effects\.clock = this\.elapsed\n\s*this\.effects\.update\(/)
-  assert.match(puffs, /barGlow\(v, eye, this\.clock, this\.night\)/)
+  assert.match(draw, /dressVehicle\([^)]*\)[^\n]*this\.elapsed, dt[,)][^\n]*, this\.beat\)\n\s*dressKits\(o, v, this\.beat\)/)
+  assert.match(draw, /get beat\(\) \{\n\s*return this\.goggled \? 0 : this\.elapsed\n/)
+  assert.match(draw, /this\.effects\.clock = this\.beat\n\s*this\.effects\.update\(/)
+  assert.match(puffs, /barGlow\(v, eye, this\.clock, this\.night\)[\s\S]*const red = Math\.floor\(this\.clock \* 4\)/)
 })
 
 test("the city car's wheels are drawn no finer than its body when it moves", () => {

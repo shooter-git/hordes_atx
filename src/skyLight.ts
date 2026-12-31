@@ -55,6 +55,8 @@ export const skyUniforms = {
   gridCut,
   // The haze as eyes used to the dark see it, in the screen's colours; w 1 while it counts.
   hazeSeen: share(4),
+  // What else such eyes do to a picture (`rods`), 0 while they are not.
+  darkEyes: share(2),
 }
 /** What the weather adds to the haze, per metre, for water: it has a haze of its own. */
 export const weatherHaze = { value: 0 }
@@ -132,10 +134,17 @@ export function setSky(dir: T.Vector3, air: Air = moods.clear, level = 0) {
 export const rods = `
 #ifndef NIGHT_EYES
 #define NIGHT_EYES
-// Eyes used to the dark hardly see colours, but for what is bright.
-vec3 nightEyes(vec3 c,float much){
-  float k=clamp(much-1.,0.,1.)*(1.-smoothstep(.55,.95,max(c.r,max(c.g,c.b))));
-  return mix(c,dot(c,vec3(.17,.62,.21))*vec3(.84,.98,1.2),k);
+// Eyes used to the dark: how far colours are gone, and how many times the light is turned up.
+uniform vec2 darkEyes;
+float nightDim(vec3 c){return 1.-smoothstep(.55,.95,max(c.r,max(c.g,c.b)));}
+// They hardly see colours, but for what is bright.
+vec3 nightEyes(vec3 c){
+  return mix(c,dot(c,vec3(.17,.62,.21))*vec3(.84,.98,1.2),darkEyes.x*nightDim(c));
+}
+// Nor do they make out much far off: there a street stays as dark as it is by
+// the lamp, under a sky that does not.
+vec3 nightFar(vec3 c,float d){
+  return c/mix(1.,darkEyes.y,smoothstep(14.,42.,d)*nightDim(c));
 }
 #endif
 `
@@ -235,8 +244,9 @@ const body = `
   #ifdef TONE_MAPPING
   if(hazeSeen.w>0.)hazeFar=hazeSeen.rgb;
   #endif
+  if(darkEyes.x>0.)hazeTone=nightFar(hazeTone,distance(vGridAt,cameraPosition.xz));
   gl_FragColor.rgb=mix(hazeTone,hazeFar+hazeGlow*vHaze.w,fogFactor);
-  if(hazeSeen.w>1.)gl_FragColor.rgb=nightEyes(gl_FragColor.rgb,hazeSeen.w);
+  if(darkEyes.x>0.)gl_FragColor.rgb=nightEyes(gl_FragColor.rgb);
 #endif`
 
 /** Density of the air at the camera, which thins by e in 420 m. */
@@ -254,7 +264,7 @@ export function patchHaze() {
   chunk.fog_pars_fragment = pars
   chunk.fog_fragment = body
   for (const lib of Object.values(T.ShaderLib) as { uniforms?: Record<string, unknown> }[])
-    if (lib.uniforms?.fogColor) Object.assign(lib.uniforms, { hazeSun: skyUniforms.hazeSun, hazeGlow: skyUniforms.hazeGlow, hazeLow: skyUniforms.hazeLow, hazeSeen: skyUniforms.hazeSeen, gridCut })
+    if (lib.uniforms?.fogColor) Object.assign(lib.uniforms, { hazeSun: skyUniforms.hazeSun, hazeGlow: skyUniforms.hazeGlow, hazeLow: skyUniforms.hazeLow, hazeSeen: skyUniforms.hazeSeen, darkEyes: skyUniforms.darkEyes, gridCut })
 }
 
 // The dome: that sky, high streaks and low fair-weather cloud, the disc,
@@ -363,7 +373,7 @@ void main(){
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-  if(hazeSeen.w>1.)gl_FragColor.rgb=nightEyes(gl_FragColor.rgb,hazeSeen.w);
+  if(darkEyes.x>0.)gl_FragColor.rgb=nightEyes(gl_FragColor.rgb);
 }`
   material.needsUpdate = true
 }

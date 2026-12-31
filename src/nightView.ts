@@ -154,7 +154,7 @@ void main(){
   ivec2 at=ivec2(gl_FragCoord.xy)*4,edge=textureSize(view,0)-1;float s=0.,lamp=0.,near=0.;
   for(int i=0;i<16;i++){
     vec4 t=texelFetch(view,min(at+ivec2(i%4,i/4),edge),0);vec3 c=seen(t.rgb);
-    s+=tube(c);near+=close(t.a);lamp+=smoothstep(bulb,bulb+.02,dot(c,vec3(.4,.45,.15)))*smoothstep(.92,.98,t.a);
+    s+=tube(c);near+=close(t.a);lamp+=smoothstep(bulb-.01,bulb+.025,dot(c,vec3(.4,.45,.15)))*smoothstep(.92,.98,t.a);
   }
   // Six pixels make a whole lamp. A star is one or two, and gets no disc.
   gl_FragColor=vec4(s/16.,clamp((lamp-2.)*.25,0.,1.),near/16.,1.);
@@ -172,7 +172,7 @@ void main(){
   float coarse=max(0.,log2(far.x/3.5));
   for(int i=0;i<49;i++){
     vec2 o=vec2(float(i%7),float(i/7))/3.-1.;float r=length(o);
-    disc=max(disc,textureLod(small,(at+o*far.x)*px,coarse).g*(1.-smoothstep(.72,1.04,r)));
+    disc=max(disc,textureLod(small,(at+o*far.x)*px,coarse).g*(1.-smoothstep(.3,1.04,r)));
     float w=1.-smoothstep(.8,1.1,r);vec3 t=textureLod(small,(at+o*far.y)*px,0.).rgb;
     sum+=w*vec3(t.r,t.r*t.b,t.b);n+=w;
   }
@@ -320,10 +320,10 @@ export class NightView {
     if (!this.lids.shut) this.gain = 0
     return this.lids.shut
   }
-  /** Follows the light where the eye is. */
-  adjust(light: number, lit: number, inside: boolean, fog: number, dt: number) {
+  /** Follows the light where the eye is. `close`: what more is lost, for a lamp or a flame right before them. */
+  adjust(light: number, lit: number, inside: boolean, fog: number, dt: number, close = 0) {
     const gain = gainOf(light, lit),
-      wash = washOf(light, lit, inside, fog),
+      wash = Math.min(1, washOf(light, lit, inside, fog) + close),
       // At once while nothing is to be seen.
       k = this.gain && this.lids.open ? 1 - Math.exp(-dt / 0.5) : 1
     this.gain += (gain - this.gain) * k

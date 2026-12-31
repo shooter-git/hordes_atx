@@ -97,9 +97,13 @@ export function patchHeat() {
   chunk.dithering_fragment += `
 #ifdef OPAQUE
 // Less than nothing is a pair of night vision goggles (src/nightView.ts), told
-// by alpha what is a body and no lamp. They are focused on the street: what is
-// held within 1.2 m of the eye is a blur.
+// by alpha what is no lamp however light it is: a body, and what lies flat,
+// such as road paint right under a street lamp. They are focused on the
+// street: what is held within 1.2 m of the eye is a blur.
 if(heatOn.x<0.&&heat>=0.)gl_FragColor.a=.9;
+#if defined(LAMBERT)||defined(STANDARD)||defined(PHONG)
+if(heatOn.x<0.&&abs(dot(normal,viewMatrix[1].xyz))>.9)gl_FragColor.a=.9;
+#endif
 #if defined(HELD)||defined(GRIPPED)
 if(heatOn.x<0.&&dot(vViewPosition,vViewPosition)<1.5)gl_FragColor.a=0.;
 #endif

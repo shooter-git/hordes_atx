@@ -7,7 +7,9 @@
 // seeing); shots:street-dark-Rifle (held on for a second: frames 0, 1, 3, 6 and
 // 12, in the goggles and with the lamp out); comfort (every weapon at its full
 // rate for three seconds: how often the picture changes), or one place of it
-// (comfort:street-dark, comfort:street-dark-goggles); down:street-dark (the
+// (comfort:street-dark, comfort:street-dark-goggles); bars:bar-dark (the same
+// before a police car with its lights going); blast:street-dark (a rocket's blast
+// 14 m off, frames 1, 4, 10 and 24); down:street-dark (the
 // goggles coming down and going up, frame by frame); switch (the shaders and the
 // picture before, during and after); cost (time a frame, standing and moving);
 // thermal:street-dark (beside the picture of the thermal imager). PHONE=1 draws
@@ -195,6 +197,9 @@ await p.evaluate(async () => {
       P.vehicle = v.id
     },
     canopy: () => { stand(-170, 420, N, { up: 70, pitch: -0.35 }); crowd(some, N); P.rig = { phase: 'canopy', heading: N, bank: 0, left: 0.3, right: 0.3, t: 5, open: 1 } },
+    // A friend's lamp straight in the face, from four steps away.
+    face: () => { stand(-170, 420, N); crowd([[13, 2.4], [22, -2]], N); friend('ally1', 4, 0, Math.PI) },
+    bar: () => { stand(-170, 420, N); crowd([], N); park('Police cruiser', 2.6, 0, Math.PI, { hp: 100, lights: true }) },
     // Between street lamps, and before a theatre's lights.
     lamps: () => { stand(-119.7, 268.1, N + Math.PI); crowd([[8, -2], [15, 2.6], [30, 0.4], [45, -2.5]], P.yaw) },
     theatre: () => { stand(-226.6, 590.9, N); crowd([[8, -2], [15, 2.6], [30, 0.4], [45, -2.5]], P.yaw) },
@@ -329,7 +334,7 @@ await p.evaluate(async () => {
 })
 const save = async (name, data) => writeFile(`${out}/${name}.jpg`, Buffer.from(data.split(',')[1], 'base64'))
 const ways = ['lamp', 'out', 'goggles']
-if (/friends|traffic/.test(want))
+if (/friends|traffic|face/.test(want))
   await p.evaluate(async () => {
     set('friends', 'night', '', 2)
     for (let i = 0; i < 300 && !G.horde.maker; i++) await new Promise((r) => setTimeout(r, 100))
@@ -399,6 +404,34 @@ for (const w of want.split(',')) {
             }, [place, light, how, item, delay, far])
             console.log(`comfort ${place}-${light} ${how} ${item}: a quarter of the picture flashes ${r.quarter} times a second or more, ${r.often} % of it over 3 times, the whole ${r.whole}; mean light ${r.first}, ${r.low} to ${r.high}`)
           }
+    } else if (task === 'bars') {
+      for (const how of ways) {
+        const r = await p.evaluate(([a, l, how]) => {
+          set(a, l)
+          way(how, 30)
+          const F = []
+          for (let i = 0; i < 180; i++) { sim.state.tick++; G.draw(sim, P, 1 / 60, []); F.push(lum(shot(160, ''))) }
+          const W = last.width, H = last.height, R = how === 'goggles' ? (0.47 * G.night.side * W) / document.querySelector('#world').width : Infinity,
+            each = flashes(F).filter((_, i) => Math.hypot((i % W) - W / 2, Math.floor(i / W) - H / 2) < R)
+          return { d: shot(), often: +((100 * each.filter((v) => v > 3).length) / each.length).toFixed(1), most: Math.max(...each) }
+        }, [place, light, how])
+        await save(`${rest}-${how}`, r.d)
+        console.log(w, how, `${r.often} % of the picture flashes over 3 times a second, at most ${r.most} times`)
+      }
+    } else if (task === 'blast') {
+      for (const how of tail ? [tail] : ['out', 'goggles']) {
+        const r = await p.evaluate(([a, l, how]) => {
+          set(a, l)
+          way(how, 40)
+          const at = { x: P.x + Math.sin(P.yaw) * 14, z: P.z - Math.cos(P.yaw) * 14 }, o = []
+          for (let i = 0; i <= 24; i++) {
+            G.draw(sim, P, 1 / 60, i ? [] : [{ type: 'blast', id: P.id, name: 'Rocket launcher', ...at, y: P.y + 0.3 }])
+            if ([1, 4, 10, 24].includes(i)) o.push([i, shot()])
+          }
+          return o
+        }, [place, light, how])
+        for (const [i, d] of r) await save(`blast-${place}-${light}-${how}-${String(i).padStart(2, '0')}`, d)
+      }
     } else if (task === 'down') {
       const r = await p.evaluate(([a, l]) => {
         set(a, l)

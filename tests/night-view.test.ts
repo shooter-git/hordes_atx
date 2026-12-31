@@ -281,12 +281,67 @@ test('a rehearsal has every pass of the goggles in it, a step each and into the 
   }
 })
 
+test('what the goggles drew on is given back with them', () => {
+  const view = new NightView(),
+    { r, drawn } = stand(1920, 1080),
+    gone = new Set<object>()
+  view.lids.set(true)
+  view.wear(true, false, 1 / 60)
+  view.adjust(0.18, 0, false, 0, 1 / 60)
+  view.aim(r, new T.PerspectiveCamera(70, 16 / 9), 2, false)
+  view.render(r, new T.Scene(), { exposure: 1.1, bright: 1, haze: new T.Color(), calm: 1, soft: 0.02, now: 5, dt: 1 / 60, direct: false })
+  const used = new Set(drawn.flatMap(({ target }) => target ?? []))
+  assert.ok(used.size >= 4)
+  for (const t of used) t.addEventListener('dispose', () => gone.add(t))
+  view.release()
+  assert.equal(gone.size, used.size)
+})
+
+test('a lamp or a flame right before them veils the goggles, and no more than all of it', () => {
+  const veil = (close: number, lit = 0) => {
+    const view = new NightView()
+    view.lids.set(true)
+    view.wear(true, false, 1 / 60)
+    view.adjust(0.18, lit, false, 0, 1 / 60, close)
+    return view.wash
+  }
+  assert.deepEqual([veil(0), veil(0.55)], [0, 0.55])
+  assert.ok(veil(0.55, 1) > veil(0, 1) && veil(0.9, 1) <= 1)
+})
+
+test('a fire is turned up less in the goggles than what it lights', () => {
+  const effects = readFileSync('src/effects.ts', 'utf8')
+  assert.match(effects, /for \(const m of \[this\.puffs\.material, this\.scars\.material\]\) m\.uniforms\.burns\.value = gain \? Math\.min\(1, 4 \/ gain\) : 1/)
+  assert.match(readFileSync('src/render.ts', 'utf8'), /this\.effects\.light\([^\n]*, this\.goggled \? this\.night\.gain : 0\)/)
+  const [puffs, scars] = ['puffs', 'scars'].map((f) => readFileSync(`src/${f}.ts`, 'utf8'))
+  // Flames and glows, and embers; not smoke, dust and blood.
+  assert.match(puffs, /if\(vKind\.x>\.5\)c\*=burns;/)
+  assert.match(scars, /vAdd>\.5\?c\*clear\*burns:/)
+})
+
+test('eyes used to the dark see what is near, and little more down the street than a lamp shows', () => {
+  // Every shader that takes the haze takes this too, and the lake, which has its own.
+  assert.match(readFileSync('src/skyLight.ts', 'utf8'), /darkEyes: skyUniforms\.darkEyes/)
+  for (const file of ['skyLight.ts', 'lake.ts']) {
+    const text = readFileSync('src/' + file, 'utf8'),
+      [far, eyes] = ['=nightFar(', '=nightEyes('].map((s) => text.indexOf(s))
+    // The street further off first, and the colours last.
+    assert.ok(far > 0 && eyes > far, file)
+  }
+  const near = /nightFar\(vec3 c,float d\)\{\s*return c\/mix\(1\.,darkEyes\.y,smoothstep\((\d+)\.,(\d+)\.,d\)/.exec(readFileSync('src/skyLight.ts', 'utf8'))!
+  const [from, to] = near.slice(1).map(Number)
+  // All of it where an arm or a club reaches, and none past the reach of a lamp.
+  assert.ok(from >= 10 && from <= 20 && to > from && to <= worn.reach, `${from} ${to} ${worn.reach}`)
+})
+
 test('what is held is out of focus in the goggles, and what lies on the ground is not', () => {
   patchHeat()
   const { dithering_fragment: code } = T.ShaderChunk
   assert.match(code, /#ifdef OPAQUE[\s\S]*#if defined\(HELD\)\|\|defined\(GRIPPED\)[\s\S]*heatOn\.x<0\.&&dot\(vViewPosition,vViewPosition\)<1\.5\)gl_FragColor\.a=0\./)
   // Pale skin close to the goggles' own lamp is as bright as a street lamp. It gets no disc.
   assert.match(code, /heatOn\.x<0\.&&heat>=0\.\)gl_FragColor\.a=\.9;/)
+  // Nor road paint in the light of one.
+  assert.match(code, /#if defined\(LAMBERT\)[^\n]*\nif\(heatOn\.x<0\.&&abs\(dot\(normal,viewMatrix\[1\]\.xyz\)\)>\.9\)gl_FragColor\.a=\.9;/)
   assert.ok(nightLight.includes(noLamp) && noLamp.includes('heatOn.x < 0.) heat = 0.;'))
   // A thermal camera is the only thing over nothing: a mere "is it on" would take goggles for one.
   for (const name of ['lake.ts', 'heatShade.ts', 'signArt.ts']) assert.doesNotMatch(readFileSync('src/' + name, 'utf8'), /!heatUniforms\.heatOn|heatOn\.x!=0/)
@@ -350,6 +405,23 @@ test('a friend with the lamp out shows no light, and the lamp on goggles only to
   assert.deepEqual(look('down', 'down'), [1, 0])
   // A white lamp dazzles them and leaves something to be seen.
   assert.deepEqual(look('down'), [1, Math.round(worn.power * 0.2)])
+  // Straight in the face it veils them, the nearer the more; not past a wall,
+  // nor turned aside, nor for a bare eye, nor from goggles.
+  const blinds = (d: number, o: { mine?: 'down'; theirs?: 'down'; out?: true; yaw?: number; wall?: boolean; aside?: number } = {}) => {
+    const lamps = new FriendLamps(),
+      { mine = 'down', theirs, out, yaw = Math.PI, wall = false, aside = 0 } = o
+    Object.assign(p, { goggles: 'mine' in o ? o.mine : mine })
+    Object.assign(q, { goggles: theirs, unlit: out, yaw, z: -d })
+    camera.rotation.y = aside
+    camera.position.set(0, 1.6, 0)
+    camera.updateMatrixWorld()
+    lamps.update({ ...sim, visible: () => !wall } as unknown as Simulation, p, camera, 1, 1 / 30, true, 0, 720, head)
+    return lamps.blinding
+  }
+  assert.ok(blinds(3) > 0.9 && blinds(12) > 0.2 && blinds(12) < 0.7 && blinds(25) === 0)
+  for (const o of [{ mine: undefined }, { theirs: 'down' }, { out: true }, { yaw: 0 }, { wall: true }, { aside: 1 }] as const) assert.equal(blinds(3, o), 0, JSON.stringify(o))
+  Object.assign(q, { z: -9 })
+  camera.rotation.y = 0
   // From behind, the lamp on goggles has no small red one.
   q.yaw = 0
   assert.deepEqual(look('down', 'down'), [0, 0])

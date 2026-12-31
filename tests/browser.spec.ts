@@ -59,8 +59,10 @@ async function frames(page: Page, count: number) {
   }, count)
 }
 
-// After dark one more button is up: the lamp's, in its longest words.
+// After dark, and only then, one more button is up: the lamp's, in its longest words.
 async function lampUp(page: Page) {
+  await page.evaluate(() => { atx.sim.state.hours = 12 })
+  await expect(page.locator('#touch .lamp')).toBeHidden()
   await page.evaluate(() => { atx.sim.state.hours = 22 })
   await expect(page.locator('#touch .lamp')).toHaveText('Lamp out')
   await expect(page.locator('#touch .lamp')).toBeVisible()
@@ -1067,6 +1069,19 @@ test('the thermal imager takes the place of the street, goes dark with its batte
   await page.mouse.up({ button: 'right' })
   await expect(overlay).toBeHidden()
   await page.waitForFunction(() => atx.projection().hands && atx.projection().scale === 1)
+  // It comes before the goggles, which are back over the eyes as it is lowered.
+  const goggled = () => page.evaluate(() => (atx as unknown as { game: { goggled: boolean } }).game.goggled)
+  await page.evaluate(() => {
+    const p = atx.sim.state.players[atx.local]
+    p.gear[1].ammo = 100
+    p.goggles = 'down'
+  })
+  await expect.poll(goggled).toBe(true)
+  await page.mouse.down({ button: 'right' })
+  await expect.poll(seen).toMatchObject({ kind: 'imager' })
+  expect(await goggled()).toBe(false)
+  await page.mouse.up({ button: 'right' })
+  await expect.poll(goggled).toBe(true)
 })
 
 test('the headlamp goes out by its key, and the goggles take the place of the street and give it back', async ({ page }, info) => {
@@ -1126,4 +1141,119 @@ test('the headlamp goes out by its key, and the goggles take the place of the st
   await expect.poll(mine).toMatchObject({ goggles: 'up', goggled: false })
   await expect.poll(async () => (await light()).other).toBeGreaterThan(street.other * 0.5)
   expect((await light()).green).toBeLessThan(0.1)
+})
+
+test('what the goggles and the dark do to the eyes, the lights and the words', async ({ page }) => {
+  await boot(page, 'Low', 1, false)
+  await page.locator('#play').click()
+  await expect(page.locator('#hud')).toBeVisible()
+  await page.evaluate(() => {
+    const s = atx.sim.state
+    s.zombies = []
+    s.infiltration = false
+    s.hours = 45
+  })
+  // Frames drawn one after another, with none of the game's own between them.
+  const found = await page.evaluate(() => {
+    type Light = { intensity: number }
+    const { game, sim, local } = atx as unknown as {
+        sim: Simulation
+        local: string
+        game: {
+          draw(sim: Simulation, p: object, dt: number, events: object[]): void
+          goggled: boolean
+          eyes: { keen: number }
+          hands: { dim: number }
+          effects: { burst: Light; hearth?: object }
+          lamps: { pairs: { real: Light; stand: Light }[] }
+          props: Map<string, { visible: boolean; position: { x: number; z: number } }>
+        }
+      },
+      s = sim.state,
+      p = s.players[local],
+      go = (n: number, dt: number, events: object[] = []) => {
+        for (let i = 0; i < n; i++) game.draw(sim, p, dt, i ? [] : events)
+      },
+      out: Record<string, unknown> = {}
+    // Eyes get used to the dark with no lamp on, their own or a car's.
+    go(4, 0.3)
+    out.lit = game.eyes.keen
+    p.unlit = true
+    go(40, 0.5)
+    out.unlit = game.eyes.keen
+    const v = s.vehicles.find((v) => v.name === 'Sedan' && !v.inside && v.hp > 0)!,
+      was = { x: p.x, y: p.y, z: p.z }
+    s.players.q = { ...structuredClone(p), id: 'q', vehicle: v.id }
+    delete s.players.q.unlit
+    v.driver = 'q'
+    Object.assign(p, { x: v.x, y: v.y, z: v.z, seat: v.id })
+    go(4, 0.3)
+    out.beams = game.eyes.keen
+    s.players.q.unlit = true
+    go(40, 0.5)
+    out.dark = game.eyes.keen
+    v.driver = ''
+    delete s.players.q
+    Object.assign(p, was)
+    delete p.seat
+    delete p.unlit
+    // The flash of a shot is dimmed in the goggles, and lights nothing else up.
+    const flash = () => {
+      go(1, 0.01, [{ type: 'blast', id: 'x', name: 'Pipe bomb', x: p.x, y: p.y + 1, z: p.z - 12 }])
+      return [game.effects.burst.intensity > 1, game.lamps.pairs.find((a) => a.real === game.effects.burst)!.stand.intensity > 1, game.hands.dim]
+    }
+    out.eye = flash()
+    go(8, 0.5)
+    p.goggles = 'down'
+    go(8, 0.2)
+    out.down = game.goggled
+    out.tubes = flash()
+    go(8, 0.5)
+    // Whoever goes down sees the street at once.
+    p.hp = 0
+    go(1, 0.001)
+    out.fallen = game.goggled
+    p.hp = 100
+    // The open case lies in the lobby where the goggles are.
+    const box = sim.crewCase!
+    Object.assign(p, { x: box.x, y: box.y, z: box.z + 2, inside: box.inside, goggles: undefined })
+    go(2, 0.1)
+    const drawn = game.props.get('crew case')
+    out.box = !!drawn?.visible && Math.hypot(drawn.position.x - box.x, drawn.position.z - box.z) < 0.5
+    Object.assign(p, was, { inside: '' })
+    delete p.goggles
+    return out
+  })
+  expect(found).toEqual({ lit: 0, unlit: 1, beams: 0, dark: 1, eye: [true, true, 1], down: true, tubes: [true, false, 0.04], fallen: false, box: true })
+  // On the map only once the power is gone, and for who has none.
+  const mark = page.locator('#atlas path[fill="#8be04e"], #atlas polygon[fill="#8be04e"]')
+  for (const [hours, goggles, count] of [[45, undefined, 1], [45, 'up', 0], [20, undefined, 0]] as const) {
+    await page.evaluate(([hours, goggles]) => {
+      atx.sim.state.hours = hours
+      atx.sim.state.players[atx.local].goggles = goggles
+    }, [hours, goggles] as const)
+    await page.keyboard.press('m')
+    await expect(page.locator('#atlas .zone')).toHaveCount(22)
+    await expect(mark).toHaveCount(count)
+    await page.keyboard.press('m')
+    await expect(page.locator('#hud')).toBeVisible()
+    await expect(page.locator('#atlas')).toHaveCount(0)
+  }
+  // By day they show little but light. That is said once somebody goes on looking at it.
+  const wait = await page.evaluate(async () => {
+    const { game } = atx as unknown as { game: { washed: boolean } },
+      s = atx.sim.state,
+      p = s.players[atx.local]
+    s.hours = 37
+    Object.assign(p, { goggles: 'down', hp: 100 })
+    let since = 0
+    for (;;) {
+      await new Promise(requestAnimationFrame)
+      if (!since && game.washed) since = performance.now()
+      if (document.querySelector('#notice')!.textContent!.startsWith('Too bright for the goggles')) return since && performance.now() - since
+      if (since && performance.now() - since > 60_000) return Infinity
+    }
+  })
+  expect(wait).toBeGreaterThan(1900)
+  expect(wait).toBeLessThan(60_000)
 })

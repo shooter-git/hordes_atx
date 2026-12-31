@@ -783,8 +783,8 @@ export function barGlow(v: { name: string; x: number; y: number; z: number; yaw:
   return out
 }
 type Seen = { dents?: Dent[]; name: string; hp: number; driver: string; speed: number; lights?: boolean }
-/** Level of detail, lamps and damage for one vehicle, once a frame. out: it is driven without lights. */
-export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: number, night: number, t: number, dt: number, ablaze = false, out = false) {
+/** Level of detail, lamps and damage for one vehicle, once a frame. out: it is driven without lights. beat: the clock its light bar flashes by. */
+export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: number, night: number, t: number, dt: number, ablaze = false, out = false, beat = t) {
   const s = stateOf(o)
   if (!s) return
   const reach = (v.name === 'City bus' || v.name === 'Fire truck' ? 1.5 : 1) * [0.55, 0.75, 1, 1.4][quality]
@@ -825,7 +825,7 @@ export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: numb
   warm.y = ease(warm.y, on ? Math.min(1, Math.abs(v.speed) / 14) * heats.tyre + s.brake * Math.min(1, Math.abs(v.speed) / 8) * (heats.brake - heats.tyre) : 0, 12, 120)
   warm.z = v.hp <= 0 && (s.whole || ablaze) ? heats.wreck : warm.z * Math.exp(-dt / 200)
   s.whole = v.hp > 0
-  const flash = (on || v.lights) && (v.name === 'Police cruiser' || v.name === 'State trooper SUV' || v.name === 'Fire truck') ? siren(v.name, t) : 0
+  const flash = (on || v.lights) && (v.name === 'Police cruiser' || v.name === 'State trooper SUV' || v.name === 'Fire truck') ? siren(v.name, beat) : 0
   // A robotaxi with nobody in it stands with its hazards going.
   const waiting = !v.driver && v.hp > 0 && robotaxis.has(v.name) && level < 2 ? (t % 0.9 < 0.45 ? 1 : 0) : 0
   lamps.value.set(on ? (out ? 0 : 0.35 + 0.65 * night) : waiting * 0.25, on ? (out ? 0 : 0.3 * Math.max(night, 0.25)) + s.brake : waiting * 0.8, flash, waiting)

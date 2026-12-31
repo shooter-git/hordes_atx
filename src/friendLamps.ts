@@ -59,7 +59,8 @@ const at = new T.Vector3(),
   way = new T.Vector3(),
   turned = new T.Quaternion(),
   look = new T.Euler(),
-  to = new T.Vector3()
+  to = new T.Vector3(),
+  ahead = new T.Vector3()
 /** How far a beam gets before a wall, by a few looks along it. */
 export function reaches(sim: Pick<Simulation, 'visible'>, from: T.Vector3, way: T.Vector3, most: number) {
   let near = 0
@@ -80,6 +81,8 @@ export class FriendLamps extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMater
   private reach = worn.reach
   private look = 0
   private aim = new T.Vector3()
+  /** How much of a friend's lamp shines straight into goggles, 0 to 1. */
+  blinding = 0
   constructor() {
     const g = new T.InstancedBufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3))
@@ -104,6 +107,8 @@ export class FriendLamps extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMater
       least = 90
     const eye = camera.position,
       tubes = p.goggles === 'down'
+    this.blinding = 0
+    camera.getWorldDirection(ahead)
     if (dark > 0.02)
       for (const q of Object.values(sim.state.players)) {
         // Down, it goes out. At a wheel or under a canopy it is put by. The
@@ -117,6 +122,11 @@ export class FriendLamps extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMater
         if (lit && d < least) {
           least = d
           nearest = q
+        }
+        if (tubes && lit) {
+          const smooth = T.MathUtils.smoothstep,
+            full = dark * smooth(facing, 0.6, 0.97) * smooth(-to.dot(ahead) / Math.max(0.1, d), 0.7, 0.92) * (1 - smooth(d, 4, 22))
+          if (full > this.blinding && sim.visible(eye, at)) this.blinding = full
         }
         // On the plain body that stands in until theirs is here, it would hang beside the head.
         if (!lamp || (back && !lit)) continue

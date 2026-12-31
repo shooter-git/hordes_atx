@@ -191,7 +191,7 @@ void main(){
   gl_Position=projectionMatrix*mv;
 }`
 const fragment = `
-uniform sampler2D sheet; uniform vec3 ambient, haze; uniform float fog;
+uniform sampler2D sheet; uniform vec3 ambient, haze; uniform float fog, burns;
 varying vec2 vUv; varying vec4 vTint; varying vec3 vKind; varying float vFar; varying vec3 vBeam;
 ${heatGlsl}
 void main(){
@@ -232,6 +232,7 @@ void main(){
     gl_FragColor=vec4(heatOut(h).rgb*a,a);
     return;
   }
+  if(vKind.x>.5)c*=burns;
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -276,7 +277,8 @@ export class Puffs extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial> {
       blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
       uniforms: {
         sheet: { value: pictures() }, ambient: { value: new T.Color(1, 1, 1) }, haze: { value: new T.Color(1, 1, 1) },
-        fog: { value: 0 }, pixel: { value: 0.002 }, ...beamUniforms, ...heatUniforms,
+        // How much of their own light fire and glows have: goggles turn the light up.
+        fog: { value: 0 }, burns: { value: 1 }, pixel: { value: 0.002 }, ...beamUniforms, ...heatUniforms,
       },
     }))
     this.at = at
