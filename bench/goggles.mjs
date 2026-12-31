@@ -419,7 +419,10 @@ for (const w of want.split(',')) {
       })
       const now = () => p.evaluate(() => ({ calls: G.stats().calls, triangles: G.stats().triangles, ...G.renderer.info.memory, autoClear: G.renderer.autoClear, exposure: +G.renderer.toneMappingExposure.toFixed(4), haze: G.sky.material.uniforms.hazeSeen.value[3], heat: G.sky.material.uniforms.heatOn.value[0], lamp: G.headlamp.intensity, sheen: G.hands.dim, image: G.background.image.width, on: G.night.on }))
       const png = () => p.evaluate(() => {
+        // A street kept from before is drawn anew after the goggles, so draw it anew each time.
+        G.background.invalidate()
         G.eyes.set(0)
+        G.headlamp.fresh = true
         run(4, 0)
         const k = shot(undefined, ''), d = k.getContext('2d').getImageData(0, 0, k.width, k.height).data
         if (!d.some((v, i) => i % 4 < 3 && v > 40)) throw new Error('an empty picture proves nothing')

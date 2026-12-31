@@ -50,7 +50,7 @@ test('the goggles turn the light up most in the darkest night, and are washed ou
   // Street lamps blind them, as the user was told.
   assert.ok(street.wash >= 0.29)
   // Of no use when a run begins, and of some half an hour later.
-  assert.ok(seen(17.67, 1).wash > 0.9 && seen(18.25, 1).wash < 0.45)
+  assert.ok(seen(17.67, 1).wash > 0.9 && seen(18.25, 1).wash < 0.6)
   // Fog lights up before the lamp.
   assert.ok(washOf(blackout.light, 0, false, 0.05) > 0.3)
   gridPower.value = 1

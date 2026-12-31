@@ -24,8 +24,8 @@ test('every built-in material gets a temperature, once, behind one switch that a
 
 test('every shader of our own says how warm it is, or is not drawn for a thermal camera', () => {
   // The first three are out of its picture (`sense` in src/render.ts), no eyes
-  // shine without a lamp, and the last only puts a picture on the screen.
-  const without = new Set(['rain.ts', 'friendLamps.ts', 'contact.ts', 'eyeshine.ts', 'background.ts'])
+  // shine without a lamp, and the last two only put a picture on the screen.
+  const without = new Set(['rain.ts', 'friendLamps.ts', 'contact.ts', 'eyeshine.ts', 'background.ts', 'nightView.ts'])
   for (const name of readdirSync('src').filter((f) => f.endsWith('.ts'))) {
     const code = readFileSync('src/' + name, 'utf8')
     if (/new T\.ShaderMaterial\(/.test(code) && !without.has(name) && name !== 'thermalView.ts')
