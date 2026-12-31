@@ -249,7 +249,7 @@ It waits under Lady Bird Lake. Two lights under the surface and a wake are the f
 
 **All 21:** e-scooter, bike, pedicab, sedan, pickup, city bus, police cruiser, state trooper SUV, fire truck, golf cart, Tesla Model 3, Tesla Model Y, Cybertruck, Cybercab, Waymo, Zoox, kayak, pontoon boat, paramotor, hot air balloon and the Grackle.
 
-**Damage.** Each takes it in its own way. A bus shrugs off what wrecks a bike. What counts in a crash is the speed that goes into the wall, so a scrape costs less than a square hit. The bodywork bends where it was struck. A Mechanic mends a vehicle by standing beside it.
+**Damage.** Each takes it in its own way. A bus shrugs off what wrecks a bike. What counts in a crash is the speed that goes into the wall, so a scrape costs less than a square hit. The bodywork bends where it was struck. A Mechanic mends a vehicle by standing beside it. A wrecked paramotor or Grackle anybody can mend, whoever flew it: press **Use** beside it and stay there for 40 seconds. A paramotor in the water can't be mended.
 
 **Kits.** There are 40, each at a place of its own, marked with an orange triangle. Carry one to a vehicle it fits and press **Use** beside it. Fitting takes 8, 12 or 20 seconds beside the vehicle, unhurt and with nobody driving. Kits that add equipment put it on **Fire**: switch with **X**, **D-pad right** or a tap on the weapon panel. A kit is lost with its vehicle and then waits at its place again. Where each one waits is in italics.
 

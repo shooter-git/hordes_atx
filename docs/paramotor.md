@@ -19,7 +19,7 @@ Choose **Where → County garage roof** for a run beside a rescue paramotor on t
 
 Power starts a running launch and inflates the canopy. Look up to see the cells and suspension lines above the harness. At speed the engine draws infected toward you. Cut power for a quiet glide. The panel shows speed, height above the nearest surface below, fuel in litres and flight status. Powered flight also shows the vertical speed in metres per second.
 
-Let the wing slow for a landing. A brief flare checks the descent. Holding it too long stalls the wing and increases sink. The pilot must stop before dismounting. Hard landings and hitting buildings cost hull strength. Landing on water disables the paramotor and releases the pilot. Fuel is finite and there is no refuelling system. Existing saves acquire one craft. An active flight, its fuel and the location of a parked vehicle persist across reloads.
+Let the wing slow for a landing. A brief flare checks the descent. Holding it too long stalls the wing and increases sink. The pilot must stop before dismounting. Hard landings and hitting buildings cost hull strength. Landing on water disables the paramotor and releases the pilot. A wreck on dry ground can be field-repaired by anybody, whoever flew it: press Use beside it and stay there for 40 seconds. A Mechanic needs 15. In the water it can't be mended. Fuel is finite and there is no refuelling system. Existing saves acquire one craft. An active flight, its fuel and the location of a parked vehicle persist across reloads.
 
 ## Shooting from the harness
 

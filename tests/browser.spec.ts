@@ -114,6 +114,14 @@ test('deploy, route input and HUD by ID, inspect map, save and restore', async (
   await page.keyboard.up('i')
   await expect.poll(() => page.evaluate(() => atx.sim.state.players.p1.z)).toBeCloseTo(before.p1.z, 3)
   await capture(page, info, 'hud.png')
+  // Held as a keyboard sends it, again and again, Tab shows everything and
+  // leaves the run on: it once walked out of the page, which pauses.
+  for (let i = 0; i < 40; i++) await page.keyboard.down('Tab')
+  await expect(hud).not.toHaveClass(/quiet/)
+  await expect(page.locator('#overlay')).toBeHidden()
+  await expect(page.locator('body')).toBeFocused()
+  await page.keyboard.up('Tab')
+  await expect(hud).toHaveClass(/quiet/)
   await page.keyboard.press('m')
   await expect(page.locator('.atlas svg').first()).toBeVisible()
   await expect(page.locator('.atlas .list button')).toHaveCount(await page.evaluate(() => atx.sim.state.sectors.length))

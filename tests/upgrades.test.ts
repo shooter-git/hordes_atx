@@ -224,6 +224,40 @@ test('the push bumper rams without slowing, the light bar calls the crowd and th
   assert.ok(held > 30, 'held up at the line')
 })
 
+test('a flare line keeps a dozen of them back for as long as it burns, and they do not go round its ends', async () => {
+  const { sim, s, run } = await city()
+  const c = street(sim),
+    car = find(sim, 'Police cruiser')
+  street(sim, [car])
+  place(sim, car, c, c.yaw)
+  fit(sim, car, 'spikes')
+  seat(sim, 'p', car)
+  run(1, { arm: 1 })
+  run(1, { fire: true })
+  run(1)
+  const [l] = s.lines!,
+    { yaw } = car
+  const mid = { x: (l.ax + l.bx) / 2, z: (l.az + l.bz) / 2 }
+  const across = (a: Pos) => (a.x - mid.x) * Math.sin(yaw) - (a.z - mid.z) * Math.cos(yaw)
+  const them = Array.from({ length: 12 }, (_, k) => {
+    const o = (k - 5.5) * 0.6,
+      q = sim.free(mid.x - 5 * Math.sin(yaw) + o * Math.cos(yaw), mid.z + 5 * Math.cos(yaw) + o * Math.sin(yaw), 0.4)
+    return sim.spawn({ ...q, y: sim.ground(q.x, q.z) })
+  })
+  const chase = (secs: number) => {
+    for (let i = 0; i < secs * 60; i++) {
+      s.players.p.hp = car.hp = 100
+      for (const m of them) Object.assign(m, { alert: 30, tx: car.x, tz: car.z })
+      run(1)
+    }
+    return them.filter((m) => across(m) > 0.3).length
+  }
+  const early = chase(gear.spikes.time - 3)
+  assert.ok(early <= 2, `${early} of them got past it`)
+  assert.ok(them.filter((m) => across(m) > -2.5).length > 8, 'they stand before it')
+  assert.ok(chase(8) > 9, 'and come once it has burnt down')
+})
+
 test('the armored bus carries riders who shoot, and its plow shoves a car aside', async () => {
   const { sim, s, run } = await city(['d', 'r'])
   const c = street(sim),
