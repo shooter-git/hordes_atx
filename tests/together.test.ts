@@ -418,6 +418,8 @@ class Lines {
   readonly busy: { [id: string]: (tick: number) => boolean } = {}
   /** And at the ticks at which the next picture comes before what has come in. */
   readonly deaf: { [id: string]: (tick: number) => boolean } = {}
+  /** What happens on a friend's own page with their next picture. */
+  readonly own: { [id: string]: Sfx[] } = {}
   /** Ticks under way, for each message anew. */
   way = () => 1.5
   readonly said: { from: string; body: { s: number; c: unknown[]; k?: number }; to: string }[] = []
@@ -499,7 +501,7 @@ class Lines {
       await null
       for (const [id, { together, sim }] of this.at) {
         if (this.hidden.has(id)) continue
-        const mine: Sfx[] = together.owns() ? (events = [...events, ...(each?.(i) ?? [])]) : [],
+        const mine: Sfx[] = together.owns() ? (events = [...events, ...(each?.(i) ?? [])]) : (this.own[id]?.splice(0) ?? []),
           n = every[id] ?? 1
         owed[id] = (owed[id] ?? 0) + 1
         if (this.busy[id]?.(this.tick)) continue
@@ -800,7 +802,12 @@ async function chased(kind: Kind, from: number) {
     const z = copy.state.zombies.find((a) => a.id === m.id)
     return z ? along(z) : NaN
   }
-  return { lines, sim, copy, m, at, shown }
+  // The friend shoots it, and for the host that shot goes past it.
+  const fell = (z: Zombie) => {
+    Object.assign(z, { hp: 0, dead: 1 / 60 })
+    ;(lines.own.p2 ??= []).push({ type: 'hit', id: z.id, name: 'torso', by: 'p2', kill: true, x: z.x, y: z.y, z: z.z })
+  }
+  return { lines, sim, copy, m, at, shown, fell }
 }
 
 made('through a silence of the line a runner runs on, and stops at arm’s reach', {}, async () => {
@@ -1062,6 +1069,38 @@ made('those there is no room for in a snapshot go on far off, and are no nearer 
     together['takeOver'](copy)
     const mine = shown(runner.id)!
     assert.ok(Math.hypot(mine.x - runner.x, mine.z - runner.z) < (rate ? 9 : 5), `it is ${Math.hypot(mine.x - runner.x, mine.z - runner.z)} m from there`)
+  }
+})
+
+made('one that gets up again after a shot that missed for the host runs to where it is, and does not leap', {}, async () => {
+  for (const [way, rate] of [[3, undefined], [9, undefined], [6, 0.4]] as const) {
+    const { lines, copy, m, at, shown, fell } = await chased('runner', 20)
+    lines.way = () => way
+    if (rate) lines.rate.p2 = rate
+    let d = 20
+    const seen: number[] = [],
+      up: boolean[] = [],
+      off: number[] = [],
+      mine = () => copy.state.zombies.find((a) => a.id === m.id)
+    const go = (ticks: number) =>
+      lines.go(
+        ticks,
+        () => void Object.assign(m, at((d += 6 / 60)), { speed: 6 }),
+        () => void (seen.push(shown()), up.push(!!mine() && mine()!.hp > 0), off.push(shown() - d)),
+      )
+    await go(180)
+    const usual = Math.max(...off.slice(90))
+    seen.length = up.length = off.length = 0
+    fell(mine()!)
+    await go(120)
+    const rose = up.indexOf(true)
+    assert.ok(rose > 10 && !up.slice(0, rose).some(Boolean) && up.slice(rose).every(Boolean), 'it fell, and got up once')
+    assert.ok(Math.abs(seen[rose - 1] - seen[0]) < 0.05, 'and lay still')
+    // What it ran meanwhile it makes up in half a second, faster than it runs but no more than that.
+    const most = Math.max(...seen.slice(rose + 5).map((v, i) => v - seen[rose + i - 1]))
+    assert.ok(most < 1.7, `it went ${most} m in a tenth of a second, ${way} ticks each way`)
+    assert.ok(Math.max(...off.slice(rose)) < usual + 0.3, `it was shown ${Math.max(...off.slice(rose))} m ahead, and is ${usual} on the whole`)
+    assert.ok(Math.abs(off[rose + 36] - off[119]) < 0.6, `after 0.6 s it is ${off[rose + 36]} m from there`)
   }
 })
 

@@ -154,6 +154,8 @@ const slow = 0.3
 const astray = 1e-4
 // What a shot does here it does for the owner with the same command, give or take so many ticks.
 const doubt = 8
+// If it missed there they get up, and are where the owner has them after so long (seconds).
+const rise = 0.5
 // A correction larger than this (metres) is made at once, not eased in.
 const jump = 2
 const tick = 1 / 60
@@ -641,9 +643,8 @@ export class Together {
     for (const e of events)
       if (e.type === 'hit' && e.kill && e.by === local) {
         this.felled.set(e.id, this.seq)
-        const m = sim.state.zombies.find((m) => m.id === e.id),
-          course = this.targets.get(e.id)
-        if (m && course) Object.assign(course, pose(m), { still: true })
+        const course = this.targets.get(e.id)
+        if (course) course.lies = true
       }
     // The puppet's step made this player's own sounds; the world's come from the owner.
     const mine = new Set([local, sim.state.players[local]?.vehicle || local])
@@ -1138,7 +1139,10 @@ export class Together {
     for (const r of unpackZombies(snap.z)) {
       seen.add(r.id)
       let m = byId.get(r.id)
-      const shot = this.felled.get(r.id)
+      const shot = this.felled.get(r.id),
+        last = this.targets.get(r.id),
+        course = heading(plot(last, r, gap, riders.has(r.kind) ? fastest : afoot), last, gap)
+      course.rose = last?.rose
       if (!m) {
         m = body(r, snap.zx[r.id])
         s.zombies.push(m)
@@ -1153,9 +1157,12 @@ export class Together {
           if (r.dead > lain) this.felled.delete(r.id)
         } else if (snap.a < shot + doubt) {
           m.dead += gap
+          // How they go on meanwhile is for when they get up.
+          this.targets.set(r.id, { ...course, lies: true })
           continue
         } else {
           this.felled.delete(r.id)
+          course.rose = this.now
           dress(m, r, snap.zx[r.id])
         }
       } else dress(m, r, snap.zx[r.id])
@@ -1164,7 +1171,6 @@ export class Together {
       if (m.attack) m.attack = Math.max(0, m.attack - Math.min(foresight, this.lag))
       // Shown where they will be when what this player does now reaches the
       // owner, or a shot at someone running would pass behind them.
-      const course = heading(plot(this.targets.get(r.id), r, gap, riders.has(r.kind) ? fastest : afoot), this.targets.get(r.id), gap)
       if (r.hp > 0) course.lead = Math.min(foresight, this.lag)
       else course.still = true
       this.targets.set(r.id, course)
@@ -1317,12 +1323,15 @@ export class Together {
     this.looks = looks
     for (const [id, course] of this.targets) {
       const m = byId.get(id)
-      if (!m) continue
+      if (!m || course.lies) continue
       if (m.attack) m.attack = Math.max(0, m.attack - dt)
-      if (course.still) follow(m, course, k)
+      // Whoever gets up again has some way to make up, and runs it.
+      const since = (this.now - (course.rose ?? -Infinity)) / rise,
+        on = since < 1 ? 1 - Math.exp(-dt * 12 * since) : k
+      if (course.still) follow(m, course, on)
       else {
         this.runOn(sim, m, course, people, dt)
-        keepTo(m, course, dt, k, false)
+        keepTo(m, course, dt, on, false)
         // They stop at the people they run for, not beyond.
         for (const p of people) stopAt(m, p, course)
       }
@@ -1459,10 +1468,12 @@ function shift(body: { x: number; y: number; z: number }, by: { x: number; y: nu
 
 // A vehicle's way between two snapshots: metres and radians a second.
 // `gap`: the seconds between them. `lasts`: how long it is carried on without
-// another. `after`: whom it is run on after since, and `gone` how far.
+// another. `after`: whom it is run on after since, and `gone` how far. `lies`:
+// it was shot here, and the owner hasn't said yet; `rose`: when it got up again.
 type Course = Pose & {
   vx: number; vy: number; vz: number; spin: number; age: number; lead: number; still: boolean
   gap: number; lasts: number; after?: string; gone: { x: number; y: number; z: number }
+  lies?: boolean; rose?: number
 }
 const onward = 2
 function plot(last: Course | undefined, v: Pose, gap: number, most = fastest): Course {
