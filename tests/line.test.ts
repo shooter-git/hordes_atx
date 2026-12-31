@@ -98,10 +98,11 @@ test('when a long line turns thin, not much stands in the row', () => {
   }
 })
 
-test('once a thin line has room again they are soon as many as before', () => {
-  const { rate, ages } = play({ seconds: 60, way: near(0.03, 0.01), rate: (t) => (t > 20 && t < 40 ? 0.3 : Infinity) }).from(42, 52)
-  assert.ok(rate > 7, `${rate} a second in the ten seconds after`)
-  assert.ok(at(ages, 0.95) < 0.3, `${at(ages, 0.95)} s old`)
+test('a line that turns thin again and again is not met at full pace each time', () => {
+  for (const [good, rate] of [[10, 0.3], [15, 0.3], [10, 0.4]]) {
+    const { ages } = play({ seconds: 130, way: near(0.04, 0.01), rate: (t) => (t % (good + 2) > good ? rate : 20) }).from(20)
+    assert.ok(at(ages, 0.95) < 1.1, `${at(ages, 0.95)} s old, with ${rate} for two seconds after every ${good}`)
+  }
 })
 
 test('the thinnest line is not taken for a long one', () => {

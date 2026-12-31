@@ -1097,7 +1097,8 @@ export class Together {
     const gap = (hd.h - this.clock) * hd.sp,
       lag = Math.min(0.35, Math.max(0, this.seq - snap.a) * tick)
     if (snap.a > this.begun) this.shortest = Math.min(this.shortest, Math.max(1, this.seq - snap.a) * tick)
-    for (const bolt of this.bolts) {
+    // An owner that has none of the commands yet, as after a change of owner, says nothing of the bolt.
+    for (const bolt of snap.a ? this.bolts : []) {
       // It is used between two of these. After a stall the owner is behind the most just then.
       const behind = hd.t - snap.a
       bolt.behind = snap.a < bolt.at ? behind : Math.max(bolt.behind, behind)
@@ -1244,7 +1245,7 @@ export class Together {
   // Whether the shot by which this one fell here must have hit or missed for the owner too.
   private used(id: string, { a, hd }: Snapshot) {
     const shot = this.felled.get(id)
-    return !shot || (shot.bolt ? hd.t - shot.bolt.behind : a) >= shot.at + doubt
+    return !shot || (a > 0 && (shot.bolt ? hd.t - shot.bolt.behind : a) >= shot.at + doubt)
   }
 
   // Those too far off to be told of in full: each goes on to where it is said to

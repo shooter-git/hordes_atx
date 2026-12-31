@@ -139,8 +139,6 @@ export class Line {
       this.trips = latest
       this.guessed = 0
       if (longer && !this.trial && this.every > usual && now - this.failed > memory) this.trial = Infinity
-      // There and back in a third of the time between two of them: there is room for twice as many.
-      if (latest.every((a) => a.took < this.every / 3)) this.every = this.half
     }
     const trip = Math.max(this.best, least),
       over = trip - this.best

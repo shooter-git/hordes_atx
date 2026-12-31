@@ -1173,6 +1173,26 @@ made('whoever a bolt missed is soon up again, also where the host draws fewer th
   }
 })
 
+made('whoever a bolt missed is soon up again, also when the friend had only just come back into the run', {}, async () => {
+  for (const [way, wait, phase] of [[3, 1, 2], [3, 3, 2], [9, 1, 2], [9, 3, 2], [6, 1, 0]]) {
+    const { lines, copy, m, fell } = await chased('shambler', 24)
+    lines.way = () => way
+    await lines.go(60 * 20 + phase)
+    // Until the host has the first command, it says it has none.
+    ;(lines.at.get('p2')!.together as unknown as { back(): void }).back()
+    await lines.go(wait)
+    const from = lines.tick
+    let lay = 0
+    ;(lines.own.p2 ??= []).push(fired('Crossbow'))
+    await lines.go(240, undefined, () => {
+      const z = copy.state.zombies.find((a) => a.id === m.id)!
+      if (lines.tick === from + 15) fell(z)
+      else if (z.hp <= 0) lay++
+    })
+    assert.ok(lay > 5 && lay < 60, `it lay for ${lay} ticks, with ${way} each way and the shot ${wait} after coming back`)
+  }
+})
+
 made('one first told of from far off takes as much and wears the same as for the host', {}, async () => {
   const { lines, sim, copy, m, at, fell } = await chased('heavy', 240),
     { together } = lines.at.get('p2')!,
