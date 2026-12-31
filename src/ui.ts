@@ -1410,7 +1410,11 @@ export function hud(
     // The screen comes nearer as it is raised; a scope's picture draws in.
     const camera = focus.kind === 'imager'
     lens.style.setProperty('--enter', String(camera ? 0.4 + 0.6 * focus.progress : 1.23 - 0.23 * focus.progress))
-    if (camera) sensor(lens, p)
+    if (camera) {
+      sensor(lens, p)
+      // On its way up and down the glass is dark.
+      lens.toggleAttribute('data-live', focus.concealed)
+    }
     const power = focus.scale.toFixed(1).replace(/\.0$/, '') + '×'
     if ($('power').textContent !== power) $('power').textContent = power
   }
@@ -1422,6 +1426,8 @@ export function hud(
   // On a phone in the air, the district box gives way to the aircraft panel;
   // the map still names the district.
   $('bearing').hidden = zoomed
+  // The gun sight has a frame of its own, and a phone no room for one.
+  $('nose').hidden = zoomed || input.touch || !flying?.thermal || ride?.driver !== p.id
   $('heading').hidden = zoomed || (input.touch && !!flying)
   const sighted = zoomed || (own && p.aim && p.reload <= 0 && !!sightOf(item.name).line)
   $('cross').hidden = !own || sighted
@@ -1539,7 +1545,7 @@ export function hud(
   // The thermal imager filling up at a pad while something else is in the
   // hands. A vehicle has it on its panel.
   const drained = p.gear.find((a) => a.name === imager.name && a.ammo < 100),
-    filling = drained && sim.plugged(p) ? drained.ammo : undefined
+    filling = drained && !sim.raised(p) && sim.plugged(p) ? drained.ammo : undefined
   if (filling !== undefined && drained !== item && !p.vehicle && !p.seat && free()) {
     info = 0.3
     html('notice', 'Charging the thermal imager &nbsp; / &nbsp; ' + filling + '%')

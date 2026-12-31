@@ -932,14 +932,22 @@ body:has(#overlay:not([hidden])) #toast {
     background: #ff9c2b40;
   }
 }
-/* Flat: a dark glass, and an empty battery for whoever wonders. */
-#scope[data-cells='0'] .screen {
+/* A dark glass while it comes up and goes down, over the little screen of the
+   thing itself, and once its battery is flat. */
+#scope:is(:not([data-live]), [data-cells='0']) .screen {
   background: radial-gradient(ellipse 70% 40% at 34% 8%, #10161a, transparent), #050708;
 }
+#scope:not([data-live]) .screen > *,
 [data-cells='0'] .screen > :not(.cells),
-#scope[data-shape=imager][data-cells='0'] #power {
+#scope[data-shape=imager]:is(:not([data-live]), [data-cells='0']) #power {
   display: none;
 }
+/* It has its charge on its screen: the number beside it is only a bright spot
+   in the dark, until it runs low. */
+#hud:has(#scope[data-shape=imager]:not([hidden])) #ammo:not(:has(.warn)) {
+  opacity: 0.4;
+}
+/* An empty battery for whoever wonders. */
 [data-cells='0'] .cells {
   right: 50%;
   bottom: 50%;
@@ -1647,6 +1655,17 @@ article a {
 #touch :is(.use, .shove)[hidden] {display:none}
 /* Over Reload, beside Use. */
 #touch .shove {background:#b8431fcc}
+/* With the imager in the hands a phone's buttons keep off its screen. */
+@media (max-height: 500px) and (orientation: landscape) {
+  #touch:is([data-eye=on], [data-eye=off]) #zoom-step {left:max(122px, 14.5%)}
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  #touch[data-driving=false]:is([data-eye=on], [data-eye=off]) .fire {bottom:calc(28% - 36px) !important}
+  #touch[data-driving=false]:is([data-eye=on], [data-eye=off]) .aim {bottom:calc(28% - 46px) !important}
+  #touch[data-driving=false]:is([data-eye=on], [data-eye=off]) .shove {right:calc(4% + 140px) !important;bottom:calc(28% - 46px) !important}
+  #touch[data-driving=false]:is([data-eye=on], [data-eye=off]) .use {right:calc(4% + 98px) !important;bottom:calc(28% - 90px) !important}
+  #touch[data-driving=false]:is([data-eye=on], [data-eye=off]) :is(.jump, .cycle) {bottom:calc(28% - 90px) !important}
+}
 @media (orientation: landscape) {
   #touch #zoom-step {left:max(188px, 22%);bottom:9%;width:66px}
   #touch .aim {bottom:21% !important}
@@ -1675,10 +1694,8 @@ article a {
     width:clamp(min(32vw, 75vmin), 94vw - 344px, 86vmin);
   }
   #hud:has(#touch:not([hidden])) #scope[data-shape=imager] .lens {
-    width:clamp(min(40vw, 90vmin), 94vw - 344px, 114vmin);
+    width:clamp(min(40vw, 90vmin), 94vw - 374px, 114vmin);
   }
-  /* Zoom stands over the corner below. */
-  .screen .greys {bottom:auto;top:5.5%}
 }
 @media (max-width: 700px) and (orientation: landscape) {
   #touch #zoom-step {left:177px}
@@ -1914,6 +1931,14 @@ footer {
   aspect-ratio: 1.6;
   border-radius: 0;
   box-shadow: none;
+}
+/* The aircraft's thermal camera has the same marks, farther out and fainter. */
+#nose {
+  position: absolute;
+  inset: 11vh 9vw 15vh;
+  opacity: 0.55;
+}
+#scope[data-shape=sight] .lens, #nose {
   --mark: #d9f6ffcc;
   background:
     linear-gradient(var(--mark) 0 0) top left / 34px 2px no-repeat,
