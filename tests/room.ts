@@ -13,6 +13,8 @@ type Page = { together: Together; sim: Simulation; ears: Map<string, Hear>; crow
 /** Pages joined by a line with a short delay, whose people come and go. */
 export class Room {
   now = 0
+  /** Ticks a message is under way. */
+  delay = 2
   readonly here = new Map<string, Mate>()
   readonly pages = new Map<string, Page>()
   readonly snaps: string[] = []
@@ -22,7 +24,7 @@ export class Room {
   private post(from: string, to: string, kind: string, body: unknown) {
     const text = JSON.stringify(body ?? null)
     if (kind === 'snap') this.snaps.push(text)
-    this.wire.push({ at: this.now + 2, go: () => this.pages.get(to)?.ears.get(kind)?.(JSON.parse(text), from) })
+    this.wire.push({ at: this.now + this.delay, go: () => this.pages.get(to)?.ears.get(kind)?.(JSON.parse(text), from) })
   }
   private tell() {
     for (const { crowd } of this.pages.values()) for (const f of crowd) f([...this.here.values()])

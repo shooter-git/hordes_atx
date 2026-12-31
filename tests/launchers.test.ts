@@ -16,8 +16,9 @@ const field: World = {
   water: [],
   roads: [{ name: 'Congress', p: [[0, 1250], [0, -550]], w: 20 }],
 }
-async function setup(...gear: string[]) {
-  const sim = await createSim(field, ['one', 'two'])
+const setup = (...gear: string[]) => ready(gear)
+async function ready(gear: string[], walls: World['buildings'] = []) {
+  const sim = await createSim({ ...field, buildings: [...field.buildings, ...walls] }, ['one', 'two'])
   const s = sim.state,
     p = s.players.one,
     q = s.players.two
@@ -48,6 +49,7 @@ async function setup(...gear: string[]) {
   }
   return { sim, s, p, q, put, run, park, enter }
 }
+const special = (kind: Kind) => ['gorger', 'howler', 'spire', 'brood', 'drowned'].includes(kind)
 const held = (p: Player) => p.gear[p.slot]
 
 test('the figures: the rocket is drawn in flight, and nothing refills either of them', () => {
@@ -76,6 +78,24 @@ test('the back blast is a cone that dies away', () => {
   assert.equal(kickback(0, false), backBlast.thrown)
   assert.equal(kickback(Infinity, true), backBlast.room)
   assert.equal(kickback(0, true), backBlast.most)
+})
+
+test('it strikes where the sights rest, near and far', async () => {
+  for (const name of both)
+    for (const far of [15, 30, 60, 90, 120, 150]) {
+      // At a wall, and at the road.
+      for (const wall of [true, false]) {
+        const { p, run } = await ready([name], wall ? [{ id: 'far', h: 30, p: [[-20, 90 - far], [20, 90 - far], [20, 100 - far], [-20, 100 - far]] }] : [])
+        p.pitch = wall ? 0.02 : Math.atan2(-1.62, far)
+        const mark = wall ? 5.62 + far * Math.tan(0.02) : 4
+        let got: Sfx | undefined
+        for (let i = 0; i < 180 && !got; i++) got = run(1, { fire: !i }).find((e) => e.type === 'blast' || e.type === 'impact')
+        const off = got ? (wall ? Math.abs(got.y - mark) : Math.abs(100 - got.z - far)) : Infinity
+        // On the road half a metre of height is many metres of road.
+        if (far <= weapons[name].zero!) assert.ok(off < (wall ? 0.5 : 3), `${name} at ${far} m, ${wall ? 'wall' : 'road'}: ${off} m off`)
+        else assert.ok(off > 0.5, `${name} at ${far} m`)
+      }
+    }
 })
 
 test('one rocket finishes a Brood', async () => {
@@ -147,6 +167,27 @@ test('a car or a wall in between keeps the back blast off', async () => {
   const m = put(0.8, 106.4)
   run(1, { fire: true })
   assert.deepEqual([q.hp, m.hp], [100, 90])
+  // Walls: one of brick, and a mere partition.
+  for (const thick of [0.4, 0.2]) {
+    const a = await ready([rocketLauncher], [{ id: 'wall', h: 3, p: [[-6, 102.6], [6, 102.6], [6, 102.6 + thick], [-6, 102.6 + thick]] }])
+    Object.assign(a.q, { x: 0, z: 103.6 + thick })
+    const n = a.put(0.8, 103.6 + thick)
+    a.run(1, { fire: true })
+    assert.deepEqual([a.p.hp, a.q.hp, n.hp], [100, 100, 90], `${thick} m`)
+  }
+})
+
+test('from a roof it does not go down through the roof', async () => {
+  const low = [{ id: 'low', h: 4, p: [[-6, 90], [6, 90], [6, 102], [-6, 102]] }] as World['buildings']
+  for (const [z, x, hurt] of [[98, 0, false], [101.6, 0, true]] as const) {
+    const { p, q, run } = await ready([rocketLauncher, 'Pistol'], low)
+    Object.assign(p, { y: 8, z, roof: 'low', pitch: 0.8 })
+    Object.assign(q, { x, z: 102.8 })
+    run(1, { fire: true })
+    assert.equal(q.hp < 100, hurt, `${102 - z} m from the edge: ${q.hp}`)
+    // Their own roof is under them and not behind them.
+    assert.equal(p.hp, 100)
+  }
 })
 
 test('with a wall or a car close behind, or in a room, it hurts whoever fires', async () => {
@@ -204,6 +245,18 @@ test('its burst hurts whoever fired it and their friends, but not through a wall
   assert.equal(go(rocketLauncher, { x: 6, z: 0 }, 'demolitionist'), 0)
   for (const name of ['Pipe bomb', 'Propane tank', 'Flare gun', 'Molotov', 'Fireworks', 'Gas line', 'Sedan']) assert.equal(go(name, { x: 1, z: 0 }), 0, name)
   assert.equal(s.players.one.hp, 100)
+  // Nor through a thin wall: half a metre of it falls between two looks down a sight line.
+  for (const thick of [0.3, 0.8]) {
+    const a = await ready([rocketLauncher], [{ id: 'wall', h: 3, p: [[-6, 0], [6, 0], [6, thick], [-6, thick]] }])
+    for (const gap of [0.6, 1, 2]) {
+      Object.assign(a.q, { x: 0, z: thick + gap, hp: 100 })
+      ;(a.sim as unknown as { blast(p: Player, a: { x: number; y: number; z: number }, name: string): void }).blast(a.p, { x: 0.4, y: 4, z: -gap / 2 }, rocketLauncher)
+      assert.equal(a.q.hp, 100, `${thick} m of wall, ${gap} m behind it`)
+      // In the face of it, on their own side.
+      ;(a.sim as unknown as { blast(p: Player, a: { x: number; y: number; z: number }, name: string): void }).blast(a.p, { x: 0.4, y: 4, z: thick }, rocketLauncher)
+      assert.ok(a.q.hp < 80, `${gap} m in front of it`)
+    }
+  }
 })
 
 test('a direct hit wrecks a car, and that one takes the next with it', async () => {
@@ -240,6 +293,36 @@ test('the infected two blocks away hear it and come, and for a pistol they do no
     assert.ok(far.every((m) => Math.hypot(m.x, m.z - 100) < 30), far.map((m) => Math.hypot(m.x, m.z - 100).toFixed(0)).join())
     assert.equal(s.lures!.length, 0)
   }
+})
+
+test('in the city they come along the streets to where it was fired', async () => {
+  const sim = await createSim(world, ['one'], 'runner'),
+    s = sim.state,
+    p = s.players.one,
+    [, name, x, z] = launcherSites[0]
+  Object.assign(s, { infiltration: false, hours: 12, vehicles: s.vehicles.filter((v) => !v.driver) })
+  s.zombies = s.zombies.filter((m) => !m.inside && !m.roof && !special(m.kind) && Math.hypot(m.x - x, m.z - z) < 250)
+  const all = new Set(s.zombies.map((m) => m.id)),
+    theirs = () => sim.state.zombies.filter((m) => all.has(m.id))
+  assert.ok(all.size > 12, String(all.size))
+  Object.assign(p, { x, z, y: sim.ground(x, z), pitch: 0.6, gear: [{ name, ammo: 1, reserve: 0 }] })
+  sim.step({ one: { fire: true, pitch: 0.6 } })
+  // Whoever fired it has gone: they come to the place.
+  Object.assign(p, { x: 900, z: 1200, y: sim.ground(900, 1200) })
+  const came = new Set<string>()
+  for (let i = 0; i < 60 * 170; i++) {
+    sim.step({})
+    if (i % 30 === 0) for (const m of theirs()) if (Math.hypot(m.x - x, m.z - z) < 25) came.add(m.id)
+    // On the way they are no dearer than anybody who walks about.
+    if (i === 60 * 60) {
+      assert.ok(theirs().filter((m) => m.alert).length < 3)
+      // They go on from a save as well.
+      sim.load(sim.save())
+    }
+  }
+  assert.ok(came.size > all.size * 0.7, `${came.size} of ${all.size}`)
+  // Once there they have nowhere to go.
+  assert.ok(theirs().filter((m) => m.trek).length < all.size * 0.3)
 })
 
 test('fired in a room it is heard in the street outside, not as far', async () => {
@@ -301,6 +384,20 @@ test('the light one is thrown away once the shot is over, and the next weapon co
   assert.equal(s.players.one.gear.length, 2)
 })
 
+test('a gun that fires comes up after it, if there is one', async () => {
+  const after = async (...gear: [string, number, number][]) => {
+    const { p, run } = await setup('Pistol')
+    Object.assign(p, { gear: [...gear.map(([name, ammo, reserve]) => ({ name, ammo, reserve })), { name: rocketLauncher, ammo: 1, reserve: 0 }], slot: gear.length, pitch: 0.3 })
+    run(1, { fire: true })
+    run(70)
+    return held(p).name
+  }
+  assert.equal(await after(['Pistol', 0, 0], ['Baseball bat', 1, 0], ['Shotgun', 6, 40]), 'Shotgun')
+  assert.equal(await after(['Baseball bat', 1, 0], ['Rifle', 0, 30]), 'Rifle')
+  assert.equal(await after(['Pistol', 0, 0], ['Baseball bat', 1, 0]), 'Baseball bat')
+  assert.equal(await after(['Pistol', 0, 0]), 'Pistol')
+})
+
 test('it goes even if something else is in the hands, and stays if there is nothing else', async () => {
   const { p, run } = await setup('Pistol', rocketLauncher, 'Crowbar')
   p.slot = 1
@@ -349,6 +446,22 @@ test('a second one is a spare, and the old one has five rockets in all', async (
   assert.deepEqual(held(p), { name: bazooka, ammo: 1, reserve: 4 })
   assert.equal(count(60 * 30), 5)
   assert.deepEqual(held(p), { name: bazooka, ammo: 0, reserve: 0 })
+})
+
+test('it stays on the shoulder until the rocket has struck, and only then is it loaded again', async () => {
+  for (const name of both) {
+    const after = async (early: boolean) => {
+      const { p, run } = await setup(name, 'Pistol')
+      Object.assign(held(p), { reserve: 1 })
+      p.pitch = 0.3
+      run(1, { fire: true })
+      for (let i = 1; i < 90; i++) if (run(1, { reload: early && i === 6 }).some((e) => e.type === 'reload')) return i / 60
+    }
+    const alone = (await after(false))!
+    assert.ok(alone > 0.4 && alone < 0.52, `${name}: ${alone} s`)
+    // By the key it is taken down at once.
+    assert.ok((await after(true))! < 0.12, name)
+  }
 })
 
 test('it is fired on foot only: aboard anything the hands go to something else', async () => {
@@ -534,4 +647,31 @@ test('on a friend\'s page: their shot is their own, and the harm is the owner\'s
   await room.go(1, { p1: { slot: 1, yaw: 0, pitch: 0.2 } })
   await room.go(20, { p1: { fire: true, yaw: 0, pitch: 0.2 } })
   assert.deepEqual(heard.filter((e) => e.type === 'shot').map((e) => e.name), [bazooka])
+})
+
+test('on a slow line a friend\'s own shots and changes of weapon stay as they made them', async (t) => {
+  const room = await Room.of('ann', 'ben')
+  t.mock.method(performance, 'now', () => (room.now * 1000) / 60)
+  const a = room.at('p1'),
+    b = room.at('p2')
+  for (const { s } of [a, b]) Object.assign(s.players.p2, { gear: [{ name: 'Double-barrel', ammo: 2, reserve: 9 }, { name: 'Pistol', ammo: 16, reserve: 9 }], slot: 0 })
+  room.delay = 36
+  await room.go(200)
+  const seen: string[] = []
+  const go = async (ticks: number, c: Command) => {
+    for (let i = 0; i < ticks; i++) {
+      await room.go(1, i ? {} : { p2: c })
+      const { gear, slot } = b.p,
+        now = `${gear[slot].name} ${gear[slot].ammo}`
+      if (seen.at(-1) !== now) seen.push(now)
+    }
+  }
+  await go(150, { fire: true })
+  await go(250, { slot: 1 })
+  assert.deepEqual(seen, ['Double-barrel 1', 'Pistol 16'])
+  assert.deepEqual(a.s.players.p2.gear, b.p.gear)
+  // What the owner did not give them is still taken back.
+  b.p.gear.push({ name: bazooka, ammo: 1, reserve: 4 })
+  await go(170, {})
+  assert.deepEqual(b.p.gear.map((g) => g.name), ['Double-barrel', 'Pistol'])
 })

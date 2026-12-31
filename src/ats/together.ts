@@ -124,7 +124,7 @@ export class Together {
   private outbox: Packed[] = []
   private seq = 0
   private firstUnsent = 1
-  private history = new Map<number, { p: Pose; v?: Pose; seat: string }>()
+  private history = new Map<number, { p: Pose; v?: Pose; seat: string; gear: string }>()
   private sendClock = 0
   private latest?: Snapshot
   private targets = new Map<string, Course>()
@@ -457,7 +457,7 @@ export class Together {
     const p = sim.state.players[local]
     if (p) {
       const v = p.vehicle ? sim.state.vehicles.find((a) => a.id === p.vehicle && a.driver === local) : undefined
-      this.history.set(this.seq, { p: pose(p), v: v && pose(v), seat: seat(p) })
+      this.history.set(this.seq, { p: pose(p), v: v && pose(v), seat: seat(p), gear: armed(p) })
       if (this.history.size > 300) this.history.delete(this.history.keys().next().value!)
     }
     this.seq++
@@ -1020,14 +1020,16 @@ export class Together {
     p.carry = q.carry
     p.perk = q.perk
     // Ammunition and the weapon in hand are predicted: take the owner's once
-    // theirs has differed from yours for a second.
-    const text = JSON.stringify([q.gear, q.slot])
+    // theirs has differed for a second from what you had after the same command.
+    // What you have by now they may not have heard of yet, on a slow line.
+    const text = armed(q)
     const now = performance.now()
-    if (text === JSON.stringify([p.gear, p.slot])) this.gear = { text: '', since: 0 }
+    if (text === was.gear) this.gear = { text: '', since: 0 }
     else if (this.gear.text !== text) this.gear = { text, since: now }
     else if (this.gear.since && now - this.gear.since > 1000) {
       p.gear = structuredClone(q.gear)
       p.slot = q.slot
+      for (const h of this.history.values()) h.gear = text
       this.gear.since = 0
     }
   }
@@ -1106,6 +1108,7 @@ function fold(list: Command[]): Command {
   return last
 }
 const turnOf = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+const armed = (p: Player) => JSON.stringify([p.gear, p.slot])
 const pose = (a: Pose): Pose => ({ x: a.x, y: a.y, z: a.z, yaw: a.yaw })
 // Where a player is: which vehicle, room and roof.
 const seat = (p: Player) => [p.vehicle, p.inside, p.roof, p.seat ?? '', p.seat ? (p.berth ?? '') : ''].join('|')
