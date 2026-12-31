@@ -1052,9 +1052,9 @@ const crowds = (sectors: Simulation['state']['sectors'], everyone: Simulation['s
         : ''
     })
     .join('')
-/** A crowd on its way from one district to the next: where it is, and which way it is going. */
+/** A crowd on its way from one district to the next: where it is, and which way it is going. Those who come to a rocket come from all sides, and are none. */
 function herd(everyone: Simulation['state']['zombies']) {
-  const all = everyone.filter((m) => m.hp > 0 && m.trek)
+  const all = everyone.filter((m) => m.hp > 0 && m.trek && m.trek.y === undefined)
   if (all.length < 8) return
   const mean = (f: (m: (typeof all)[number]) => number) => all.reduce((n, m) => n + f(m), 0) / all.length
   return { x: mean((m) => m.x), z: mean((m) => m.z), to: { x: mean((m) => m.trek!.x), z: mean((m) => m.trek!.z) } }
@@ -1665,6 +1665,8 @@ export function hud(
           '</small>' +
           (p.reload
             ? 'Reloading'
+            : weapons[item.name].single && !item.ammo && !item.reserve
+            ? 'Empty'
             : '<strong>' +
               item.ammo +
               '</strong> <b>/</b> <span class="muted">' +
