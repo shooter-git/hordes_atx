@@ -1655,16 +1655,19 @@ article a {
 #touch :is(.use, .shove)[hidden] {display:none}
 /* Over Reload, beside Use. */
 #touch .shove {background:#b8431fcc}
-/* With the imager in the hands a phone's buttons keep off its screen. */
+/* With the imager in the hands a phone's buttons keep off its screen: Zoom goes over the stick. */
 @media (max-height: 500px) and (orientation: landscape) {
-  #touch:is([data-eye=on], [data-eye=off]) #zoom-step {left:max(122px, 14.5%)}
+  #touch:is([data-eye=on], [data-eye=off]) #zoom-step {left:calc(6% + 53px);bottom:calc(max(19%, 5vh + 62px) + 116px)}
 }
 @media (max-width: 480px) and (orientation: portrait) {
-  #touch[data-driving=false]:is([data-eye=on], [data-eye=off]) .fire {bottom:calc(28% - 36px) !important}
-  #touch[data-driving=false]:is([data-eye=on], [data-eye=off]) .aim {bottom:calc(28% - 46px) !important}
-  #touch[data-driving=false]:is([data-eye=on], [data-eye=off]) .shove {right:calc(4% + 140px) !important;bottom:calc(28% - 46px) !important}
-  #touch[data-driving=false]:is([data-eye=on], [data-eye=off]) .use {right:calc(4% + 98px) !important;bottom:calc(28% - 90px) !important}
-  #touch[data-driving=false]:is([data-eye=on], [data-eye=off]) :is(.jump, .cycle) {bottom:calc(28% - 90px) !important}
+  #touch[data-driving=false]:is([data-eye=on], [data-eye=off]) .fire {bottom:max(28% - 36px, 131px) !important}
+  #touch[data-driving=false]:is([data-eye=on], [data-eye=off]) .aim {bottom:max(28% - 46px, 131px) !important}
+  #touch[data-driving=false]:is([data-eye=on], [data-eye=off]) .shove {right:calc(4% + 140px) !important;bottom:max(28% - 46px, 131px) !important}
+  #touch[data-driving=false]:is([data-eye=on], [data-eye=off]) .use {right:calc(4% + 98px) !important;bottom:max(28% - 90px, 84px) !important}
+  #touch[data-driving=false]:is([data-eye=on], [data-eye=off]) :is(.jump, .cycle) {bottom:max(28% - 90px, 84px) !important}
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  #touch:is([data-eye=on], [data-eye=off]) #zoom-step {bottom:84px}
 }
 @media (orientation: landscape) {
   #touch #zoom-step {left:max(188px, 22%);bottom:9%;width:66px}
@@ -1699,6 +1702,7 @@ article a {
 }
 @media (max-width: 700px) and (orientation: landscape) {
   #touch #zoom-step {left:177px}
+  #touch:is([data-eye=on], [data-eye=off]) #zoom-step {left:calc(4% + 53px)}
   #touch #stick {left:4%}
 }
 
