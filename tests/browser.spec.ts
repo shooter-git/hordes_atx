@@ -1241,7 +1241,7 @@ test('what the goggles and the dark do to the eyes, the lights and the words', a
   }
   // By day they show little but light. That is said once somebody goes on looking at it.
   const wait = await page.evaluate(async () => {
-    const { game } = atx as unknown as { game: { washed: boolean } },
+    const { game } = atx as unknown as { game: { washed: boolean; draw?: () => void } },
       s = atx.sim.state,
       p = s.players[atx.local]
     s.hours = 37
@@ -1249,9 +1249,17 @@ test('what the goggles and the dark do to the eyes, the lights and the words', a
     let since = 0
     for (;;) {
       await new Promise(requestAnimationFrame)
-      if (!since && game.washed) since = performance.now()
-      if (document.querySelector('#notice')!.textContent!.startsWith('Too bright for the goggles')) return since && performance.now() - since
-      if (since && performance.now() - since > 60_000) return Infinity
+      // The game counts a tenth of a second at most for each picture, so two
+      // seconds are twenty of them, and a slow machine draws one by day in
+      // three. Once they are blinded no more are drawn.
+      if (!since && game.washed) {
+        since = performance.now()
+        game.draw = () => {}
+      }
+      const said = document.querySelector('#notice')!.textContent!.startsWith('Too bright for the goggles')
+      if (!said && !(since && performance.now() - since > 60_000)) continue
+      delete game.draw
+      return said ? since && performance.now() - since : Infinity
     }
   })
   expect(wait).toBeGreaterThan(1900)
