@@ -16,6 +16,7 @@ import { version } from '../package.json' with { type: 'json' };
 import { PortalAudio } from './audio.ts';
 import { Bridge } from './bridge.ts';
 import { PortalConnectors } from './connectors.ts';
+import { measureEdges, setEdges, styleEdges } from './edges.ts';
 import { PortalInput } from './input.ts';
 import { PortalStorage, type SaveOptions, SaveScopeStore } from './save.ts';
 import { Session } from './session.ts';
@@ -27,9 +28,16 @@ export interface ConnectOptions {
   /** The shape of your saved data, and how to upgrade older saves (see `SaveOptions`). */
   save?: SaveOptions;
   /**
+   * Draw behind the clock too. In the app on an iPhone or iPad home screen, your frame then covers
+   * the whole screen; without this it starts below the clock, over a dark strip. Only the picture
+   * should go up there: start anything that's read or tapped at `var(--portal-safe-top)`.
+   */
+  underStatusBar?: boolean;
+  /**
    * When the page isn't inside All the Spaces (you opened it on its own while building it),
    * the SDK stands in for the app: you're the only player and saves go to this browser.
-   * Default: after 1.5 s without an answer from a host.
+   * Default: after 1.5 s without an answer from a host, or 10 s in a sandboxed frame like the
+   * app's. Time the page is too busy to listen doesn't count.
    */
   standaloneAfterMs?: number;
   /** What the stand-in app does when you run on your own (ignored inside All the Spaces). */
@@ -49,6 +57,16 @@ export interface StandInOptions {
   connectors?: StandInConnectors;
 }
 
+/** How often a creation says hello until the app answers. */
+const HELLO_MS = 300;
+
+/**
+ * How long a creation in a frame waits for the app before it plays on its own. The app's frames are
+ * sandboxed, with no origin of their own ("null"): there the app is almost certainly around it, only
+ * busy (a slow phone, a big place closing), and giving up would lose saves and the other players.
+ */
+const patience = () => (window.origin === 'null' ? 10_000 : 1500);
+
 /**
  * Connects your creation to All the Spaces. Call it first; everything else hangs off the
  * `Portal` it returns.
@@ -61,6 +79,7 @@ export interface StandInOptions {
  * ```
  */
 export async function connect(options: ConnectOptions = {}): Promise<Portal> {
+  styleEdges();
   const bridge = new Bridge();
   const inFrame = window.parent !== window;
   const init = await new Promise<{ data: InitData; standalone: boolean }>((resolve) => {
@@ -78,22 +97,27 @@ export async function connect(options: ConnectOptions = {}): Promise<Portal> {
         type: 'hello',
         sdkVersion: SDK_VERSION,
         saveVersion: options.save?.version ?? 1,
+        ...(options.underStatusBar ? { underStatusBar: true } : {}),
       });
-    // Say hello until the host answers (it may still be setting up).
-    const hello = window.setInterval(say, 300);
+    const alone = () => {
+      if (done) return;
+      done = true;
+      off();
+      window.clearInterval(hello);
+      const host = new StandInHost(bridge, options.standIn ?? {});
+      bridge.useHost(host);
+      resolve({ data: host.init, standalone: true });
+    };
+    // Say hello until the host answers (it may still be setting up). The wait is counted in hellos,
+    // not by the clock: while the page is busy loading none are said, and an answer that has already
+    // come can't be read yet either.
+    let left = Math.ceil((options.standaloneAfterMs ?? patience()) / HELLO_MS);
+    const hello = window.setInterval(() => {
+      if (left-- > 0) say();
+      else alone();
+    }, HELLO_MS);
     if (inFrame) say();
-    window.setTimeout(
-      () => {
-        if (done) return;
-        done = true;
-        off();
-        window.clearInterval(hello);
-        const host = new StandInHost(bridge, options.standIn ?? {});
-        bridge.useHost(host);
-        resolve({ data: host.init, standalone: true });
-      },
-      inFrame ? (options.standaloneAfterMs ?? 1500) : 0,
-    );
+    else window.setTimeout(alone, 0);
   });
   return new Portal(bridge, init.data, options, init.standalone);
 }
@@ -149,6 +173,7 @@ export class Portal {
     this.locale = init.locale;
     this.viewport = init.viewport;
     this.standalone = standalone;
+    if (!standalone) setEdges(init.viewport.safeArea);
     this.session = new Session(bridge, init.me, { ...init.session, players: init.players });
     this.save = {
       shared: new SaveScopeStore(bridge, 'shared', options.save ?? {}),
@@ -174,6 +199,7 @@ export class Portal {
       for (const l of this.listeners.get(msg.type) ?? []) l();
     } else if (msg.type === 'viewport') {
       this.viewport = msg.data;
+      if (!this.standalone) setEdges(msg.data.safeArea);
       for (const l of this.viewportListeners) l(msg.data);
     } else if (msg.type === 'exit-requested') {
       void this.leave();
@@ -315,7 +341,7 @@ class StandInHost {
         width: innerWidth,
         height: innerHeight,
         orientation: innerWidth >= innerHeight ? 'landscape' : 'portrait',
-        safeArea: { top: 0, right: 0, bottom: 0, left: 0 },
+        safeArea: measureEdges(),
         dpr: devicePixelRatio,
         touch: matchMedia('(pointer: coarse)').matches,
       },
@@ -328,6 +354,7 @@ class StandInHost {
           width: innerWidth,
           height: innerHeight,
           orientation: innerWidth >= innerHeight ? 'landscape' : 'portrait',
+          safeArea: measureEdges(),
         },
       });
     });
