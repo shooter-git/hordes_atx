@@ -637,8 +637,8 @@ def contacts(steel_, R, back, clips):
 
 
 def ladder_sights(steel_, x, y, R):
-    """A ring at the back, a ladder in front with a rung for each hundred
-    metres, both on arms that fold flat against the tube."""
+    """A ring at the back and a ladder in front, both on arms that fold flat
+    against the tube. The rungs bear no figures: the game holds over by itself."""
     mark('sight', x, y, 26, (0, 0, -1))
     mark('bead', x, y, -520)
     for z in (26, -520):
@@ -663,9 +663,6 @@ def ladder_sights(steel_, x, y, R):
         block(steel_, 'steel', x, y - k * 7.6, z, 24.4, 1, 1.4, .1)
     block(steel_, 'steel', x, (y + 98) / 2, z, .9, y - 98, 1.2, .1)
     lathe(0xe4c87a, 'brass', [(z - 1, 1), (z - .4, 1.9), (z + .8, 1.9), (z + 1.4, 1)], 'z', 16, x=x, y=y - 1.8)
-    if not low():
-        for k in range(3):
-            stamp(bone, str(k + 1), x + 13, y - k * 7.6, z + 1.62, 3.4, 1, 'paint', axis='z')
 
 
 def bazooka_print(R):
