@@ -3,6 +3,7 @@ import { within } from './city'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { Batch, random } from './mesh'
+import { heatGlsl, heatUniforms } from './heatShade'
 import { skyUniforms, veil, weatherHaze } from './skyLight'
 import type { StreetVisibility } from './streetVisibility'
 import type { Point } from './world'
@@ -155,6 +156,7 @@ export function lake(polygons: Point[][], sunset: { value: number }, before?: Po
     shore: { value: edge },
     weatherHaze,
     ...skyUniforms,
+    ...heatUniforms,
   })
   m.addEventListener('dispose', () => {
     fountain.dispose()
@@ -172,6 +174,7 @@ export function lake(polygons: Point[][], sunset: { value: number }, before?: Po
  uniform vec3 solar, hazeEdge;
  uniform vec4 hazeLow, skyDeck;
  ${veil}
+ ${heatGlsl}
  uniform sampler2D tDiffuse, waves, shore;
  #include <logdepthbuf_pars_fragment>
  void main(){
@@ -224,6 +227,9 @@ export function lake(polygons: Point[][], sunset: { value: number }, before?: Po
   float lost=d*(weatherHaze+hazeLow.x*(over<.02?1.:(1.-exp(-over))/over));
   // three.js hands other materials the haze's colour in the screen's own space.
   gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(hazeEdge,1.)).rgb+hazeGlow*hazeVeil(sight),1.-exp(-lost*lost));
+  // To a thermal camera: flat, cold, and nothing under it. The wind's streaks
+  // turn up what is a little less cold.
+  if(heatOn.x>0.)gl_FragColor=heatOut(heatFar(heatAir.x+.05*bank+.025*(swell.x+broad.y)+.02*(1.-fresnel),d));
  }`
   const render = mirror.onBeforeRender.bind(mirror)
   let q = 1,
@@ -238,7 +244,8 @@ export function lake(polygons: Point[][], sunset: { value: number }, before?: Po
     if (!light)
       light = args[1].children.find((o): o is T.DirectionalLight => o instanceof T.DirectionalLight)
     if (light) sun.value.subVectors(light.position, light.target.position).normalize()
-    const active = reflect.value > 0
+    // Heat has no mirror picture worth a pass of its own.
+    const active = reflect.value > 0 && !heatUniforms.heatOn.value[0]
     if (
       active &&
       (clock.value - prev > 0.08 ||

@@ -32,6 +32,7 @@ It is 17:40 on Congress Avenue. The sun has just gone down, the windows are lit,
 - **Noise is a tool.** Church bells, car horns, fireworks, a mariachi speaker that makes them stop and dance. Bring a crowd where you want it, then be somewhere else.
 - **28 weapons, all lying around town.** Shotguns, rifles and bows. A chainsaw, a guitar, a road sign, a cinder block. Two rocket launchers and one old bazooka, if you can find them. Ammunition runs out, and some of the dead still carry a little.
 - **There is another way down.** You wear a parachute. Any roof edge at least 12 m up is an exit, and you can shoot while you hang under the canopy.
+- **You can look for warmth.** A thermal imager lies at each of the two fire stations. The freshly turned glow through dark and smoke. The old ones have gone nearly as cold as the street, so an empty screen is no promise.
 - **The weather turns and the lights go.** Clear sky, smoke, fog, a storm that leaves the streets wet. On the second morning the power fails, block by block, the Capitol last.
 
 [How a run goes, and how the horde thinks](docs/players-guide.md#how-a-run-goes)

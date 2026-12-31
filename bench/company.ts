@@ -3,6 +3,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { ActorLight } from '../src/actorLight'
 import { openArsenal } from '../src/arsenal'
+import { patchHeat } from '../src/heatShade'
 import { people, personOf } from '../src/people'
 import { weapons, type Player, type Sfx } from '../src/sim'
 import { readSurvivors, Survivor, useSurvivors } from '../src/survivors'
@@ -87,9 +88,10 @@ const load = async () => {
     stairs.add(box)
   }
   scene.add(stairs, sky, sun, sun.target, ground, lines)
+  patchHeat()
   await MeshoptDecoder.ready
   const bytes = async (f: string) => (await fetch(f)).arrayBuffer()
-  openArsenal(await bytes('arsenal.bin'), MeshoptDecoder)
+  for (const name of ['arsenal', 'gear']) openArsenal(await bytes(name + '.bin'), MeshoptDecoder, name)
   const ktx = new KTX2Loader().setTranscoderPath('basis/').detectSupport(renderer)
   const color = await ktx.loadAsync('survivors-color.ktx2'),
     skins = await ktx.loadAsync('survivors-skin.ktx2'),

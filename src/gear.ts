@@ -202,6 +202,14 @@ export function model(name:string,level:Level='full'){
   for(const z of [front+.015,back-.015])hull.cyl(dark,0,.075,z,wide+.008,.03,phi,0,20)
   box(hull,dark,0,.015,-.045,.034,.05,.16)
   box(hull,grip,0,.013,-.3,.05,.05,.15)
+ }else if(name==='Thermal imager'){
+  const shell=0xd0b41c
+  handle(0x202224,0x2b2d2f)
+  box(hull,shell,0,.046,-.024,.116,.096,.13)
+  box(hull,dark,0,.046,-.1,.121,.1,.052)
+  box(hull,slate,0,.046,-.125,.062,.062,.012)
+  box(hull,dark,0,.049,.052,.112,.088,.04)
+  accent.box(0x46555d,0,.05,.0725,.088,.066,.002)
  }else{
   // A plain gun of the right size, for the moment before the models arrive.
   const bow=name==='Crossbow',nail=name==='Nail gun'

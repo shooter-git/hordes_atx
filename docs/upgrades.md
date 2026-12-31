@@ -18,7 +18,7 @@ Model 3 and Model Y.
 | Grackle | Searchlight pod | Police headquarters, East 8th | 20 s | a searchlight and a siren |
 | Grackle | Cargo winch | Valero, I-35 service road | 20 s | lift a car or a crate on a sling and drop it |
 | Grackle | Spare flight battery | Rivian, South Congress | 20 s | half as much flight again, heavier and slower |
-| Grackle | Thermal camera | Dell Seton Medical Center | 20 s | see the infected through roofs and in the dark |
+| Grackle | Thermal camera | Dell Seton Medical Center | 20 s | warm bodies glow to 300 m, in the dark and through smoke, but not through walls or roofs |
 | Grackle | Loudspeaker | Austin City Hall | 20 s | call the crowd to the spot under the sight |
 | Paramotor | Large paramotor wing | REI, North Lamar | 12 s | glides further and lands softer, turns slower |
 | Paramotor | Hand flares | Lone Star Riverboat dock | 8 s | drop a burning flare that draws the infected near it |

@@ -33,7 +33,7 @@ export class Spring {
   }
 }
 
-export const compacts = new Set(['Pistol', 'Revolver', 'Flare gun'])
+export const compacts = new Set(['Pistol', 'Revolver', 'Flare gun', 'Thermal imager'])
 // How heavy a thing feels to turn and lift, 0 to 1.
 const hefts: Record<string, number> = {
   Pistol: 0.12, Revolver: 0.22, 'Flare gun': 0.12, 'Nail gun': 0.45, Rifle: 0.45, Shotgun: 0.5, 'Scoped rifle': 0.7,
@@ -41,6 +41,7 @@ const hefts: Record<string, number> = {
   'Cinder block': 0.9, Molotov: 0.15, 'Pipe bomb': 0.15, Fireworks: 0.15, Sledgehammer: 1, 'Fire axe': 0.65,
   'Road sign': 0.6, Guitar: 0.45, 'Baseball bat': 0.35, Shovel: 0.5, 'Golf club': 0.25, Crowbar: 0.35, Machete: 0.15,
   'Rocket launcher': 0.75, Bazooka: 1,
+  'Thermal imager': 0.42,
 }
 export const heftOf = (name: string) => hefts[name] ?? 0.4
 export type Six = [number, number, number, number, number, number]
@@ -50,6 +51,8 @@ export const hip = (name: string): Six => {
   // Low on the right hip and rolled over, engine and top hand in the corner,
   // so the whole guide bar and what it cuts are in plain view.
   if (name === 'Chainsaw') return [0.28, -0.37, -0.28, 0.5, 0.66, -0.38]
+  // Low, its lens to the ground and its screen turned up to whoever holds it.
+  if (name === 'Thermal imager') return [0.15, -0.195, -0.42, -0.04, 0.16, -0.05]
   if (compacts.has(name)) return [0.1, -0.125, -0.4, 0.05, 0.1, 0.02]
   if (name === 'Nail gun') return [0.12, -0.13, -0.38, 0.05, 0.12, -0.02]
   if (name === 'Crossbow') return [0.13, -0.15, -0.36, 0.05, 0.09, -0.03]
@@ -61,6 +64,7 @@ export const hip = (name: string): Six => {
 // Carried on the run: muzzle down and across for long guns, up for handguns.
 export const run = (name: string): Six => {
   if (name === 'Compound bow') return [-0.02, -0.1, 0.06, -0.15, 0.25, 0.5]
+  if (name === 'Thermal imager') return [-0.06, 0.02, 0.02, -0.12, 0.45, 0.15]
   if (compacts.has(name)) return [0.03, -0.045, 0.06, 0.42, 0.12, 0.05]
   if (thrown(weapons[name])) return [0, -0.05, 0.05, -0.1, 0.1, -0.1]
   // It stays on the shoulder, steadied by both hands.
@@ -111,6 +115,9 @@ export class Handling {
   // How far a reload has brought something before the eye that has to stay there
   // on a narrow screen too.
   centred = 0
+  // The button of a thermal imager under the thumb, 0 to 1.
+  press = 0
+  private greys = false
   // How far the string is drawn past the cheek, clear of the eye.
   aside = 0
   private pull = new Spring(34, 0.16)
@@ -119,6 +126,10 @@ export class Handling {
   private time = 0
   private stride = 0
   private lastStep = 0
+  // Jumped, or fallen farther than a curb is high, and not yet down.
+  private aloft = false
+  private pace = 0
+  private running = false
   private raise = 0
   // 1 while it is carried as a sprinter does.
   sprint = 0
@@ -210,9 +221,16 @@ export class Handling {
 
     // In the air there is no stride: a jumper's speed is the wind's, not legs'.
     const rig = p.rig?.phase, flying = rig === 'freefall' || rig === 'deploy' || rig === 'canopy'
-    const speed = flying || vy || borne ? 0 : Math.abs(p.speed)
+    // Off a curb there is: the feet are down again before a stride is over.
+    this.aloft = vy !== 0 && (this.aloft || vy > 0.5 || vy < -3)
+    const pace = flying || this.aloft || borne ? 0 : Math.abs(p.speed)
+    // Along a wall or over rough ground the speed jumps about from one step to
+    // the next; the arms follow the run, not each step.
+    this.pace += (pace - this.pace) * (1 - Math.exp(-dt * 14))
+    const speed = pace && this.pace
     const stops = p.aim || p.reload > 0 || this.since < 0.4 || !!this.swing?.active
-    const sprinting = speed > 5.6 && !stops
+    this.running = speed > (this.running ? 4.9 : 5.6)
+    const sprinting = this.running && !stops
     this.sprint += clamp((sprinting ? 1 : 0) - this.sprint, -dt * 6.5, dt * (4.2 - 1.6 * heft))
     this.stride += dt * speed * (sprinting ? 1.62 : 2.06)
     const step = Math.floor(this.stride / Math.PI)
@@ -302,6 +320,16 @@ export class Handling {
     this.work = work
     this.centred = busy && kind === 'rear' ? 0.7 * between(-work.gun.ry, 0.3, 1.1) : 0
     this.string(name, busy, item.ammo, dt)
+
+    // The thumb turns its greys round, and the whole of it nods.
+    this.press = Math.max(0, this.press - dt / 0.16)
+    const black = !!p.lens?.black
+    if (black !== this.greys && name === 'Thermal imager') {
+      this.press = 1
+      this.lift.v -= 0.35
+      this.bump.v -= 0.12
+    }
+    this.greys = black
 
     // ---- Up to the eye ----
     const wants = p.aim && !busy && !(spent && this.since > stays) && (gun || name === 'Chainsaw')

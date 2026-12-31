@@ -30,7 +30,8 @@ export const packedWing = () => ({
 })
 // out, gun, asked: the pilot's hands between the brakes and the gun (changeOver).
 // sway: the pilot swinging on the lines after a shot.
-export type Wing = ReturnType<typeof packedWing> & { sway?: Sway }
+// mechanic, repair: who is putting a wreck back together, and the seconds spent on it.
+export type Wing = ReturnType<typeof packedWing> & { sway?: Sway; mechanic?: string; repair?: number }
 
 const dt = 1 / simulationHz
 const slew = (a: number, b: number, rate: number) => a + clamp(b - a, -dt * rate, dt * rate)

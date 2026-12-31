@@ -49,6 +49,7 @@ What it has of glass or light hangs under it as `<part>/clear` and `<part>/glow`
 | `handle` | a charging handle or a bolt's knob, where a hand takes hold |
 | `latch` | the opening lever on a double-barrel |
 | `lever`, `hammer`, `trigger` | the pin each turns on, with its `axis` |
+| `button` | the thermal imager's button; `axis` is its way out |
 
 ## What a corner carries
 
@@ -103,6 +104,7 @@ leaves the weapons as they are. `src/arsenal.ts` opens both.
 | `cases.py` | `Kit <id>`: one transit case for each upgrade in `src/upgrades.ts`, in its vehicle's colour, its name on both sides and the thing itself on the lid |
 | `aircraft.py` | the Grackle, the paramotor, their propellers, the M249 and everything fitted to either |
 | `places.py` | the ammunition crate, the mariachi speaker, the charging pad and the building entrance, which hangs on a wall |
+| `imager.py` | the thermal imager, the only one of these that is held |
 | `shapes.py` | parts that several of them share |
 
 The origins are where the game hangs them: `src/grackle.ts`, `src/wingModel.ts` and the table `aboard` in
@@ -122,6 +124,15 @@ and that a player can stand before it. The one station whose shop lies beyond th
 under its canopy.
 
 `tests/gear-models.test.ts` holds all of it to its allowance and its place.
+
+## The thermal imager
+
+The glass of its screen is a part of its own, `screen`, made of light alone. In the hands `src/imagerScreen.ts` paints it
+by the corner a dozen times a second: a cold street that turns with the player, the charge in five marks, dark when the
+battery is flat. It never shows anybody, so nobody can watch it from the hip. On somebody else's it keeps the picture it
+was baked with. Raised, the screen fills the middle 56 per cent of the view's height, and the thermal picture takes over
+from there. The strap before the knuckles leaves room for both gloves. `tests/imager.test.ts` holds it to that.
+[The thermal cameras](thermal.md) has the picture itself, the battery and the places.
 
 ## The ammunition cache
 

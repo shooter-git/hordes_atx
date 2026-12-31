@@ -19,6 +19,8 @@ export type FleshUniforms = {
   gone: { value: number }
   /** Extra wetness everywhere, 0 to 1. */
   wet: { value: number }
+  /** How warm it is to a thermal camera, 0 to 1 (src/thermal.ts); less than nothing is as cold as the lake. */
+  warmth: { value: number }
   /** Paler and duller, 0 to 1: a creature some seconds dead. */
   drained: { value: number }
   /** Repeats of the detail tile across the sheet. */
@@ -100,7 +102,7 @@ const fragmentHead = `
 uniform vec4 hearth;
 varying vec3 vHearth;
 uniform sampler2D detail;
-uniform float wet, drained, pores, pulse, distant;
+uniform float wet, warmth, drained, pores, pulse, distant;
 varying vec3 vRest;
 uniform vec3 lit;
 varying float vLamp;
@@ -185,6 +187,15 @@ vec3 blood = mix(vec3(.70, .105, .050), vec3(1.0, .13, .055), pulse);
 outgoingLight *= 1. - .35 * away;
 outgoingLight += (1. - away) * edge * edge * .4 * (reflectedLight.indirectDiffuse + .35 * reflectedLight.directDiffuse);
 if (vKind > 1.5) outgoingLight += diffuseColor.rgb * lit;
+// To a thermal camera (src/heatShade.ts): hottest where the skin is thin or gone,
+// cooler in the creases and at the edge; what hangs on it is nearly cold.
+#ifdef HEAT
+if (heatOn.x > 0.) {
+  float share = .70 + .34 * thin + .22 * raw + .12 * bled - .26 * edge * edge - .30 * (1. - hollow);
+  if (vKind > .5) share = vKind > 1.5 ? 1.1 : .25;
+  heat = heatFar(warmth < 0. ? heatAir.x + .03 * edge + .02 * hollow : heatBody(warmth * share + .5 * min(1., vLamp) * warmth), length(vViewPosition));
+}
+#endif
 // As a hand shows held over a torch: brightest through the middle, the veins and creases dark.
 if (vLamp > 0.) outgoingLight += vec3(1., .40, .11) * vLamp * (.06 + .94 * pow(facing, 3.)) * (.12 + .88 * tile.b * hollow) * (1. - .7 * raw);
 `
@@ -204,6 +215,7 @@ export function flesh(sheets: { map: T.Texture | null; normalMap: T.Texture | nu
     wound: { value: new Float32Array(regions) },
     gone: { value: 0 },
     wet: { value: 0 },
+    warmth: { value: 0 },
     drained: { value: 0 },
     pores: { value: pores },
     pulse: { value: 0 },
@@ -215,7 +227,8 @@ export function flesh(sheets: { map: T.Texture | null; normalMap: T.Texture | nu
   const mat = new T.MeshStandardMaterial({ map: sheets.map, normalMap: sheets.normalMap, metalness: 0 })
   // The sheets' first row is their top, which turns the relief's green over.
   mat.normalScale.set(1, -1)
-  mat.customProgramCacheKey = () => 'creature-flesh-v10'
+  mat.userData.warmth = u.warmth
+  mat.customProgramCacheKey = () => 'creature-flesh-v11'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { detail: sheets.detail, hearth })
     light.lend(s.uniforms)

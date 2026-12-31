@@ -624,6 +624,70 @@ test('in a menu every arrow goes to it, and a key it has no use for stays the br
   assert.equal(input.desk, true)
 })
 
+test('a key held down stays the game\'s: it does not walk the page out from under a run', async (t) => {
+  const { win, input, p } = await controls(t),
+    went: string[] = []
+  Object.assign(input, { nav: (k: string) => (went.push(k), k === 'ArrowLeft' ? false : undefined) })
+  const send = (code: string, repeat = false, more: object = {}) => {
+    const e = Object.assign(new Event('keydown', { cancelable: true }), { code, repeat, ...more })
+    win.dispatchEvent(e)
+    return e.defaultPrevented
+  }
+  const up = (code: string) => win.dispatchEvent(Object.assign(new Event('keyup'), { code }))
+  // Every key of the game, and those a browser has a use for.
+  for (const code of [...Object.values((await import('../src/input')).defaults), 'Digit1', 'Enter', 'Slash', 'Quote', 'Backspace', 'F1', 'PageDown', 'ArrowDown', 'KeyJ']) {
+    assert.equal(send(code), true, code)
+    for (let i = 0; i < 40; i++) assert.equal(send(code, true), true, code + ' held')
+    up(code)
+  }
+  send('Tab')
+  assert.equal(input.status, true)
+  send('Tab', true)
+  assert.equal(input.status, true)
+  up('Tab')
+  assert.equal(input.status, false)
+  // One press is one action, however long it is held.
+  input.command(p)
+  send('KeyE')
+  assert.equal(input.command(p).use, true)
+  send('KeyE', true)
+  assert.equal(input.command(p).use, undefined)
+  up('KeyE')
+  assert.equal(send('AltLeft', false, { key: 'Alt', altKey: true }), true)
+  assert.deepEqual(went, [])
+
+  // In a menu Tab is the browser's to move by, unless it was pressed in play.
+  send('Tab')
+  input.active = false
+  assert.equal(send('Tab', true), true)
+  up('Tab')
+  assert.equal(send('Tab'), false)
+  assert.equal(send('Tab', true), false)
+  // And one pressed there is the game's once play goes on.
+  input.active = true
+  assert.equal(send('Tab', true), true)
+  up('Tab')
+  // Enter presses once, and an arrow goes on for as long as it is held there.
+  input.active = false
+  assert.equal(send('Enter'), true)
+  assert.equal(send('Enter', true), true)
+  up('Enter')
+  assert.equal(send('ArrowDown'), true)
+  assert.equal(send('ArrowDown', true), true)
+  up('ArrowDown')
+  // A slider is moved by the browser itself.
+  assert.equal(send('ArrowLeft'), false)
+  assert.equal(send('ArrowLeft', true), false)
+  up('ArrowLeft')
+  assert.deepEqual(went, ['Enter', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowLeft'])
+  // One held since the run was still on moves nothing in the menu.
+  input.active = true
+  send('ArrowUp')
+  input.active = false
+  assert.equal(send('ArrowUp', true), true)
+  assert.equal(went.length, 5)
+})
+
 test('who made choices before the controls were taught is not new here, and storage may be refused', async (t) => {
   await controls(t)
   const { cfg, loadPrefs } = await import('../src/input')

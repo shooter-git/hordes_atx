@@ -6,9 +6,12 @@ import { stays } from './launchers'
 // projected size at the center of the screen, independent of aspect ratio.
 const base = Math.tan((35 * Math.PI) / 180)
 export const fieldAngle = (scale: number) => (360 / Math.PI) * Math.atan(base / scale)
-// The Grackle's gun sight is a stabilised day camera on the mount.
-export type FocusKind = 'wide' | 'round' | 'sight'
-const levels = { wide: [1.5, 2, 3], round: [3, 5, 7], sight: [1.5, 3, 6] }
+// The Grackle's gun sight is a stabilised day camera on the mount. The imager
+// is the thermal camera in the hands, whose screen comes up to the eye.
+export type FocusKind = 'wide' | 'round' | 'sight' | 'imager'
+const levels = { wide: [1.5, 2, 3], round: [3, 5, 7], sight: [1.5, 3, 6], imager: [1, 2] }
+// The step each opens at.
+const first = { wide: 1, round: 1, sight: 0, imager: 0 }
 export type ZoomStep = -1 | 0 | 1 | 'cycle'
 const smooth = (v: number) => v * v * (3 - 2 * v)
 
@@ -36,10 +39,14 @@ export class CameraFocus {
     this.from = this.scale = this.target = 1
     this.time = 1
   }
-  // The scope is most of the way to the eye before its picture opens.
+  /** Something held against the eye, with black all round its picture. */
+  private get eyepiece() {
+    return this.kind === 'round' || this.kind === 'imager'
+  }
+  // It is most of the way to the eye before its picture opens.
   get opacity() {
     if (this.progress > 0.9999) return 1
-    return smooth(Math.min(1, this.kind === 'round' ? Math.max(0, this.progress - 0.62) / 0.38 : this.progress * 1.95))
+    return smooth(Math.min(1, this.eyepiece ? Math.max(0, this.progress - 0.62) / 0.38 : this.progress * 1.95))
   }
   get fov() {
     return fieldAngle(this.scale)
@@ -47,7 +54,7 @@ export class CameraFocus {
   // The eyepiece fills the view, or the picture is the aircraft's own camera:
   // the hands and the gun are out of it. Other sights stay on the gun.
   get concealed() {
-    return this.kind === 'round' ? this.opacity >= 1 : this.kind === 'sight' && this.progress >= 0.36
+    return this.eyepiece ? this.opacity >= 1 : this.kind === 'sight' && this.progress >= 0.36
   }
   // Where the picture begins. Nothing stands close to the eye in a scope or on
   // the aircraft's mount, and beginning farther out tells a pane from its frame
@@ -72,18 +79,18 @@ export class CameraFocus {
     const sight = sightOf(name)
     const kind = gunSight ? 'sight' : sight.kind
     // A spent tube is on its way out of the hands: the eye has left its sight.
-    const active = gunSight || (p.aim && p.reload <= 0 && !(weapons[name].single && ammo === 0 && p.cooldown < weapons[name].delay - stays))
-    if (kind !== this.kind) {
+    const active = gunSight || (p.aim && p.reload <= 0 && !(weapons[name].single && ammo === 0 && p.cooldown < weapons[name].delay - stays)),
+      fresh = kind !== this.kind
+    if (fresh) {
       this.reset()
       this.owner = p
       this.kind = kind
-      // The gun sight opens wide; zoom in from there.
-      if (kind === 'sight') this.level = 0
     }
     this.adjustable = active && !!kind
-    if (!active) this.level = 1
-    else if (kind && step) {
-      this.level = step === 'cycle' ? (this.level + 1) % 3 : Math.min(2, Math.max(0, this.level + step))
+    if (kind && (!active || fresh)) this.level = first[kind]
+    if (active && kind && step) {
+      const steps = levels[kind].length
+      this.level = step === 'cycle' ? (this.level + 1) % steps : Math.min(steps - 1, Math.max(0, this.level + step))
     }
     const target = active ? (kind ? levels[kind][this.level] : sight.zoom) : 1
     if (target !== this.target) {
@@ -97,6 +104,8 @@ export class CameraFocus {
       const t = smooth(this.time / this.duration)
       this.scale = this.time === this.duration ? this.target : this.from * (this.target / this.from) ** t
     }
-    this.progress = kind ? Math.min(1, Math.log(this.scale) / Math.log(levels[kind][0])) : 0
+    // The imager comes up without magnifying anything.
+    if (kind === 'imager') this.progress = Math.min(1, Math.max(0, this.progress + (active ? dt : -dt) / sight.time))
+    else this.progress = kind ? Math.min(1, Math.log(this.scale) / Math.log(levels[kind][0])) : 0
   }
 }

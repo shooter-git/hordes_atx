@@ -9,6 +9,7 @@ import { compass, crowded, few, inWords, last, metres, opening, side } from './p
 import { atArmsLength, push } from './shove'
 import { Director } from './soundtrack'
 import { supplied, weapons, type Cache, type Player, type Pos, type Sfx, type Simulation, type State } from './sim'
+import { imager } from './thermal'
 
 export type Line = { title: string; text: string }
 export type Device = 'keys' | 'pad' | 'touch'
@@ -177,6 +178,19 @@ const tube: Lesson = {
   done: (_, p, e) => e.some((x) => x.id === p.id && x.type === 'shot' && launcher(x.name)),
   when: (_, p) => launcher(p.gear[p.slot]?.name),
 }
+// And what is in their hands, for whoever has just found one.
+const camera: Lesson = {
+  id: 'imager',
+  say: {
+    keys: '[Right click] to look through it, [Left click] to swap black and white',
+    pad: '[LT] to look through it, [RT] to swap black and white',
+    touch: '[Look] to look through it, [Invert] to swap black and white',
+  },
+  stays: 8,
+  tip: true,
+  done: (_, p) => p.lens?.black !== undefined,
+  when: (_, p) => p.gear[p.slot]?.name === imager.name,
+}
 /** How things stand as the lessons look at them. */
 type Now = {
   /** One of them is at arm's length. */
@@ -227,7 +241,7 @@ export class Teacher {
   /** For a first run the lessons, for any other only that the screen is quiet now, and for both the tips: whatever isn't among those `known`. */
   begin(first: boolean, known: readonly string[] = [quiet.id]) {
     // At the wheel the horn is the first thing to know.
-    const left = [...(first ? [...lessons, horn, chart] : [quiet, horn]), turn, tube].filter((l) => !known.includes(l.id))
+    const left = [...(first ? [...lessons, horn, chart] : [quiet, horn]), turn, tube, camera].filter((l) => !known.includes(l.id))
     Object.assign(this, { on: left.some((l) => !l.tip), time: 0, afoot: 0, had: {}, walked: 0, ran: 0, full: 1, charted: false, looked: false, calm: false, pressed: 0, bitten: 0, horned: false, turned: false, left, at: undefined, pause: 1.2, shown: 0, words: undefined })
   }
   /** Which of them is up. */

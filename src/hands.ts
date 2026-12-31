@@ -11,6 +11,7 @@ import { armor, model } from './gear'
 import { glove } from './gloves'
 import { Handling, type Cue } from './handling'
 import { bazooka, launcher } from './launchers'
+import { ImagerScreen } from './imagerScreen'
 import { kinds, still, type Move } from './reloads'
 import { sightOf } from './sights'
 import { styles } from './strikes'
@@ -27,7 +28,7 @@ const stands: Record<string, string[]> = {
 const slide: Record<string, number> = { Pistol: 0.034, Rifle: 0.05, 'Nail gun': 0.012 }
 const pumpTravel = 0.078, boltTravel = 0.075
 // Handguns with the left hand laid over the right: always, or once aimed.
-const cupped: Record<string, 'held' | 'aimed'> = { Pistol: 'held', Revolver: 'held', 'Flare gun': 'aimed' }
+const cupped: Record<string, 'held' | 'aimed'> = { Pistol: 'held', Revolver: 'held', 'Flare gun': 'aimed', 'Thermal imager': 'aimed' }
 const away = new T.Vector3(-0.16, -0.36, 0.06), laid = new T.Vector3(-0.002, 0, 0)
 const hammers = new Set(['Revolver', 'Flare gun', 'Lever-action', 'Double-barrel'])
 const X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1)
@@ -61,6 +62,7 @@ export class Hands extends T.Group {
   private pivots: Record<string, Pivot> = {}
   protected rounds = new Map<string, T.Mesh>()
   private bends: ReturnType<typeof flexible> = { travel: 0 }
+  private screen?: ImagerScreen
   private spin = 0
   private turned = [0, 0]
   private cocked = 1
@@ -93,7 +95,7 @@ export class Hands extends T.Group {
     return this.handling.muzzle
   }
   protected hold(name: string) {
-    const pose = loads.get(name), fit = supportFits.get(name) ?? (name === 'Chainsaw' ? 'palm' : undefined)
+    const pose = loads.get(name), fit = supportFits.get(name) ?? (name === 'Chainsaw' || name === 'Thermal imager' ? 'palm' : undefined)
     this.ready = arsenalReady()
     const key = fit ?? (pose ? name : 'standard')
     const standard = this.gloves.get('standard')!
@@ -165,6 +167,8 @@ export class Hands extends T.Group {
     this.pivots = (this.held.userData.pivots ?? {}) as Record<string, Pivot>
     h.has = (part) => this.parts.has(part)
     this.bends = flexible(name, this.parts, this.pivots)
+    const glass = this.parts.get('screen')
+    if (glass instanceof T.Mesh) (this.screen ??= new ImagerScreen(this.afar)).fit(glass)
     const string = this.bends.nock
     h.nock = name === 'Compound bow' ? { x: string?.[0] ?? 0, y: string?.[1] ?? 0.03, z: string?.[2] ?? 0.13 } : undefined
     h.travel = this.bends.travel || 0.2
@@ -330,6 +334,11 @@ export class Hands extends T.Group {
     else cheek.value.set(9, 0.01)
     this.pose(name)
     if (!styles[name] && !thrown(w)) this.work(name, dt)
+    if (this.parts.has('screen')) {
+      this.screen!.update(dt, { yaw: p.yaw, pitch: p.pitch ?? 0 }, p.gear[p.slot].ammo ?? 100, h.aim, !!p.lens?.black)
+      const { axis } = this.pivots.button
+      this.parts.get('button')?.position.set(...axis!).multiplyScalar(-0.0022 * h.press)
+    }
     this.bends.chain?.move(h.chain)
     if (this.bends.string) {
       const { travel, string, cams } = this.bends

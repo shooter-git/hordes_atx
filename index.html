@@ -94,9 +94,33 @@
           <svg class="focus-point" viewBox="-24 -24 48 48" fill="none">
             <circle r="1.3" fill="#ff4a24"/>
           </svg>
+          <svg class="hood" viewBox="-80 -72 560 444" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="hood-over" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#1a1e21"/><stop offset=".3" stop-color="#0c0e10"/><stop offset="1" stop-color="#030405"/></linearGradient>
+              <linearGradient id="hood-under" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#30363a"/><stop offset=".3" stop-color="#15181b"/><stop offset="1" stop-color="#030405"/></linearGradient>
+              <linearGradient id="hood-left" x1="1" y1="0" x2="0" y2="0"><stop stop-color="#23282c"/><stop offset=".3" stop-color="#101315"/><stop offset="1" stop-color="#030405"/></linearGradient>
+              <linearGradient id="hood-right" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#23282c"/><stop offset=".3" stop-color="#101315"/><stop offset="1" stop-color="#030405"/></linearGradient>
+            </defs>
+            <path d="M5 5H395L480 -72H-80Z" fill="url(#hood-over)"/>
+            <path d="M5 295H395L480 372H-80Z" fill="url(#hood-under)"/>
+            <path d="M5 5V295L-80 372V-72Z" fill="url(#hood-left)"/>
+            <path d="M395 5V295L480 372V-72Z" fill="url(#hood-right)"/>
+            <g stroke="#000" stroke-opacity=".5" stroke-width="2.6"><rect x="-17" y="-16" width="434" height="332" rx="19"/><rect x="-32" y="-30" width="464" height="360" rx="27"/></g>
+            <g stroke="#fff" stroke-opacity=".05" stroke-width="1"><rect x="-19" y="-18" width="438" height="336" rx="20"/><rect x="-34" y="-32" width="468" height="364" rx="28"/></g>
+          </svg>
+          <div class="screen">
+            <svg viewBox="-24 -24 48 48" fill="none">
+              <path d="M-20 0H-8M8 0H20M0 -20V-8M0 8V20" stroke="#0009" stroke-width="3"/>
+              <path d="M-20 0H-8M8 0H20M0 -20V-8M0 8V20" stroke="#f4f7f6" stroke-width="1.2"/>
+            </svg>
+            <span class="greys"></span>
+            <div class="ramp"><b>Hot</b><i></i><b>Cold</b></div>
+            <div class="cells"><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
           <span id="power"></span>
         </div>
       </div>
+      <div id="nose" hidden></div>
       <div id="top"></div>
       <div id="bearing"></div>
       <div id="heading"></div>

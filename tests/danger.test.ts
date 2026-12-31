@@ -512,7 +512,9 @@ test('those who wait go when the walkers have that player busy, or after a while
   const some = await crowd(2.4, 0)
   const stuck = some.fast.slice(0, 5)
   const late = some.loose(table.pack.most + 10, () => stuck.forEach((m, i) => Object.assign(m, some.sim.free(60 + i, 50, 0.4))))
-  assert.ok(late && Math.abs(late - table.pack.most) < 1, `${late} s`)
+  // They stand still where they wait for the others, so they still have the last
+  // corner to come to when they give up on them.
+  assert.ok(late && late > table.pack.most - 1 && late < table.pack.most + 5, `${late} s`)
 })
 
 test('shot at where it waits, it comes, and the others with it', { timeout: 300000 }, async () => {

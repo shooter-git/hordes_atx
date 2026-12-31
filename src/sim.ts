@@ -3,7 +3,7 @@ import { byCourts, byPolice } from './guardedGround'
 import { policeId } from './policeHqPlan'
 import { parkingLocal, parkingPoint } from './parkingSites'
 import { packedWing, powerWing, pad, shores, type Wing } from './paramotor'
-import { aloft, carried, changeOver, eyeIn, hands, openCraft, shoved, wingMode, wingModes } from './openCraft'
+import { aloft, armed, carried, changeOver, eyeIn, gunning, hands, openCraft, shoved, wingMode, wingModes } from './openCraft'
 import { berthOf, berths, cabined, seated, vacancy } from './seating'
 import { aboard, balloonName, balloonSpec, drift as float, envelopeHit, moored, mooring, stood, type Bag } from './balloon'
 import { bomb, gunAt, hung, manned, parked, placed, reel, rocket, tooLow, tube } from './balloonKits'
@@ -87,7 +87,8 @@ export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:n
 // good. help: seconds a friend has been at it. helping: who this player is
 // helping up.
 // brace: the arms after a shove (src/shove.ts).
-export type Player=Body & {brace?:Brace,down?:number,help?:number,helping?:string,held?:{by:string,at:Pos,grip:number,until:number,heave?:number,ledge?:boolean},flung?:{x:number,z:number},recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,berth?:number,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
+// lens: the thermal imager they carry (src/thermal.ts).
+export type Player=Body & {brace?:Brace,lens?:Lens,down?:number,help?:number,helping?:string,held?:{by:string,at:Pos,grip:number,until:number,heave?:number,ledge?:boolean},flung?:{x:number,z:number},recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,berth?:number,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
 // flesh: what is left of a body to feed on (1 when it falls). meal: the body
 // this one is feeding on. pile and rank: the climbing pile it is part of.
 // trek: where a migrating herd is bound. With a y it is where a rocket was
@@ -105,7 +106,10 @@ export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'
 // act, left, rests, roused: what holds it, for how long, the tick before which it
 // does nothing sudden again, and that it has noticed someone (src/instinct.ts).
 // sway: damage a Heavy has just taken; knelt: it has been brought to its knee once.
-export type Zombie=Body & {fell?:Fell,reel?:Reel,topple?:number,act?:Act,left?:number,rests?:number,roused?:boolean,sway?:number,knelt?:boolean,blow?:boolean,beast?:Beast,way?:[number,number],stun?:number,shove?:{x:number,z:number},legs?:number,look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,y?:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
+// skirt: how it is getting round what stands in its way (src/skirt.ts). pressed: how the
+// others have pushed it over the last tenth of a second. leans: the tick until which it
+// reaches over the shoulders of the row in front.
+export type Zombie=Body & {skirt?:Skirt,pressed?:{x:number,z:number},leans?:number,fell?:Fell,reel?:Reel,topple?:number,act?:Act,left?:number,rests?:number,roused?:boolean,sway?:number,knelt?:boolean,blow?:boolean,beast?:Beast,way?:[number,number],stun?:number,shove?:{x:number,z:number},legs?:number,look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,y?:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
 // ferry: flying itself to a charging pad after a call, from ox, oz through
@@ -189,12 +193,13 @@ import catalog from './data/gear.json'
 import { City, clamp, dist, within, type Defer } from './city'
 import { atOnce, slices } from './slices'
 import { courseTop, searching, type Waypoint } from './airway'
-import { aside, blowAt, front, leaps, lunging, period as spell, reels, swivel, styleOf } from './attacks'
+import { aside, blowAt, front, leaps, lunging, period as spell, reels, seeds, swivel, styleOf } from './attacks'
 import { among, apart, over } from './apart'
 import { clamber, topmost } from './heap'
 import { tempo } from './gaits'
 import events from './data/events.json'
 import { carry, fling, lands, reelOf, settled, type Fell, type Reel } from './falls'
+import { blocked, onward, widest, type Skirt } from './skirt'
 import { burstPace, calmDown, dull, dullness, facesWalls, heed, heedless, held, mercy, minding, nerve, notice, passing, spared, stands, swerve, type Act } from './instinct'
 import { stature } from './wreck'
 import { feelOf, footingOf, kick, legless, roll, scatter, settle, sightLine, stray, type Recoil } from './recoil'
@@ -207,6 +212,7 @@ import { box, carries, destitute, finds, pocket, search, turnUp } from './scaven
 import { calls, decoys, heard, quiet, snap, turned } from './decoys'
 import { horn, horns } from './horns'
 import { backBlast, burst, inBackBlast, kickback, launcher, launcherSites, muffled, stays } from './launchers'
+import { imager, type Lens } from './thermal'
 
 // radius: blast reach in metres. feed: rounds load one at a time and
 // firing interrupts the reload, as with a tube magazine.
@@ -299,6 +305,8 @@ export type LureSite={id:string,kind:'alarm'|'bells',name:string,at:Pos,source:P
 const alarmed=new Set(['Sedan','Pickup','Tesla Model 3','Tesla Model Y','Cybertruck','Cybercab','Waymo','Zoox'])
 // Cars with no engine to hear.
 export const electric=new Set(['Tesla Model 3','Tesla Model Y','Cybertruck','Cybercab','Waymo','Zoox'])
+// Nothing aboard to charge anything from.
+const motorless=new Set(['Bike','Pedicab','Kayak',balloonName])
 export const thermite='Thermite'
 // Things carried in the hands rather than held as gear: the kits and the speaker.
 const kitNames=new Set([...Object.values(kitName),mariachi])
@@ -536,6 +544,7 @@ export async function createSim(world:World,ids:string[],role:Role='runner',setu
  return sim
 }
 
+const still={x:0,z:0}
 export class Simulation extends City{
  state!:State
  private events:Sfx[]=[]
@@ -749,6 +758,7 @@ export class Simulation extends City{
   this.openPlace(lastShift.beside,lastShift,origin.street)
   this.openPlace(lineSide.beside,lineSide,origin.street)
   this.placeArms()
+  this.placeImagers()
   this.recount()
  }
  // Where the players begin: a street point, a lawn beside the Grackle or a
@@ -883,6 +893,16 @@ export class Simulation extends City{
     s.vehicles.some(v=>fitted(v,kit)||v.rack===name)||(s.resupply??[]).some(r=>r.name===name)
    // The balloon's came later: IDs of their own keep every other's.
    if(!somewhere)s.pickups.push({id:kits[kit].vehicle===balloonName?'kit:'+kit:this.next(),...this.free(x,z,.6),name,inside:''})
+  }
+ }
+ // The fire brigade's thermal imagers: one before the Engine 1 door of its
+ // first station, one in the lobby of its second. They lie there in every run,
+ // with IDs of their own, so that everything else stays where it was.
+ private placeImagers(){
+  for(const [id,x,z,station,indoors] of config.imagers as [string,number,number,string,string?][]){
+   if(!this.world.buildings.some(b=>b.id===station))continue
+   const room=indoors&&this.rooms.get(station)
+   this.state.pickups.push({id,...(room?{x,y:lobbyY(room,z),z}:this.free(x,z,.6)),name:imager.name,inside:room?station:''})
   }
  }
  // A kit lost with its vehicle, or dropped in the lake, waits at its site again.
@@ -1064,9 +1084,9 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:2,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:9,poolRevision:1,siteRevision:1,railRevision:1,armsRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:2,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:7,roofRevision:9,poolRevision:1,siteRevision:1,railRevision:1,armsRevision:1,imagerRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision,poolRevision,siteRevision,railRevision,armsRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision,poolRevision,siteRevision,railRevision,armsRevision,imagerRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -1313,6 +1333,7 @@ export class Simulation extends City{
   if(!siteRevision)this.openPlace(lastShift.beside,lastShift)
   if(!railRevision)this.openPlace(lineSide.beside,lineSide)
   if(!armsRevision)this.placeArms()
+  if(!imagerRevision)this.placeImagers()
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){
@@ -1484,8 +1505,12 @@ export class Simulation extends City{
  // Infected out of every player's sight sleep where they stand. The renderer
  // never draws a body beyond its crowd range, so nothing is lost by not
  // moving it. Approach, gunfire, rotor noise, alarms and damage wake them.
- // sight is that crowd range plus a margin; the device sets it.
+ // sight is that crowd range plus a margin; the device sets it. The Grackle's
+ // thermal camera shows them farther out than a phone draws them.
  sight=840
+ private sees(p:Player){
+  return p.vehicle&&this.state.vehicles.find(v=>v.id===p.vehicle)?.air?.thermal?Math.max(this.sight,gear.thermal.range+60):this.sight
+ }
  private awake:Zombie[]=[]
  private roster?:Zombie[]
  private rosterSize=-1
@@ -1493,7 +1518,7 @@ export class Simulation extends City{
  /** Bodies the simulation and renderer currently need. */
  get active(){return this.awake}
  private wake(players:Player[]){
-  const s=this.state,r2=this.sight*this.sight
+  const s=this.state,eyes=players.map(p=>({p,r2:this.sees(p)**2}))
   this.awake.length=0
   this.sleeping=s.sectors.map(()=>0);this.sleepers=0;this.tallied=s.sectors
   for(const m of s.zombies){
@@ -1501,7 +1526,7 @@ export class Simulation extends City{
    // A lobby's occupants wake with a player inside or near their door.
    const {inside,roof}=m,at=inside?this.rooms.get(inside)?.door??m:m,{x,z}=at
    let near=false
-   for(const p of players)if((x-p.x)**2+(z-p.z)**2<r2||inside&&inside===p.inside||roof&&roof===p.roof&&parkingRoom(roof)){near=true;break}
+   for(const {p,r2} of eyes)if((x-p.x)**2+(z-p.z)**2<r2||inside&&inside===p.inside||roof&&roof===p.roof&&parkingRoom(roof)){near=true;break}
    if(near)this.awake.push(m)
    // The Drowned keep to the lake, which is no district street.
    else if(m.kind!=='drowned'){this.sleeping[this.district(m)]++;this.sleepers++}
@@ -1574,7 +1599,7 @@ export class Simulation extends City{
  /** Puts one of the infected somewhere else, for when nobody can see it go. */
  relocate(m:Zombie,to:Pos){
   Object.assign(m,at(to),{tx:to.x,tz:to.z,roof:'',climb:0,speed:0})
-  delete m.meal;delete m.trek;delete m.way;delete m.drawn
+  delete m.meal;delete m.trek;delete m.way;delete m.drawn;delete m.skirt;delete m.pressed;delete m.leans
   calmDown(m)
   this.stale=true
  }
@@ -1608,34 +1633,45 @@ export class Simulation extends City{
   if(!c.grid||this.state.hours<(this.state.outage??outageHour))return true
   return this.state.vehicles.some(v=>v.hp>0&&fitted(v,'generator')&&Math.hypot(v.x-c.x,v.z-c.z)<gear.generator.reach)
  }
- // A downed airframe can be field-repaired anywhere; a damaged one on a pad.
+ // A downed Grackle or paramotor can be field-repaired anywhere, by anybody and
+ // not only by who brought it down; a damaged Grackle on a pad.
  repairJob(v:Vehicle){
-  if(!v.air||v.driver)return
+  if(!v.air&&!v.wing||v.driver||this.sunk(v))return
   if(v.hp<=0)return {time:service.field,hull:service.fieldHull}
-  if(v.hp<100&&this.chargers.some(c=>Math.hypot(c.x-v.x,c.z-v.z)<service.padReach&&Math.abs(c.y-v.y)<1.5))return {time:service.repair,hull:100}
+  if(v.air&&v.hp<100&&this.chargers.some(c=>Math.hypot(c.x-v.x,c.z-v.z)<service.padReach&&Math.abs(c.y-v.y)<1.5))return {time:service.repair,hull:100}
  }
+ // A paramotor that came down in the water: mended there, it would be a wreck
+ // again as soon as somebody got in.
+ private sunk(v:Vehicle){return !!v.wing&&v.y<=.3&&this.wet(v.x,v.z)}
  private upkeep(){
   const s=this.state
   for(const v of s.vehicles){
    if(v.bag)this.tether(v,v.bag)
+   if(v.wing)this.tended(v,v.wing)
    const a=v.air
    if(!a)continue
    if(a.ferry&&!v.driver&&v.hp>0)this.ferry(v,a)
    if(a.salvage!==undefined&&s.hours>=a.salvage)this.rebuild(v,a)
    const pad=this.charger(v)
    if(pad&&v.hp>0)a.battery=Math.min(1,a.battery+dt*(pad.grid?service.grid:service.pad))
-   if(!a.mechanic)continue
-   const m=s.players[a.mechanic],job=this.repairJob(v)
-   if(!m||m.hp<=0||m.vehicle||!job){delete a.mechanic;delete a.repair;continue}
-   // The work pauses while the mechanic is away from the airframe or under attack.
-   if(dist(m,v)>service.reach+.8||!sameLevel(m,v)||m.hurt>3.5)continue
-   a.repair=(a.repair??0)+dt
-   if(s.tick%45===0)this.fx('reload',m,'Repair')
-   if(a.repair>=job.time){
-    v.hp=Math.max(v.hp,job.hull)
-    delete a.repair;delete a.mechanic
-    this.fx('pickup',m,'Repaired')
-   }
+   this.tended(v,a)
+  }
+ }
+ // The work of whoever is at a grounded aircraft.
+ private tended(v:Vehicle,a:Airframe|Wing){
+  if(!a.mechanic)return
+  const m=this.state.players[a.mechanic],job=this.repairJob(v)
+  if(!m||m.hp<=0||m.vehicle||!job){delete a.mechanic;delete a.repair;return}
+  // Gone off elsewhere, they have left the job, but what is done of it is done.
+  if(m.inside||dist(m,v)>12){delete a.mechanic;return}
+  // It pauses while the mechanic is away from the airframe or under attack.
+  if(dist(m,v)>service.reach+.8||!sameLevel(m,v)||m.hurt>3.5)return
+  a.repair=(a.repair??0)+dt
+  if(this.state.tick%45===0)this.fx('reload',m,'Repair')
+  if(a.repair>=job.time){
+   v.hp=Math.max(v.hp,job.hull)
+   delete a.repair;delete a.mechanic
+   this.fx('pickup',m,v.wing?'Note:Paramotor flies again':'Repaired')
   }
  }
  // The flight time and charge a call from here would take, whether it can,
@@ -1928,7 +1964,7 @@ export class Simulation extends City{
   if(p.hp<=0||p.vehicle||p.seat||p.held||p.inside||p.helping||p.rig&&p.rig.phase!=='spent')return
   let best:Vehicle|undefined,gap=1.6
   for(const v of this.state.vehicles){
-   if(v.hp>=100||v.bag||v.runaway||v.slung||Math.abs(v.speed)>.5||Math.abs(p.x-v.x)>8||Math.abs(p.z-v.z)>8||!sameLevel(p,v)||v.air&&(!v.air.landed||v.air.salvage!==undefined))continue
+   if(v.hp>=100||v.bag||v.runaway||v.slung||this.sunk(v)||Math.abs(v.speed)>.5||Math.abs(p.x-v.x)>8||Math.abs(p.z-v.z)>8||!sameLevel(p,v)||v.air&&(!v.air.landed||v.air.salvage!==undefined))continue
    const g=hullGap(v,p.x,p.z)
    if(g<gap){best=v;gap=g}
   }
@@ -2068,6 +2104,8 @@ export class Simulation extends City{
   // An aircraft on a roof is served and boarded there too.
   const work=this.kitInteraction(p)
   if(work)return work
+  const wing=s.vehicles.find(a=>a.wing&&a.hp<=0&&this.repairJob(a)&&sameLevel(p,a)&&dist(p,a)<service.reach+.8)
+  if(wing?.wing&&wing.wing.mechanic!==p.id&&p.role!=='mechanic')return {label:'Field-repair '+wing.name,run:()=>{wing.wing!.mechanic=p.id}}
   const craft=s.vehicles.find(a=>a.air&&!a.driver&&sameLevel(p,a)&&dist(p,a)<service.reach+.8)
   if(craft?.air){
    const air=craft.air
@@ -2479,6 +2517,9 @@ export class Simulation extends City{
    if(v.wing){
     const t=this.support(v.x,v.z,v.y+.3)
     if(!t.inside)v.y=t.y
+    // Down and folded up, or whoever mends it would sit in a wing still in the air.
+    Object.assign(v.wing,{landed:true,inflation:0,throttle:0,bank:0,brake:0,vy:0,strike:0,out:0,gun:false})
+    v.speed=0
    }
    if(v.air&&!v.air.landed){
     // The ballistic parachute lowers airframe and pilot to the surface below.
@@ -2931,7 +2972,7 @@ export class Simulation extends City{
    // Whatever it was at, or about to do: this comes first.
    if(near){m.drawn=2;delete m.meal;if(m.act!=='knee')calmDown(m)}
    else if(l.kind==='speaker'||l.kind==='flare'||l.kind==='show')m.drawn=1
-   m.tx=l.x+(this.random()-.5)*wide;m.tz=l.z+(this.random()-.5)*wide
+   this.beckon(m,l,wide)
   }
  }
  // The ways on foot to where rockets were fired, for those who heard one. Each is
@@ -2955,6 +2996,13 @@ export class Simulation extends City{
    if(this.state.tick-used>300)this.routed.delete(id)
    else if(!way.ready){way.spread(this.sight<=240?20:40);return}
   }
+ }
+ // Sends one of them to a spot close by a noise or a light. It goes there, stands a
+ // while and then tries another; a new spot twice a second had it wheel about.
+ private beckon(m:Zombie,to:{x:number,z:number},wide:number){
+  if(dist(m,{x:m.tx,z:m.tz})>.6){if(Math.abs(m.tx-to.x)<=wide/2&&Math.abs(m.tz-to.z)<=wide/2)return}
+  else if(dist(m,to)<wide/2+1.5&&(this.state.tick+Math.floor(seeds(m.id)*240))%240>=30)return
+  m.tx=to.x+(this.random()-.5)*wide;m.tz=to.z+(this.random()-.5)*wide
  }
  // ---- Grackle payloads ----
  private restockPayloads(a:Airframe){
@@ -3815,6 +3863,7 @@ export class Simulation extends City{
   // A tube with nothing more to fire is thrown away once the shot is over, even
   // if something else is in the hands by then.
   if(!p.cooldown)for(let i=p.gear.length;i--;)if(weapons[p.gear[i].name]?.single)this.discard(p,i)
+  this.power(p)
   // Whatever they are in. In a copy of a run, its owner says when they are let go.
   if(p.held&&!this.puppet&&(p.held.until<s.tick||this.clung(p)&&(p.hp<=events.grip.least||p.held.grip>=1||!this.awake.some(m=>m.id===p.held!.by&&m.hp>0))))delete p.held
   const v=s.vehicles.find(a=>a.id===p.vehicle)
@@ -3907,6 +3956,9 @@ export class Simulation extends City{
   }
   if(c.jump&&held)this.heave(held)
   else if(c.jump&&p.y<=y+.15&&!wet)p.vy=5.1
+  // Down a street, a ramp or a stair they walk: only what falls away steeper
+  // than that is a fall. Each step downhill used to be a small one.
+  if(!p.vy&&!wet&&p.y>y&&p.y-y<=Math.hypot(p.x-x,p.z-z)*.7)p.y=y
   p.vy-=dt*14
   p.y=Math.max(y,p.y+p.vy*dt)
   const parking=parkingRoom(p.roof)
@@ -3954,7 +4006,7 @@ export class Simulation extends City{
    if(i!==p.slot&&p.gear[i]&&!club(i)){p.slot=i;p.reload=0;this.fx('pickup',p,p.gear[i].name)}
   }
   if(club(p.slot)&&!p.strike){
-   const usable=p.gear.findIndex((a,i)=>!club(i)&&(a.ammo||a.reserve)),i=usable<0?p.gear.findIndex((_,i)=>!club(i)):usable
+   const usable=p.gear.findIndex((a,i)=>!club(i)&&a.name!==imager.name&&(a.ammo||a.reserve)),i=usable<0?p.gear.findIndex((_,i)=>!club(i)):usable
    if(i<0)return false
    p.slot=i;p.reload=0
   }
@@ -3963,13 +4015,16 @@ export class Simulation extends City{
  // The weapon in a player's hands: switching, reloading, firing and throwing.
  private handle(p:Player,c:Command,strapped=false){
   if(!this.choose(p,c,strapped))return
-  const loot=p.gear[p.slot],w=weapons[loot.name]
-  p.idle=!p.speed&&!loot.ammo&&!loot.reserve&&destitute(p)&&!this.awake.some(m=>m.hp>0&&m.inside===p.inside&&dist(m,p)<search.clear&&Math.abs(m.y-p.y)<4)?p.idle+dt:0
+  const loot=p.gear[p.slot],w=weapons[loot.name],lens=loot.name===imager.name
+  // Nobody keeps it to their eye while something has hold of them, or with both hands in a shove.
+  if(lens&&(p.held||p.brace?.busy))p.aim=false
+  p.idle=!p.speed&&!(lens&&p.aim)&&destitute(p)&&!this.awake.some(m=>m.hp>0&&m.inside===p.inside&&dist(m,p)<search.clear&&Math.abs(m.y-p.y)<4)?p.idle+dt:0
   if(p.idle>=search.time){
    p.idle=0
    const found=turnUp(p)
    if(found)this.fx('pickup',p,'Found:'+found.name)
   }
+  if(lens){this.view(p,c);return}
   // A shove takes both hands: a reload waits for it.
   if(p.brace?.busy)return
   // A tube-fed weapon can fire whatever is already loaded.
@@ -3991,16 +4046,56 @@ export class Simulation extends City{
    if(!(p.strike&&thrown(w))&&!w.single)this.discard(p,p.slot)
   }
  }
- // Something used up for good leaves the player's gear.
+ // Something used up for good leaves the player's gear, but never the last weapon in it.
  private discard(p:Player,i:number){
-  const a=p.gear[i],single=weapons[a?.name]?.single&&i===p.slot
-  if(!a||a.ammo||a.reserve||weapons[a.name].reload&&!weapons[a.name].single||p.gear.length<2)return
+  const a=p.gear[i],held=i===p.slot,single=weapons[a?.name]?.single&&held
+  if(!a||a.ammo||a.reserve||weapons[a.name].reload&&!weapons[a.name].single||!p.gear.some(g=>g!==a&&g.name!==imager.name))return
   p.gear.splice(i,1)
   if(i<p.slot)p.slot--
   p.slot%=p.gear.length
   // After a spent tube a gun that fires, or at least something of use.
-  const able=(k:Item)=>!!(k.ammo||k.reserve),next=single?p.gear.find(k=>able(k)&&supplied(weapons[k.name]))??p.gear.find(able):undefined
+  const able=(k:Item)=>k.name!==imager.name&&!!(k.ammo||k.reserve),next=single?p.gear.find(k=>able(k)&&supplied(weapons[k.name]))??p.gear.find(able):undefined
   if(next)p.slot=p.gear.indexOf(next)
+  // The hands go on to a weapon.
+  else if(held&&p.gear[p.slot].name===imager.name)p.slot=(p.slot+1)%p.gear.length
+ }
+ // ---- The thermal imager ----
+ /** Whether it is at this player's eye, with its screen on or dark. */
+ raised(p:Player){
+  if(!p.aim||p.hp<=0||p.gear[p.slot]?.name!==imager.name)return false
+  const v=p.vehicle?this.state.vehicles.find(a=>a.id===p.vehicle):undefined
+  return armed(p,v)&&!gunning(p,v)
+ }
+ /** Whether what this player sees is its picture. */
+ looking(p:Player){return this.raised(p)&&p.gear[p.slot].ammo>0}
+ // In the hands: Fire turns its greys round, once a press.
+ private view(p:Player,c:Command){
+  const l=p.lens!
+  if(this.looking(p)&&c.fire&&!l.trigger){l.black=!l.black;this.fx('reload',p,'Payload')}
+  l.trigger=!!c.fire
+ }
+ // Looking uses its battery up. In the seat of a working motor vehicle, or by
+ // a charging pad that has power, it fills again. Every page of a shared run
+ // does this for its own player, in coarse steps, so that they agree.
+ private power(p:Player){
+  const own=p.gear.find(g=>g.name===imager.name)
+  if(!own)return
+  const l=p.lens??={spent:0},on=this.looking(p),whole=imager.last*imager.step/100,full=weapons[imager.name].mag
+  if(on&&!l.on)this.fx('reload',p,'Payload')
+  l.on=on
+  if(on)l.spent+=dt
+  // Not at the eye: it would come on, go flat and come on again.
+  else if(!this.raised(p)&&this.plugged(p))l.spent=Math.max(own.ammo<full?-whole:0,l.spent-dt*imager.last/imager.refill)
+  if(Math.abs(l.spent)<whole-1e-6)return
+  own.ammo-=Math.sign(l.spent)*imager.step
+  l.spent=0
+  if(!own.ammo)this.fx('pickup',p,'Note:The thermal imager is flat. '+(this.plugged(p)?'It charges once you lower it':'Any motor vehicle charges it'))
+ }
+ /** Whether what they sit in or stand by would charge it. */
+ plugged(p:Player){
+  const id=p.vehicle||p.seat,v=id&&this.state.vehicles.find(a=>a.id===id)
+  if(v)return v.hp>0&&!motorless.has(v.name)
+  return !p.inside&&this.chargers.some(c=>Math.hypot(c.x-p.x,c.z-p.z)<service.padReach&&Math.abs(c.y-p.y)<1.5&&this.powered(c))
  }
  // What the creatures' minds (src/creatures) may ask and do.
  readonly arena:Arena=this.stage()
@@ -4503,7 +4598,7 @@ export class Simulation extends City{
    const car=ride&&d<8?s.vehicles.find(v=>v.id===ride):undefined
    // A player on a roof is out of reach unless this body has climbed up too.
    const big=m.kind==='gorger'?girth(m)*.8:0
-   const reach=(car?hullGap(car,m.x,m.z)<.9+big:!p.vehicle&&d<1.56+big+over(this.push.get(m),m,p))&&(!p.roof||!!m.roof||!!parkingRoom(p.roof))&&(ride?sameLevel(p,m):Math.abs(p.y-m.y)<2.3)
+   const reach=(car?hullGap(car,m.x,m.z)<.9+big:!p.vehicle&&d<1.56+big+this.leans(m,p))&&(!p.roof||!!m.roof||!!parkingRoom(p.roof))&&(ride?sameLevel(p,m):Math.abs(p.y-m.y)<2.3)
    const touch=reach&&(!!m.inside||this.visible({...at(m),y:m.y+1},{...at(p),y:p.y+1}))
    if(touch||(!contact&&d<distance)){distance=d;target=p;contact=touch}
   }
@@ -4523,8 +4618,9 @@ export class Simulation extends City{
     m.yaw=Math.atan2(m.tx-m.x,m.z-m.tz)
     this.fx('crash',m,'Breach')
    }else{
-    m.yaw=Math.atan2(d.x-m.x,m.z-d.z);m.speed=2.35
-    m.y=this.move(m,Math.sin(m.yaw)*dt*m.speed,-Math.cos(m.yaw)*dt*m.speed)
+    const to=Math.atan2(d.x-m.x,m.z-d.z),turn=Math.atan2(Math.sin(to-m.yaw),Math.cos(to-m.yaw))
+    m.yaw+=clamp(turn,-15*dt,15*dt);m.speed=2.35
+    m.y=this.move(m,Math.sin(to)*dt*m.speed,-Math.cos(to)*dt*m.speed)
    }
    return
   }
@@ -4548,7 +4644,8 @@ export class Simulation extends City{
   if(active){if(!turned(m,distance))notice(m,distance)}
   else if(m.roused){if(m.act)calmDown(m);if(!target||distance>45)delete m.roused}
   if(target&&active){
-   if((distance<31*keen||target.vehicle||target.speed>5)&&!turned(m,distance)){m.tx=target.x;m.tz=target.z}
+   const known=(distance<31*keen||!!target.vehicle||target.speed>5)&&!turned(m,distance)
+   if(known){m.tx=target.x;m.tz=target.z}
    // A runner is in the air before it is within arm's reach.
    const ready=!m.attack&&!m.hit&&!m.stun&&s.tick>=(this.spent.get(m)??0)&&Math.abs(aside(m,target))<front
    if(ready&&(contact||m.kind==='runner'&&distance<leaps&&!target.vehicle&&!target.seat&&!target.roof===!m.roof&&Math.abs(target.y-m.y)<1.2&&this.visible({...at(m),y:m.y+1},{...at(target),y:target.y+1}))&&(!this.pacing||this.pacing.turn(target))){
@@ -4585,6 +4682,18 @@ export class Simulation extends City{
     }
     if(m.way){m.tx=m.way[0];m.tz=m.way[1]}
    }else if(m.way)delete m.way
+   if(!known&&!routed&&!m.way&&!sameDecks){
+    const left=dist(m,{x:m.tx,z:m.tz})
+    // Told to wait where it is (src/pace.ts) it stands; at a noise or a light it
+    // goes on shuffling. Either used to circle the spot as fast as it could turn.
+    if(m.drawn){if(left<(m.speed>.31?.35:.8)){m.speed=left?.3:0;this.ease(m);return}}
+    // Come to where it last knew of somebody, it looks about, then tries somewhere near.
+    // Once it stands it stays, though the others push it a little way off.
+    else if(left<(m.speed?.7+.25*m.speed:1.3)){
+     if((s.tick+i*29)%110){m.speed=0;this.ease(m);return}
+     m.tx=m.x+this.random()*14-7;m.tz=m.z+this.random()*14-7
+    }
+   }
    // Under a player on a low roof, join or start a climbing pile at the wall.
    if(!site&&!routed&&this.climbTo(m,target))return
   // Nobody on the way somewhere with all the others stops for a meal.
@@ -4600,7 +4709,9 @@ export class Simulation extends City{
     if(to)m.way=[to.x,to.z];else delete m.way
    }
    [m.tx,m.tz]=heard&&m.way||[trek.x,trek.z]
-   if(dist(m,trek)<(heard?horde.trek.near:horde.trek.arrive)||(heard||s.pace&&!this.spared(m)&&!this.passing(m))&&this.baulked(m)){delete m.trek;delete m.way}
+   // How long it has got no nearer counts from before it was free to give up.
+   const baulked=this.baulked(m)
+   if(dist(m,trek)<(heard?horde.trek.near:horde.trek.arrive)||baulked&&(heard||s.pace&&!this.spared(m)&&!this.passing(m))){delete m.trek;delete m.way}
   }else if(!m.drawn&&!(this.passing(m)&&this.haste.has(m))&&stands(m,s.tick)){m.speed=0;this.ease(m,elapsed);return}
   else if((s.tick+i)%240<elapsed*60||dist(m,{x:m.tx,z:m.tz})<.2){
    m.tx=m.x+this.random()*12-6;m.tz=m.z+this.random()*12-6
@@ -4613,10 +4724,16 @@ export class Simulation extends City{
    if(way){tx=way.x;tz=way.z;steered=true}
   }
   const angle=Math.atan2(tx-m.x,m.z-tz)+(active&&!steered&&!routed&&!m.way?swerve(m,s.tick,distance):0)
-  const turn=Math.atan2(Math.sin(angle-m.yaw),Math.cos(angle-m.yaw))
-  if((parking||routed)&&active||steered)m.yaw=angle
-  // One who goes by a way round turns within a step, or it would circle the next corner.
-  else{const quick=active&&m.way?15:5;m.yaw+=clamp(turn,-elapsed*quick,elapsed*quick)}
+  // Past what stands in its way it goes by one side (src/skirt.ts).
+  const led=(parking||routed)&&active||steered,skirt=led?undefined:m.skirt
+  const aim=angle+(skirt?skirt.side*skirt.lean:0)
+  const turn=Math.atan2(Math.sin(aim-m.yaw),Math.cos(aim-m.yaw))
+  // One who goes by a way round turns within a step, or it would circle the next
+  // corner. One who is led goes exactly that way while the body comes round to it.
+  // And near where it is going it turns in fast enough to get there, not round it.
+  const quick=led||active&&m.way?15:Math.max(skirt?8:5,Math.min(15,2.5*m.speed/(dist(m,{x:tx,z:tz})+.01)))
+  m.yaw+=clamp(turn,-elapsed*quick,elapsed*quick)
+  const course=led?angle:m.yaw
   const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1
   const was=m.speed
   m.speed=(active?mindOf(m)?.pace??velocities[m.kind]*tempo(m):m.trek?m.trek.y===undefined?horde.trek.speed:velocities[m.kind]*tempo(m)+(m.kind==='runner'||m.kind==='crawler'?0:horde.trek.trot):.54)*(.92+.17*Math.sin(m.phase))*(m.hit||m.stun?.15:1)*(m.blow?lunging(m):m.act==='burst'?burstPace:1)*this.temper()*heft
@@ -4626,46 +4743,82 @@ export class Simulation extends City{
   // Foam underfoot takes most of a body's pace.
   if(s.foam?.length&&this.inFoam(m))m.speed*=gear.foam.slow
   const d=m.speed*elapsed
-  const x=m.x,z=m.z,y=m.y,step={x:Math.sin(m.yaw)*m.speed,z:-Math.cos(m.yaw)*m.speed},press=this.push.get(m)
-  const v=press?among({id:m.id,speed:was},step,press,s.tick):step
+  const x=m.x,z=m.z,y=m.y,step={x:Math.sin(course)*m.speed,z:-Math.cos(course)*m.speed},lately=m.pressed,press=this.push.get(m)??(lately&&still)
+  const v=press?among({id:m.id,speed:was},step,press,s.tick,lately):step
   // Held up by the ones in front: it stands and waits its turn.
   if(!v){m.speed=0;return}
   if(press)m.speed=Math.min(m.speed,Math.hypot(v.x,v.z))
   m.y=this.move(m,v.x*elapsed,v.z*elapsed)
-  // A burning flare line holds them back.
-  if(s.lines?.length&&this.fenced(m,x,z)){m.x=x;m.z=z;m.y=y}
+  // A burning flare line holds them back. They stand before it and don't think
+  // of going round, as they would round a car.
+  if(s.lines?.length&&this.fenced(m,x,z)){m.x=x;m.z=z;m.y=y;m.speed=0;delete m.skirt;return}
   if(m.kind==='gorger')this.rampage(m,target)
   // A Heavy held up by a vehicle shoves it out of the way.
   if(m.kind==='heavy'&&Math.hypot(m.x-x,m.z-z)<d*.5&&this.barge(m,d,target))return
-  if(m.x===x&&m.z===z){
-   // Up against a wall, some just stay there with their face to it.
-   if(!active&&!m.trek&&facesWalls(m)){m.speed=0;return}
-   // Stopped by a corner while still coming round, it goes straight for a way
-   // that is free: a quarter turn there would only bring it back, for ever.
-   if(active&&d){
-    const q={id:m.id,x,y:m.y,z,yaw:m.yaw,hp:m.hp,inside:m.inside,roof:m.roof,speed:m.speed}
-    this.move(q,Math.sin(angle)*d,-Math.cos(angle)*d)
-    if(q.x!==x||q.z!==z){m.yaw=angle;return}
-   }
-   if(active&&m.way&&Math.abs(turn)>.3)m.yaw=angle
-   // Otherwise a quarter turn to the side it wants to go, for by the other one
-   // a wall that leans in on it would hold it for good. On its way over a floor's
-   // own net it steps to one side, and then to the other.
-   else{m.yaw+=(m.way?s.tick&4:turn<0)?-Math.PI/2:Math.PI/2;m.tx=m.x;m.tz=m.z}
+  const got=Math.hypot(m.x-x,m.z-z),asked=Math.hypot(v.x,v.z)*elapsed
+  if(!asked)return
+  // Slipping sideways along a creek's wall and back again is no way ahead.
+  if((m.x-x)*v.x+(m.z-z)*v.z>asked*.4*Math.hypot(v.x,v.z)){
+   if(skirt&&(s.tick+i)%6<elapsed*60&&!onward(skirt,s.tick,off=>this.opens(m,angle+off,asked,.45)))delete m.skirt
+   return
   }
+  // Up against a wall, some just stay there with their face to it.
+  if(!active&&!m.trek&&facesWalls(m)){if(!got)m.speed=0;return}
+  // Held up while still coming round: it finishes its turn first. Stepping the way
+  // it means to go, it slid back again with the next step.
+  if(this.opens(m,aim,asked))return
+  // One who is led round goes by that alone.
+  if(led)return
+  // As near to a car alarm or a flare as it gets: there it stays.
+  if(m.drawn&&s.lures?.some(l=>dist(m,l)<4.5)){m.tx=m.x+.02;m.tz=m.z;m.speed=.3;delete m.skirt;return}
+  const next=blocked(skirt,s.tick,seeds(m.id)<.5?1:-1,off=>this.opens(m,angle+off,asked),side=>this.strides(m,{x:tx,z:tz},side))
+  if(!next){if(!got)m.speed=0;return}
+  if(active||m.trek)m.skirt=next
+  // With nowhere to be it strolls off another way.
+  else{const off=angle+next.side*next.lean;m.tx=m.x+Math.sin(off)*5;m.tz=m.z-Math.cos(off)*5}
  }
- // One sent a short way off that has got no further for twenty seconds gives it up,
- // or it walks against the same house for the rest of the run and never sleeps.
+ // Whether a step at this bearing gets anywhere, and what is `ahead` that way is open too.
+ private opens(m:Zombie,bearing:number,d:number,ahead=0){
+  const sin=Math.sin(bearing),cos=-Math.cos(bearing)
+  // Inside and on a roof the outline of the building says nothing about the way.
+  if(ahead&&(!m.roof&&!m.inside&&this.blocked(m.x+sin*ahead,m.z+cos*ahead)||this.snag(m.x+sin*ahead,m.z+cos*ahead,walker,m.y)>0||this.crowding(m,m.x+sin*ahead,m.z+cos*ahead)>0))return false
+  const q={id:m.id,x:m.x,y:m.y,z:m.z,yaw:m.yaw,hp:m.hp,inside:m.inside,roof:m.roof,speed:m.speed}
+  this.move(q,sin*d,cos*d)
+  return (q.x-m.x)*sin+(q.z-m.z)*cos>d*.75&&!(this.state.lines?.length&&this.fenced(q,m.x,m.z))
+ }
+ // How many strides it is along this side of what is in the way until the straight
+ // line to where it is going lies open, or Infinity when that is not in the next ten metres.
+ private strides(m:Zombie,to:{x:number,z:number},side:number){
+  const q={id:m.id,x:m.x,y:m.y,z:m.z,yaw:m.yaw,hp:m.hp,inside:m.inside,roof:m.roof,speed:m.speed},stride=.45
+  let lean=.2
+  for(let n=0;n<22;n++){
+   if(dist(q,to)<.6)return n
+   const line=Math.atan2(to.x-q.x,q.z-to.z)
+   for(lean=n?Math.max(0,lean-.6):lean;;lean+=.2){
+    if(lean>widest)return Infinity
+    const {x,y,z}=q,sin=Math.sin(line+side*lean),cos=-Math.cos(line+side*lean)
+    const floor=this.move(q,sin*stride,cos*stride)
+    if((q.x-x)*sin+(q.z-z)*cos>stride*.75&&!(this.state.lines?.length&&this.fenced(q,x,z))){q.y=floor;break}
+    Object.assign(q,{x,y,z})
+   }
+   if(n&&!lean)return n
+  }
+  return Infinity
+ }
+ // One sent a short way off that has got no nearer for half a minute gives it up,
+ // or it goes up and down the same house for the rest of the run and never sleeps.
  // What it did in between, a meal or a chase, doesn't count. The evening herd has
  // far to go and keeps at it.
  private baulked(m:Zombie){
-  if(m.trek!.y===undefined&&dist(m,m.trek!)>90)return false
+  // One on its way to a rocket goes by the streets, so what counts is that it moves at all.
+  const heard=m.trek!.y!==undefined,left=dist(m,m.trek!)
+  if(!heard&&left>90)return false
   const was=this.headway.get(m),{tick}=this.state
-  if(was&&tick-was.last<150&&dist(was,m)<1.5){was.last=tick;return tick-was.since>1200}
-  this.headway.set(m,{x:m.x,z:m.z,since:tick,last:tick,slow:was?.slow})
+  if(was&&tick-was.last<150&&(heard?dist(was,m)<1.5:left>was.left-1.5)){was.last=tick;return tick-was.since>(heard?1200:1800)}
+  this.headway.set(m,{x:m.x,z:m.z,left,since:tick,last:tick,slow:was?.slow})
   return false
  }
- private headway=new WeakMap<Zombie,{x:number,z:number,since:number,last:number,slow?:number}>()
+ private headway=new WeakMap<Zombie,{x:number,z:number,left:number,since:number,last:number,slow?:number}>()
  /** Whether a body gets from where it is to a place close by. */
  walks(m:Zombie,to:Pos){
   const body={...m},n=Math.ceil(dist(m,to)/.5)
@@ -4684,12 +4837,26 @@ export class Simulation extends City{
  // an older answer makes a packed crowd tremble, and is in no save.
  private spread(players:Player[]){
   this.pressed.length=0
-  for(const m of this.awake)for(const p of players){
-   if(Math.abs(p.x-m.x)>=46||Math.abs(p.z-m.z)>=46)continue
-   if(m.hp>0&&!m.pile&&!m.climb&&!m.inside&&!m.wall&&!special.has(m.kind)&&!m.mother)this.pressed.push(m)
-   break
+  for(const m of this.awake){
+   const near=m.hp>0&&players.some(p=>Math.abs(p.x-m.x)<46&&Math.abs(p.z-m.z)<46)
+   if(near&&!m.pile&&!m.climb&&!m.inside&&!m.wall&&!special.has(m.kind)&&!m.mother)this.pressed.push(m)
+   else if(m.pressed)delete m.pressed
   }
   apart(this.pressed,this.push,players.filter(p=>p.hp>0&&!p.vehicle&&!p.seat&&!p.inside))
+  for(const m of this.pressed){
+   const now=this.push.get(m)??still,was=m.pressed
+   if(!was){if(now!==still)m.pressed={...now};continue}
+   was.x+=(now.x-was.x)*.14;was.z+=(now.z-was.z)*.14
+   if(now===still&&Math.hypot(was.x,was.z)<.04)delete m.pressed
+  }
+ }
+ // One held up by the row in front reaches over their shoulders, and goes on
+ // doing so for half a second after they have made room.
+ private leans(m:Zombie,p:Player){
+  const {tick}=this.state,far=over(this.push.get(m),m,p)
+  if(far&&dist(m,p)<1.56+far)m.leans=tick+30
+  else if(m.leans&&m.leans<=tick)delete m.leans
+  return far||(m.leans?.4:0)
  }
  // One that is not walking is still pressed aside.
  private ease(m:Zombie,t=dt){
@@ -5495,7 +5662,7 @@ export class Simulation extends City{
    for(const m of s.zombies){
     if(m.hp<=0||m.inside||Math.abs(m.x-sp.x)>k.hear||Math.abs(m.z-sp.z)>k.hear||dist(m,sp)>k.hear||this.spared(m))continue
     if(!m.alert)this.stale=true
-    m.alert=Math.max(m.alert,20);m.drawn=1;m.tx=sp.x+(this.random()-.5)*4;m.tz=sp.z+(this.random()-.5)*4;delete m.meal
+    m.alert=Math.max(m.alert,20);m.drawn=1;this.beckon(m,sp,4);delete m.meal
    }
   }
  }
