@@ -24,16 +24,19 @@ Which of the three a walker is goes by its id, so it is the same for every frien
 1. **One more branch in every shader.** `patchHeat` in `src/heatShade.ts` adds a temperature to the shader chunks that all materials share, behind a switch that is one number for all of them. No material is swapped and no light changes, so nothing has to be compiled when a camera comes on.
 2. **The scene is drawn once**, small, in place of the normal picture (`ThermalView` in `src/thermalView.ts`): 480 rows for the Grackle and 288 for the imager, whose screen shows the middle 225 or so. An upright phone gets more rows, because the screen is a smaller part of its height. There is no shadow pass, no mirror pass and no bloom.
 3. **One pass over the screen** makes a sensor's picture of that: smooth enlargement, the palette, noise, a little gain and faint rows. It is a new picture 30 times a second.
+4. **It wakes.** For the first quarter of a second it is black, then noise, then the street. The imager's glass is dark on its way up and down.
+
+**Nothing but bodies, fires and engines may be bone coloured or amber.** Two things keep the city slate. The temperatures in `src/heatShade.ts` stay close to the street's, tree trunks, window panes, lamps and the feet of walls too. And the gain takes no less than 1.12 times the paving's temperature for the middle of the picture, or a black sky would draw a warm road at dusk up into the colours of a body.
 
 Walls and roofs hide bodies because they are drawn in front of them. Glass is opaque and mirrors the cold sky. The Drowned lie under the water. Smoke, rain, lamps, signs and the beams of searchlights are left out. Fires, muzzle flashes, running engines, warm tyres and burnt-out wrecks are warm.
 
-From the Grackle bodies show to 300 m on every quality setting: `sees` in `src/sim.ts` keeps that many of them awake and `Company.reach` draws them. A friend who joined somebody else's run knows only of those within 220 m, as with everything else.
+From the Grackle bodies show to 300 m on every quality setting: `sees` in `src/sim.ts` keeps that many of them awake and `Company.reach` draws them. A friend who joined somebody else's run is sent the infected within 220 m, and within 300 m while they fly with the camera on (`snapshot` in `src/ats/together.ts`), but never more than the nearest 220.
 
 When it goes off, the small picture's memory is given back.
 
 ## The imager
 
-- **Battery.** `item.ammo` is the charge in per cent, in steps of 5, and `Player.lens.spent` the seconds since the last step. Two pages of a shared run would otherwise differ in every frame. 120 s of looking empties it, and 90 s in a seat with a motor or beside a powered pad fills it.
+- **Battery.** `item.ammo` is the charge in per cent, in steps of 5, and `Player.lens.spent` the seconds since the last step. Two pages of a shared run would otherwise differ in every frame. 120 s of looking empties it, and 90 s in a seat with a motor or beside a powered pad fills it. It never fills at the eye, or a flat one would come on and go out again for as long as it is held up.
 - **Up to the eye.** `CameraFocus` raises it in 0.35 s. The screen on the model never shows anybody (`src/imagerScreen.ts`). The real picture takes over when the hood is at the eye, and `sensor` in `src/ui.ts` writes on it.
 - **Not a weapon.** Caches, loose rounds and the search of the pockets take no notice of it.
 
@@ -60,4 +63,4 @@ In an older save the Grackle's kit stays where it was, and the two imagers are p
 
 - `tests/thermal.test.ts`: warmth, battery, places, saves and shared runs.
 - `tests/thermal-view.test.ts` and `tests/imager.test.ts`: the picture's target and the model in the hands. `tests/focus.test.ts` has the raising and the steps.
-- `node bench/thermal.mjs <dist> <out> <Low|Medium|High|Ultra> <scenes>` draws any scene by eye and through a camera, lists every shader made by switching, and compares the picture by eye before and after.
+- `node bench/thermal.mjs <dist> <out> <Low|Medium|High|Ultra> <scenes>` draws any scene by eye and through a camera, lists every shader made by switching, and compares the picture by eye before and after. `glow` in place of a scene measures how much of the picture is bone coloured or amber in 240 places with nobody there.

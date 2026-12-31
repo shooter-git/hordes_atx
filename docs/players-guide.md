@@ -154,7 +154,7 @@ A camera like the ones firefighters carry. There are two in the city, in every r
 - **Not all of them:** about a third of the walkers turned not long ago, and they glow, as every runner does. Another third are lukewarm. The rest are a degree or two warmer than the street. You find those only if you look closely, so a street that looks empty may not be. The Drowned are as cold as the lake.
 - **What stops it:** walls, roofs, glass and water.
 - **The time of day:** streets and walls hold the sun's heat into the evening. The picture is clearest late at night.
-- **The battery:** two minutes of looking. It fills in a minute and a half in any seat of a vehicle with a motor, or beside a charging pad that has power. When it is flat the screen goes dark.
+- **The battery:** two minutes of looking. It fills in a minute and a half in any seat of a vehicle with a motor, or beside a charging pad that has power, but not while it is at your eye. When it is flat the screen goes dark.
 - **The price:** you walk slowly, you see nothing beside the screen, and they still see you. You can shove with it in your hands, and it comes down when one of them grabs you.
 
 ## How the horde behaves

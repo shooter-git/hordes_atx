@@ -7,7 +7,7 @@ import { low, Teacher } from '../src/goals'
 import { outageHour } from '../src/gridPower'
 import { joinStart } from '../src/opening'
 import { destitute, pocket, search } from '../src/scavenge'
-import { createSim, kitName, kits, lobbyY, seats, weapons, type Command, type Kind, type Setup, type Sfx, type Simulation, type Vehicle } from '../src/sim'
+import { createSim, kitName, kits, lobbyY, seats, weapons, type Command, type Kind, type Setup, type Sfx, Simulation, type Vehicle } from '../src/sim'
 import { born, cooling, heats, imager, surroundings, warmth } from '../src/thermal'
 import { fatten, thin } from '../src/checkpoint'
 import type { World } from '../src/world'
@@ -262,6 +262,30 @@ test('a charging pad fills it while the pad has power', async () => {
   assert.equal(own().ammo, 55)
 })
 
+test('held to the eye beside a pad it goes flat once, says how it charges, and stays dark until it is lowered', async () => {
+  const { sim, p, own } = await street()
+  sim.chargers = [{ x: p.x + 2, y: p.y, z: p.z, name: 'Pad', grid: true }]
+  own().ammo = 5
+  let notes: string[] = [],
+    clicks = 0,
+    lit = 0
+  for (let i = 0; i < 60 * 60; i++) {
+    for (const e of sim.step({ p: look })) {
+      if (e.name.startsWith('Note:')) notes.push(e.name)
+      if (e.type === 'reload') clicks++
+    }
+    if (sim.looking(p)) lit++
+  }
+  assert.deepEqual(notes, ['Note:The thermal imager is flat. It charges once you lower it'])
+  assert.deepEqual([clicks, own().ammo], [1, 0])
+  assert.ok(Math.abs(lit / 60 - 6) < 0.1, String(lit))
+  notes = []
+  for (let i = 0; i < 60 * 9.1; i++) notes.push(...sim.step({ p: {} }).filter((e) => e.name.startsWith('Note:')).map((e) => e.name))
+  assert.deepEqual([own().ammo, notes.length], [10, 0])
+  sim.step({ p: look })
+  assert.ok(sim.looking(p))
+})
+
 test('it comes down for a grip, a shove and a fall, and goes up again', async () => {
   const { sim, s, p, run, own } = await street(['q'])
   s.players.q.x = 300
@@ -510,13 +534,17 @@ test('an older save gains them once, and one that was taken does not come back',
   assert.deepEqual(found(sim).map((a) => a.id), ['find:imager-mlk'])
 })
 
-test('nothing else in a run is any different for them', { timeout: 600000 }, async () => {
-  const runs = []
-  for (const with_ of [true, false]) {
+test('nothing else in a run is any different for them', { timeout: 600000 }, async (t) => {
+  const runs = [],
+    way = Simulation.prototype as unknown as { placeImagers(): void },
+    { placeImagers } = way
+  t.after(() => (way.placeImagers = placeImagers))
+  for (const laid of [true, false]) {
+    // Not taken away afterwards, but never put down: that is what could upset the dice.
+    if (!laid) way.placeImagers = () => {}
     const sim = await createSim(world, ['p'], 'runner', { start: joinStart('congress', 41), horde: 'heavy' }),
       s = sim.state
-    assert.equal(found(sim).length, 2)
-    if (!with_) s.pickups = s.pickups.filter((a) => a.name !== imager.name)
+    assert.equal(found(sim).length, laid ? 2 : 0)
     for (let i = 0; i < 900; i++) sim.step({ p: { forward: 1, yaw: i * 0.004, fire: i % 40 === 0 } })
     runs.push(JSON.stringify({ ...s, pickups: s.pickups.filter((a) => a.name !== imager.name) }))
   }
@@ -562,4 +590,28 @@ test('on both pages of a shared run it runs down and fills in step, and a pistol
   assert.equal(ben().vehicle, v.id)
   assert.ok(ben().gear[1].ammo >= at + 10)
   assert.equal(ben().gear[1].ammo, ann.s.players.p2.gear[1].ammo)
+})
+
+test('a friend at the controls in somebody else’s run is sent bodies as far out as their thermal camera shows them', { timeout: 600000 }, async () => {
+  const room = await Room.of('Ann', 'Ben'),
+    ann = room.at('p1'),
+    v = ann.s.vehicles.find((a) => a.name === 'Grackle')!,
+    q = ann.s.players.p2
+  ann.s.infiltration = false
+  Object.assign(v, { x: 0, z: 300, y: 120, driver: 'p2' })
+  Object.assign(v.air!, { landed: false, battery: 1, kits: { thermal: true }, thermal: false })
+  Object.assign(q, { vehicle: v.id, x: 0, z: 300, y: 120 })
+  await room.go(60)
+  assert.equal(room.at('p2').p.vehicle, v.id)
+  // They came after the whole city was sent, so only a snapshot can bring them.
+  const near = ann.sim.spawn(ann.sim.free(0, 480), '', 'runner'),
+    far = ann.sim.spawn(ann.sim.free(0, 550), '', 'runner'),
+    has = (m: { id: string }) => room.at('p2').s.zombies.some((a) => a.id === m.id)
+  for (const m of [near, far]) m.stun = 600
+  assert.ok(Math.hypot(far.x - v.x, far.z - v.z) > 230)
+  await room.go(60)
+  assert.deepEqual([has(near), has(far)], [true, false])
+  for (const page of [ann, room.at('p2')]) page.s.vehicles.find((a) => a.id === v.id)!.air!.thermal = true
+  await room.go(60)
+  assert.deepEqual([has(near), has(far)], [true, true])
 })
