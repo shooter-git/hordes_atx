@@ -168,6 +168,8 @@ const limits = {
   'Ammo cache': street, 'Propane tank': plain, 'Road sign': plain, Guitar: plain,
   M249: plain, Grackle: { full: 60000, low: 9000 }, Paramotor: { full: 34000, low: 6000 },
   'Supply crate': street, 'Mariachi speaker': fitted, 'Charging pad': { full: 16000, low: 1800 }, 'Thermal imager': { full: 24000, low: 3400 }, 'Street entrance': { full: 16000, low: 1400 },
+  // Their open case, and the pair as it is worn: an item of its own until add.mjs joins the two.
+  'Night vision goggles': { full: 6900, low: 1300 }, 'Night vision goggles+tubes': { full: 5100, low: 900 },
 }
 for (const name of ['Flamethrower', 'Searchlight', 'Siren', 'Thermite rack', 'Thermite grenade', 'Cargo winch', 'Flight battery', 'Thermal camera', 'Loudspeaker', 'Flare rack', 'Fuel can', 'Spray boom', 'Grackle prop', 'Paramotor prop']) limits[name] = fitted
 const files = readdirSync(raw).filter((f) => f.endsWith('.npz')).sort()
