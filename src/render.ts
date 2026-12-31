@@ -310,9 +310,9 @@ export class GameView {
   get gloom() {
     return this.gloomy
   }
-  /** Too much light for the goggles over the eyes. */
+  /** Too much light for the goggles over the eyes: by day, at dusk, in fog under street lamps, which alone are not enough. */
   get washed() {
-    return this.goggled && this.night.wash > 0.6
+    return this.goggled && this.night.wash > 0.8
   }
   // What the light of the night is already turned up from high up, how deep the eye is in a parking deck, and the power there.
   private high = 1
