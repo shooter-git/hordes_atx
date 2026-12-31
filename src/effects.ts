@@ -10,7 +10,7 @@ import { headOf } from './headZone'
 import { flareGun, fromHand, type Leaves } from './flight'
 import { caseCaps, chip, chipCaps, Litter, spent } from './litter'
 import { bleed, stain } from './bleed'
-import { launcher } from './launchers'
+import { backBlast, launcher } from './launchers'
 import { lampOn } from './darkness'
 import { fire, glow, look, noise, Puffs, turn, type Puff } from './puffs'
 import { mark, pools, Scars } from './scars'
@@ -410,14 +410,19 @@ export class Effects extends T.Group {
   private launched(name: string, q: Player, mine: boolean, at: T.Vector3, dir: T.Vector3, city: Downtown, room?: T.Mesh) {
     const s = this.stand!, indoors = !!s.p.inside, wind = indoors ? 0 : 1, back = dir.clone().negate(), end = at.clone().addScaledVector(back, tubes[name])
     // The eye is about above the grip, a little ahead of the open end.
-    const clear = Math.max(0.3, s.sim.rear(q).clear - 0.4), free = clear / 6.6, side = V(-dir.z, 0, dir.x).normalize(), over = side.clone().cross(dir)
+    const rear = s.sim.rear(q), clear = Math.max(0.3, rear.clear - 0.4), free = clear / 6.6, side = V(-dir.z, 0, dir.x).normalize(), over = side.clone().cross(dir)
     const ground = this.floor(end.x, end.y, end.z), low = end.y - ground < 3
     // It lights the street from behind whoever fired, and never bleaches their hands.
     const lamp = Math.min(2.8, clear * 0.7)
     this.flare(end.clone().addScaledVector(back, lamp).add(V(0, 0.2, 0)), 0xffb070, mine ? 70 : 90, 10)
     this.shake = Math.max(this.shake, mine ? 0.6 : 0.6 / Math.max(1, dist(q, s.p) / 4))
-    this.puffs.emit(0xffd9a0, { ...at, size: mine ? 0.95 : 1.2, life: 0.06, look: look.star, mode: glow, roll: turn(), r: 2, g: 2, b: 2 })
-    this.puffs.emit(0xffb878, { ...at.clone().addScaledVector(dir, 0.3), size: mine ? 1.7 : 3, life: 0.1, look: look.glow, mode: glow, alpha: mine ? 0.32 : 0.5 })
+    // A few uneven tongues of it, from white to orange.
+    this.spray(mine ? 4 : 6, flames, (i) => {
+      const k = 4 + 11 * Math.random(), v = dir.clone().multiplyScalar(k).addScaledVector(side, wobble(3)).addScaledVector(over, wobble(3))
+      return { ...at.clone().addScaledVector(dir, 0.1 + 0.09 * i), vx: v.x, vy: v.y, vz: v.z, size: (mine ? 0.12 : 0.3) * (0.7 + 0.8 * Math.random()), grow: 4, life: 0.035 + 0.04 * Math.random(), look: look.smoke + (i % 3), mode: fire, drag: 6, roll: turn(), spin: wobble(4) }
+    })
+    // Ahead of the mouth and no wider than that, or it would lie over the shooter's hands.
+    this.puffs.emit(0xffb878, { ...at.clone().addScaledVector(dir, mine ? 0.7 : 0.3), size: mine ? 0.9 : 3, life: 0.07, look: look.glow, mode: glow, alpha: mine ? 0.3 : 0.5 })
     // A ring of smoke round the mouth, thrown wide of the line.
     this.spray(11, 0xd6d1c7, (i) => {
       const a = i * 0.571 + wobble(0.3), out = side.clone().multiplyScalar(Math.cos(a)).addScaledVector(over, Math.sin(a)), k = 3 + 1.6 * Math.random(), on = 4 * Math.random()
@@ -449,6 +454,25 @@ export class Effects extends T.Group {
         return { x, y: ground + 0.35, z, vx: Math.cos(a) * k + (feet ? 0 : flat.x * 6 * free), vy: feet ? 0.3 : 0.9 + 1.3 * Math.random(), vz: Math.sin(a) * k + (feet ? 0 : flat.z * 6 * free), size: feet ? 0.28 : 0.45, grow: feet ? 3 : 4.2, life: (feet ? 0.5 : 1.5) + (feet ? 0.5 : 1.2) * Math.random(), look: look.smoke + (i % 3), alpha: feet ? 0.28 : 0.42, drag: 2.8, roll: turn(), spin: wobble(1), wind, rise: 0.06, floor: ground }
       })
       this.scraps(V(end.x + flat.x, ground + 0.1, end.z + flat.z), 7, 5 * free + 1, under.chip, 0.03, flat.setY(0.5))
+    }
+    // In a room, or with a wall at their back, whoever fires has it come past them
+    // on both sides, and the ceiling lets go of its dust.
+    if (mine && (indoors || rear.wall < backBlast.wall)) {
+      const eye = s.camera.position
+      for (const wait of [0.05, 0.16, 0.3]) this.after(wait, () => this.spray(8, [0xcfc9bd, 0xb7afa1, 0xa0988b], (i) => {
+        const aside = side.clone().multiplyScalar((i % 2 ? 1 : -1) * (0.75 + 0.7 * Math.random())), k = 5 + 5 * Math.random()
+        return { ...eye.clone().addScaledVector(back, 0.3).add(aside).add(V(0, 0.2 + wobble(0.8), 0)), vx: dir.x * k + aside.x, vy: dir.y * k + wobble(0.5), vz: dir.z * k + aside.z, size: 0.5, grow: 3.4, life: 0.8 + 0.7 * Math.random(), look: look.smoke + (i % 3), alpha: 0.34, drag: 2.6, roll: turn(), spin: wobble(1), wind, rise: 0.05 }
+      }))
+      if (room) {
+        this.ray.set(eye, V(0, 1, 0))
+        this.ray.far = 7
+        const top = this.ray.intersectObject(room, false)[0]?.point.y
+        if (top) this.after(0.08, () => {
+          const over = () => ({ x: eye.x + dir.x * 2.4 + wobble(2.6), y: top - 0.06, z: eye.z + dir.z * 2.4 + wobble(2.6) })
+          this.spray(12, struck.plaster.dust, (i) => ({ ...over(), vx: wobble(0.3), vy: -0.7 - Math.random(), vz: wobble(0.3), size: 0.26, grow: 3.2, life: 1.3 + Math.random(), look: i % 3 ? look.smoke + (i % 3) : look.grit, alpha: 0.4, drag: 0.8, fall: 1.6, roll: turn(), spin: wobble(0.8) }))
+          for (let i = 0; i < 3; i++) this.scraps(V(over().x, top - 0.08, over().z), 3, 0.7, struck.plaster.chip, 0.022, V(0, -1, 0))
+        })
+      }
     }
     // Somebody else's spent tube, from about where they let go of it.
     if (!mine && weapons[name].single)
@@ -572,7 +596,9 @@ export class Effects extends T.Group {
     const glare = Math.min(0.3 + 0.012 * far, 0.12 * far)
     this.puffs.now(0xff9c48, { ...tail, size: glare * 2.4, look: look.glow, mode: glow, alpha: 0.8 })
     this.puffs.now(0xfff0d8, { ...tail, size: glare, look: look.glow, mode: glow, r: 2.5, g: 2.5, b: 2.5 })
-    this.puffs.line(0xffb866, tail.clone().addScaledVector(way, -1.7), tail, 0.17, 0.9)
+    // No longer than its way so far, or it would lie over the tube it has just left.
+    const long = Math.min(1.7, far - 1.3)
+    if (long > 0) this.puffs.line(0xffb866, tail.clone().addScaledVector(way, -long), tail, 0.17, 0.9)
     this.sparks(tail, 1.4, 4, [0xffd890, 0xff9a40], 0.4)
     this.flare(tail, 0xffa860, 36, 10)
     let r = this.rockets.get(b.id)
@@ -583,10 +609,12 @@ export class Effects extends T.Group {
       const spot = r.at.clone().lerp(tail, d / gone), line = spot.clone().sub(camera.position), away = line.length()
       // Close to the eye it goes at once, so that the shot can be followed. Seen from
       // the side it is one long rope and not a row of balls.
-      const stays = Math.min(1, Math.max(0, (away - 3) / 20)), rope = Math.abs(line.dot(way)) < 0.85 * away
+      // Whoever looks along it has it over what they aimed at: there it is thin, goes
+      // aside and up, and does not hang where the rocket struck.
+      const stays = Math.min(1, Math.max(0, (away - 3) / 20)), rope = Math.abs(line.dot(way)) < 0.85 * away, thin = rope ? 1 : 0.4
       this.puffs.emit(0xdad6cd, {
-        ...spot, ...(rope ? { vx: -0.6 * way.x, vy: wobble(0.1) - 0.6 * way.y, vz: -0.6 * way.z, streak: 4.6 * gap } : { vx: wobble(0.8) - 2 * way.x, vy: wobble(0.6) - 2 * way.y, vz: wobble(0.8) - 2 * way.z, drag: 1.6 }),
-        size: 0.24 + 0.006 * away, grow: 4 + 2 * stays, life: 0.45 + 2.6 * stays * (0.7 + 0.5 * Math.random()), look: look.smoke + Math.floor(Math.random() * 3), alpha: 0.2 + 0.26 * stays, roll: turn(), spin: wobble(0.8), wind: this.stand!.p.inside ? 0 : 1, rise: 0.04,
+        ...spot, ...(rope ? { vx: -0.6 * way.x, vy: wobble(0.1) - 0.6 * way.y, vz: -0.6 * way.z, streak: 4.6 * gap } : { vx: wobble(2.6) - 2 * way.x, vy: 0.9 + wobble(1.2) - 2 * way.y, vz: wobble(2.6) - 2 * way.z, drag: 1.6 }),
+        size: 0.24 + 0.006 * away, grow: 4 + 2 * stays, life: 0.45 + 2.6 * thin * stays * (0.7 + 0.5 * Math.random()), look: look.smoke + Math.floor(Math.random() * 3), alpha: thin * (0.2 + 0.26 * stays), roll: turn(), spin: wobble(0.8), wind: this.stand!.p.inside ? 0 : 1, rise: 0.04,
       })
     }
     r.owed = gone - (d - gap)
@@ -794,7 +822,8 @@ export class Effects extends T.Group {
     // The flash, and the front that runs out ahead of the sound.
     this.puffs.emit(0xfff0d0, { ...at, size: 7 * k, life: 0.09, look: look.star, mode: glow, roll: turn(), r: 2.5, g: 2.5, b: 2.5 })
     this.puffs.emit(0xffb060, { ...at, size: 10 * k, life: 0.2, look: look.glow, mode: glow, alpha: 0.8 })
-    this.puffs.emit(0xfff2dc, { ...at, size: 1.5 * k, grow: 11, life: 0.22, look: look.ring, mode: glow, alpha: 0.09 })
+    // After dark it would stand out like a bubble.
+    this.puffs.emit(0xfff2dc, { ...at, size: 1.5 * k, grow: 11, life: 0.22, look: look.ring, mode: glow, alpha: 0.09 * (1 - 0.85 * this.night) })
     this.scars.stamp(0xffe8c8, { x: e.x, y: ground + 0.05, z: e.z, n: this.slope(e.x, ground, e.z, 1.5), size: 15 * k, from: 0.1, spread: 0.3, life: 0.36, look: mark.ripple, add: 1, alpha: 0.2 })
     // Fire that rolls out, slows against the air and goes to smoke.
     this.spray(16, flames, (i) => {
@@ -861,7 +890,7 @@ export class Effects extends T.Group {
     this.flare(at.clone().addScaledVector(n, 0.8), 0xffc890, 1200 * k * k, 15)
     this.puffs.emit(0xfffaf0, { ...at, size: 8.5 * k, life: 0.07, look: look.star, mode: glow, roll: turn(), r: 3, g: 3, b: 3 })
     this.puffs.emit(0xffc078, { ...at, size: 12 * k, life: 0.15, look: look.glow, mode: glow, alpha: 0.9 })
-    this.puffs.emit(0xfff2dc, { ...at, size: 1.2 * k, grow: 14, life: 0.15, look: look.ring, mode: glow, alpha: 0.07 })
+    this.puffs.emit(0xfff2dc, { ...at, size: 1.2 * k, grow: 14, life: 0.15, look: look.ring, mode: glow, alpha: 0.07 * (1 - 0.85 * this.night) })
     if (low) this.scars.stamp(0xffe8c8, { x: e.x, y: ground + 0.05, z: e.z, n: this.slope(e.x, ground, e.z, 1.5), size: 17 * k, from: 0.08, spread: 0.24, life: 0.3, look: mark.ripple, add: 1, alpha: 0.2 })
     // Anywhere on the side it came from.
     const away = (up: number) => {
