@@ -42,6 +42,13 @@ async function frames(page: Page, count: number) {
   }, count)
 }
 
+// After dark one more button is up: the lamp's, in its longest words.
+async function lampUp(page: Page) {
+  await page.evaluate(() => { atx.sim.state.hours = 22 })
+  await expect(page.locator('#touch .lamp')).toHaveText('Lamp out')
+  await expect(page.locator('#touch .lamp')).toBeVisible()
+}
+
 async function capture(page: Page, info: TestInfo, file: string) {
   await page.screenshot({path: info.outputPath(file)})
 }
@@ -471,13 +478,14 @@ test.describe('touch', () => {
     }
     await page.locator('.list button').first().tap()
     await expect(page.locator('#stick')).toBeVisible()
+    await lampUp(page)
     for (const [width,height] of [[320,568],[390,844],[768,1024],[568,320],[740,360],[844,390]]) {
       await page.setViewportSize({width,height})
       await frames(page,2)
       const errors = await page.evaluate(() => {
         const nodes = [...document.querySelectorAll<HTMLElement>('#touch button,#stick,#top,#health,#ammo,#heading,#prompt,#lesson,#bearing')]
           .filter(el => el.offsetWidth)
-        const bad:string[] = []
+        const bad:string[] = nodes.some(el => el.matches('.lamp')) ? [] : ['no lamp']
         for (const [i,a] of nodes.entries()) {
           const r=a.getBoundingClientRect()
           if (r.top<0 || r.left<0 || r.bottom>innerHeight+.1 || r.right>innerWidth+.1) bad.push(a.id||a.className)
@@ -490,7 +498,7 @@ test.describe('touch', () => {
         return bad
       })
       expect(errors, width + ' × ' + height).toEqual([])
-      if (width===390) await capture(page, info, 'portrait.png')
+      if (width===390 || width===568) await capture(page, info, width===390 ? 'portrait.png' : 'landscape.png')
     }
     await page.locator('#touch .pause').tap()
     await page.locator('#save').tap()
@@ -563,13 +571,14 @@ test.describe('touch', () => {
     await touch('touchEnd')
     await expect(page.locator('#touch .use')).toBeVisible()
     await capture(page, info, 'driving-kit.png')
+    await lampUp(page)
     for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [568, 320], [740, 360], [844, 390]]) {
       await page.setViewportSize({width, height})
       await frames(page, 2)
       const errors = await page.evaluate(() => {
         const nodes = [...document.querySelectorAll<HTMLElement>('#touch button,#stick,#top,#health,#ammo,#heading,#prompt,#lesson,#bearing')]
           .filter(el => el.offsetWidth)
-        const bad: string[] = []
+        const bad: string[] = nodes.some(el => el.matches('.lamp')) ? [] : ['no lamp']
         for (const [i, a] of nodes.entries()) {
           const r = a.getBoundingClientRect()
           if (r.top < 0 || r.left < 0 || r.bottom > innerHeight + .1 || r.right > innerWidth + .1) bad.push(a.id || a.className)
@@ -582,7 +591,7 @@ test.describe('touch', () => {
         return bad
       })
       expect(errors, width + ' × ' + height).toEqual([])
-      if (width === 390) await capture(page, info, 'driving-portrait.png')
+      if (width === 390 || width === 568) await capture(page, info, width === 390 ? 'driving-portrait.png' : 'driving-landscape.png')
     }
     await fit({}, '')
     await expect(fire).toBeHidden()
