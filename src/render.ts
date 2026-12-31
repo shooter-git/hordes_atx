@@ -761,6 +761,9 @@ export class GameView {
         this.city.water.update(this.quality, this.elapsed, this.camera.position)
         return this.city.cull(this.camera, this.quality, false, nowhere)
       }
+      // Asked for here, before the street is culled: later, what throws a
+      // shadow from behind the eye would be missing from it.
+      if (this.sensor.on) this.sun.shadow.needsUpdate = true
       const shadow = this.sun.castShadow
         ? this.streetShadow.prepare(this.sun, this.city, this.city.revision)
         : undefined
@@ -786,7 +789,6 @@ export class GameView {
       this.sensor.release()
       if (!this.goggled) this.night.release()
       this.background.invalidate()
-      this.sun.shadow.needsUpdate = true
       this.city.water.forget()
     }
     r.info.reset()

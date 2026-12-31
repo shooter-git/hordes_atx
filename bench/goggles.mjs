@@ -6,7 +6,8 @@
 // seen:street-dark (how far a body stands out, by distance and by way of
 // seeing); shots:street-dark-Rifle (held on for a second: frames 0, 1, 3, 6 and
 // 12, in the goggles and with the lamp out); comfort (every weapon at its full
-// rate for three seconds: how often the picture changes); down:street-dark (the
+// rate for three seconds: how often the picture changes), or one place of it
+// (comfort:street-dark, comfort:street-dark-goggles); down:street-dark (the
 // goggles coming down and going up, frame by frame); switch (the shaders and the
 // picture before, during and after); cost (time a frame, standing and moving);
 // thermal:street-dark (beside the picture of the thermal imager). PHONE=1 draws
@@ -368,10 +369,10 @@ for (const w of want.split(',')) {
         }, [place, light, tail, how])
         for (const [i, d, o, k] of r) { await save(`shots-${rest}-${how}-${String(i).padStart(2, '0')}`, d); console.log(w, how, i, JSON.stringify(o), k) }
       }
-    } else if (w === 'comfort') {
+    } else if (w === 'comfort' || task === 'comfort') {
       const list = [['Rifle', 0.115], ['Pistol', 0.22], ['Shotgun', 0.81], ['Double-barrel', 0.18], ['Scoped rifle', 0.94], ['Revolver', 0.42], ['Lever-action', 0.6], ['Flare gun', 0.5], ['Rocket launcher', 0.9, 14], ['Bazooka', 1.2, 14], ['Pipe bomb', 1.15, 9], ['Fireworks', 0.88, 12], ['Molotov', 1.02, 12]]
-      for (const [place, light] of [['street', 'dark'], ['street', 'night'], ['garage', 'dark']])
-        for (const how of ['goggles', 'out'])
+      for (const [place, light] of task ? [rest.split('-')] : [['street', 'dark'], ['street', 'night'], ['garage', 'dark']])
+        for (const how of tail ? [tail] : ['goggles', 'out'])
           for (const [item, delay, far] of list) {
             const r = await p.evaluate(([a, l, how, item, delay, far]) => {
               set(a, l, item, 20)
