@@ -37,9 +37,13 @@ export class Line {
   /** `since`: seconds into the time between two, so that all who get ten a second get them with the same picture. */
   constructor(private since = 0) {}
 
-  /** Whether a snapshot is due with this picture, `dt` after the one before. */
-  due(now: number, dt: number) {
-    this.since += dt
+  /**
+   * Whether a snapshot is due with this picture, `passed` after the one before.
+   * `now` is the clock's: by the game's own time, which stands still while a
+   * picture takes long, a line looks quicker than it can ever be again.
+   */
+  due(now: number, passed: number) {
+    this.since += passed
     if (this.since < this.every) return false
     if (this.tells && this.away.length && now - this.away[0].at > this.best + stuck && now - this.last < lost) return false
     this.since %= this.every
@@ -53,17 +57,21 @@ export class Line {
     if (this.away.length > 60) this.away.shift()
   }
 
-  /** The one of this tick is the newest they have. */
-  came(tick: number, now: number) {
+  /**
+   * The one of this tick is the newest they have. The word of it may have lain
+   * here for up to `waited` seconds, while this page was at work on a picture:
+   * that is not the line's doing.
+   */
+  came(tick: number, now: number, waited = 0) {
     this.tells = true
     const one = this.away.find((a) => a.tick === tick)
     this.away = this.away.filter((a) => a.tick > tick)
     if (!one) return
-    const took = now - one.at
     this.trips = this.trips.filter((a) => now - a.at < memory)
-    this.trips.push({ at: now, took })
+    this.trips.push({ at: now, took: now - one.at })
+    const took = Math.max(this.best, now - one.at - waited),
+      over = took - this.best
     this.took += (took - this.took) * (this.took ? 0.2 : 1)
-    const over = took - this.best
     if (over > crowded) this.every = Math.min(widest, this.every * (1 + Math.min(0.25, (over - crowded) / 1.5)))
     else if (over < free) this.every = Math.max(usual, this.every * 0.985)
   }

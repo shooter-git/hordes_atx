@@ -30,13 +30,16 @@ import {
   extraOf,
   held,
   packCommand,
+  packFar,
   packZombies,
   takeBeast,
   type Extra,
+  type Far,
   type Packed,
   type Record,
   serial,
   unpackCommand,
+  unpackFar,
   unpackZombies,
 } from './wire'
 
@@ -68,7 +71,7 @@ type Input = { s: number; c: Packed[]; k?: number }
 type Part = [copy: number, at: number, of: number, text: string]
 type Snapshot = {
   a: number
-  hd: { t: number; h: number; sp: number; st: number; w: boolean; r: number; wv: number; nw: number; inf: boolean; sk?: number; out?: number; tr?: number; pc?: Pick<Pace, 'lull' | 'spared' | 'herd'>; id?: string; kp?: number; at?: number; fp?: number; sec: [number, number][]; si: NonNullable<Simulation['state']['sightings']>; b?: Part }
+  hd: { t: number; h: number; sp: number; st: number; w: boolean; r: number; wv: number; nw: number; inf: boolean; sk?: number; out?: number; tr?: number; pc?: Pick<Pace, 'lull' | 'spared' | 'herd'>; id?: string; kp?: number; at?: number; fp?: number; fr?: string; sec: [number, number][]; si: NonNullable<Simulation['state']['sightings']>; b?: Part }
   // Round where it is, and how far off it has all of the living and all of the bodies.
   c: number[]
   p: Player[]
@@ -91,10 +94,23 @@ type Snapshot = {
 // 16 KB). About 100 KB a second to each of the others at most.
 const reach = 220
 const crowd = 220
+// There is seldom room for more than the nearest hundred or so. Where the others
+// are, out to this far, is told of so many with each snapshot, in turn: left
+// standing where they were last seen, they would be much nearer all at once.
+// Of those that fell, for so long (seconds).
+const distant = 320
+const turns = 36
+const fallen = 10
+// What is known of one of them holds for so long, and what it can take till the rest is told.
+const holds = 10
+// Nobody that far off is drawn going faster than this (metres a second).
+const quick = 8
+const usualHp = 90
 // Bodies that have lain this long (seconds) come after the living, and are gone after so long (src/sim.ts).
 const lain = 3
 const life = 240
 const largest = 12_000
+const spare = (turns / 3) * 40 + 8
 // The whole run goes to each of the others in pieces of this many characters,
 // one with every snapshot, and in the largest that fit when it changes hands.
 // To someone who gets few snapshots it goes in larger ones, or a copy would take
@@ -122,6 +138,8 @@ const farther = 0.6
 const fastest = 60
 const afoot = 16
 const riders = new Set(['spire', 'drowned'])
+// These are nothing without what only a full record tells.
+const common = new Set(['shambler', 'runner', 'crawler', 'heavy'])
 // Once the line falls silent, whoever runs at somebody is looked at for whether
 // they see them: only those this near, as nobody further off gets there in time,
 // and so many in one picture, or that picture would be a long one.
@@ -134,6 +152,8 @@ const slow = 0.3
 // Two computers' clocks run apart by up to so much of the time: over an evening
 // that would look like a slow line, so the quickest there was is forgotten as fast.
 const astray = 1e-4
+// What a shot does here it does for the owner with the same command, give or take so many ticks.
+const doubt = 8
 // A correction larger than this (metres) is made at once, not eased in.
 const jump = 2
 const tick = 1 / 60
@@ -151,7 +171,12 @@ export class Together {
   private dropped = 0
   private brokenCount = 0
   private lines = new Map<string, Line>()
+  // Of those far off, the last one each player was told of.
+  private turn = new Map<string, number>()
   private beat = 0
+  // By the clock: when this page set to work on the last picture, and on the one it is at.
+  private woke = 0
+  private began = 0
   // Everyone else: commands not yet sent, and where they left the player.
   private outbox: Packed[] = []
   private seq = 0
@@ -162,8 +187,15 @@ export class Together {
   // The ticks of the newest that came, and of the first not shown yet.
   private newest?: number
   private unshown = 0
+  // Whether the owner's page has a use for the first of these. One from before
+  // it says no time of its own, and refuses commands that tell of it.
+  private heeds = false
   private targets = new Map<string, Course>()
   private others = new Map<string, Player>()
+  // Those far off: where the owner has them, the seconds left to get there, and when that was heard.
+  private distant = new Map<string, Far & { left: number; at: number }>()
+  // Whom this player has killed here, with the command it was done by.
+  private felled = new Map<string, number>()
   // Vehicles others drive: where the owner last had each, and its way since the time before.
   private cars = new Map<string, Course>()
   // How many more of the infected may be looked at with this picture (`runOn`).
@@ -283,6 +315,7 @@ export class Together {
       else this.unshown = t
       this.latest = snap
       this.newest = t
+      this.heeds = snap.hd.at !== undefined
       if (snap.hd.at !== undefined) {
         const at = performance.now() / 1000,
           took = at - snap.hd.at / 1000
@@ -340,7 +373,7 @@ export class Together {
     if (this.owns()) {
       // Whoever has put their page away sees nothing, late or not.
       const known = [...this.lines]
-        .map(([id, l]) => [id, l.behind(this.now)] as const)
+        .map(([id, l]) => [id, l.behind(seconds())] as const)
         .filter(([id, behind]) => behind && this.present(id) && !this.mates.get(id)?.away)
         .sort((a, b) => b[1] - a[1])[0]
       if (!known) return ''
@@ -362,7 +395,7 @@ export class Together {
     const f = (n: number, d = 1) => n.toFixed(d),
       here = `${f(this.pictures.rate, 0)} pictures/s here`
     if (!this.owns()) return { line: `friend, ${f(this.late, 2)} s behind, ${this.apart ? f(1 / this.apart) : '-'} snapshots/s, host ${this.hosts ?? '-'} pictures/s, ${here}` }
-    return { line: `host, ${here}` + [...this.lines.values()].map((l) => `, friend ${l.tells ? f(l.behind(this.now), 2) : '-'} s behind, ${f(1 / l.every)} snapshots/s`).join('') }
+    return { line: `host, ${here}` + [...this.lines.values()].map((l) => `, friend ${l.tells ? f(l.behind(seconds()), 2) : '-'} s behind, ${f(1 / l.every)} snapshots/s`).join('') }
   }
   // How old what stands on this screen is, on the whole; 0 while nothing tells.
   private get late() {
@@ -550,6 +583,7 @@ export class Together {
   commands(sim: Simulation, local: string, command: Command): { [id: string]: Command | Command[] } {
     if (sim !== this.sim || !this.run || this.run.ended) return { [local]: command }
     if (this.owns()) {
+      this.began ||= seconds()
       const all: { [id: string]: Command | Command[] } = { [local]: command }
       for (const [id, q] of this.queues) {
         const p = sim.state.players[id]
@@ -579,8 +613,11 @@ export class Together {
     return { [local]: command }
   }
 
-  /** Once a frame, after its ticks: sends, receives and corrects. */
-  frame(sim: Simulation, local: string, events: Sfx[], dt: number) {
+  /**
+   * Once a frame, after its ticks: sends, receives and corrects. `passed`: how
+   * long it really took, where `dt` is held down for the sake of what is drawn.
+   */
+  frame(sim: Simulation, local: string, events: Sfx[], dt: number, passed = dt) {
     if (sim !== this.sim || !this.run || this.run.ended) return
     document.documentElement.classList.toggle('atx-guest', !this.owns())
     this.now += dt
@@ -591,8 +628,10 @@ export class Together {
         this.dropped += 1000
         this.events.splice(0, 1000)
       }
-      this.snapshots(sim, local, dt)
-      this.beat = (this.beat + dt) % usual
+      this.woke = this.began || seconds()
+      this.began = 0
+      this.snapshots(sim, local, passed)
+      this.beat = (this.beat + passed) % usual
       this.share(sim)
       // The others hear of the victory from the snapshots: a few more of them first.
       if (sim.state.won && (!this.shared || (this.over += dt) > 1)) void this.end()
@@ -605,6 +644,13 @@ export class Together {
       this.firstUnsent += this.outbox.length
       this.outbox = []
     }
+    for (const e of events)
+      if (e.type === 'hit' && e.kill && e.by === local) {
+        this.felled.set(e.id, this.seq)
+        const m = sim.state.zombies.find((m) => m.id === e.id),
+          course = this.targets.get(e.id)
+        if (m && course) Object.assign(course, pose(m), { still: true })
+      }
     // The puppet's step made this player's own sounds; the world's come from the owner.
     const mine = new Set([local, sim.state.players[local]?.vehicle || local])
     for (let i = events.length - 1; i >= 0; i--) if (!mine.has(events[i].id)) events.splice(i, 1)
@@ -618,7 +664,7 @@ export class Together {
   private answer(c: Packed[]) {
     const { newest } = this,
       { session } = this.portal
-    session.send('in', { s: this.firstUnsent, c, ...(newest === undefined || session.answers === false ? {} : { k: newest }) }, this.run!.owner)
+    session.send('in', { s: this.firstUnsent, c, ...(newest === undefined || !this.heeds || session.answers === false ? {} : { k: newest }) }, this.run!.owner)
   }
 
   // Pictures a second, taken over two seconds.
@@ -657,7 +703,7 @@ export class Together {
 
   private receive(from: string, body: Input) {
     if (!this.owns() || !this.sim?.state.players[from] || !Array.isArray(body?.c)) return
-    if (typeof body.k === 'number') this.line(from).came(body.k, this.now)
+    if (typeof body.k === 'number') this.line(from).came(body.k, seconds(), seconds() - this.woke)
     let q = this.queues.get(from)
     if (!q) this.queues.set(from, (q = { list: [], last: {}, seq: body.s - 1, dry: 0 }))
     body.c.forEach((c, i) => q.list.push({ seq: body.s + i, c: unpackCommand(c) }))
@@ -677,8 +723,8 @@ export class Together {
     return line
   }
 
-  // To each of them if it is time, and to all of them, whatever their line is like, without `dt`.
-  private snapshots(sim: Simulation, local: string, dt?: number) {
+  // To each of them if it is time, and to all of them, whatever their line is like, without `passed`.
+  private snapshots(sim: Simulation, local: string, passed?: number) {
     for (const id of Object.keys(sim.state.players)) {
       if (id === local) continue
       if (!this.present(id)) {
@@ -688,12 +734,12 @@ export class Together {
       }
       // Before anything is counted as sent: what isn't goes with the next.
       const line = this.line(id)
-      if (dt !== undefined && !line.due(this.now, dt)) continue
+      if (passed !== undefined && !line.due(seconds(), passed)) continue
       const since = this.sent.get(id) ?? this.dropped + this.events.length
       const body = this.snapshot(sim, id, this.queues.get(id)?.seq ?? 0, since)
       body.hd.b = this.portion(sim, id, line.every > few ? slab : piece)
       this.sent.set(id, this.dropped + this.events.length)
-      line.left(sim.state.tick, this.now)
+      line.left(sim.state.tick, seconds())
       this.portal.session.send('snap', body as unknown as Json, id)
     }
   }
@@ -786,9 +832,21 @@ export class Together {
     }
     let count = Math.min(crowd, nearest.length)
     let body = build(count)
-    for (let size = JSON.stringify(body).length; size > largest && count > 0; size = JSON.stringify(body).length) {
-      count = Math.floor((count * largest * 0.95) / size)
+    const most = largest - spare
+    for (let size = JSON.stringify(body).length; size > most && count > 0; size = JSON.stringify(body).length) {
+      count = Math.floor((count * most * 0.95) / size)
       body = build(count)
+    }
+    const near = new Set(nearest.slice(0, count).map(([, m]) => m)),
+      rest = within(sim.active ?? s.zombies, distant)
+        .filter((m) => !near.has(m) && !m.inside && !m.roof && (m.hp > 0 || m.dead < fallen))
+        .sort((a, b) => serial(a.id) - serial(b.id))
+    if (rest.length) {
+      const last = this.turn.get(id) ?? -1,
+        from = Math.max(0, rest.findIndex((m) => serial(m.id) > last)),
+        some = [...rest.slice(from), ...rest.slice(0, from)].slice(0, turns)
+      this.turn.set(id, serial(some[some.length - 1].id))
+      body.hd = { ...body.hd, fr: packFar(some, center) }
     }
     return body
   }
@@ -859,6 +917,7 @@ export class Together {
     this.queues.delete(id)
     this.sent.delete(id)
     this.lines.delete(id)
+    this.turn.delete(id)
     this.given.delete(id)
   }
 
@@ -913,7 +972,12 @@ export class Together {
       const fallen = new Map(s.zombies.filter((m) => m.hp <= 0 && !told(m)).map((m) => [m.id, m]))
       s.zombies = s.zombies.filter((m) => this.targets.has(m.id) || (fallen.has(m.id) && dist(m, near) <= near.radius))
       const ids = new Set(s.zombies.map((m) => m.id))
-      for (const r of unpackZombies(zombies)) if (!ids.has(r.id) && !told(r)) s.zombies.push(fallen.get(r.id) ?? body(r, zx[r.id]))
+      for (const old of unpackZombies(zombies)) {
+        // The copy is older than the last word of where those far off are.
+        const at = zx[old.id]?.inside || zx[old.id]?.roof ? undefined : this.distant.get(old.id),
+          r = at ? { ...old, x: at.x, y: at.y, z: at.z } : old
+        if (!ids.has(r.id) && !told(r)) s.zombies.push(fallen.get(r.id) ?? body(r, zx[r.id]))
+      }
       const mine = new Map(s.vehicles.map((v) => [v.id, v]))
       s.vehicles = vehicles.map(known).map((v) => (near.vehicles.has(v.id) ? (mine.get(v.id) ?? v) : v))
       const listed = new Set(s.vehicles.map((v) => v.id))
@@ -1080,10 +1144,26 @@ export class Together {
     for (const r of unpackZombies(snap.z)) {
       seen.add(r.id)
       let m = byId.get(r.id)
+      const shot = this.felled.get(r.id)
       if (!m) {
         m = body(r, snap.zx[r.id])
         s.zombies.push(m)
         byId.set(r.id, m)
+      } else if (shot !== undefined && m.hp <= 0) {
+        // Whoever fell to a shot from here is up in what the owner sends until it
+        // has used that shot too. They don't get up in between, nor fall twice.
+        const { dead, fell } = m
+        if (r.hp <= 0) {
+          dress(m, r, snap.zx[r.id])
+          Object.assign(m, { dead: Math.max(dead + gap, r.dead) }, fell && { fell })
+          if (r.dead > lain) this.felled.delete(r.id)
+        } else if (snap.a < shot + doubt) {
+          m.dead += gap
+          continue
+        } else {
+          this.felled.delete(r.id)
+          dress(m, r, snap.zx[r.id])
+        }
       } else dress(m, r, snap.zx[r.id])
       // An attack is shown that much ahead too, so that whoever is out of reach
       // when the blow falls on their own screen is out of reach for the owner.
@@ -1095,15 +1175,17 @@ export class Together {
       else course.still = true
       this.targets.set(r.id, course)
     }
+    if (hd.fr) this.afar(unpackFar(hd.fr, center).filter((r) => !seen.has(r.id)), s.zombies, byId, snap.a)
     let kept = 0
     for (const m of s.zombies) {
       const lies = m.hp <= 0 && !seen.has(m.id)
       // A body there was no room for lies on where it fell, for as long as one does.
-      if (lies && dist(m, center) <= radius && (m.dead += gap) > life) continue
-      if (seen.has(m.id) || dist(m, center) > (lies ? bodies : radius)) s.zombies[kept++] = m
+      if (lies && (m.dead += gap) > life) continue
+      if (seen.has(m.id) || dist(m, center) > (lies ? bodies : radius) || (!lies && this.distant.has(m.id))) s.zombies[kept++] = m
     }
     s.zombies.length = kept
     for (const id of this.targets.keys()) if (!seen.has(id)) this.targets.delete(id)
+    for (const id of seen) this.distant.delete(id)
     s.pickups = s.pickups.filter((k) => dist(k, center) > reach).concat(snap.k)
     for (const [id, ready] of snap.q) {
       const c = s.caches.find((a) => a.id === id)
@@ -1116,6 +1198,40 @@ export class Together {
     s.shots = s.shots.filter((b) => b.owner === local).concat(snap.s)
     for (const [type, id, name, x, y, z, by, kill, ...spot] of snap.e)
       events.push({ type, id, name, x, y, z, ...(by ? { by } : {}), ...(kill ? { kill: true } : {}), ...(spot.length === 3 ? { spot: spot as [number, number, number] } : {}) } as Sfx)
+  }
+
+  // Those too far off to be told of in full: each goes on to where it is said to
+  // be, in about the time until it is said again.
+  private afar(list: Far[], all: Zombie[], byId: Map<string, Zombie>, ack: number) {
+    for (const r of list) {
+      const m = byId.get(r.id)
+      if (!m) {
+        // One this page has never heard of: the rest of it comes when it is nearer.
+        if (r.up && common.has(r.kind)) all.push(body({ ...r, yaw: 0, hp: usualHp, dead: 0, speed: 0, attack: 0, climb: 0, alert: 0, hit: 0, phase: serial(r.id) % 6 }))
+        continue
+      }
+      const { x, y, z } = r,
+        far = Math.hypot(x - m.x, z - m.z),
+        since = this.now - (this.distant.get(r.id)?.at ?? this.now - 1),
+        left = Math.max(since * 1.1, far / quick)
+      if (!r.up) {
+        if (m.hp > 0) Object.assign(m, { x, y, z, hp: 0, dead: tick })
+        continue
+      }
+      if (m.hp <= 0) {
+        // Hit here, and not where the owner had them.
+        if (ack < (this.felled.get(r.id) ?? -Infinity) + doubt) continue
+        Object.assign(m, { hp: usualHp, dead: 0 })
+        delete m.fell
+        this.felled.delete(r.id)
+      }
+      m.inside = m.roof = ''
+      // Too far to have walked: they were put there, where nobody could see it.
+      const put = far > quick * (1 + since)
+      if (put) Object.assign(m, { x, y, z })
+      m.speed = far > 0.3 && !put ? far / left : 0
+      this.distant.set(r.id, { ...r, left, at: this.now })
+    }
   }
 
   // The balloon you fly. The owner says what has hit it and what is in its
@@ -1217,6 +1333,17 @@ export class Together {
         for (const p of people) stopAt(m, p, course)
       }
     }
+    for (const [id, g] of this.distant) {
+      const m = byId.get(id)
+      if (!m || m.hp <= 0 || this.now - g.at > holds) this.distant.delete(id)
+      else if (g.left > 0) {
+        const part = Math.min(1, dt / g.left),
+          by = { x: (g.x - m.x) * part, y: (g.y - m.y) * part, z: (g.z - m.z) * part }
+        if (m.speed) m.yaw = Math.atan2(by.x, -by.z)
+        shift(m, by)
+        if ((g.left -= dt) <= 0) m.speed = 0
+      }
+    }
     for (const [id, q] of this.others) {
       const p = sim.state.players[id]
       if (p) follow(p, q, k)
@@ -1276,11 +1403,14 @@ export class Together {
     this.queues.clear()
     this.sent.clear()
     this.lines.clear()
+    this.turn.clear()
     this.events = []
     this.dropped = 0
     this.outbox = []
     this.history.clear()
     this.targets.clear()
+    this.distant.clear()
+    this.felled.clear()
     this.others.clear()
     this.cars.clear()
     this.latest = undefined
@@ -1298,6 +1428,7 @@ export class Together {
 }
 
 const round = (v: number) => Math.round(v * 10) / 10
+const seconds = () => performance.now() / 1000
 // The last command, with every press made in the ones before it.
 function fold(list: Command[]): Command {
   const last = { ...list[list.length - 1] }

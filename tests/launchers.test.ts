@@ -631,10 +631,8 @@ test('on a friend\'s page: their shot is their own, and the harm is the owner\'s
   a.s.pickups.push({ id: 'one', name: bazooka, x, y, z: z + 1, inside: '' })
   await room.go(30)
   await room.go(1, { p1: { use: true }, p2: { use: true } })
-  await room.go(20)
-  // The other page gives up what it thought it had after a second by the clock.
-  await new Promise((done) => setTimeout(done, 1100))
-  await room.go(20)
+  // The other page gives up what it thought it had after a second.
+  await room.go(110)
   assert.equal(a.s.pickups.filter((k) => k.id === 'one').length, 0)
   for (const k of [a, b]) assert.deepEqual([k.s.players.p1, k.s.players.p2].map((q) => q.gear.some((g) => g.name === bazooka)), [true, false])
   // Hurt by one, a friend's page is told what it was.

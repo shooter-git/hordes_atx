@@ -414,9 +414,14 @@ class Lines {
   silent = 0
   /** Pages that are hidden: what comes in is heard, and nothing else runs. */
   readonly hidden = new Set<string>()
+  /** Pages at work on a long picture at this tick: they hear nothing, and then all of it at once. */
+  readonly busy: { [id: string]: (tick: number) => boolean } = {}
+  /** Ticks under way, for each message anew. */
+  way = () => 1.5
   readonly said: { from: string; body: { s: number; c: unknown[]; k?: number }; to: string }[] = []
   private readonly free = new Map<string, number>()
-  private wire: { at: number; go: () => void }[] = []
+  private readonly last = new Map<string, number>()
+  private wire: { to: string; at: number; go: () => void }[] = []
   readonly ears = new Map<string, (body: unknown, from: string) => void>()
   private readonly values = new Map<string, unknown>()
   /** Everyone in the room, as each of them hears of it. */
@@ -437,8 +442,12 @@ class Lines {
       one = snap?.z === undefined ? undefined : { to, tick: this.tick, size: text.length, body: { t: snap.hd.t, c: snap.c, z: snap.z, e: snap.e, b: snap.hd.b }, came: undefined as number | undefined }
     if (one) this.left.push(one)
     if (kind === 'in') this.said.push({ from, to, body: JSON.parse(text) })
+    // None overtakes another.
+    const at = Math.max(this.tick + 1, done + this.way(), this.last.get(line) ?? 0)
+    this.last.set(line, at)
     this.wire.push({
-      at: Math.max(this.tick + 1, done + 1.5),
+      to,
+      at,
       go: () => {
         if (one) one.came = this.tick
         this.ears.get(to + kind)?.(JSON.parse(text), from)
@@ -479,21 +488,29 @@ class Lines {
   /** `each` gives what happens in the host's run with every tick; `every`: ticks to a picture, where it isn't one. */
   async go(ticks: number, each?: (i: number) => Sfx[] | void, heard?: (id: string, events: Sfx[]) => void, every: { [id: string]: number } = {}) {
     let events: Sfx[] = []
+    const owed: { [id: string]: number } = {}
     for (let i = 0; i < ticks; i++) {
       this.tick++
-      const due = this.wire.filter((m) => m.at <= this.tick)
-      this.wire = this.wire.filter((m) => m.at > this.tick)
+      const due = this.wire.filter((m) => m.at <= this.tick && !this.busy[m.to]?.(this.tick))
+      this.wire = this.wire.filter((m) => !due.includes(m))
       for (const m of due) m.go()
       await null
       for (const [id, { together, sim }] of this.at) {
         if (this.hidden.has(id)) continue
-        sim.state.tick++
-        sim.state.hours += 1 / 60 / sim.state.secondsPerHour
-        together.commands(sim, id, {})
         const mine: Sfx[] = together.owns() ? (events = [...events, ...(each?.(i) ?? [])]) : [],
           n = every[id] ?? 1
+        owed[id] = (owed[id] ?? 0) + 1
+        if (this.busy[id]?.(this.tick)) continue
+        // As src/main.ts does it: every step that is owed, and a picture of a tenth of a second at most.
+        const steps = owed[id]
+        owed[id] = 0
+        for (let k = 0; k < steps; k++) {
+          sim.state.tick++
+          sim.state.hours += 1 / 60 / sim.state.secondsPerHour
+          together.commands(sim, id, {})
+        }
         if (i % n) continue
-        together.frame(sim, id, mine, n / 60)
+        together.frame(sim, id, mine, this.busy[id] ? Math.min(0.1, steps / 60) : n / 60, this.busy[id] && steps / 60)
         if (together.owns()) events = []
         else heard?.(id, mine)
       }
@@ -594,6 +611,46 @@ made('what happens and the whole of the run come once each, though snapshots are
   assert.equal(one.at(-1)![1], one.at(-1)![2] - 1)
   assert.ok(copies.has(one.map((b) => b[3]).join('')) && copies.size >= 1)
   assert.ok((JSON.parse(one.map((b) => b[3]).join('').replaceAll('~', '"')) as { caches: unknown[] }).caches.length > 0)
+})
+
+// The same numbers each time.
+const dice = (seed: number) => () => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff
+
+made('a host whose page stands still for a moment does not take a long way for a thin line', {}, async () => {
+  for (const [rate, least] of [[undefined, 9.3], [0.6, 3.6]] as const) {
+    const lines = await Lines.open(['p1', 'p2'], rate ? { p2: rate } : {}),
+      roll = dice(7)
+    // 40 to 120 ms each way. Every five seconds the picture a snapshot has left with takes 0.4 s.
+    lines.way = () => 5 + (roll() - 0.5) * 4.8
+    let from = -Infinity
+    lines.busy.p1 = (t) => {
+      if (t > from + 324 && lines.left.at(-1)?.tick === t - 1) from = t
+      return t < from + 24
+    }
+    await lines.go(60 * 50)
+    const { rate: sent, age } = lines.to('p2', 60 * 10)
+    assert.ok(sent > least, `${sent} a second at ${rate}`)
+    assert.ok(age < 0.7, `${age} s old`)
+    while (lines.busy.p1(lines.tick + 1)) await lines.go(1)
+    await lines.go(12)
+    if (!rate) assert.equal(lines.at.get('p1')!.together.connection, 'Connection: good')
+  }
+})
+
+made('a slow host sends a snapshot with every picture, or as many as the line carries', {}, async () => {
+  for (const [rate, from, to, share] of [[undefined, 7, 15, 0.98], [undefined, 10, 30, 0.98], [0.4, 10, 30, 0.85], [0.4, 7, 15, 0.48]] as const) {
+    const lines = await Lines.open(['p1', 'p2'], rate ? { p2: rate } : {}),
+      roll = dice(7),
+      drawn = new Set<number>()
+    for (let t = 1; t < 60 * 60; t += Math.floor(from + roll() * (to - from))) drawn.add(t)
+    lines.way = () => 5 + (roll() - 0.5) * 4.8
+    lines.busy.p1 = (t) => !drawn.has(t)
+    await lines.go(60 * 50)
+    const { list, age } = lines.to('p2', 60 * 10),
+      pictures = [...drawn].filter((t) => t >= 60 * 10 && t <= lines.tick).length
+    assert.ok(list.length >= pictures * share, `${list.length} snapshots with ${pictures} pictures, at ${rate}`)
+    assert.ok(age < 1, `${age} s old`)
+  }
 })
 
 made('one friend on a thin line costs the others nothing, and gets the whole run all the same', {}, async () => {
@@ -857,11 +914,10 @@ made('nobody runs on through a wall after a friend who has gone round a corner',
     c = sim.state.sectors.find((a) => a.name === 'Congress')! as unknown as { x: number; z: number },
     runner = sim.state.zombies.find((m) => m.kind === 'runner' && m.hp > 0)!,
     eye = (a: { x: number; z: number }) => ({ x: a.x, y: sim.ground(a.x, a.z) + 1, z: a.z })
-  let seed = 11,
-    corners = 0,
+  const roll = dice(11)
+  let corners = 0,
     inside = 0,
     ran = 0
-  const roll = () => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff
   while (corners < 60) {
     const x = c.x + (roll() - 0.5) * 500,
       z = c.z + (roll() - 0.5) * 500,
@@ -921,6 +977,77 @@ made('whoever is given the run again after a break leaves everybody where the ot
     sim.step({})
     out.forEach((m, i) => assert.ok(m.hp <= 0 || Math.hypot(m.x - was[i].x, m.z - was[i].z) < 0.5, `${m.id} went ${Math.hypot(m.x - was[i].x, m.z - was[i].z).toFixed(1)} m in one step`))
   }
+})
+
+made('those there is no room for in a snapshot go on far off, and are no nearer all at once', {}, async () => {
+  for (const rate of [undefined, 0.5]) {
+    const { lines, sim, copy, m: runner, at } = await chased('runner', 150),
+      p = sim.state.players.p2
+    if (rate) lines.rate.p2 = rate
+    // A crowd nearer than eighty metres that fills what is sent, and others beyond.
+    const extra = (d: number, i: number) => {
+      const m = sim.spawn(at(d), '', 'shambler')
+      Object.assign(m, { x: m.x + ((i % 9) - 4) * 1.2 })
+      return m
+    }
+    for (let i = 0; i < 200; i++) extra(8 + i * 0.36, i)
+    const far = Array.from({ length: 60 }, (_, i) => extra(90 + i, i))
+    sim.step({})
+    let d = 150,
+      off = 0,
+      step = 0,
+      last: { x: number; z: number } | undefined
+    const shown = (id: string) => copy.state.zombies.find((a) => a.id === id)
+    const go = (ticks: number, count: boolean) =>
+      lines.go(
+        ticks,
+        () => void Object.assign(runner, at((d -= 4.5 / 60))),
+        () => {
+          const z = shown(runner.id)
+          // The page has never heard of it at first.
+          if (!z) return void (step = count ? Infinity : 0)
+          if (count) off = Math.max(off, Math.hypot(z.x - runner.x, z.z - runner.z))
+          if (count && last) step = Math.max(step, Math.hypot(z.x - last.x, z.z - last.z))
+          last = { x: z.x, z: z.z }
+        },
+      )
+    await go(60 * 3, false)
+    const [gone, dies] = far
+    // One is taken elsewhere, out of sight; one falls to somebody else.
+    Object.assign(gone, at(200))
+    Object.assign(dies, { hp: 0, dead: 0.1 })
+    await go(60 * 11, true)
+    const told = unpackZombies(lines.left.at(-1)!.body.z)
+    assert.ok(told.length < 200 && !told.some((r) => r.id === runner.id), `${told.length} told of`)
+    assert.ok(d < 90 && Math.hypot(runner.x - p.x, runner.z - p.z) > lines.left.at(-1)!.body.c[2], 'it is still one there is no room for')
+    assert.ok(off < (rate ? 9 : 5), `it was shown ${off} m from where it was, at ${rate}`)
+    assert.ok(step < 0.5, `it leapt ${step} m`)
+    assert.ok(Math.hypot(shown(gone.id)!.x - gone.x, shown(gone.id)!.z - gone.z) < 0.5)
+    assert.ok(shown(dies.id)!.hp <= 0 && shown(dies.id)!.dead > 5, 'it lies there')
+    assert.ok(shown(far[2].id)!.hp > 0)
+    for (const { size } of lines.left) assert.ok(size <= sizes.snap)
+    // Whoever carries the run on has them there too, though their copy of it is older.
+    const { together } = lines.at.get('p2')!
+    while (!together['stored']) await go(6, false)
+    d = 150
+    await go(60 * 6, false)
+    together['takeOver'](copy)
+    const mine = shown(runner.id)!
+    assert.ok(Math.hypot(mine.x - runner.x, mine.z - runner.z) < (rate ? 9 : 5), `it is ${Math.hypot(mine.x - runner.x, mine.z - runner.z)} m from there`)
+  }
+})
+
+made('an older host is told nothing of what has come, as its page would refuse the commands with it', {}, async () => {
+  const lines = await Lines.open(['p1', 'p2'])
+  const hear = lines.ears.get('p2snap')!
+  // Such a one says no time of its own.
+  lines.ears.set('p2snap', (body, from) => {
+    delete (body as { hd: { at?: number } }).hd.at
+    hear(body, from)
+  })
+  await lines.go(60 * 5)
+  assert.ok(lines.said.length > 50 && lines.said.every((m) => m.body.k === undefined))
+  assert.ok(lines.to('p2', 60).rate > 9.8)
 })
 
 made('one that was put elsewhere is not drawn running on past the place, and a fast car is drawn on', {}, async () => {

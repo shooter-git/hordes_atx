@@ -507,7 +507,7 @@ function frame(now: number) {
     if (input.open && p().vehicle && (command.aim || command.fire)) input.turned(wrap(craft!.yaw - heading))
     debt -= step
   }
-  party()?.frame(sim, local, events, dt)
+  party()?.frame(sim, local, events, dt, elapsed)
   if (party()?.due(local)) void save(undefined, true)
   carry()
   view.draw(sim, p(), dt, events, input.zoomStep)
