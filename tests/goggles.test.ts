@@ -134,19 +134,20 @@ test('turned up, they leave the headlamp free to shine', () => {
   }
 })
 
-test('with them down nobody puts a sight through the lenses', () => {
+test('with them down nobody puts a sight through the lenses, level or aiming up', () => {
   for (const name of ['Rifle', 'Scoped rifle', 'Shotgun', 'Lever-action'])
-    for (const [who] of people.entries()) {
-      const p = someone({ id: idOf(who), aim: true, goggles: 'down', gear: [{ name, ammo: 5, reserve: 40 }] }), s = new Survivor(p), visor = see(s, p, 1.5)
-      const back = visor.matrixWorld.clone().invert()
-      let least = 1
-      s.arms.traverseVisible((m) => {
-        if (!(m instanceof T.Mesh) || !m.geometry.attributes.coat) return
-        for (const v of corners(m, m.matrixWorld.clone().premultiply(back)))
-          if (v.z < -0.02 && v.z > -0.125) least = Math.min(least, Math.hypot(Math.abs(v.x) - 0.032, v.y) - 0.024)
-      })
-      assert.ok(least > 0.004, `${name}, person ${who}: ${(least * 1000).toFixed(0)} mm`)
-    }
+    for (const pitch of [0, 0.9])
+      for (const [who] of people.entries()) {
+        const p = someone({ id: idOf(who), aim: true, pitch, goggles: 'down', gear: [{ name, ammo: 5, reserve: 40 }] }), s = new Survivor(p), visor = see(s, p, 1.2)
+        const back = visor.matrixWorld.clone().invert()
+        let least = 1
+        s.arms.traverseVisible((m) => {
+          if (!(m instanceof T.Mesh) || !m.geometry.attributes.coat) return
+          for (const v of corners(m, m.matrixWorld.clone().premultiply(back)))
+            if (v.z < 0 && v.z > -0.125) least = Math.min(least, Math.hypot(Math.abs(v.x) - 0.032, v.y) - 0.024)
+        })
+        assert.ok(least > 0.004 && least < 1, `${name}, person ${who}, pitch ${pitch}: ${(least * 1000).toFixed(0)} mm`)
+      }
 })
 
 // ---- One's own hand --------------------------------------------------------------

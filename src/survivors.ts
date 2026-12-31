@@ -1475,7 +1475,7 @@ export class Survivor extends T.Group {
       held.multiply(Q.setFromEuler(E.set(-0.9 * stowed, 0, 0)))
     }
     // The cheek comes down to the stock: the neck bends until the eye is behind the sights.
-    // Not with goggles before the eyes: they would go through the rear one.
+    // Not with goggles before the eyes: aimed up, the rear one would go through a lens.
     const crane = at.crane.set(0, 0, 0)
     const upright = 1 - (this.visor.down ?? 0)
     if (hold?.stock && a && upright && !down) {
