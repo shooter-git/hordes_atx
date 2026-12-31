@@ -639,6 +639,27 @@ made('a host whose page stands still for a moment does not take a long way for a
   }
 })
 
+made('a line that turns longer all at once is soon sent as much as before', {}, async () => {
+  for (const ticks of [6, 15]) {
+    const lines = await Lines.open(['p1', 'p2']),
+      roll = dice(7)
+    // From the house's network to the street's: 100 or 250 ms more each way.
+    lines.way = () => (lines.tick < 600 ? 2 : 2 + ticks + roll() * 4.8)
+    await lines.go(60 * 35)
+    const { rate, age } = lines.to('p2', 60 * 20)
+    assert.ok(rate > 8, `${rate} a second with ${ticks} ticks more`)
+    assert.ok(age < 0.5, `${age} s old`)
+  }
+})
+
+made('over the thinnest line they go one at a time', {}, async () => {
+  const lines = await Lines.open(['p1', 'p2'], { p2: 0.2 })
+  await lines.go(60 * 40)
+  const ages = lines.to('p2', 60 * 10).list.filter((s) => s.came).map((s) => (s.came! - s.tick) / 60).sort((a, b) => a - b)
+  assert.ok(ages[ages.length >> 1] < 1, `${ages[ages.length >> 1]} s old`)
+  assert.ok(ages.length > 40, ages.length + ' in half a minute')
+})
+
 made('a slow host sends a snapshot with every picture, or as many as the line carries', {}, async () => {
   // At every other picture or so the next one is begun before anything that came in is heard.
   for (const [rate, from, to, late, share] of [

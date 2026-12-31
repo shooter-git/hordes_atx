@@ -29,6 +29,11 @@ const together = 0.01
 // The best of the last so many seconds, which is never taken to be longer than this.
 const memory = 30
 const longest = 1
+// One that left when no other was under way stood in no row of ours. So many of
+// those one after another say what the line's best is now, whatever it was: a
+// phone that goes from the house's network to the street's has a longer way, and
+// sending it less would not make that shorter.
+const alone = 3
 
 export class Line {
   /** Their page says what it has. An older one doesn't, nor any page through an older relay: it gets them as ever. */
@@ -36,8 +41,8 @@ export class Line {
   /** Seconds between snapshots now. */
   every = usual
   private last = -Infinity
-  private away: { tick: number; at: number }[] = []
-  private trips: { at: number; took: number }[] = []
+  private away: { tick: number; at: number; alone: boolean }[] = []
+  private trips: { at: number; took: number; alone: boolean }[] = []
   private took = 0
   // When they were last heard, and the time before that.
   private heard = -Infinity
@@ -56,7 +61,11 @@ export class Line {
     if (this.since < this.every) return false
     const [oldest] = this.away,
       waits = this.best + stuck
-    if (this.tells && oldest && now - this.last < lost && (this.heard - oldest.at > waits || (this.away.length > many && now - oldest.at > waits))) return false
+    if (this.tells && oldest && now - this.last < lost) {
+      // As far apart as they go and still too many: one at a time.
+      if (this.every >= widest) return false
+      if (this.heard - oldest.at > waits || (this.away.length > many && now - oldest.at > waits)) return false
+    }
     this.since %= this.every
     return true
   }
@@ -64,7 +73,7 @@ export class Line {
   /** One of the world at this tick has left. */
   left(tick: number, now: number) {
     this.last = now
-    this.away.push({ tick, at: now })
+    this.away.push({ tick, at: now, alone: !this.away.length })
     if (this.away.length > 60) this.away.shift()
   }
 
@@ -82,7 +91,15 @@ export class Line {
     this.away = this.away.filter((a) => a.tick > tick)
     if (!one) return
     this.trips = this.trips.filter((a) => now - a.at < memory)
-    this.trips.push({ at: now, took: now - one.at })
+    this.trips.push({ at: now, took: now - one.at, alone: one.alone })
+    const latest = this.trips.slice(-alone)
+    if (latest.length === alone && latest.every((a) => a.alone)) {
+      const was = this.best
+      this.trips = latest
+      // Then they were moved apart for nothing. Not all the way back at once: more
+      // infected make each of them bigger, and over a thin line that takes longer too.
+      if (this.best > was + crowded) this.every = Math.max(usual, this.every / 2)
+    }
     const took = Math.max(this.best, this.before - one.at),
       over = took - this.best
     this.took += (took - this.took) * (this.took ? 0.2 : 1)
