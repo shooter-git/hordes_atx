@@ -4,6 +4,10 @@ Lets friends on the public page share a run ([how that works](../docs/coop.md)).
 
 Games from before voice chat work with this relay, and this game with a relay from before it, without voices. A relay goes live first all the same.
 
+The other way round works for what a friend says of the snapshots that came (`k`, see [thin lines](../docs/coop.md)). A relay from before it throws away any commands that have it with them, so the friend could not move. This one names it in its answer to whoever comes in (`takes`), and a page sends it only then. So the game may go live before the relay or after it, and older games go on as they were with either. Until the relay is updated, friends on a slow line are sent ten snapshots a second as before.
+
+To update it, replace `server.mjs` and start it again. That closes the rooms that are open at that moment, since they live in memory.
+
 ## Run it
 
 ```sh

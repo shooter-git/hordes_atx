@@ -3,7 +3,8 @@
 // page that holds too much, and inside All the Spaces the app measures a
 // creation's script memory: there those copies are most of it. This drops the copies the game never reads again, as soon as each batch is built:
 // - road and walk batches and the freeway's decks keep only their positions and
-//   indices, which vehicles settling on them and curb heights read; facades stay whole, for the effects' rays;
+//   indices, which vehicles settling on them, curb heights and a shot's ray
+//   read; facades stay whole, for the windows a shot goes through;
 // - terrain tiles go the other way: only those near enough to be drawn are on
 //   the graphics card, and leave it again when the player has moved on;
 // - big decoration batches are split for street culling first, which reads the
@@ -15,7 +16,7 @@
 //   the first vertex of each fixture, kept aside;
 // - the modelled vehicles give up their vertices as they are drawn.
 import * as T from 'three'
-import type { MeshBVH } from 'three-mesh-bvh'
+import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh'
 import { ahead } from './ahead'
 import { asphalt, concrete, Downtown, earth, facade, fixtureHooks } from './downtown'
 import { fleetArrays } from './fleetModel'
@@ -27,7 +28,7 @@ import { dropTree } from './paving'
 import type { GameView } from './render'
 import type { Simulation } from './sim'
 import { slices } from './slices'
-import { cullDecor, dropIndex, lendIndex, type StreetVisibility } from './streetVisibility'
+import { completeIndices, cullDecor, dropIndex, lendIndex, type StreetVisibility } from './streetVisibility'
 import { uploader } from './upload'
 
 type Piece = [id: string, paint0: number, paint1: number, lamp0: number, lamp1: number]
@@ -38,6 +39,31 @@ const ground = new Set<T.Material>([asphalt, concrete, earth])
 // What things rest on. The decks share their material with walls and columns.
 const floor = (o: T.Mesh) => !!o.userData.deck || (o.material instanceof T.Material && ground.has(o.material))
 const everything = { visible: () => true } as unknown as StreetVisibility
+
+// What a ray meets of a batch that has let go of the rest: its bare shape. Where
+// one strikes, three.js goes on to read the pattern and the light there, so a shot
+// at the county garage, which is concrete like the walks, cost its whole picture.
+// The tree is made when a ray first comes near. Every blast sends 84.
+const shapes = new WeakMap<T.BufferGeometry, T.Mesh>()
+const reach = new T.Box3()
+function castShape(this: T.Mesh, ray: T.Raycaster, hits: T.Intersection[]) {
+  const g = this.geometry
+  reach.copy(g.boundingBox!).applyMatrix4(this.matrixWorld)
+  if (reach.distanceToPoint(ray.ray.origin) > ray.far || !ray.ray.intersectsBox(reach)) return
+  let shape = shapes.get(g)
+  if (!shape) {
+    const bare = new T.BufferGeometry().setAttribute('position', g.attributes.position)
+    const indices = completeIndices(g)
+    if (indices) bare.setIndex(new T.BufferAttribute(indices, 1))
+    // Indirect, as in src/paving.ts: the triangles stay in the order they are drawn in.
+    bare.boundsTree = new MeshBVH(bare, { indirect: true, targetLeafSize: 32 })
+    shapes.set(g, (shape = new T.Mesh(bare, this.material)))
+  }
+  shape.matrixWorld = this.matrixWorld
+  acceleratedRaycast.call(shape, ray, hits)
+}
+// And of one that has let go of everything, nothing.
+const castNothing = () => {}
 
 function droppable(o: T.Object3D): o is T.Mesh {
   if (!(o instanceof T.Mesh) || o instanceof T.InstancedMesh || o instanceof T.SkinnedMesh) return false
@@ -90,6 +116,7 @@ export function lighten(view: GameView) {
       if (!g.boundingBox) g.computeBoundingBox()
       cullDecor(o, everything)
       lendIndex(g, true)
+      o.raycast = castNothing
       const position = g.attributes.position as T.BufferAttribute
       const record: Kept = { firsts: new Map() }
       const at = o === group.userData.paint ? 1 : o === group.userData.lamps ? 3 : 0
@@ -110,12 +137,14 @@ export function lighten(view: GameView) {
 
   function gone({ target: g }: { target: T.BufferGeometry }) {
     dropIndex(g)
+    const shape = shapes.get(g)?.geometry.boundsTree as MeshBVH | undefined
+    if (shape) dropTree(shape)
     const { boundsTree } = g as { boundsTree?: MeshBVH }
     if (boundsTree) dropTree(boundsTree)
     else if (g.index && !isLent(g.index)) free(g.index.array)
     for (const attribute of Object.values(g.attributes)) free(attribute.array)
   }
-  // Ground: only positions and indices are read again (src/settle.ts, src/paving.ts).
+  // Ground: only positions and indices are read again (src/settle.ts, src/paving.ts, castShape).
   function groundOnly(o: T.Mesh) {
     const g = o.geometry
     if (kept.has(g) || !floor(o)) return
@@ -125,6 +154,7 @@ export function lighten(view: GameView) {
     kept.set(g, { firsts: new Map() })
     cullDecor(o, everything)
     lendIndex(g, false)
+    o.raycast = castShape
     for (const [name, attribute] of Object.entries(g.attributes) as [string, T.BufferAttribute][])
       if (name !== 'position') attribute.onUpload(release)
   }
@@ -170,6 +200,7 @@ export function lighten(view: GameView) {
     if (kept.has(g)) return
     if (!g.boundingSphere) g.computeBoundingSphere()
     kept.set(g, { firsts: new Map() })
+    o.raycast = castNothing
     for (const attribute of Object.values(g.attributes) as T.BufferAttribute[])
       if (attribute instanceof T.BufferAttribute && attribute.usage === T.StaticDrawUsage) attribute.onUpload(release)
   }

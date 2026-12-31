@@ -592,7 +592,7 @@ test('on both pages of a shared run it runs down and fills in step, and a pistol
   assert.equal(ben().gear[1].ammo, ann.s.players.p2.gear[1].ammo)
 })
 
-test('a friend at the controls in somebody else’s run is sent bodies as far out as their thermal camera shows them', { timeout: 600000 }, async () => {
+test('a friend at the controls in somebody else’s run is told in full of bodies as far out as their thermal camera shows them', { timeout: 600000 }, async () => {
   const room = await Room.of('Ann', 'Ben'),
     ann = room.at('p1'),
     v = ann.s.vehicles.find((a) => a.name === 'Grackle')!,
@@ -603,10 +603,9 @@ test('a friend at the controls in somebody else’s run is sent bodies as far ou
   Object.assign(q, { vehicle: v.id, x: 0, z: 300, y: 120 })
   await room.go(60)
   assert.equal(room.at('p2').p.vehicle, v.id)
-  // They came after the whole city was sent, so only a snapshot can bring them.
   const near = ann.sim.spawn(ann.sim.free(0, 480), '', 'runner'),
     far = ann.sim.spawn(ann.sim.free(0, 550), '', 'runner'),
-    has = (m: { id: string }) => room.at('p2').s.zombies.some((a) => a.id === m.id)
+    has = (m: { id: string }) => room.at('p2').together['targets'].has(m.id)
   for (const m of [near, far]) m.stun = 600
   assert.ok(Math.hypot(far.x - v.x, far.z - v.z) > 230)
   await room.go(60)

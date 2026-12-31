@@ -83,6 +83,10 @@ test('codes and names say nothing but themselves', () => {
   assert.ok(isMessage('snap', snap) && isMessage('in', { s: 1, c: [[1, null, 0.5]] }) && isMessage('leave', null))
   assert.ok(!isMessage('chat', 'hello') && !isMessage('in', { s: 1, c: [['hello']] }) && !isMessage('constructor', {}))
   for (const role of Object.keys(gear.roles)) assert.ok(isMessage('join', { role }) && isMessage('join', { role, back: true }), role)
+  // Which snapshot is the newest they have may go with the commands, and nothing else may.
+  assert.ok(isMessage('in', { s: 1, c: [], k: 0 }) && isMessage('in', { s: 1, c: [[1, null]], k: 73_412 }))
+  for (const k of [-1, 1.5, '7', null, [7], {}]) assert.ok(!isMessage('in', { s: 1, c: [], k }), JSON.stringify(k))
+  assert.ok(!isMessage('in', { s: 1, k: 7 }) && !isMessage('in', { c: [], k: 7 }) && !isMessage('in', { s: 1, c: [], k: 7, note: 'hello' }))
   assert.ok(!isMessage('join', { role: 'admin' }) && !isMessage('snap', { ...snap, note: 'hello' }))
   assert.ok(isRun(run('p1')) && !isRun({ ...run('p1'), note: 'x' }) && !isRun(run('not a word')))
 })
@@ -103,6 +107,11 @@ test('friends meet by code, and the run passes between them and nobody else', as
   host.say({ t: 'm', k: 'snap', b: snap, to: 'p2' })
   await until(() => host.heard('in').length && guest.heard('snap').length, 'the messages')
   assert.deepEqual(host.heard('in')[0], { t: 'm', k: 'in', b: { s: 1, c: [[1, 0]] }, from: 'p2' })
+  // Whoever comes in hears that word of what came goes through as well, and it does.
+  assert.deepEqual([host, guest].map((p) => p.in.takes), [['k'], ['k']])
+  guest.say({ t: 'm', k: 'in', b: { s: 2, c: [], k: 41 }, to: 'p1' })
+  await until(() => host.heard('in').length === 2, 'the next')
+  assert.deepEqual(host.heard('in')[1].b, { s: 2, c: [], k: 41 })
   // Someone arriving later is told about the run at once.
   const third = await Player.enter(url, { t: 'join', code })
   assert.deepEqual(third.in.values, [['run', run('p1')]])
@@ -121,6 +130,7 @@ test('only the game’s own messages pass, and only the ways the game sends them
   await until(() => b.run(), 'the run')
   a.say({ t: 'm', k: 'chat', b: 'hello', to: 'p1' })
   a.say({ t: 'm', k: 'in', b: { s: 1, c: [], note: 'hello' }, to: 'p1' })
+  a.say({ t: 'm', k: 'in', b: { s: 1, c: [], k: 'hello' }, to: 'p1' })
   a.say({ t: 'm', k: 'in', b: { s: 1, c: [] }, to: 'p3' })
   a.say({ t: 'm', k: 'snap', b: snap, to: 'p3' })
   a.say({ t: 'set', k: 'run', b: run('p2', 'mine') })

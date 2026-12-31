@@ -1,11 +1,14 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { makeBeast } from '../src/creatures/beast'
 import { heart } from '../src/creatures/broodMind'
+import { half, on, wallNear } from '../src/creatures/spireMind'
+import districts from '../src/data/districts.json'
 import table from '../src/data/events.json'
 import { again, newPace, press, spell } from '../src/pace'
 import { facesWalls, stands, wary } from '../src/instinct'
-import { createSim, lobbyY, type Zombie } from '../src/sim'
+import { createSim, lobbyY, type Player, type Pos, type Simulation, type Zombie } from '../src/sim'
 import { Ground, Way } from '../src/ways'
 import { far, fend, grid, ring, setup, shops } from './blocks'
 
@@ -1152,4 +1155,324 @@ test('a run taken up again leaves time to look about, and goes on otherwise than
   assert.equal(Math.max(...near), 0, 'after them')
   // An old run has none, and does without.
   assert.doesNotThrow(() => again({ tick: 0 } as never, 1, true))
+})
+
+// ---- Who can see one of them go or come ----
+// The made-up town is nothing but boxes, so whether a straight line from an eye to
+// a body is free can be worked out exactly, with nothing of the game's own in it.
+const boxes = grid.buildings.map(({ p: [[x, z]] }) => [x, 4, z, x + 40, 44, z + 40])
+const free = (e: Pos, at: Pos) => {
+  const from = [e.x, e.y, e.z],
+    d = [at.x - e.x, at.y - e.y, at.z - e.z]
+  return !boxes.some((box) => {
+    let a = 0,
+      b = 1
+    for (let k = 0; k < 3; k++) {
+      const q = [box[k], box[k + 3]].map((v) => (d[k] ? (v - from[k]) / d[k] : v <= from[k] ? -Infinity : Infinity)).sort((x, y) => x - y)
+      a = Math.max(a, q[0])
+      b = Math.min(b, q[1])
+    }
+    return a < b
+  })
+}
+const body = [[1.75, 0], [1.3, 0.35], [1.3, -0.35], [1, 0], [0.35, 0]]
+const inSight = (p: Pos, at: Pos, points = body) => {
+  const e = { x: p.x, y: p.y + 1.62, z: p.z },
+    d = far(e, at)
+  if (d > 780) return false
+  return d < 0.5 || points.some(([up, side]) => free(e, { x: at.x + ((at.z - e.z) / d) * side, y: at.y + up, z: at.z - ((at.x - e.x) / d) * side }))
+}
+const dice = (n: number) => () => ((n = (Math.imul(n, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff)
+/** Every one the pacing puts somewhere else, or makes, and who could see it go or come. */
+function watched(sim: Simulation, crew: Player[]) {
+  const director = sim['director'](),
+    step = director.step.bind(director),
+    seen: string[] = [],
+    told = { moved: 0, seen }
+  director.step = (players) => {
+    const was = sim.state.zombies.map((m) => ({ m, x: m.x, y: m.y, z: m.z, hp: m.hp }))
+    step(players)
+    const known = new Set(was.map(({ m }) => m))
+    // Nobody walks further than this in a sixtieth of a second.
+    for (const { m, hp, ...at } of was)
+      if (hp > 0 && Math.hypot(m.x - at.x, m.z - at.z) > 0.13) {
+        told.moved++
+        for (const p of crew) for (const [how, a] of [['went', at], ['came', m]] as const) if (inSight(p, a)) seen.push(`${sim.state.tick} ${m.id} ${how} ${far(a, p).toFixed(0)} m from ${p.id}`)
+      }
+    for (const m of sim.state.zombies) if (!known.has(m) && !m.mother) for (const p of crew) if (inSight(p, m)) seen.push(`${sim.state.tick} ${m.id} made ${far(m, p).toFixed(0)} m from ${p.id}`)
+  }
+  return told
+}
+
+test('whether anybody can see a place is judged as it is, from the street, a roof, the air and out of a car', async () => {
+  const { sim, s } = await setup(4, ['one', 'two'], 0),
+    { one, two } = s.players,
+    director = sim['director'](),
+    roll = dice(77)
+  sim.step({ one: {}, two: {} })
+  // One pair of eyes at a time: the other is too far off for any to be drawn.
+  Object.assign(two, { x: 2400, z: 2400 })
+  director['going'].clear()
+  let hidden = 0,
+    found = 0,
+    late = 0
+  for (let k = 0; k < 6000; k++) {
+    const way = k % 3
+    Object.assign(one, way === 1 ? { x: 30 + (roll() - 0.5) * 38, z: -30 + (roll() - 0.5) * 38, y: 44, roof: 'b0.-1' } : { x: (roll() - 0.5) * 18, z: (roll() - 0.5) * 500, y: way ? 4 + 80 * roll() : 4, roof: '' })
+    const at = { x: (roll() - 0.5) * 560, y: 4, z: (roll() - 0.5) * 560 }
+    if (sim.blocked(at.x, at.z, 0.4)) continue
+    const hid = director['hid'](at)
+    // Never hidden where the head, a shoulder or the shins are in plain view.
+    if (hid) assert.ok(!inSight(one, at), `${JSON.stringify(at)} from ${one.x},${one.y},${one.z}`)
+    // And found wherever all of it is behind a house, with something to spare.
+    if (!inSight(one, at, [[1.9, 0], [1.4, 1.2], [1.4, -1.2], [0.2, 0.6], [0.2, -0.6]]) && !inSight({ ...one, x: one.x + 1 }, at) && !inSight({ ...one, x: one.x - 1 }, at)) {
+      hidden++
+      if (hid) found++
+    }
+    // Of those just out of sight some would be in view in a moment for one who drives by.
+    if (!hid || way) continue
+    director['going'].set('one', { x: one.x, z: one.z, u: 0, v: 28 })
+    const next = { ...one, z: one.z + 28 * 0.35 }
+    if (inSight(next, at)) {
+      late++
+      assert.ok(!director['hid'](at), 'round the corner in a moment')
+    }
+    director['going'].clear()
+  }
+  assert.ok(hidden > 1500 && found / hidden > 0.97, `${found} of ${hidden}`)
+  assert.ok(late > 5, String(late))
+  // Behind the wall of a house is out of sight from right before it, and a step outside is not.
+  Object.assign(one, { x: 0, z: 30, y: 4, roof: '' })
+  assert.ok(director['hid']({ x: 11.1, y: 4, z: 30 }) && !director['hid']({ x: 9.4, y: 4, z: 30 }))
+  // Each of them counts, also one who lies dead and looks on.
+  Object.assign(two, { x: 0, z: 200, y: 4, hp: 0 })
+  Object.assign(one, { x: 200, z: 0 })
+  assert.ok(!director['hid']({ x: 5, y: 4, z: 150 }))
+})
+
+test('whoever comes out of a shop window was in the dark behind it, and walks out of it', async () => {
+  const { sim, s, p } = await setup(23, ['one', 'two']),
+    two = s.players.two,
+    director = sim['director'](),
+    idle = { one: {}, two: {} }
+  for (let i = 0; i < 60 * 20; i++) sim.step(idle)
+  while (director['band'].length < 30 || !director['way']?.ready) sim.step(idle)
+  director['fronts'] = shops
+  director['walls'] = { row: table.events[0] }
+  Object.assign(s.pace!, { phase: 'build', until: s.tick + 60 * 60 })
+  while (director['walls']) director['front'](p)
+  const door = director['door']!,
+    { at, to } = door
+  Object.assign(door, { since: s.tick, give: true })
+  // One that hung in another window before has to come up to this one as well.
+  for (const m of director['band']) director['hung']?.set(m, s.tick - 60 * 60)
+  // One on either side of it, both looking.
+  const place = sim.free(at.x + to!.x * 5 - to!.z * 6, at.z + to!.z * 5 + to!.x * 6)
+  Object.assign(two, place)
+  const told = watched(sim, [p, two]),
+    last = new Map<Zombie, Pos>(),
+    out = new Map<Zombie, number>()
+  let gave = 0
+  for (let i = 0; i < 60 * 22; i++) {
+    p.hp = two.hp = 100
+    for (const m of s.zombies) last.set(m, { x: m.x, y: m.y, z: m.z })
+    if (sim.step(idle).some((e) => e.type === 'beast' && e.name === 'door-give')) gave = s.tick
+    for (const m of s.zombies) {
+      if (m.hp <= 0 || far(m, at) > 9) continue
+      const w = last.get(m)!,
+        // How far before the wall it is, and how far along it from the window.
+        off = (a: Pos) => (a.x - at.x) * to!.x + (a.z - at.z) * to!.z + 1.4,
+        aside = Math.abs((m.x - at.x) * to!.z - (m.z - at.z) * to!.x)
+      if (far(m, w) > 0.13) assert.ok(off(m) < -0.1 && !inSight(p, m) && !inSight(two, m), `${m.id} is there at once, ${off(m).toFixed(2)} m before the wall`)
+      else if (off(m) >= 0 && off(w) < 0) {
+        assert.ok(aside < 2.3, 'through the glass and not the wall')
+        out.set(m, s.tick - gave)
+      }
+    }
+  }
+  assert.deepEqual(told.seen, [])
+  // As many as before, one on the heels of another, and all of them on their feet.
+  const when = [...out.values()].sort((a, b) => a - b)
+  assert.ok(when.length >= 12, String(when.length))
+  assert.ok(when[0] < 60 && when[when.length - 1] < when.length * 13 + 90, when.join(' '))
+  for (const m of out.keys()) if (m.hp > 0) assert.ok(!m.climb && !sim.blocked(m.x, m.z, 0.3), `${m.id} is in the wall`)
+})
+
+test('those who leave a lobby after somebody start behind its door and walk out of it, or come round a corner', async () => {
+  // By a door in a wall; by one that nothing behind it would hide them; and where there is no corner either:
+  // there they wait, and then step out of it one after another, or it would never give at all.
+  for (const way of ['door', 'corner', 'none']) {
+    const { sim, s, p } = await setup(6)
+    const room = sim.access.find((a) => a.name === 'Lobby')!,
+      { door } = room,
+      director = sim['director']()
+    if (way !== 'door') director['doors'].set(room.id, false)
+    // How often somebody at the door looks down the street, from everybody's eyes, for a corner.
+    let looks = 0,
+      asked = false
+    const hid = director['hid'].bind(director),
+      leaves = director.leaves.bind(director)
+    director['hid'] = (...a) => (asked && looks++, way !== 'none' && hid(...a))
+    director.leaves = (...a) => {
+      asked = true
+      const out = leaves(...a)
+      asked = false
+      return out
+    }
+    s.zombies = s.zombies.slice(0, 6)
+    const pack = [...s.zombies]
+    for (const [i, m] of pack.entries()) Object.assign(m, { x: room.x + (i % 3) - 1, y: lobbyY(room, room.z), z: room.z + (i >> 1), inside: room.id, alert: 60 })
+    // Right before the door, looking at it.
+    const place = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => sim.free(door.x + 9 * Math.sin((k * Math.PI) / 4), door.z + 9 * Math.cos((k * Math.PI) / 4))).find((a) => inSight(a, door))!
+    let out = 0,
+      stood = Infinity
+    const when: number[] = []
+    for (let i = 0; i < 60 * (way === 'none' ? 24 : 20); i++) {
+      Object.assign(p, place, { hp: 100 })
+      const was = new Map(pack.map((m) => [m, { x: m.x, y: m.y, z: m.z, inside: m.inside }]))
+      sim.step({ one: {} })
+      if (way === 'none' && pack.some((m) => m.inside && !m.speed)) stood = Math.min(stood, i)
+      for (const [m, w] of was) {
+        if (m.inside || m.hp <= 0) continue
+        if (w.inside) {
+          out++
+          when.push(i)
+          if (way === 'none') assert.ok(far(m, door) < 0.5, `${m.id} is ${far(m, door).toFixed(2)} m from the door`)
+          else assert.ok(far(m, door) < (way === 'door' ? 5 : 36) && !inSight(p, m), `${m.id} is there at once, ${far(m, door).toFixed(2)} m from the door`)
+        } else if (far(m, w) > 0.13) assert.ok(!inSight(p, m) && !inSight(p, w), `${m.id} goes ${far(m, w).toFixed(2)} m in one step`)
+      }
+    }
+    assert.ok(out >= 5, `${way}: ${out}`)
+    if (way === 'none') {
+      // Each of the six in its turn, and not all of them in every step.
+      assert.ok(looks > 60 && looks < (2 * 6 * (when.at(-1)! - stood)) / 15, `${looks} looks in ${when.at(-1)! - stood} ticks`)
+      assert.ok(when[0] - stood > 60 * 9.5 && when[0] - stood < 60 * 11, `the first after ${when[0] - stood} ticks`)
+      assert.ok(when.every((t, i) => !i || (t - when[i - 1] > 40 && t - when[i - 1] < 90)), when.join(' '))
+    }
+    for (const m of pack) if (!m.inside && m.hp > 0) assert.ok(!m.climb && !sim.blocked(m.x, m.z, 0.2), `${m.id} is in the wall`)
+  }
+})
+
+test('a Spire that hangs on a wall comes down from it by itself in plain view, and unseen it is led on', async () => {
+  // In view, out of it, and so far off that no way to them is known yet.
+  for (const [x, z, shown, most] of [[6, 66, true, 0], [66, 86, false, 1], [126, 186, false, 0]] as const) {
+    const { sim, s, p } = await setup(44)
+    const director = sim['director']()
+    while (!director['way']?.ready) sim.step({ one: {} })
+    const m = sim.spawn(sim.free(x, z, 1), '', 'spire'),
+      w = wallNear(sim.arena, x, 16, z, 12)!
+    Object.assign(m, { x: w.x, z: w.z, yaw: w.yaw, y: 14 - half, alert: 14, beast: Object.assign(makeBeast(m.id), { phase: on.wall }) })
+    Object.assign(s.pace!, { phase: 'peak', plan: undefined, last: 'rare', since: s.tick, until: s.tick + 60 * 60, on: 'one', guest: { id: m.id, kind: 'spire', since: s.tick, out: true } })
+    assert.equal(inSight(p, m), shown)
+    const off = far(m, p)
+    let puts = 0
+    for (let i = 0; i < 60 * 12; i++) {
+      Object.assign(p, { x: 0, y: 4, z: 0, hp: 100 })
+      const was = { x: m.x, y: m.y, z: m.z }
+      sim.step({ one: {} })
+      // Round the corner of a house it swings by a metre; it falls no faster than things do.
+      if (Math.hypot(m.x - was.x, m.y - was.y, m.z - was.z) < 1.2) continue
+      puts++
+      assert.ok(!inSight(p, was) && !inSight(p, m), `from ${was.y.toFixed(1)} m to ${m.y.toFixed(1)} m at once`)
+    }
+    assert.ok(puts <= most, `put down ${puts} times`)
+    if (most) assert.ok(far(m, p) < off - 20, `${far(m, p).toFixed(0)} m off, and ${off.toFixed(0)} m before`)
+  }
+})
+
+test('a breach that comes in far off waits until nobody has its place in view', async () => {
+  const { sim, s, p } = await setup(22)
+  const groups: number[][][] = Object.values(districts.waves)
+  s.infiltration = true
+  s.nextWave = s.hours
+  s.waves = groups.length * 4 + groups.indexOf(districts.waves.creek)
+  sim['director']()['low'] = () => false
+  s.pace!.due = s.tick - 60 * 60 * 6
+  const { waves } = s,
+    first = s.serial,
+    made = () => s.zombies.filter((m) => Number(m.id.slice(1)) > first)
+  // On open ground between the two places it may be at, with nothing before either.
+  const field = { x: -158, y: 4, z: 381 }
+  for (const [x, z] of districts.waves.creek) assert.ok(inSight(field, { x, y: 4, z }))
+  for (let i = 0; i < 60 * 12; i++) {
+    Object.assign(p, field, { hp: 100 })
+    sim.step({ one: {} })
+  }
+  assert.deepEqual([s.waves, made().length], [waves, 0], 'in plain view')
+  let came = 0
+  for (let i = 0; i < 60 * 12 && !came; i++) {
+    Object.assign(p, { x: 0, y: 4, z: 0, hp: 100 })
+    sim.step({ one: {} })
+    came = made().length
+    for (const m of made()) assert.ok(!inSight(p, m))
+  }
+  assert.ok(came > 4 && s.waves === waves - 1, String(came))
+})
+
+test('in a long run nobody is ever moved out of or into the sight of any player, however many they are', { timeout: 600000 }, async () => {
+  const runs: [string[], (p: Player, i: number, t: number) => object][] = [
+    [['one'], () => ({})],
+    [['one', 'two'], (_, i) => (i ? { x: 5, z: 6 } : {})],
+    // Two streets apart; and with one on a roof, one in the air and one who drives up and down.
+    [['one', 'two'], (_, i) => (i ? { x: 120, z: 60 } : {})],
+    [
+      ['one', 'two', 'three', 'four'],
+      (_, i, t) => [{}, { x: 48, z: -48, y: 44, roof: 'b0.-1' }, { x: 60 * Math.sin(t / 900), z: 90 * Math.cos(t / 900), y: 70, roof: '' }, { x: 120, z: 200 * Math.sin(t / 700) }][i],
+    ],
+  ]
+  let moved = 0
+  for (const [n, [ids, place]] of runs.entries()) {
+    const { sim, s } = await setup(31 + n, ids, 260),
+      crew = ids.map((id) => s.players[id]),
+      told = watched(sim, crew),
+      director = sim['director']()
+    s.tick = 9 * 3600
+    Object.assign(s.pace!, { power: 1.4, until: s.tick + 60 * 20 })
+    director['fronts'] = shops
+    for (let i = 0; i < 60 * 60 * 4; i++) {
+      crew.forEach((p, k) => Object.assign(p, { hp: 100, vy: 0 }, place(p, k, i)))
+      // A window whenever it can be, and somebody who holds their own.
+      if (s.pace!.phase === 'build' && !director['door'] && !director['walls'] && s.pace!.until - s.tick === 14 * 60) director['walls'] = { row: table.events[0] }
+      if (director['door']) director['door'].give = true
+      sim.step(Object.fromEntries(ids.map((id) => [id, {}])))
+      if (i % 24 === 0)
+        for (const p of crew) {
+          const m = sim.active.filter((o) => o.hp > 0 && far(o, p) < 22).sort((a, b) => far(a, p) - far(b, p))[0]
+          if (m) Object.assign(m, { hp: 0, dead: 0.01 })
+        }
+    }
+    assert.ok(s.pace!.peaks > 1, `${s.pace!.peaks} peaks`)
+    moved += told.moved
+    assert.deepEqual(told.seen.slice(0, 12), [], `${told.seen.length} of ${told.moved} with ${ids.length}, run ${n}`)
+  }
+  assert.ok(moved > 60, String(moved))
+})
+
+test('a run saved while they come out of a window goes on with them coming out of it', async () => {
+  const { sim, s, p } = await setup(23),
+    director = sim['director']()
+  fend(sim, 0, 20)
+  while (director['band'].length < 20 || !director['way']?.ready) sim.step({ one: {} })
+  director['fronts'] = shops
+  director['walls'] = { row: table.events[0] }
+  Object.assign(s.pace!, { phase: 'build', until: s.tick + 60 * 60 })
+  while (director['walls']) director['front'](p)
+  Object.assign(director['door']!, { since: s.tick, give: true })
+  const { at, to } = director['door']!,
+    off = (m: Pos) => (m.x - at.x) * to!.x + (m.z - at.z) * to!.z + 1.4,
+    within = (all: Simulation) => all.state.zombies.filter((m) => m.hp > 0 && far(m, at) < 5 && off(m) < -0.05)
+  for (let i = 0; i < 60 * 20 && !(s.pace!.mob.length > 6 && within(sim).length > 1); i++) sim.step({ one: {} })
+  assert.ok(within(sim).length > 1, 'nobody is on the way out of it')
+  const other = await createSim(grid, ['one'])
+  other.load(sim.save())
+  other['director']()['fronts'] = shops
+  const left = within(other)
+  assert.ok(left.length > 1)
+  for (let i = 0; i < 60 * 4; i++) {
+    const was = left.map((m) => ({ x: m.x, y: m.y, z: m.z }))
+    other.state.players.one.hp = 100
+    other.step({ one: {} })
+    left.forEach((m, k) => assert.ok(m.hp <= 0 || far(m, was[k]) < 0.13 || !(inSight(other.state.players.one, m) || inSight(other.state.players.one, was[k])), `${m.id} is there at once`))
+  }
+  for (const m of left) assert.ok(m.hp <= 0 || (off(m) > 0 && !m.climb && !other.blocked(m.x, m.z, 0.3)), `${m.id} is still in there`)
 })
