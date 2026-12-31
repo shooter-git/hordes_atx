@@ -4810,11 +4810,13 @@ export class Simulation extends City{
  // What it did in between, a meal or a chase, doesn't count. The evening herd has
  // far to go and keeps at it.
  private baulked(m:Zombie){
-  // One on its way to a rocket goes by the streets, so what counts is that it moves at all.
-  const heard=m.trek!.y!==undefined,left=dist(m,m.trek!)
+  const trek=m.trek!,heard=trek.y!==undefined,left=dist(m,trek)
   if(!heard&&left>90)return false
+  // One that goes to a rocket by the streets has only to move, and until they are
+  // known. Where none leads, to a roof, it counts as for any other.
+  const led=heard&&(!!m.way||this.routed.get(trek.x+'/'+trek.z)?.way.ready===false)
   const was=this.headway.get(m),{tick}=this.state
-  if(was&&tick-was.last<150&&(heard?dist(was,m)<1.5:left>was.left-1.5)){was.last=tick;return tick-was.since>(heard?1200:1800)}
+  if(was&&tick-was.last<150&&(led?dist(was,m)<1.5:left>was.left-1.5)){was.last=tick;return tick-was.since>(led?1200:1800)}
   this.headway.set(m,{x:m.x,z:m.z,left,since:tick,last:tick,slow:was?.slow})
   return false
  }

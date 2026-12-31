@@ -325,6 +325,21 @@ test('in the city they come along the streets to where it was fired', async () =
   assert.ok(theirs().filter((m) => m.trek).length < all.size * 0.3)
 })
 
+test('where no street leads to it, on a roof, they leave it at that after a while', async () => {
+  const { s, p, put, run } = await ready([rocketLauncher], [{ id: 'block', h: 30, p: [[-40, 280], [40, 280], [40, 340], [-40, 340]] }])
+  Object.assign(p, { x: 900, z: 1200 })
+  const near = [put(-22, 262), put(3, 268), put(18, 265), put(30, 255)]
+  for (const m of near) {
+    delete m.stun
+    m.trek = { x: 0, y: 34, z: 310 }
+  }
+  run(60 * 20)
+  assert.ok(near.filter((m) => m.trek).length > 2, 'they try for a while')
+  run(60 * 160)
+  assert.deepEqual(near.map((m) => m.trek), [undefined, undefined, undefined, undefined])
+  assert.equal(s.zombies.length, 4)
+})
+
 test('fired in a room it is heard in the street outside, not as far', async () => {
   const { s, p, run, put, enter } = await setup(bazooka)
   enter(p, 12)
