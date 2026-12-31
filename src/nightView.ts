@@ -34,7 +34,7 @@ export const lightAt = (hemi: T.HemisphereLight, sun: T.DirectionalLight, deck =
 export const gainOf = (light: number, lit: number) => clamp(3.1 / Math.max(light, 1e-3), 1.4, 24) * (1 - 0.55 * lit)
 /** How much of the picture is lost in too much light, 0 to 1. `fog`: per metre, at the eye. */
 export const washOf = (light: number, lit: number, inside: boolean, fog = 0) =>
-  Math.min(1, smoothstep(light, 0.45, 1.6) + (inside ? 0 : 0.45 * lit) + 0.35 * Math.min(1, fog * 20))
+  Math.min(1, smoothstep(light, 0.45, 1.6) + (inside ? 0 : 0.55 * lit) + 0.35 * Math.min(1, fog * 20))
 
 /** Whether anything in this frame blinds eyes in the dark: a shot of one's own that has a flash, or a blast within 25 m. */
 export const dazzling = (events: Sfx[], p: Player) =>
@@ -120,7 +120,7 @@ export class Lids {
 /** The tube's picture: its share of the screen's height, or of its width; through a scope; and its rows at High. */
 export const disc = { tall: 0.84, wide: 0.98, scope: 0.9, rows: 720 }
 /** How far across a lamp's disc is, to its edge, in degrees: the same near and far, as in a real tube. */
-const halo = 1.05
+const halo = 1.25
 
 // Shared by the passes. `grade` is 0 where the picture already is as the
 // screen shows it.
@@ -143,13 +143,13 @@ float tube(vec3 c){
 // A quarter as wide and high: red the light, green what is a lamp, blue what is
 // held close. Every pixel of the sixteen is read, or a far lamp would twinkle.
 const quarter = `
-uniform sampler2D view;
+uniform sampler2D view;uniform float bulb;
 ${common}
 void main(){
   ivec2 at=ivec2(gl_FragCoord.xy)*4,edge=textureSize(view,0)-1;float s=0.,lamp=0.,near=0.;
   for(int i=0;i<16;i++){
     vec4 t=texelFetch(view,min(at+ivec2(i%4,i/4),edge),0);vec3 c=seen(t.rgb);
-    s+=tube(c);near+=clamp(1.-t.a,0.,1.);lamp+=smoothstep(.93,.975,dot(c,vec3(.4,.45,.15)));
+    s+=tube(c);near+=clamp(1.-t.a,0.,1.);lamp+=smoothstep(bulb,bulb+.02,dot(c,vec3(.4,.45,.15)));
   }
   // Six pixels make a whole lamp. A star is one or two, and gets no disc.
   gl_FragColor=vec4(s/16.,clamp((lamp-2.)*.25,0.,1.),near/16.,1.);
@@ -203,9 +203,9 @@ void main(){
   vec4 a=texelFetch(held,ivec2(0),0),b=texelFetch(held,ivec2(1,0),0);
   vec2 quick=a.rg+a.ba/255.,slow=b.rg+b.ba/255.;
   float mean=max(quick.r,slow.r),wash=min(.85,look.z+min(.4,slow.g));
-  float g=clamp(.4/max(mean,.01),.45,1.)*(1.-.42*look.y);
+  float g=clamp(.4/max(mean,.01),.45,.8)*(1.-.42*look.y);
   // The screen of a tube is hard: twice the light is more than twice as bright.
-  float o=.36*pow(s*g/.36,1.4)+.3*w.r+.1*textureLod(small,at,5.).r*smoothstep(.3,.6,mean);
+  float o=.36*pow(s*g/.36,1.4)+.42*w.r+.1*textureLod(small,at,5.).r*smoothstep(.3,.6,mean);
   // Grain of two sizes, and here and there a spark.
   vec2 cell=floor(at*560.),clump=floor(at*250.);
   float n=hash(cell+look.w*vec2(37.,17.))+.6*hash(clump+look.w*vec2(11.,53.)+91.)-.8;
@@ -268,6 +268,7 @@ export class NightView {
   /** How far the light is turned up, and how much of the picture is lost in too much of it. */
   gain = 0
   wash = 0
+  private lit = 0
   private side = 0
   private rows = 0
   private corner = new T.Vector2()
@@ -285,6 +286,9 @@ export class NightView {
     small: { value: null as T.Texture | null },
     held: { value: null as T.Texture | null },
     grade: { value: 0 },
+    // How light a lamp is at least. In a blackout road paint and pale shirts
+    // in one's own beam come near it; among street lamps a lit window counts.
+    bulb: { value: 0.97 },
     rate: { value: new T.Vector2(1, 1) },
     glare: { value: 20 },
     square: { value: new T.Vector3() },
@@ -294,8 +298,8 @@ export class NightView {
     bright: { value: 1 },
     open: { value: 1 },
   }
-  private quads = (({ view, small, wide, far, held, grade, rate, glare, square, look, bright, open }) => ({
-    quarter: pass(quarter, { view, grade }),
+  private quads = (({ view, small, wide, far, held, grade, bulb, rate, glare, square, look, bright, open }) => ({
+    quarter: pass(quarter, { view, grade, bulb }),
     spread: pass(spread, { small, far }),
     memory: pass(memory, { small, held, rate, glare }),
     green: pass(green, { view, small, wide, held, grade, square, look, bright, open }),
@@ -319,6 +323,7 @@ export class NightView {
       k = this.gain && this.lids.open ? 1 - Math.exp(-dt / 0.5) : 1
     this.gain += (gain - this.gain) * k
     this.wash += (wash - this.wash) * k
+    this.lit = lit
   }
   /** Sets the tube before the eye, and how fine its picture is. */
   aim(r: T.WebGLRenderer, eye: T.PerspectiveCamera, quality: number, scoped: boolean) {
@@ -391,6 +396,7 @@ export class NightView {
     heat[0] = seen[3] = 0
     r.toneMappingExposure = toneMappingExposure
     u.grade.value = direct ? 0 : graded
+    u.bulb.value = 0.97 - 0.06 * this.lit
     r.setRenderTarget(this.small!)
     this.quads.quarter.render(r)
     u.far.value.set(((halo / this.tube.fov) * this.rows) / 4, (soft * this.rows) / 4)

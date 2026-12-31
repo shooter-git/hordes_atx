@@ -134,9 +134,9 @@ await p.evaluate(async () => {
     calm: () => { stand(-170, 420, N); crowd([[40, -2.5], [48, 3], [56, -0.5], [65, 4], [75, 1.5]], N) },
     fire: () => {
       stand(-170, 420, N)
-      crowd([[14, -4], [19, 4.5], [24, -2], [9, 3.4, , 'shambler', { burn: 5 }], [30, 1]], N)
-      park('Sedan', 13, 0.6, 0.7, { hp: 0, wreck: 1 })
-      s.fires = [{ id: 'f1', ...at(13, 0.6, N), y: P.y, r: 2, left: 30 }]
+      crowd([[14, -4.6], [19, 4.5], [24, -2.4], [9, 3.4, , 'shambler', { burn: 5 }], [30, 2]], N)
+      park('Sedan', 14, 0.6, 0.7, { hp: 0, wreck: 1 })
+      s.fires = [{ id: 'f' + s.tick, ...at(12.2, -1.2, N), y: P.y, r: 2, left: 30 }]
     },
     lair: () => {
       const m = all.find((z) => z.kind === 'brood'), a = sim.access.find((a) => a.id === m.inside), x = m.x + 2, z = Math.min(a.z + a.d / 2 - 1, m.z + 9)
@@ -194,6 +194,9 @@ await p.evaluate(async () => {
       P.vehicle = v.id
     },
     canopy: () => { stand(-170, 420, N, { up: 70, pitch: -0.35 }); crowd(some, N); P.rig = { phase: 'canopy', heading: N, bank: 0, left: 0.3, right: 0.3, t: 5, open: 1 } },
+    // Between street lamps, and before a theatre's lights.
+    lamps: () => { stand(-119.7, 268.1, N + Math.PI); crowd([[8, -2], [15, 2.6], [30, 0.4], [45, -2.5]], P.yaw) },
+    theatre: () => { stand(-226.6, 590.9, N); crowd([[8, -2], [15, 2.6], [30, 0.4], [45, -2.5]], P.yaw) },
     air: () => { stand(-170, 420, N, { up: 80, pitch: -0.4 }); crowd([], N) },
     capitol: () => { stand(0, -200, 0); crowd([[12, -2], [25, 3], [45, 0]], 0) },
   }
@@ -215,7 +218,8 @@ await p.evaluate(async () => {
     delete P.unlit
     delete P.goggles
     G.night.lids.set(false)
-    G.effects.clear?.()
+    for (const pool of ['puffs', 'scars', 'chips', 'brass', 'hulls']) G.effects[pool].empty()
+    G.effects.burning.clear()
     hold(item)
     places[place]()
     G.only = skies[light] ?? 'clear'

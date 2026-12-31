@@ -343,7 +343,7 @@ export class GameView {
     // whoever stands in it. To the goggles skin and most cloth are paler than to an eye.
     const found = (this.goggled ? 1 : this.eyes.keen) * this.dark * (1 - power)
     darkUniforms.lampSoft.value[2] = Math.max(0.42 * power, 0.1 * found)
-    this.horde.light(inside ? 0 : this.dark * cfg.brightness * outdoors, power > 0.5 ? lampAtlas.value : null, 1 + (this.goggled ? 3.5 : 1.5) * found)
+    this.horde.light(inside ? 0 : this.dark * cfg.brightness * outdoors, power > 0.5 ? lampAtlas.value : null, 1 + (this.goggled ? 6 : 1.5) * found)
     groundLight(hour)
     squareSun.value.copy(dir)
     this.city.clock?.setTime(hour)
@@ -1115,7 +1115,7 @@ export class GameView {
     const below = !p.inside && cam.position.y < 0.055 && sim.water(cam.position.x, cam.position.z)
     const dry = this.air.rain > 0 ? this.shelter(sim, p, below, open ? undefined : ride) : 0
     // Turned up like the rest, rain would be a white curtain.
-    const drops = hazy.copy(skyNow.edge).multiplyScalar(this.goggled ? 0.3 : 1)
+    const drops = hazy.copy(skyNow.edge).multiplyScalar(this.goggled ? 0.8 : 1)
     this.rain.update(this.air.rain, dry, sim.state.tick / 60, this.quality, mobile, drops, this.headlamp.strength * 0.57 * (this.goggled ? 1.2 / turned : 1), (2 * Math.tan((cam.fov * Math.PI) / 360)) / lines, dt)
     // A lobby something has taken: its lamps are out, and what light there is
     // comes from the thing itself.
