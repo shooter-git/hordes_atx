@@ -8,6 +8,8 @@ export const kinds: Kind[] = ['shambler', 'runner', 'crawler', 'heavy', 'gorger'
 const flags = ['fire', 'aim', 'sprint', 'jump', 'reload', 'use', 'brake', 'assist', 'descend', 'power', 'hold', 'shove', 'horn'] as const
 // Pressed once, not held: a repeated command must not press them again.
 const edges = ['jump', 'reload', 'use', 'shove'] as const
+// How the lamp and the goggles should be: a number from 1 in the three bits above the flags.
+const heads = ['lit', 'out', 'down', 'up'] as const
 
 export type Packed = (number | null)[]
 const round = (v: number | undefined, k: number) => (v === undefined ? null : Math.round(v * k) / k)
@@ -17,6 +19,7 @@ export function packCommand(c: Command): Packed {
   flags.forEach((k, i) => {
     if (c[k]) bits |= 1 << i
   })
+  if (c.head) bits |= (heads.indexOf(c.head) + 1) << flags.length
   return [
     round(c.forward, 100),
     round(c.right, 100),
@@ -38,6 +41,8 @@ export function unpackCommand([forward, right, yaw, pitch, bits, cycle, slot, ar
   flags.forEach((k, i) => {
     if ((bits ?? 0) & (1 << i)) c[k] = true
   })
+  const head = heads[(((bits ?? 0) >> flags.length) & 7) - 1]
+  if (head) c.head = head
   if (cycle !== null && cycle !== undefined) c.cycle = cycle
   if (slot !== null && slot !== undefined) c.slot = slot
   if (arm !== null && arm !== undefined) c.arm = arm
@@ -51,6 +56,7 @@ export function held(c: Command): Command {
   delete next.cycle
   delete next.slot
   delete next.arm
+  delete next.head
   return next
 }
 
