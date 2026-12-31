@@ -772,15 +772,15 @@ const tube: Hold = {
 // by the left hand. The first person's would put it through the neck.
 const roundabout: Key[] = [
   [0, ...rested],
-  [0.07, 0.2, 0.06, -0.1, -0.2, 0, 0],
-  [0.13, 0.28, -0.05, -0.36, -0.72, -0.3, 0],
-  [0.18, 0.25, -0.22, -0.48, -0.75, -1, 0],
-  [0.25, 0.2, -0.33, -0.36, -0.6, -1.48, 0],
-  [0.5, 0.2, -0.32, -0.36, -0.58, -1.45, 0],
-  [0.74, 0.2, -0.33, -0.36, -0.6, -1.48, 0],
-  [0.81, 0.25, -0.22, -0.48, -0.75, -1, 0],
-  [0.87, 0.28, -0.05, -0.36, -0.72, -0.3, 0],
-  [0.94, 0.2, 0.06, -0.1, -0.2, 0, 0],
+  [0.07, 0.24, 0.01, -0.14, -0.08, -0.04, 0],
+  [0.13, 0.32, -0.16, -0.44, -0.26, -0.45, 0],
+  [0.18, 0.32, -0.3, -0.54, -0.32, -1.15, 0],
+  [0.25, 0.28, -0.36, -0.46, -0.34, -1.68, 0],
+  [0.5, 0.28, -0.35, -0.46, -0.32, -1.66, 0],
+  [0.74, 0.28, -0.36, -0.46, -0.34, -1.68, 0],
+  [0.81, 0.32, -0.3, -0.54, -0.32, -1.15, 0],
+  [0.87, 0.32, -0.16, -0.44, -0.26, -0.45, 0],
+  [0.94, 0.24, 0.01, -0.14, -0.08, -0.04, 0],
   [1, ...rested],
 ]
 // How high the middle of a tube is over its grip.
@@ -1497,7 +1497,13 @@ export class Survivor extends T.Group {
           // The next rocket hangs at the left hip. The latch is reached for from
           // outside: the first person's side of the tube is the chest's here.
           goal.p.lerp(tmp2.set(-0.27, -0.3, -0.06).applyQuaternion(turns[1]).add(spots[1]), swung * hump(this.loaded, 0.02, 0.12, 0.16, 0.3))
-          goal.p.add(tmp2.set(-0.1, 0.04, -0.03).applyQuaternion(held).multiplyScalar(swung * hump(this.loaded, 0.62, 0.67, 0.8, 0.88)))
+          goal.p.add(tmp2.set(-0.1, -0.04, -0.03).applyQuaternion(held).multiplyScalar(swung * hump(this.loaded, 0.62, 0.67, 0.8, 0.88)))
+          // The first person's wrist may bend as it likes, for no arm is seen beyond it.
+          // Here it does so no further than the cuff stays closed.
+          const cuff = tmp3.copy((fist.geometry.userData.wrist as Wrist).axis).applyQuaternion(goal.q),
+            back = tmp4.subVectors(this.joints.elbow[i], this.joints.wrist[i]).normalize(),
+            bent = cuff.angleTo(back) - 0.6
+          if (bent > 0) goal.q.premultiply(Q.setFromAxisAngle(tmp5.crossVectors(cuff, back).normalize(), bent * swung))
         }
       }
       // The hand that works a reload was made for an eye above it: from outside
