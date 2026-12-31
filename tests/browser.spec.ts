@@ -1059,3 +1059,62 @@ test('the thermal imager takes the place of the street, goes dark with its batte
   await expect(overlay).toBeHidden()
   await page.waitForFunction(() => atx.projection().hands && atx.projection().scale === 1)
 })
+
+test('the headlamp goes out by its key, and the goggles take the place of the street and give it back', async ({ page }, info) => {
+  await boot(page, 'Low', 1, false)
+  await page.locator('#play').click()
+  await expect(page.locator('#hud')).toBeVisible()
+  // The second night: the power is gone.
+  await page.evaluate(() => {
+    const s = atx.sim.state
+    s.zombies = []
+    s.infiltration = false
+    s.hours = 45
+  })
+  // One press within 0.35 s of another is left out, so that nobody can make the picture flicker.
+  const press = async (key: string) => {
+    await page.waitForTimeout(400)
+    await page.keyboard.press(key)
+  }
+  const mine = () => page.evaluate(() => {
+    const { unlit, goggles } = atx.sim.state.players[atx.local]
+    return { unlit, goggles, goggled: (atx as unknown as { game: { goggled: boolean } }).game.goggled }
+  })
+  // How much of the picture is green light and nothing else, and how much any other.
+  const light = () => page.evaluate(() => {
+    const { game, sim, local } = atx as typeof atx & { game: { draw(sim: Simulation, p: object, dt: number, events: []): void } },
+      k = Object.assign(document.createElement('canvas'), { width: 480, height: 270 }),
+      g = k.getContext('2d')!
+    game.draw(sim, sim.state.players[local], 0.05, [])
+    g.drawImage(document.querySelector<HTMLCanvasElement>('#world')!, 0, 0, 480, 270)
+    const d = g.getImageData(0, 0, 480, 270).data
+    let green = 0,
+      other = 0
+    for (let i = 0; i < d.length; i += 4) {
+      const [r, y, b] = d.subarray(i, i + 3)
+      if (y > 30 && y > 1.5 * Math.max(r, b)) green++
+      else if (Math.max(r, y, b) > 30) other++
+    }
+    return { green: (4 * green) / d.length, other: (4 * other) / d.length }
+  })
+  const street = await light()
+  expect(street.green).toBeLessThan(0.1)
+  await press('g')
+  await expect.poll(mine).toEqual({ unlit: true, goggles: undefined, goggled: false })
+  await press('g')
+  await expect.poll(mine).toEqual({ unlit: undefined, goggles: undefined, goggled: false })
+  // Without a pair the key does nothing.
+  await press('n')
+  await frames(page, 4)
+  expect(await mine()).toEqual({ unlit: undefined, goggles: undefined, goggled: false })
+  await page.evaluate(() => (atx.sim.state.players[atx.local].goggles = 'up'))
+  await press('n')
+  await expect.poll(mine).toMatchObject({ goggles: 'down', goggled: true })
+  await expect.poll(async () => (await light()).green).toBeGreaterThan(0.12)
+  expect((await light()).other).toBeLessThan(0.01)
+  await capture(page, info, 'goggles.png')
+  await press('n')
+  await expect.poll(mine).toMatchObject({ goggles: 'up', goggled: false })
+  await expect.poll(async () => (await light()).other).toBeGreaterThan(street.other * 0.5)
+  expect((await light()).green).toBeLessThan(0.1)
+})
