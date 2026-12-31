@@ -151,9 +151,10 @@ Three of the weapons in the city fire a rocket off the shoulder. They lie in the
 
 - **No more rockets.** No ammo cache, body or pocket has one. A second launcher picked up while you hold the first is your spare.
 - **What they are for.** One hit finishes a Brood and badly hurts a Gorger that has fed. One that has eaten hardly anybody dies of it. Against a loose crowd most of a rocket is wasted: it reaches only about five meters.
+- **How far.** It strikes where your sights rest, up to about 150 m with the launcher and 120 m with the bazooka. Farther off it falls short.
 - **Look behind you.** The blast out of the back burns whoever stands there, up to 7 m away, friends too. With a wall or a car within 2.5 m behind you, or in any room, it hurts you as well.
 - **Keep your distance.** Of all the blasts only a rocket's own hurts you and your friends.
-- **They hear it for blocks.** The shot is heard about 320 m away, and for half a minute those within about 260 m make for where you fired. Shoot, then move.
+- **They hear it for blocks.** The shot is heard about 320 m away. Those within about 260 m come along the streets to where you fired, the farthest in two minutes or so. Shoot, then move.
 - **On foot only.** Aboard anything, or under a canopy, you change to another weapon.
 
 Where they lie, and why there: [the shoulder tubes](shoulder-tubes.md).
