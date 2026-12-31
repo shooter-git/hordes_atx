@@ -62,6 +62,31 @@ test('The view is quite still again a good half second after a blow, so that Low
     else assert.ok(at.size > 100)
   }
 })
+test('A blast throws the view from where it was, and the back of a shoulder tube from the tube, or from behind whoever fired', () => {
+  const thrown = (...frames: Sfx[][]) => {
+    const n = new Nerves(), p = body(), s = world(p)
+    n.update(s, p, [], step)
+    for (const events of frames) n.update(s, p, events, step)
+    let pitch = 0, right = 0
+    for (let i = 0; i < 12; i++) {
+      n.update(s, p, [], step)
+      if (Math.abs(n.view.pitch) > Math.abs(pitch)) pitch = n.view.pitch
+      if (Math.abs(n.view.right) > Math.abs(right)) right = n.view.right
+    }
+    assert.equal(n.marks.length, 0)
+    return { pitch, right }
+  }
+  const me = { id: 'p', x: 0, z: 0 }, friend = { id: 'q', x: 3, z: 0 }, hurt = fx('hurt', me, 'Blast')
+  // Ahead, a rocket of one's own that came down too near.
+  assert.ok(thrown([fx('blast', { id: 'p', x: 0, z: -4 }, 'Bazooka'), hurt]).pitch > 0.01)
+  // A friend to the right fires away from here.
+  assert.ok(thrown([fx('shot', friend, 'Bazooka'), hurt]).right < -0.01)
+  // One's own, off a wall: at once, or as whoever runs the game says so a moment later.
+  assert.ok(thrown([fx('shot', me, 'Rocket launcher'), hurt]).pitch < -0.01)
+  assert.ok(thrown([fx('shot', me, 'Rocket launcher')], [], [], [hurt]).pitch < -0.01)
+  // Any other shot has nothing to do with it.
+  assert.deepEqual(thrown([fx('shot', me, 'Pistol'), hurt]), { pitch: 0, right: 0 })
+})
 test('A mauling staggers the view within a limit, and a Heavy is worse', () => {
   const most = (kind: string, every: number) => {
     const n = new Nerves(), p = body(), m = dead({ kind }), s = world(p, [m])

@@ -1,3 +1,5 @@
+import { bazooka, rocketLauncher, stays } from './launchers'
+
 // The hands' work on each kind of action: keyed moves of the gun, the left
 // and right hands and the gun's own parts through one reload, and through the
 // stroke between two shots. Times are fractions of the reload the simulation
@@ -5,7 +7,7 @@
 export type Move = { x: number; y: number; z: number; rx: number; ry: number; rz: number }
 export const still = (): Move => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 })
 // [time, x, y, z, rx, ry, rz]
-type Key = [number, ...number[]]
+export type Key = [number, ...number[]]
 const names = ['x', 'y', 'z', 'rx', 'ry', 'rz'] as const
 export function along(keys: Key[], t: number, out: Move = still()) {
   let i = 0
@@ -19,6 +21,24 @@ export function along(keys: Key[], t: number, out: Move = still()) {
   }
   return out
 }
+// The same keys without a stop at each: how something heavy is swung about.
+export function sweep(keys: Key[], t: number, out: Move = still()) {
+  let i = 0
+  while (i < keys.length - 2 && t > keys[i + 1][0]) i++
+  const long = keys[i + 1][0] - keys[i][0], u = Math.min(1, Math.max(0, (t - keys[i][0]) / long))
+  for (let j = 1; j <= 6; j++) {
+    const at = (k: number) => keys[k][j] ?? 0
+    const slope = (k: number) => (k < 0 || k > keys.length - 2 ? 0 : (at(k + 1) - at(k)) / (keys[k + 1][0] - keys[k][0]))
+    // Level where it turns back, so it never swings past a key.
+    const lean = (k: number) => {
+      const a = slope(k - 1), b = slope(k)
+      return a * b > 0 ? Math.sign(a) * Math.min(Math.abs(a + b) / 2, 3 * Math.abs(a), 3 * Math.abs(b)) : 0
+    }
+    const v = 1 - u
+    out[names[j - 1]] = at(i) * v * v * (1 + 2 * u) + at(i + 1) * u * u * (3 - 2 * u) + long * u * v * (v * lean(i) - u * lean(i + 1))
+  }
+  return out
+}
 export const between = (t: number, a: number, b: number) => {
   const u = Math.min(1, Math.max(0, (t - a) / (b - a)))
   return u * u * (3 - 2 * u)
@@ -26,7 +46,7 @@ export const between = (t: number, a: number, b: number) => {
 // Up over a, held, and down again over the same length before b.
 export const hump = (t: number, a: number, up: number, down: number, b: number) => between(t, a, up) * (1 - between(t, down, b))
 
-export type Kind = 'mag' | 'gate' | 'tube' | 'break' | 'cylinder' | 'single' | 'span' | 'nock'
+export type Kind = 'mag' | 'gate' | 'tube' | 'break' | 'cylinder' | 'single' | 'span' | 'nock' | 'toss' | 'rear'
 // Nothing to rack after a fresh magazine: the nail gun has no slide, and the
 // scoped rifle's bolt has already been worked after the last shot.
 export const racked = (name: string) => name !== 'Nail gun' && name !== 'Scoped rifle'
@@ -34,6 +54,7 @@ export const kinds: Record<string, Kind> = {
   Pistol: 'mag', Rifle: 'mag', 'Scoped rifle': 'mag', 'Nail gun': 'mag',
   Shotgun: 'tube', 'Lever-action': 'gate', 'Double-barrel': 'break',
   Revolver: 'cylinder', 'Flare gun': 'single', Crossbow: 'span', 'Compound bow': 'nock',
+  [rocketLauncher]: 'toss', [bazooka]: 'rear',
 }
 // What works the action between shots, and when after the shot (seconds).
 export const strokes: Record<string, { kind: 'bolt' | 'lever' | 'pump'; from: number; to: number }> = {
@@ -42,7 +63,8 @@ export const strokes: Record<string, { kind: 'bolt' | 'lever' | 'pump'; from: nu
   Shotgun: { kind: 'pump', from: 0.2, to: 0.62 },
 }
 
-export type Fist = 'support' | 'mag'
+// rod: the closed fist again, square to what it holds and turned along it.
+export type Fist = 'support' | 'mag' | 'rod'
 export type Work = {
   gun: Move
   // The left hand: at its rest on the gun (0) or following its own path (1).
@@ -55,6 +77,8 @@ export type Work = {
   parts: Map<string, Move & { hide?: boolean }>
   // A round in the working hand.
   round?: Move
+  // Seconds since the whole weapon was let go.
+  gone?: number
 }
 export const idle = (): Work => ({ gun: still(), left: still(), leftFree: 0, fist: 'support', right: still(), rightFree: 0, parts: new Map() })
 export type Job = {
@@ -78,6 +102,8 @@ export const beats: Record<Kind, (j: { empty: boolean }) => [number, number, num
   single: () => [[0.14, -0.05, -1, 0], [0.45, -0.05, -0.4, 0], [0.84, 0.1, 1.3, 0]],
   span: () => [[0.5, 0, 0.9, 0], [0.8, -0.03, -0.3, 0]],
   nock: () => [[0.72, 0, 0, 0.25]],
+  toss: () => [[0.77, -0.12, -0.5, 0.3]],
+  rear: () => [[0.35, 0.03, 0.15, -0.1], [0.6, 0.1, 0.35, -0.35], [0.7, -0.05, 0.1, 0.3], [0.94, -0.14, -0.45, 0.25]],
 }
 const part = (w: Work, name: string, hide = false) => {
   let m = w.parts.get(name)
@@ -86,7 +112,47 @@ const part = (w: Work, name: string, hide = false) => {
   return m
 }
 
+// A spent tube comes off the shoulder, muzzle first and straight down out of the
+// view of what it has hit, and is flung away to the left below it: `t` seconds
+// after its shot, over before the shot is.
+export const letGo = 0.78
+export function cast(t: number): Work {
+  const w = idle()
+  w.gun = sweep([
+    [stays, 0, 0, 0],
+    [0.62, -0.05, -0.12, -0.08, -0.2, 0.08, 0.12],
+    [letGo, -0.31, -0.22, -0.2, -0.24, 0.66, 0.6],
+    [0.98, -0.25, -0.46, -0.12, -0.5, 0.9, 0.8],
+  ], t)
+  part(w, 'load', true)
+  if (t < letGo) return w
+  w.gone = t - letGo
+  // The hands part once it has left them.
+  w.left = { x: -0.05, y: 0.017 - 0.25 * w.gone, z: -0.3 + 0.2 * w.gone, rx: 0, ry: 0, rz: 0 }
+  w.leftFree = between(w.gone, 0, 0.12)
+  return w
+}
+
 export function reload(kind: Kind, j: Job): Work {
+  if (kind === 'toss') {
+    // The next one comes up from the right side, where it hung, and the left
+    // hand takes hold of it on the way.
+    const t = j.u * j.time, away = 0.4, w = cast(stays + Math.min(t, away))
+    if (t >= away) {
+      const { x, y, z, rx, ry, rz } = w.gun
+      w.gun = sweep([
+        [away, x, y, z, rx, ry, rz],
+        [0.66, 0.06, -0.62, 0.06, 0.5, 0.2, -0.2],
+        [1.15, 0.05, -0.12, -0.1, 0.42, 0.06, -0.12],
+        [1.85, 0.005, 0.035, -0.02, 0.05, 0, 0.02],
+        [j.time, 0, 0, 0],
+      ], t)
+      w.parts.clear()
+      w.leftFree = 1 - between(t, 0.6, 1.1)
+      w.gone = undefined
+    }
+    return w
+  }
   const w = idle(), { u, well } = j
   const s = Math.sin(well.slant), c = Math.cos(well.slant)
   // d metres out of the well, along its slope.
@@ -241,6 +307,47 @@ export function reload(kind: Kind, j: Job): Work {
     w.left = h
     w.fist = u > 0.08 && u < 0.9 ? 'mag' : 'support'
     w.leftFree = between(u, 0, 0.14) * (1 - between(u, 0.84, 0.97))
+    return w
+  }
+  if (kind === 'rear') {
+    // Down off the shoulder and round under the eye until the open back is in
+    // front of it, muzzle out to the right. Then the same way back.
+    const low = [0.13, -0.24, -0.18, 0.16, -0.5, 0.06] as const, open = [0.4, -0.25, -0.47, -0.48, -1.15, 0] as const
+    w.gun = sweep([[0, 0, 0, 0], [0.05, 0, 0.01, -0.03, 0.04], [0.13, ...low], [0.24, ...open], [0.5, open[0] - 0.01, open[1], open[2], -0.46, -1.13, 0.02], [0.74, ...open], [0.86, ...low], [0.96, 0, 0.012, -0.01, 0.02], [1, 0, 0, 0]], u)
+    // How far the next rocket still is from its place, up from the belt and in
+    // from behind. The hand has it by the motor, as far as the hand can go.
+    const seat = well.z - 0.268, inside = 0.255, home = 0.62
+    const r = sweep([
+      [0.12, -0.02, -0.5, 0.52, 1.1, 0.5],
+      [0.2, -0.05, -0.36, 0.56, 0.95, 0.35],
+      [0.29, -0.03, -0.06, 0.58, 0.3, 0.06],
+      [0.345, 0, 0, 0.525],
+      [0.46, 0, 0, inside],
+      [0.535, 0, 0, inside],
+      [home, 0, 0, 0],
+    ], u)
+    part(w, 'load', u < home)
+    if (u > 0.1 && u < home) w.round = { ...r, x: well.x + r.x, y: well.y + r.y, z: seat + r.z }
+    // Back round behind the tail to push it home, onto the near side to snap the
+    // latch on it, and past the open end to the front grip again: the arm never
+    // reaches across the tube.
+    const s = Math.sin(r.rx), c = Math.cos(r.rx), grip = 0.078, tail = 0.25 + 0.052
+    const from = { x: grip * c * Math.sin(r.ry), y: -grip * s, z: grip * c * Math.cos(r.ry) }
+    const past = u > 0.46 ? sweep([[0.46, 0, 0, grip], [0.485, -0.045, -0.035, grip + 0.06], [0.515, -0.03, -0.02, tail + 0.02], [0.535, 0, 0, tail]], u) : undefined
+    const at = past ?? from
+    const hand = { x: well.x + r.x + at.x, y: well.y + r.y + at.y + 0.07, z: seat + r.z + at.z, rx: r.rx - 1.335, ry: r.ry, rz: 0 }
+    w.left = u < home + 0.01 ? hand : sweep([
+      [home + 0.01, hand.x, hand.y, hand.z, hand.rx],
+      [0.665, well.x + 0.05, well.y + 0.16, well.z + 0.03, -1.3],
+      [0.695, well.x + 0.055, well.y + 0.095, well.z - 0.045, -1.335],
+      [0.72, well.x + 0.055, well.y + 0.097, well.z - 0.045, -1.335],
+      [0.75, well.x + 0.08, well.y + 0.02, well.z + 0.07, -1.2],
+      [0.785, well.x - 0.08, well.y - 0.05, well.z + 0.03, -0.9],
+      [0.825, well.x - 0.3, well.y - 0.02, well.z - 0.3, -0.4],
+      [0.9, -0.05, -0.06, -0.3, 0],
+    ], u)
+    w.fist = u > 0.09 && u < 0.81 ? 'rod' : 'support'
+    w.leftFree = between(u, 0.03, 0.12) * (1 - between(u, 0.82, 0.92))
     return w
   }
   // A bow: an arrow from the quiver, laid across the rest and clipped on.

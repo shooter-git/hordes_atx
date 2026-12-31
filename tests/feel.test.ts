@@ -3,6 +3,7 @@ import test from 'node:test'
 import * as T from 'three'
 import { createSim, weapons, type Command, type Player, type Sfx } from '../src/sim'
 import { feelOf, feels, kick, legless, scatter, settle, sightLine } from '../src/recoil'
+import { rocketLauncher } from '../src/launchers'
 import { beats, kinds, reload, strokes } from '../src/reloads'
 import { Hands } from '../src/hands'
 import { Swing, styles } from '../src/strikes'
@@ -143,8 +144,10 @@ test('every reload runs its course: the hand goes out, and all is back in place 
         const w = job(Math.min(1, u))
         for (const m of [w.gun, w.left, w.right, ...w.parts.values()])
           for (const k of ['x', 'y', 'z', 'rx', 'ry', 'rz'] as const) assert.ok(Number.isFinite(m[k]) && Math.abs(m[k]) < 3, name)
-        // Nothing jumps from one drawn frame to the next.
-        assert.ok(Math.hypot(w.gun.x - last.gun.x, w.gun.y - last.gun.y, w.gun.z - last.gun.z) < 0.02, name + ' ' + u)
+        // Nothing jumps from one drawn frame to the next. A tube is swung about at
+        // up to 3 metres a second.
+        const most = Math.max(0.02, (3 * weapons[name].reload) / 240)
+        assert.ok(Math.hypot(w.gun.x - last.gun.x, w.gun.y - last.gun.y, w.gun.z - last.gun.z) < most, name + ' ' + u)
         far = Math.max(far, w.leftFree, w.rightFree)
         last = w
       }
@@ -155,6 +158,62 @@ test('every reload runs its course: the hand goes out, and all is back in place 
       assert.deepEqual(at, [...at].sort((a, b) => a - b))
     }
   for (const [name, s] of Object.entries(strokes)) assert.ok(s.to <= weapons[name].delay + 0.02, name + ' is ready before it can fire')
+})
+
+test('a spent tube is let go before the next thing comes up, and handed on once', () => {
+  const hands = new Hands(), h = hands.handling
+  const p = { id: 'p', gear: [{ name: rocketLauncher, ammo: 1, reserve: 0 }, { name: 'Pistol', ammo: 5, reserve: 5 }], slot: 0, hp: 100, speed: 0, yaw: 0, reload: 0, cooldown: 0, aim: true } as unknown as Player
+  for (let i = 0; i < 60; i++) hands.update(p, 1 / 60, [])
+  assert.ok(h.aim === 1 && !h.work.parts.get('load')?.hide)
+  p.gear[0].ammo = 0
+  let loose = 0, tossed = 0, away = 0, aimed = 0
+  for (let t = 0; t < 1.6; t += 1 / 60) {
+    // As the rules do it: gone from the bag once its delay is over.
+    if (t > weapons[rocketLauncher].delay && p.gear.length > 1) p.gear.shift()
+    hands.update(p, 1 / 60, t ? [] : [{ type: 'shot', id: 'p', name: rocketLauncher, x: 0, y: 0, z: 0 }])
+    if (h.name === rocketLauncher) assert.ok(h.work.parts.get('load')?.hide, 'the round is out of it')
+    // The sights stay on what it was fired at until it has struck, and nothing
+    // crosses the middle of the view on the way down.
+    if (h.name === rocketLauncher) {
+      if (h.aim === 1) aimed = t
+      hands.updateWorldMatrix(true, false)
+      const mouth = hands.localToWorld(hands.muzzle.clone())
+      if (t > 0.6) assert.ok(mouth.z > 0 || mouth.y < 0.12 * mouth.z, `${t}: ${mouth.toArray()}`)
+    }
+    if (h.loose) {
+      loose++
+      away = Math.max(away, h.loose.position.length())
+    }
+    if (h.tossed) {
+      tossed++
+      assert.equal(h.tossed.name, rocketLauncher)
+      assert.ok(h.tossed.out.length() > 1.5)
+    }
+  }
+  assert.ok(aimed > 0.4 && aimed < 0.5, `${aimed} s`)
+  assert.ok(loose > 5 && away > 0.12, `${loose} frames, ${away} m`)
+  assert.equal(tossed, 1)
+  assert.ok(!h.loose && h.name === 'Pistol')
+})
+
+test('the next rocket stays in the hand that brings it until it is in the tube', () => {
+  const well = { x: 0, y: 0.075, z: 0.69, slant: 0 }, turn = new T.Quaternion(), e = new T.Euler()
+  let held = 0, was = 9
+  for (let u = 0; u <= 1; u += 1 / 240) {
+    const { round, left, parts } = reload('rear', { u, time: 4.2, empty: true, rounds: 1, well, long: true, has: () => true })
+    // Either in the hand or in the tube, never both and never neither once it is there.
+    assert.ok(!round || parts.get('load')?.hide, String(u))
+    if (u > 0.62) assert.ok(!round && !parts.get('load')?.hide, String(u))
+    if (!round || u > 0.46) continue
+    const way = new T.Vector3(0, 0, 1).applyQuaternion(turn.setFromEuler(e.set(round.rx, round.ry, round.rz, 'YXZ')))
+    // The middle of the closed fist, on the line through the rocket.
+    const palm = new T.Vector3(left.x - round.x, left.y - 0.07 - round.y, left.z - round.z)
+    assert.ok(palm.distanceTo(way.multiplyScalar(palm.dot(way))) < 0.004, `${u}: ${palm.toArray()}`)
+    held++
+    if (u > 0.35) assert.ok(round.z <= was + 1e-9 && Math.hypot(round.x, round.y - well.y) < 1e-6, `${u}: straight in`)
+    was = round.z
+  }
+  assert.ok(held > 60)
 })
 
 test('swings wind up, meet at the contact time and stop short on a hit', () => {

@@ -14,13 +14,13 @@ import { horns } from './horns'
 import { hurt } from './hurt'
 import { epitaph } from './epitaph'
 import { Goals, outside, supply, wayTo, wording, type Device } from './goals'
-import { breachWords, crowded, crowdWords, herdOf, herdWords, last as lastFew, lastRounds, noRounds, nothingLeft } from './placeWords'
+import { breachWords, crowded, crowdWords, herdOf, herdWords, last as lastFew, lastRounds, noMore, noRounds, nothingLeft } from './placeWords'
 import { low, Quiet } from './quiet'
 import { standing as tagAt, type Box } from './tags'
 import { byDistrict, patches } from './stains'
 import * as mates from './mates'
 import { dist } from './city'
-import { ammoCrate, batteryPack, recall, stretch, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, helpUp, patchUp, fitted as kitFitted, vehicleModes, mariachi, weapons } from './sim'
+import { ammoCrate, batteryPack, recall, stretch, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, helpUp, patchUp, fitted as kitFitted, vehicleModes, mariachi, supplied, weapons } from './sim'
 import { balloonName, balloonSpec, wind } from './balloon'
 import { imager } from './thermal'
 import { drawn, hands, openCraft, sighting, wingMode, wingModes } from './openCraft'
@@ -953,15 +953,17 @@ let spare = '',
 function rounds(sim: Simulation, p: Player) {
   const gun = p.gear[p.slot],
     s = sim.state,
-    now = p.vehicle || p.seat || p.hp <= 0 || !weapons[gun.name].reload ? '' : !gun.reserve && !gun.ammo ? 'none' : !gun.reserve && low(p) ? 'last' : 'some'
+    w = weapons[gun.name],
+    now = p.vehicle || p.seat || p.hp <= 0 || !w.reload || w.single ? '' : !gun.reserve && !gun.ammo ? 'none' : !gun.reserve && supplied(w) && low(p) ? 'last' : 'some'
   if (supplies && (s.tick > supplies.until || now === 'some')) supplies = undefined
   if (now === spare || !now) return
   spare = now
   if (now === 'some') return
   info = 5
   if (now === 'last') return html('notice', lastRounds(gun.ammo))
+  if (!supplied(w)) return html('notice', noMore(gun.name))
   const at = supply(s, outside(sim, p)),
-    other = p.gear.find((g) => weapons[g.name].reload && (g.ammo || g.reserve))
+    other = p.gear.find((g) => supplied(weapons[g.name]) && (g.ammo || g.reserve))
   if (at && !other) supplies = { at, until: s.tick + 600 }
   if (destitute(p)) return void (info = 0)
   html('notice', noRounds(gun.name, other?.name, at && wayTo(sim, p, at)))
@@ -1051,9 +1053,9 @@ const crowds = (sectors: Simulation['state']['sectors'], everyone: Simulation['s
         : ''
     })
     .join('')
-/** A crowd on its way from one district to the next: where it is, and which way it is going. */
+/** A crowd on its way from one district to the next: where it is, and which way it is going. Those who come to a rocket come from all sides, and are none. */
 function herd(everyone: Simulation['state']['zombies']) {
-  const all = everyone.filter((m) => m.hp > 0 && m.trek)
+  const all = everyone.filter((m) => m.hp > 0 && m.trek && m.trek.y === undefined)
   if (all.length < 8) return
   const mean = (f: (m: (typeof all)[number]) => number) => all.reduce((n, m) => n + f(m), 0) / all.length
   return { x: mean((m) => m.x), z: mean((m) => m.z), to: { x: mean((m) => m.trek!.x), z: mean((m) => m.trek!.z) } }
@@ -1707,6 +1709,8 @@ export function hud(
             ? charged(item.ammo, filling !== undefined)
             : p.reload
             ? 'Reloading'
+            : weapons[item.name].single && !item.ammo && !item.reserve
+            ? 'Empty'
             : '<strong>' +
               item.ammo +
               '</strong> <b>/</b> <span class="muted">' +

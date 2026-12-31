@@ -51,6 +51,8 @@ const shapes: Record<string, [number, number, number, number]> = {
   Pistol: [0.075, 0.15, 3, 0xffffff], Revolver: [0.13, 0.27, 4, 0xffffff], Rifle: [0.115, 0.3, 5, 0xffffff],
   Shotgun: [0.18, 0.48, 4, 0xffffff], 'Double-barrel': [0.22, 0.54, 4, 0xffffff], 'Scoped rifle': [0.17, 0.42, 4, 0xffffff],
   'Lever-action': [0.14, 0.36, 4, 0xffffff], 'Flare gun': [0.12, 0.27, 5, 0xff8c80],
+  // What drives a rocket goes out of the back: only a lick of it follows out of the mouth.
+  'Rocket launcher': [0.2, 0.34, 6, 0xffe6cc], Bazooka: [0.18, 0.4, 6, 0xffdcb8],
 }
 export class MuzzleFlash extends T.Mesh<T.BufferGeometry, T.ShaderMaterial> {
   private age = 1

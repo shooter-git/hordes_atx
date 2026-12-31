@@ -31,10 +31,12 @@ export type Puff = {
   rise: number
   // How readily the wind takes it.
   wind: number
+  // Its turn to go when there is too much to paint: 0 to 1, the highest first.
+  spare: number
 }
 const blank: Puff = {
   x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 0.1, grow: 1, life: 0, age: 0, look: 0, mode: 0,
-  r: 1, g: 1, b: 1, alpha: 1, drag: 0, fall: 0, roll: 0, spin: 0, streak: 0, floor: -Infinity, bounce: 0, rise: 0, wind: 0,
+  r: 1, g: 1, b: 1, alpha: 1, drag: 0, fall: 0, roll: 0, spin: 0, streak: 0, floor: -Infinity, bounce: 0, rise: 0, wind: 0, spare: 0,
 }
 // How many at once on Low, Medium, High and Ultra, and how many screenfuls
 // of them may be painted over each other.
@@ -251,6 +253,7 @@ export class Puffs extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial> {
   private kind: T.InstancedBufferAttribute
   private order: { p: Puff; d: number }[] = []
   private rgb = new T.Color()
+  private turns = 0
   // Metres a second, the way a light southerly crosses the lake.
   readonly wind = { x: 0.55, z: -0.35 }
   constructor() {
@@ -324,11 +327,16 @@ export class Puffs extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial> {
     }
     if (slot > this.pool.length) slot = this.pool.length
     this.next = (slot + 1) % this.limit
-    return this.fill((this.pool[slot] ??= { ...blank }), o, color)
+    const p = this.fill((this.pool[slot] ??= { ...blank }), o, color)
+    // Any few in a row are spread evenly over it.
+    p.spare = this.turns = (this.turns + 0.618034) % 1
+    return p
   }
   now(color: number, o: Partial<Puff>) {
     if (this.used >= 250) return
-    this.fill((this.once[this.used++] ??= { ...blank }), o, color).life = 1
+    const p = this.fill((this.once[this.used] ??= { ...blank }), o, color)
+    p.life = 1
+    p.spare = (this.used++ * 0.618034) % 1
   }
   // A drawn line of light from a to b.
   line(color: number, a: T.Vector3, b: T.Vector3, width: number, alpha: number, picture = look.glow) {
@@ -381,22 +389,19 @@ export class Puffs extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial> {
       area += p.streak ? 0 : s * s * 0.7
     }
     const keep = Math.min(1, cover[this.quality] / Math.max(0.001, area))
-    let i = 0, skip = 0
+    let i = 0
     const at = this.at.array, tint = this.tint.array, along = this.along.array, kind = this.kind.array
     for (const { p, d } of list) {
       if (i * 4 >= at.length) break
       const f = p.age / p.life
       const size = p.size * (1 + (p.grow - 1) * (1 - (1 - f) * (1 - f)))
-      if (keep < 1 && !p.streak && size * size > d * 0.004) {
-        skip += 1 - keep
-        if (skip >= 1) {
-          skip--
-          continue
-        }
-      }
+      // Always the same ones, fading out and in: any others each frame would flicker.
+      const left = keep < 1 && !p.streak && size * size > d * 0.004 ? Math.min(1, (keep * 1.1 - p.spare) * 10) : 1
+      if (left <= 0) continue
       const k = i * 4
       at[k] = p.x
-      at[k + 1] = p.y
+      // Smoke rests on the ground by its edge as it swells, or the road would cut it off flat.
+      at[k + 1] = p.look >= look.smoke && p.look < look.smoke + 3 ? Math.max(p.y, p.floor + size * 0.36) : p.y
       at[k + 2] = p.z
       at[k + 3] = size
       // A drop stays a drop until it is gone: half faded it is a pink petal.
@@ -404,7 +409,7 @@ export class Puffs extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial> {
       tint[k] = p.r
       tint[k + 1] = p.g
       tint[k + 2] = p.b
-      tint[k + 3] = p.alpha * fade
+      tint[k + 3] = p.alpha * fade * left
       const v = p.streak ? Math.hypot(p.vx, p.vy, p.vz) : 0
       along[k] = v ? p.vx / v : 0
       along[k + 1] = v ? p.vy / v : 1

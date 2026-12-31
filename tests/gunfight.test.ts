@@ -13,7 +13,7 @@ import { hash } from '../src/mesh'
 import { best, HitMark } from '../src/hitMark'
 import { Scars, scarCaps, pools } from '../src/scars'
 import { feelOf } from '../src/recoil'
-import { createSim, weapons, type Command, type Kind, type Player, type Sfx, type Simulation, type Zombie } from '../src/sim'
+import { createSim, supplied, weapons, type Command, type Kind, type Player, type Sfx, type Simulation, type Zombie } from '../src/sim'
 import { packCommand, unpackCommand } from '../src/ats/wire'
 import { Together } from '../src/ats/together'
 import type { Portal } from '@allthespaces/portal'
@@ -302,7 +302,7 @@ test('loose rounds go to the gun that needs them, and do not lie for ever', asyn
 })
 
 test('a last search says what it found, whatever the gun takes', () => {
-  for (const [name, w] of Object.entries(weapons)) if (w.reload) assert.match(load(name), /^(One|\d+) [a-z]/, name)
+  for (const [name, w] of Object.entries(weapons)) if (supplied(w)) assert.match(load(name), /^(One|\d+) [a-z]/, name)
   assert.equal(load('Crossbow'), 'One bolt')
   assert.equal(load('Double-barrel'), '2 shells')
   assert.equal(load('Pistol'), weapons.Pistol.mag + ' pistol rounds')

@@ -89,6 +89,8 @@ export function herdWords(from: string, to: string, here: string) {
 /** Nothing left for the gun in hand: what else they carry that shoots, or the way to more. */
 export const noRounds = (gun: string, other?: string, way?: string) =>
   `The ${gun.toLowerCase()} is empty. ` + (other ? `You still have the ${other.toLowerCase()}.` : way ? `The nearest cache is ${way}.` : 'Every cache is empty for now.')
+/** The same for what no cache has rounds for. */
+export const noMore = (gun: string) => `The ${gun.toLowerCase()} is empty, and there are no more rockets for it.`
 /** Nothing left for anything they carry: the search of last resort (src/scavenge.ts), or the way to more. */
 export const nothingLeft = (way?: string) => 'Nothing left. Get clear and stand still to search your pockets.' + (way ? ` The nearest cache is ${way}.` : '')
 /** The end of the last magazine. */

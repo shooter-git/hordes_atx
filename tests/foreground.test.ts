@@ -24,7 +24,7 @@ test('stitched glove meshes have complete attributes and mirrored reach', () => 
   assert.ok(Math.abs(a.min.x + b.max.x) < 0.006)
 })
 
-test('all 27 held items remain finite across the animation sequence and share the local reflection texture', () => {
+test('all 29 held items remain finite across the animation sequence and share the local reflection texture', () => {
   const hands = new Hands()
   const p = {
     id: 'p',
@@ -36,7 +36,7 @@ test('all 27 held items remain finite across the animation sequence and share th
     reload: 0,
   } as Player
   const env = new Set()
-  assert.equal(p.gear.length, 27)
+  assert.equal(p.gear.length, 29)
   for (const [slot, { name }] of p.gear.entries()) {
     p.slot = slot
     for (let i = 0; i < 36; i++) {
@@ -58,7 +58,7 @@ test('all 27 held items remain finite across the animation sequence and share th
   assert.ok(!env.has(null))
 })
 
-test('all 27 stand-ins keep a finish pattern of their own', () => {
+test('all 29 stand-ins keep a finish pattern of their own', () => {
   const offsets = new Set<number>()
   for (const name of Object.keys(weapons))
     pickup(name).traverse((m) => {
@@ -70,7 +70,7 @@ test('all 27 stand-ins keep a finish pattern of their own', () => {
         assert.equal(uv.getY(i), uv.getY(0))
       }
     })
-  assert.equal(offsets.size, 27)
+  assert.equal(offsets.size, 29)
 })
 
 test('a slide recoils but an exposed hammer stays on its gun', () => {

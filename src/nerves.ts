@@ -1,6 +1,7 @@
 import type { Object3D } from 'three'
 import { blowAt, period } from './attacks'
 import { mindOf } from './creatures/minds'
+import { launcher } from './launchers'
 import type { Player, Sfx, Simulation, Vehicle, Zombie } from './sim'
 import { afloat } from './springsGround'
 
@@ -130,6 +131,8 @@ export class Nerves {
   /** The last one seen to land a blow, for the panel. */
   private last = { x: 0, z: 0, id: '', at: -9 }
   private cause = { name: '', at: -9 }
+  // The last blast, or shoulder tube fired: `own` by this player.
+  private bang = { x: 0, z: 0, own: false, at: -9 }
   // When one of the ordinary ones last had hold of them, and who has struck lately.
   private gripped = -9
   private bites = new Map<string, number>()
@@ -174,7 +177,7 @@ export class Nerves {
   reset() {
     for (const s of [this.roll, this.yaw, this.pitch, this.right, this.ahead, this.dive, this.lean, this.heave]) s.rest()
     Object.assign(this, { blow: undefined, marks: [], jolt: 0, effort: 0, fear: 0, weak: 0, wind: 0, lungs: 0, alarm: 0, roused: -99, known: [false, false, false, false], pound: 0, chest: 0, pulse: 0, ring: 0, soak: 0, wet: 0, ending: undefined, cause: { name: '', at: -9 }, rode: { id: '', at: -9 }, up: false, struckAt: -9, great: 0, was: undefined, pull: 0, swerve: 0, rush: 0, over: [], used: 0, stride: 0, startle: 0, dread: 0, since: 0, landed: false, bitten: false })
-    this.last.at = this.gripped = -9
+    this.last.at = this.gripped = this.bang.at = -9
     this.bites.clear()
     this.stains.clear()
   }
@@ -205,6 +208,9 @@ export class Nerves {
       if (e.type === 'blow' && e.name === 'hit' && Math.hypot(e.x - p.x, e.z - p.z) < 4) {
         this.last = { x: e.x, z: e.z, id: e.id, at: this.time }
         this.bites.set(e.id, this.time)
+      } else if (e.type === 'blast' || (e.type === 'shot' && launcher(e.name))) {
+        // What comes out of the back of a shoulder tube hurts as a blast does. Whoever fired it feels it at their back.
+        this.bang = { x: e.x, z: e.z, own: e.type === 'shot' && e.id === p.id, at: this.time }
       } else if (e.type === 'hurt' && e.id === p.id) {
         this.struck(sim, p, e, events)
         this.roused = this.time
@@ -281,14 +287,15 @@ export class Nerves {
     this.cause = { name: e.name || kind || '', at: this.time }
     if (m) this.last = { x: m.x, z: m.z, id: m.id, at: this.time }
     this.startle = 1
-    const blast = e.name === 'Blast' ? events.find((b) => b.type === 'blast') : undefined
+    // A friend's page hears that its own shot hurt a moment after it.
+    const blast = e.name === 'Blast' && this.time - this.bang.at < 1 ? this.bang : undefined
     const from = by ?? blast
     if (!from) {
       // The ground, or a wall: the head goes down, and nobody did it.
       if (['Landing', 'Wall', 'Fall'].includes(e.name)) this.pitch.push(-0.06)
       return
     }
-    const bearing = wrap(Math.atan2(from.x - p.x, p.z - from.z) - p.yaw)
+    const bearing = blast?.own ? Math.PI : wrap(Math.atan2(from.x - p.x, p.z - from.z) - p.yaw)
     // The creatures' great moves shake the street themselves.
     const power = blast ? 1.6 : (force[kind] ?? 1) * (ordinary.has(kind) ? 1 : 0.8)
     if (by) this.marks.push({ bearing, power })
