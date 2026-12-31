@@ -570,7 +570,9 @@ test('the lamp is told of when it has been seen, and the goggles once they are f
     pass = (seconds: number, events: Partial<Sfx>[] = []) => {
       for (let i = 0; i < seconds * 60; i++) goals.step(sim, p, i ? [] : (events as Sfx[]), 1 / 60, false, false, can)
     },
-    saw = (name: string) => ({ type: 'saw', id: 'z1', name }) as const
+    saw = (name: string) => ({ type: 'saw', id: 'z1', name }) as const,
+    awake = sim as unknown as { awake: typeof s.zombies }
+  awake.awake = []
   teacher.learnt = (id) => learnt.push(id)
   congress.count = 200
   s.remaining = 900
@@ -587,8 +589,21 @@ test('the lamp is told of when it has been seen, and the goggles once they are f
   can.out = true
   pass(2)
   assert.equal(teacher.showing, undefined)
+  // Nor in the thick of a fight, where it would not help them.
+  const after = (n: number) => (awake.awake = Array.from({ length: n }, (_, i) => ({ id: 'a' + i, kind: 'runner', x: p.x + 12 + i / 9, y: p.y, z: p.z - 12, yaw: 0, hp: 100, dead: 0, attack: 0, alert: 7, speed: 0, hit: 0, climb: 0, phase: 0, inside: '', roof: '', tx: p.x, tz: p.z }) as unknown as (typeof s.zombies)[number]))
+  after(9)
+  pass(1)
   pass(2, [saw(p.id)])
+  assert.equal(teacher.showing, undefined)
+  after(7)
+  pass(2)
   assert.equal(teacher.showing, 'lamp')
+  // Once it is up it stays, whoever else comes.
+  after(9)
+  pass(1)
+  assert.equal(teacher.showing, 'lamp')
+  after(0)
+  pass(1)
   for (const text of Object.values(teacher.words!)) plain(text)
   p.unlit = true
   pass(1)

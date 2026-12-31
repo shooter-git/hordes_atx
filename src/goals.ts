@@ -180,7 +180,8 @@ const lamp: Lesson = {
   foot: true,
   tip: true,
   done: (_, p) => !lampOn(p),
-  when: (t, p) => t.seen > 0 && t.out && !p.inside,
+  // Not in the thick of it: whoever is after them for a shot stays on them, lamp or no lamp.
+  when: (t, p) => t.seen > 0 && t.out && !p.inside && (t.few || t.showing === 'lamp'),
 }
 const goggles: Lesson = {
   id: 'goggles',
@@ -194,7 +195,7 @@ const goggles: Lesson = {
   foot: true,
   tip: true,
   done: (_, p) => p.goggles === 'down',
-  when: (t, p) => !!p.goggles && t.down,
+  when: (t, p) => !!p.goggles && t.down && (t.few || t.showing === 'goggles'),
 }
 const behind = 'Fire it with no wall and no friend close behind you: the blast out of the back hurts'
 const tube: Lesson = {
@@ -231,6 +232,8 @@ type Now = {
   busy: boolean
   /** The middle of the screen is taken, or their hands are: held fast, or helping a friend up. */
   covered: boolean
+  /** Hardly any of them are after the player. */
+  few: boolean
   /** The lamp can be put out, and the goggles lowered, with one press: always, but for a button that offers something else. */
   out: boolean
   down: boolean
@@ -259,6 +262,7 @@ export class Teacher {
   bitten = 0
   /** Seconds more that it is fresh that their headlamp has been seen. */
   seen = 0
+  few = true
   out = true
   down = true
   /** At the wheel of something with a horn. */
@@ -294,6 +298,7 @@ export class Teacher {
     if (afoot) this.afoot += dt
     this.calm = !!now.calm
     this.horned = !!now.horned
+    this.few = now.few ?? true
     this.out = now.out ?? true
     this.down = now.down ?? true
     this.seen = events.some((e) => e.type === 'saw' && e.name === p.id) ? 10 : Math.max(0, this.seen - dt)
@@ -347,6 +352,8 @@ export class Teacher {
   }
 }
 const thresholds = [20, 10, 5, 1]
+/** So many after somebody at once is a fight. */
+const brawl = 8
 /** So many there at some time make a district one that was cleared, and not a stray gone. */
 const crowd = 5
 export class Goals {
@@ -371,8 +378,8 @@ export class Goals {
   private wait = 0
   private stocked = false
   private kills = 0
-  /** The last fight: how many were after them at its worst, how long none has been, and how long ago anything was said. */
-  private fight = { most: 0, over: 0, said: 0 }
+  /** The last fight: how many are after them, how many were at its worst, how long none has been, and how long ago anything was said. */
+  private fight = { now: 0, most: 0, over: 0, said: 0 }
   private director = new Director()
   /** The district the player is in. */
   district(sim: Simulation, p: Player) {
@@ -403,9 +410,10 @@ export class Goals {
     fight.said = this.news ? 0 : fight.said + passed
     let after = 0
     for (const m of sim.active ?? sim.state.zombies) if (dist(m, p) < 34 && hunting(m, p, reach, sim.state)) after++
+    fight.now = after
     fight.most = p.hp > 0 ? Math.max(fight.most, after) : 0
     fight.over = after ? 0 : fight.over + passed
-    if (fight.most < 8 || fight.over < 5 || this.news || this.moment || this.teacher.words) return
+    if (fight.most < brawl || fight.over < 5 || this.news || this.moment || this.teacher.words) return
     fight.most = 0
     if (!p.vehicle && low(p) && this.way(sim, p)) this.say(() => ({ title: 'Fill up at an ammo cache', text: this.way(sim, p) ?? '' }), 8)
     else if (fight.said > 90) this.say(() => this.now(sim, p))
@@ -454,7 +462,7 @@ export class Goals {
       this.wait = 1
       this.kills = p.kills
       this.stocked = false
-      this.fight = { most: 0, over: 0, said: 0 }
+      this.fight = { now: 0, most: 0, over: 0, said: 0 }
       this.director = new Director()
     }
     this.tick = s.tick
@@ -466,6 +474,7 @@ export class Goals {
       near: them.some((m) => m.hp > 0 && m.inside === p.inside && dist(m, p) < 5),
       calm,
       horned: !!car && car.hp > 0 && !!horns[car.name],
+      few: this.fight.now < brawl,
       busy: busy || !!this.news,
       covered: !!this.moment || telling || !!p.held || !!p.helping,
       ...can,
