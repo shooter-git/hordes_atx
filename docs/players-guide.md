@@ -155,7 +155,7 @@ Three of the weapons in the city fire a rocket off the shoulder. They lie in the
 - **Look behind you.** The blast out of the back burns whoever stands there, up to 7 m away, friends too. With a wall or a car within 2.5 m behind you, or in any room, it hurts you as well.
 - **Keep your distance.** Of all the blasts only a rocket's own hurts you and your friends.
 - **They hear it for blocks.** The shot is heard about 320 m away. Those within about 260 m come along the streets to where you fired, the farthest in two minutes or so. Shoot, then move.
-- **On foot only.** Aboard anything, or under a canopy, you change to another weapon.
+- **On foot only.** Nobody fires one aboard anything or under a canopy. In a seat you can shoot from, another weapon comes up.
 
 Where they lie, and why there: [the shoulder tubes](shoulder-tubes.md).
 
