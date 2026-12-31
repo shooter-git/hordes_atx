@@ -6,6 +6,7 @@ import { ammoCrate, carryables, createSim } from '../src/sim'
 import { dist } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
 import { vehicle } from '../src/fleet'
+import { imager } from '../src/thermal'
 import type { World } from '../src/world'
 import { joinZilker, unpackZilker } from '../src/zilker'
 
@@ -18,8 +19,8 @@ test('street equipment and utility props stay clear of traffic, vehicles and ent
   const {sectors,pickups,gas,vehicles}=sim.state
   const caches=sim.state.caches.filter(c=>!/^(dkr|moody|site|rail):/.test(c.id))
   const kits=carryables
-  // What lies in the stadium, at the amphitheater, in the convention center's dig and on the railway has fixed places on their floors (tests/stadium.test.ts, tests/waterloo.test.ts, tests/convention-site.test.ts, tests/union-pacific.test.ts).
-  const outdoor=pickups.filter(p=>!p.inside&&p.name!==ammoCrate&&!kits.includes(p.name)&&!/^(dkr|moody|site|rail):/.test(p.id))
+  // What lies in the stadium, at the amphitheater, in the convention center's dig and on the railway has fixed places on their floors (tests/stadium.test.ts, tests/waterloo.test.ts, tests/convention-site.test.ts, tests/union-pacific.test.ts). So have the shoulder tubes.
+  const outdoor=pickups.filter(p=>!p.inside&&p.name!==ammoCrate&&p.name!==imager.name&&!kits.includes(p.name)&&!/^(dkr|moody|site|rail|arms):/.test(p.id))
   // The Grackle's two upgrade kits lie at their sites on open ground too.
   const all=await createSim(whole,['one'])
   for(const kit of all.state.pickups.filter(p=>kits.includes(p.name))){
@@ -28,6 +29,10 @@ test('street equipment and utility props stay clear of traffic, vehicles and ent
     assert.ok(!inLane(whole,kit.x,kit.z),kit.name)
   }
   const trees=clearRoads(world).trees??[]
+  // Nor do the shoulder tubes lie in anybody's way (tests/launchers.test.ts has the rest).
+  for(const p of pickups.filter(p=>p.id.startsWith('arms:')&&!p.inside)){
+    assert.ok(!inLane(world,p.x,p.z)&&trees.every(([x,z])=>dist({x,z},p)>1)&&sim.access.every(b=>dist(b.door,p)>4)&&gas.every(g=>dist(g,p)>9),p.id)
+  }
   const offsets=new Set<string>()
   const n=sectors.length
   // The original street pickup per district, then the later street arsenal.

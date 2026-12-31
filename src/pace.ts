@@ -1347,7 +1347,7 @@ export class Pacing {
         let to = way && walk < Infinity && (straight ? slow && d > 3.2 : d > 12 || seen) ? way.next(m, slow || seen ? 2 : 4) : undefined
         if (to && slow && this.room) {
           this.room = false
-          to = way!.round(m, 3, (q) => this.walks(m, q)) ?? to
+          to = way!.round(m, 3, (q) => this.sim.walks(m, q)) ?? to
         }
         // A runner that waits does so right before it would come into sight, or close by,
         // and comes on behind their back. Seen it stays there and looks, till they come near.
@@ -1439,13 +1439,6 @@ export class Pacing {
       }
     return 0
   }
-  private walks(m: Zombie, to: Pos) {
-    const body = { ...m },
-      n = Math.ceil(dist(m, to) / 0.5)
-    for (let i = n; i > 0; i--) if (this.sim.arena.walk(body, (to.x - body.x) / i, (to.z - body.z) / i) < 0.6) return false
-    return dist(body, to) < 1
-  }
-
   // Each keeps to its own side of the way, or they would come round a corner in
   // single file, all of them hidden behind the first.
   private abreast(m: Zombie, to: Flat, wide: number) {
@@ -2237,7 +2230,7 @@ export class Pacing {
         if (!was || dist(was, m) > 1) this.stood.set(m, { x: m.x, z: m.z, tick })
         else if (tick - was.tick > 100) {
           this.held.set(m, tick + 2.5 * second)
-          to = this.herdWay!.round(m, 3, (q) => this.walks(m, q)) ?? to
+          to = this.herdWay!.round(m, 3, (q) => this.sim.walks(m, q)) ?? to
         }
         if ((this.held.get(m) ?? 0) > tick) {
           m.tx = to.x
@@ -2550,7 +2543,7 @@ export class Pacing {
     if (tick % by.every === 0) this.sim.arena.cue(by.cue, { x: m.x, y: m.y + 1, z: m.z, id: m.id })
     if (!was || dist(was, m) > 1.2) this.stood.set(m, { x: m.x, z: m.z, tick })
     else if (tick - was.tick > 40) {
-      const round = this.way.round(m, 6, (q) => this.walks(m, q)),
+      const round = this.way.round(m, 6, (q) => this.sim.walks(m, q)),
         on = this.way.next(m, 1)
       if (round && this.detour?.to.x !== round.x) this.detour = { to: round, till: tick + 1.5 * second }
       // Too big for the gap. Nobody sees it squeeze through.

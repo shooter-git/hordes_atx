@@ -13,6 +13,7 @@ import { openModels } from './armoury'
 await openModels()
 const iron = ['Pistol', 'Revolver', 'Rifle', 'Shotgun', 'Lever-action', 'Double-barrel', 'Flare gun']
 const guns = [...iron, 'Scoped rifle']
+const tubes = ['Rocket launcher', 'Bazooka']
 
 // The gun in the hands of somebody standing still with it raised, seen by the
 // game's camera (src/render.ts hangs the hands in the camera like this).
@@ -42,7 +43,7 @@ const held = (hands: Hands) => {
 }
 
 test('raised to the eye, front and rear sight stand on the middle of the screen, on any screen', () => {
-  for (const name of iron)
+  for (const name of [...iron, ...tubes])
     for (const aspect of [16 / 9, 21 / 9, 9 / 19.5, 4 / 3]) {
       const { hands } = raised(name, aspect), { sight, bead } = arsenal(name)!.pivots
       for (const [which, { at }] of Object.entries({ sight, bead })) {
@@ -53,6 +54,28 @@ test('raised to the eye, front and rear sight stand on the middle of the screen,
         assert.ok(off < (which === 'bead' ? 0.0035 : 0.006), `${name} ${which} ${aspect.toFixed(2)}: ${off.toFixed(5)}`)
       }
     }
+})
+
+test('a tube beside the head is never cut open, on any screen', () => {
+  const a = new T.Vector3(), b = new T.Vector3()
+  for (const name of tubes)
+    for (const aspect of [16 / 9, 21 / 9, 9 / 19.5])
+      for (const seconds of [0, 0.12, 0.25, 1.5]) {
+        const { hands, eye } = raised(name, aspect, seconds)
+        const high = eye.near * Math.tan((eye.fov * Math.PI) / 360) * 1.05, wide = high * aspect
+        for (const mesh of held(hands)) {
+          const at = mesh.geometry.attributes.position, index = mesh.geometry.index!.array
+          for (let i = 0; i < index.length; i++) {
+            // Where an edge passes the nearest the eye can see.
+            const next = i % 3 === 2 ? index[i - 2] : index[i + 1]
+            a.fromBufferAttribute(at, index[i]).applyMatrix4(mesh.matrixWorld)
+            b.fromBufferAttribute(at, next).applyMatrix4(mesh.matrixWorld)
+            if (a.z > -eye.near === b.z > -eye.near) continue
+            a.lerp(b, (-eye.near - a.z) / (b.z - a.z))
+            assert.ok(Math.abs(a.x) > wide || Math.abs(a.y) > high, `${name} ${mesh.name} ${aspect.toFixed(2)} after ${seconds} s: open at ${a.x.toFixed(3)}, ${a.y.toFixed(3)}`)
+          }
+        }
+      }
 })
 
 test('the eye looks down the barrel: rib and bead in view, target above, no stock in the way', () => {

@@ -4,10 +4,12 @@
 import { dist } from './city'
 import { horns } from './horns'
 import { hunting, reachOf } from './hunting'
+import { launcher } from './launchers'
 import { compass, crowded, few, inWords, last, metres, opening, side } from './placeWords'
 import { atArmsLength, push } from './shove'
 import { Director } from './soundtrack'
-import { weapons, type Cache, type Player, type Pos, type Sfx, type Simulation, type State } from './sim'
+import { supplied, weapons, type Cache, type Player, type Pos, type Sfx, type Simulation, type State } from './sim'
+import { imager } from './thermal'
 
 export type Line = { title: string; text: string }
 export type Device = 'keys' | 'pad' | 'touch'
@@ -38,9 +40,9 @@ export const wayTo = (sim: Simulation, p: Player, to: Pos) => {
 }
 const nearest = (s: State, p: Pos) => s.sectors.filter((a) => a.count).sort((a, b) => dist(a, p) - dist(b, p))[0]
 export type Goal = 'kill' | 'restock' | 'dusk' | 'night' | 'clear' | 'hold'
-/** Whether what they have for their guns wouldn't see them through another fight. */
+/** Whether what they have for their guns wouldn't see them through another fight. A cache has no rockets, so those don't count. */
 export const low = (p: Player) => {
-  const guns = p.gear.filter((g) => weapons[g.name]?.reload)
+  const guns = p.gear.filter((g) => supplied(weapons[g.name]))
   return guns.length > 0 && guns.reduce((sum, g) => sum + (g.ammo + g.reserve) / weapons[g.name].mag, 0) < 3
 }
 /** The goal now. `aim` is the district being cleared, which stays the same until it is; `stocked`, that they have found a cache. */
@@ -48,7 +50,7 @@ export function goal(s: State, p: Player, aim?: { count: number }, stocked = fal
   const hour = s.hours % 24
   if (!s.remaining) return 'hold'
   if (p.kills < start && s.hours < 24) return 'kill'
-  const bare = !stocked && p.kills < veteran && p.gear.some((g) => weapons[g.name]?.reload) && supply(s, p)
+  const bare = !stocked && p.kills < veteran && p.gear.some((g) => supplied(weapons[g.name])) && supply(s, p)
   // The first night is there to be lasted. After that they know what dark is.
   // A run that begins at dusk is in it before anyone has found a cache, and that comes first.
   if (s.hours < 24 + sunrise && !(aim && aim.count <= few)) {
@@ -138,8 +140,8 @@ const quiet: Lesson = {
   stays: 12,
   done: (t) => t.looked,
 }
-// Two things no button shows, for whoever hasn't found them: at the wheel of
-// something with a horn, and bitten on foot.
+// Three things no button shows, for whoever hasn't found them: at the wheel of
+// something with a horn, bitten on foot, and with a shoulder tube in the hands.
 const horn: Lesson = {
   id: 'horn',
   say: {
@@ -165,6 +167,29 @@ const turn: Lesson = {
   tip: true,
   done: (t) => t.turned,
   when: (t) => t.bitten > 0,
+}
+const behind = 'Fire it with no wall and no friend close behind you: the blast out of the back hurts'
+const tube: Lesson = {
+  id: 'tube',
+  say: { keys: behind, pad: behind, touch: behind },
+  stays: 8,
+  foot: true,
+  tip: true,
+  done: (_, p, e) => e.some((x) => x.id === p.id && x.type === 'shot' && launcher(x.name)),
+  when: (_, p) => launcher(p.gear[p.slot]?.name),
+}
+// And what is in their hands, for whoever has just found one.
+const camera: Lesson = {
+  id: 'imager',
+  say: {
+    keys: '[Right click] to look through it, [Left click] to swap black and white',
+    pad: '[LT] to look through it, [RT] to swap black and white',
+    touch: '[Look] to look through it, [Invert] to swap black and white',
+  },
+  stays: 8,
+  tip: true,
+  done: (_, p) => p.lens?.black !== undefined,
+  when: (_, p) => p.gear[p.slot]?.name === imager.name,
 }
 /** How things stand as the lessons look at them. */
 type Now = {
@@ -216,7 +241,7 @@ export class Teacher {
   /** For a first run the lessons, for any other only that the screen is quiet now, and for both the tips: whatever isn't among those `known`. */
   begin(first: boolean, known: readonly string[] = [quiet.id]) {
     // At the wheel the horn is the first thing to know.
-    const left = [...(first ? [...lessons, horn, chart] : [quiet, horn]), turn].filter((l) => !known.includes(l.id))
+    const left = [...(first ? [...lessons, horn, chart] : [quiet, horn]), turn, tube, camera].filter((l) => !known.includes(l.id))
     Object.assign(this, { on: left.some((l) => !l.tip), time: 0, afoot: 0, had: {}, walked: 0, ran: 0, full: 1, charted: false, looked: false, calm: false, pressed: 0, bitten: 0, horned: false, turned: false, left, at: undefined, pause: 1.2, shown: 0, words: undefined })
   }
   /** Which of them is up. */

@@ -12,7 +12,7 @@ const dir = '.cache/company-' + process.pid
 mkdirSync(dir, { recursive: true })
 await build({ entryPoints: ['bench/company.ts'], bundle: true, format: 'esm', outfile: join(dir, 'page.js'), logLevel: 'warning', define: { 'import.meta.env.BASE_URL': '"/"' } })
 for (const f of ['survivors.bin', 'survivors-color.ktx2', 'survivors-skin.ktx2', 'survivors-normal.ktx2']) cpSync(join(models, f), join(dir, f))
-cpSync('public/models/arsenal/arsenal.bin', join(dir, 'arsenal.bin'))
+for (const f of ['arsenal.bin', 'gear.bin']) cpSync('public/models/arsenal/' + f, join(dir, f))
 cpSync('node_modules/three/examples/jsm/libs/basis', join(dir, 'basis'), { recursive: true })
 writeFileSync(join(dir, 'index.html'), '<!doctype html><body style="margin:0"><script type="module" src="page.js"></script>')
 const types = { js: 'text/javascript', html: 'text/html', wasm: 'application/wasm' }

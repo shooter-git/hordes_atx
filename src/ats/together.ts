@@ -17,12 +17,14 @@
 import { dist } from '../city'
 import { wary } from '../instinct'
 import { apostrophe } from '../glyphs'
+import { audible, launcher } from '../launchers'
 import { hands } from '../openCraft'
 import { setupOf } from '../opening'
 import { newPace, type Pace } from '../pace'
 import { home } from '../saves'
 import { Line, usual } from './line'
 import { known, rescue, type Command, type Guest, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
+import { gear as kits } from '../upgrades'
 import {
   extraKeys,
   extraOf,
@@ -146,7 +148,7 @@ export class Together {
   private outbox: Packed[] = []
   private seq = 0
   private firstUnsent = 1
-  private history = new Map<number, { p: Pose; v?: Pose; seat: string }>()
+  private history = new Map<number, { p: Pose; v?: Pose; seat: string; gear: string }>()
   private sendClock = 0
   private latest?: Snapshot
   // The ticks of the newest that came, and of the first not shown yet.
@@ -546,7 +548,7 @@ export class Together {
     const p = sim.state.players[local]
     if (p) {
       const v = p.vehicle ? sim.state.vehicles.find((a) => a.id === p.vehicle && a.driver === local) : undefined
-      this.history.set(this.seq, { p: pose(p), v: v && pose(v), seat: seat(p) })
+      this.history.set(this.seq, { p: pose(p), v: v && pose(v), seat: seat(p), gear: armed(p) })
       if (this.history.size > 300) this.history.delete(this.history.keys().next().value!)
     }
     this.seq++
@@ -677,21 +679,28 @@ export class Together {
     const s = sim.state
     const p = s.players[id]
     const center = (p.vehicle && s.vehicles.find((v) => v.id === p.vehicle)) || p
-    const within = <T extends { x: number; z: number }>(list: readonly T[]) =>
-      list.filter((a) => Math.abs(a.x - center.x) < reach && Math.abs(a.z - center.z) < reach && dist(a, center) < reach)
+    const within = <T extends { x: number; z: number }>(list: readonly T[], far = reach) =>
+      list.filter((a) => Math.abs(a.x - center.x) < far && Math.abs(a.z - center.z) < far && dist(a, center) < far)
+    // The Grackle's thermal camera shows its pilot the infected farther off than anybody else sees them.
+    const sight = 'air' in center && center.air?.thermal ? Math.max(reach, kits.thermal.range) : reach
     // Those who are up or falling first. After a fight the dead lie nearest, and
     // would leave no room for whoever comes next.
-    const nearest = within(sim.active ?? s.zombies)
+    const nearest = within(sim.active ?? s.zombies, sight)
       .map((m) => [dist(m, center), m, +(m.hp <= 0 && m.dead > lain)] as const)
       .sort((a, b) => a[2] - b[2] || a[0] - b[0])
     const up = nearest.filter((a) => !a[2]).length
     const own = new Set([id, p.vehicle || id])
     // Word of a crowd setting off goes to everyone, and of a breach: one of those coming in will do.
     let told = false
-    const word = (e: Sfx) => e.id === 'herd' || (e.type === 'spawn' && !told && (told = true))
+    // That a blast hurt this player is theirs to hear too: nothing else would say what did it.
+    const word = (e: Sfx) => e.id === 'herd' || (e.type === 'hurt' && e.name === 'Blast' && e.id === id) || (e.type === 'spawn' && !told && (told = true))
     const events = this.events
       .slice(Math.max(0, since - this.dropped))
-      .filter((e) => word(e) || (!own.has(e.id) && Math.abs(e.x - center.x) < 220 && Math.abs(e.z - center.z) < 220))
+      .filter((e) => {
+        // A rocket is heard blocks away.
+        const far = (e.type === 'shot' || e.type === 'blast') && launcher(e.name) ? audible : 220
+        return word(e) || (!own.has(e.id) && Math.abs(e.x - center.x) < far && Math.abs(e.z - center.z) < far)
+      })
       .slice(-60)
       .map((e) => [e.type, e.id, e.name, round(e.x), round(e.y), round(e.z), ...(e.by ? [e.by, e.kill ? 1 : 0, ...(e.spot ?? []).map(round)] : [])] as Snapshot['e'][number])
     const common = {
@@ -750,7 +759,7 @@ export class Together {
       // A body may lie a hand's breadth nearer on the other page.
       const last = nearest[n - 1]?.[0] ?? 0,
         bodies = n > up ? last - 0.5 : 0
-      return { ...common, c: [center.x, center.z, n < up ? last : reach, n < nearest.length ? bodies : reach], z: packZombies(listed), zx }
+      return { ...common, c: [center.x, center.z, n < up ? last : sight, n < nearest.length ? bodies : sight], z: packZombies(listed), zx }
     }
     let count = Math.min(crowd, nearest.length)
     let body = build(count)
@@ -1018,9 +1027,10 @@ export class Together {
     for (const q of snap.p) {
       present.add(q.id)
       if (q.id === local) {
-        // Nobody else sends what happened to this player themselves.
-        const p = s.players[local]
-        if (p && p.hp > 0 && q.hp < p.hp && q.hurt > p.hurt) events.push({ type: 'hurt', id: local, name: '', x: p.x, y: p.y, z: p.z })
+        // Nobody else sends what happened to this player themselves, but for a blast.
+        const p = s.players[local],
+          told = snap.e.some(([type, id]) => type === 'hurt' && id === local)
+        if (p && p.hp > 0 && q.hp < p.hp && q.hurt > p.hurt && !told) events.push({ type: 'hurt', id: local, name: '', x: p.x, y: p.y, z: p.z })
         this.correct(sim, local, q, snap.a, snap.v)
         continue
       }
@@ -1147,14 +1157,18 @@ export class Together {
     p.carry = q.carry
     p.perk = q.perk
     // Ammunition and the weapon in hand are predicted: take the owner's once
-    // theirs has differed from yours for a second.
-    const text = JSON.stringify([q.gear, q.slot])
+    // theirs has differed for a second from what you had after the same command.
+    // What you have by now they may not have heard of yet, on a slow line.
+    const text = armed(q)
     const now = performance.now()
-    if (text === JSON.stringify([p.gear, p.slot])) this.gear = { text, since: 0 }
+    if (text === was.gear) this.gear = { text: '', since: 0 }
     else if (this.gear.text !== text) this.gear = { text, since: now }
     else if (this.gear.since && now - this.gear.since > 1000) {
       p.gear = structuredClone(q.gear)
       p.slot = q.slot
+      for (const h of this.history.values()) h.gear = text
+      // How far into a step of its battery the thermal imager is goes with it.
+      if (p.lens && q.lens) p.lens.spent = q.lens.spent
       this.gear.since = 0
     }
   }
@@ -1266,6 +1280,7 @@ function fold(list: Command[]): Command {
   return last
 }
 const turnOf = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+const armed = (p: Player) => JSON.stringify([p.gear, p.slot])
 const pose = (a: Pose): Pose => ({ x: a.x, y: a.y, z: a.z, yaw: a.yaw })
 // Where a player is: which vehicle, room and roof.
 const seat = (p: Player) => [p.vehicle, p.inside, p.roof, p.seat ?? '', p.seat ? (p.berth ?? '') : ''].join('|')

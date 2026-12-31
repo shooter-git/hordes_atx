@@ -4,12 +4,15 @@ import { armoury, cheek } from './arsenalShade'
 import { loads, palmX, type Carry } from './carry'
 import { Coated } from './coatings'
 import { contactShade, movingShade, ownShade } from './contactShade'
-import { supportFits, supportOffset, type Fit, type SupportFit } from './fit'
+import { rake, supportFits, supportOffset, type Fit, type SupportFit } from './fit'
 import { MuzzleFlash } from './flash'
+import { twin } from './shaders'
 import { flexible } from './flex'
 import { armor, model } from './gear'
 import { glove } from './gloves'
 import { Handling, type Cue } from './handling'
+import { bazooka, launcher } from './launchers'
+import { ImagerScreen } from './imagerScreen'
 import { kinds, still, type Move } from './reloads'
 import { sightOf } from './sights'
 import { styles } from './strikes'
@@ -26,7 +29,7 @@ const stands: Record<string, string[]> = {
 const slide: Record<string, number> = { Pistol: 0.034, Rifle: 0.05, 'Nail gun': 0.012 }
 const pumpTravel = 0.078, boltTravel = 0.075
 // Handguns with the left hand laid over the right: always, or once aimed.
-const cupped: Record<string, 'held' | 'aimed'> = { Pistol: 'held', Revolver: 'held', 'Flare gun': 'aimed' }
+const cupped: Record<string, 'held' | 'aimed'> = { Pistol: 'held', Revolver: 'held', 'Flare gun': 'aimed', 'Thermal imager': 'aimed' }
 const away = new T.Vector3(-0.16, -0.36, 0.06), laid = new T.Vector3(-0.002, 0, 0)
 const hammers = new Set(['Revolver', 'Flare gun', 'Lever-action', 'Double-barrel'])
 const X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1)
@@ -56,10 +59,11 @@ export class Hands extends T.Group {
   // Public: src/steadyLights.ts stands in for it. Never add another or hide it,
   // a changed number of lights makes every shader again.
   light = new T.PointLight(0xffbd73, 0, 1.6, 1)
-  private parts = new Map<string, T.Object3D>()
+  protected parts = new Map<string, T.Object3D>()
   private pivots: Record<string, Pivot> = {}
-  private rounds = new Map<string, T.Mesh>()
+  protected rounds = new Map<string, T.Mesh>()
   private bends: ReturnType<typeof flexible> = { travel: 0 }
+  private screen?: ImagerScreen
   private spin = 0
   private turned = [0, 0]
   private cocked = 1
@@ -92,7 +96,7 @@ export class Hands extends T.Group {
     return this.handling.muzzle
   }
   protected hold(name: string) {
-    const pose = loads.get(name), fit = supportFits.get(name) ?? (name === 'Chainsaw' ? 'palm' : undefined)
+    const pose = loads.get(name), fit = supportFits.get(name) ?? (name === 'Chainsaw' || name === 'Thermal imager' ? 'palm' : undefined)
     this.ready = arsenalReady()
     const key = fit ?? (pose ? name : 'standard')
     const standard = this.gloves.get('standard')!
@@ -154,6 +158,7 @@ export class Hands extends T.Group {
       out.add(this.held.clone())
     }
     this.nameHeld = ''
+    out.add(twin(this.flash))
     return out
   }
   // Learn the model: which parts it has and where its working points are.
@@ -164,6 +169,8 @@ export class Hands extends T.Group {
     this.pivots = (this.held.userData.pivots ?? {}) as Record<string, Pivot>
     h.has = (part) => this.parts.has(part)
     this.bends = flexible(name, this.parts, this.pivots)
+    const glass = this.parts.get('screen')
+    if (glass instanceof T.Mesh) (this.screen ??= new ImagerScreen(this.afar)).fit(glass)
     const string = this.bends.nock
     h.nock = name === 'Compound bow' ? { x: string?.[0] ?? 0, y: string?.[1] ?? 0.03, z: string?.[2] ?? 0.13 } : undefined
     h.travel = this.bends.travel || 0.2
@@ -186,7 +193,11 @@ export class Hands extends T.Group {
     const grip = at('handle') ?? at('bolt')
     h.handle = grip ? { x: grip[0], y: grip[1], z: grip[2] } : { x: 0.045, y: 0.028, z: -0.02 }
     const mag = box('mag'), out = this.pivots.mag?.axis
-    if (name === 'Shotgun' || name === 'Lever-action') {
+    if (launcher(name)) {
+      // The open back.
+      const [x, y, z] = at('breech') ?? [0, 0.075, 0.69]
+      h.well = { x, y, z, slant: 0 }
+    } else if (name === 'Shotgun' || name === 'Lever-action') {
       const c = at('chamber') ?? [0, -0.01, -0.12]
       h.well = { x: 0, y: Math.min(-0.005, c[1] - 0.02), z: c[2] - 0.02, slant: 0 }
     } else if (mag) {
@@ -223,12 +234,12 @@ export class Hands extends T.Group {
   }
   // A loose round in the fingers.
   private round(name: string, m?: Move) {
-    const kind = name === 'Shotgun' || name === 'Double-barrel' ? 'shell' : name === 'Revolver' ? 'loader' : name === 'Flare gun' ? 'star' : 'round'
+    const kind = name === 'Shotgun' || name === 'Double-barrel' ? 'shell' : name === 'Revolver' ? 'loader' : name === 'Flare gun' ? 'star' : name === bazooka ? 'rocket' : 'round'
     for (const [k, mesh] of this.rounds) mesh.visible = !!m && k === kind
     const spare = this.parts.get('loader')
     if (spare) spare.visible = false
     if (!m) return
-    const own = kind === 'loader' ? this.parts.get('loader') : undefined
+    const own = kind === 'loader' || kind === 'rocket' ? spare : undefined
     if (own instanceof T.Mesh) {
       // The model brings its own.
       own.geometry.computeBoundingBox()
@@ -243,6 +254,10 @@ export class Hands extends T.Group {
         for (let i = 0; i < 6; i++) b.cyl(brass, Math.cos(i * 1.047) * 0.0125, Math.sin(i * 1.047) * 0.0125, 0, 0.0048, 0.034, a, 0, 10)
         b.cyl(0x191d22, 0, 0, 0.02, 0.019, 0.012, a, 0, 18)
         b.cyl(0x343336, 0, 0, 0.032, 0.008, 0.014, a, 0, 12)
+      } else if (kind === 'rocket') {
+        b.cyl(0x4d5637, 0, 0, -0.13, 0.029, 0.2, a, 0, 16)
+        b.cyl(0x343336, 0, 0, 0.09, 0.0166, 0.3, a, 0, 12)
+        b.cyl(0x88909a, 0, 0, 0.215, 0.029, 0.07, a, 0, 16)
       } else if (kind === 'round') {
         b.cyl(brass, 0, 0, 0.008, 0.0054, 0.036, a, 0, 12)
         b.cyl(0xba753d, 0, 0, -0.016, 0.0038, 0.014, a, 0, 12)
@@ -260,10 +275,11 @@ export class Hands extends T.Group {
     mesh.rotation.set(m.rx, m.ry, m.rz, 'YXZ')
   }
   // Close a hand round an axis at a point in the group, and turn it about
-  // that axis until its forearm runs back to its own elbow.
-  private wrap(side: 0 | 1, at: T.Vector3 | Move, m: Move, out = this.q) {
+  // that axis until its forearm runs back to its own elbow. lean: how far the
+  // fist's hollow leans back in the glove, for what lies in it lengthwise.
+  private wrap(side: 0 | 1, at: T.Vector3 | Move, m: Move, out = this.q, lean = 0) {
     out.setFromEuler(this.e.set(m.rx, m.ry, m.rz, 'YXZ'))
-    const g = this.u.copy(Y).applyQuaternion(out)
+    const g = this.u.set(0, 1, -lean).normalize().applyQuaternion(out)
     const d = this.v.copy(elbow[side]).sub(this.position).applyQuaternion(this.r.copy(this.quaternion).invert())
     d.set(d.x - at.x, d.y - at.y, d.z - at.z)
     const f = this.w.copy(forearm[side]).applyQuaternion(out)
@@ -297,6 +313,13 @@ export class Hands extends T.Group {
     // Out of the holster muzzle down, and turned up as it comes.
     if (p.vehicle && this.stowed) this.quaternion.multiply(this.r.setFromEuler(this.e.set(-0.75 * this.stowed, 0.12 * this.stowed, 0.3 * this.stowed, 'YXZ')))
     this.held.visible = h.held
+    if (h.loose) {
+      this.held.position.copy(h.loose.position)
+      this.held.quaternion.copy(h.loose.quaternion)
+    } else {
+      this.held.position.set(0, 0, 0)
+      this.held.quaternion.identity()
+    }
     if (h.flash) {
       this.flash.light(name)
       this.light.intensity = cupped[name] ? 0.3 : 0.8
@@ -313,6 +336,11 @@ export class Hands extends T.Group {
     else cheek.value.set(9, 0.01)
     this.pose(name)
     if (!styles[name] && !thrown(w)) this.work(name, dt)
+    if (this.parts.has('screen')) {
+      this.screen!.update(dt, { yaw: p.yaw, pitch: p.pitch ?? 0 }, p.gear[p.slot].ammo ?? 100, h.aim, !!p.lens?.black)
+      const { axis } = this.pivots.button
+      this.parts.get('button')?.position.set(...axis!).multiplyScalar(-0.0022 * h.press)
+    }
     this.bends.chain?.move(h.chain)
     if (this.bends.string) {
       const { travel, string, cams } = this.bends
@@ -479,11 +507,11 @@ export class Hands extends T.Group {
       this.support.visible = on > 0.02
     }
     if (free > 0) {
-      const closed = work.fist === 'mag'
+      const closed = work.fist !== 'support'
       // The two sculpts are centred differently on what they hold.
       this.v.set(l.x, l.y - (closed ? 0 : 0.06), l.z - (closed ? 0 : 0.06))
       this.p.copy(this.v)
-      this.support.quaternion.slerp(this.wrap(1, l, l), free)
+      this.support.quaternion.slerp(this.wrap(1, l, l, this.q, work.fist === 'rod' ? rake : 0), free)
       if (closed) this.p.sub(this.swung)
       this.support.position.lerp(this.p, free)
       this.support.geometry = closed ? this.fist : this.grip

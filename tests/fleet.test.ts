@@ -350,7 +350,7 @@ test("the light bar's glow keeps the lenses' time and colours", () => {
   // A loaded save or a shared game has another clock than the page: both must
   // be given the page's.
   const [draw, puffs] = ['render', 'effects'].map((f) => readFileSync(`src/${f}.ts`, 'utf8'))
-  assert.match(draw, /dressVehicle\([^)]*\)[^\n]*this\.elapsed, dt\)/)
+  assert.match(draw, /dressVehicle\([^)]*\)[^\n]*this\.elapsed, dt[,)]/)
   assert.match(draw, /this\.effects\.clock = this\.elapsed\n\s*this\.effects\.update\(/)
   assert.match(puffs, /barGlow\(v, eye, this\.clock, this\.night\)/)
 })

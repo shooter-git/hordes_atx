@@ -93,6 +93,11 @@ test('overlapping close blasts stay below full scale at maximum volume', async (
         if (i >= 12 && i < 75 && (i - 12) % 8 === 0) {
           events.push({ ...p, type: 'shot', name: 'Rifle' }, { ...crowd[0], type: 'hit', name: 'torso' })
         }
+        // The loudest of all, its rocket into something close by.
+        if (i === 84) {
+          events.push({ ...p, type: 'shot', name: 'Bazooka' }, { ...p, id: 'v2', x: 3, type: 'blast', name: 'Sedan' })
+          events.push({ ...p, x: 3, type: 'blast', name: 'Bazooka' })
+        }
         sound.update(sim, p, events)
       }
       const buffer = await (sound.context as unknown as OfflineAudioContext).startRendering()

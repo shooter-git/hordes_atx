@@ -1,11 +1,13 @@
 import * as T from 'three'
 import { free } from './free'
+import { heatGlsl, heatUniforms } from './heatShade'
 import { hash } from './mesh'
 import type { Dent } from './dents'
 import { SoftBody } from './softBody'
-import { hulls } from './sim'
+import { electric, hulls } from './sim'
 import { bending, bodyFinish, caged, finish, firstHub, mostHubs, newWear, paneFinish, shadowFinish, type Wear } from './fleetShade'
 import { digitCell, drawLettering, sweep } from './fleetSheet'
+import { heats } from './thermal'
 
 // The vehicles modelled by pipeline/fleet (docs/fleet.md). They load in the
 // background; until a file has arrived, or where there is no page at all,
@@ -524,7 +526,7 @@ function dressed(name: string, id: string) {
   return wear
 }
 
-type State = { kind: Fitted; body: T.Mesh; glass?: T.Mesh; frame?: T.Mesh; rolling?: T.Mesh[]; glow?: T.Mesh; level: number; speed: number; brake: number; scar: number } & Bends
+type State = { kind: Fitted; body: T.Mesh; glass?: T.Mesh; frame?: T.Mesh; rolling?: T.Mesh[]; glow?: T.Mesh; level: number; speed: number; brake: number; scar: number; whole?: boolean } & Bends
 const stateOf = (o: T.Object3D) => o.userData.fleet as State | undefined
 export const vehicleWear = (o: T.Object3D) => stateOf(o)?.wear
 export const cabinWear = (o: T.Object3D) => (o.userData.cabin as CabinState | undefined)?.wear
@@ -608,7 +610,7 @@ const glowFinish = new T.ShaderMaterial({
   transparent: true,
   depthWrite: false,
   blending: T.AdditiveBlending,
-  uniforms: { power: { value: new T.Vector2() }, ...caged(newWear()) },
+  uniforms: { power: { value: new T.Vector2() }, ...heatUniforms, ...caged(newWear()) },
   vertexShader: `
     ${bending}
     attribute vec3 lamp;
@@ -630,6 +632,7 @@ const glowFinish = new T.ShaderMaterial({
     }`,
   fragmentShader: `
     uniform vec2 power; varying vec2 v; varying float kind;
+    ${heatGlsl}
     void main(){
       vec2 p=v*2.-1.;
       vec3 c;
@@ -645,6 +648,8 @@ const glowFinish = new T.ShaderMaterial({
       }
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
+      // Light is not heat (src/heatShade.ts).
+      if(heatOn.x>0.) gl_FragColor=vec4(0.);
     }`,
 })
 const glows = new Map<string, T.BufferGeometry>()
@@ -742,6 +747,8 @@ export function noseOf(o: T.Object3D, name: string) {
   return { version: body.version, at: [0, 1, 2].map((k) => (left[k] + middle[k] + right[k]) / 3), yaw: Math.atan2(left[2] - right[2], 1.4 * hull[0]) }
 }
 const robotaxis = new Set(['Cybercab', 'Waymo', 'Zoox'])
+// Nothing in these gets warm but whoever drives them.
+const pushed = new Set(['Bike', 'Pedicab', 'Kayak', 'E-scooter'])
 /** Which of a light bar's lamps are lit t seconds in: 0 none, 1 red or 2 blue.
  * On the city's bar both sides flash at once: 1 is red's outer lamps with blue's
  * inner ones, 2 the reverse. */
@@ -775,7 +782,7 @@ export function barGlow(v: { name: string; x: number; y: number; z: number; yaw:
 }
 type Seen = { dents?: Dent[]; name: string; hp: number; driver: string; speed: number; lights?: boolean }
 /** Level of detail, lamps and damage for one vehicle, once a frame. */
-export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: number, night: number, t: number, dt: number) {
+export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: number, night: number, t: number, dt: number, ablaze = false) {
   const s = stateOf(o)
   if (!s) return
   const reach = (v.name === 'City bus' || v.name === 'Fire truck' ? 1.5 : 1) * [0.55, 0.75, 1, 1.4][quality]
@@ -808,6 +815,14 @@ export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: numb
   const slowing = on && dt > 0 && (Math.abs(v.speed) < 0.2 || (Math.abs(s.speed) - Math.abs(v.speed)) / dt > 2.2)
   s.brake += ((slowing ? 1 : 0) - s.brake) * Math.min(1, dt * 14)
   s.speed = v.speed
+  // What a drive leaves warm, for a thermal camera.
+  const { value: warm } = s.wear.warm,
+    ease = (at: number, to: number, up: number, down: number) => at + (to - at) * (1 - Math.exp(-dt / (to > at ? up : down)))
+  if (hulls[v.name]) warm.w = hulls[v.name][1] * (v.name === 'City bus' ? 0.85 : -0.7)
+  warm.x = ease(warm.x, on && !pushed.has(v.name) ? heats.engine * (electric.has(v.name) ? 0.4 : 1) : 0, 25, 240)
+  warm.y = ease(warm.y, on ? Math.min(1, Math.abs(v.speed) / 14) * heats.tyre + s.brake * Math.min(1, Math.abs(v.speed) / 8) * (heats.brake - heats.tyre) : 0, 12, 120)
+  warm.z = v.hp <= 0 && (s.whole || ablaze) ? heats.wreck : warm.z * Math.exp(-dt / 200)
+  s.whole = v.hp > 0
   const flash = (on || v.lights) && (v.name === 'Police cruiser' || v.name === 'State trooper SUV' || v.name === 'Fire truck') ? siren(v.name, t) : 0
   // A robotaxi with nobody in it stands with its hazards going.
   const waiting = !v.driver && v.hp > 0 && robotaxis.has(v.name) && level < 2 ? (t % 0.9 < 0.45 ? 1 : 0) : 0

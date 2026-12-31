@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { heatGlsl, heatUniforms } from './heatShade'
 
 // The light at a muzzle for the frame or two a shot burns: a ragged star seen
 // from behind and tongues of fire along the bore, cut from noise so no two
@@ -18,6 +19,7 @@ void main(){
 const fragment = `
 varying vec2 at; varying float card;
 uniform float seed, power, spikes; uniform vec3 tint;
+${heatGlsl}
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -42,12 +44,15 @@ void main(){
   gl_FragColor=vec4(c*glow*2.4,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  if(heatOn.x>0.)gl_FragColor=heatOut(min(1.,glow));
 }`
 // How big each one burns: across, along, spikes, and its colour.
 const shapes: Record<string, [number, number, number, number]> = {
   Pistol: [0.075, 0.15, 3, 0xffffff], Revolver: [0.13, 0.27, 4, 0xffffff], Rifle: [0.115, 0.3, 5, 0xffffff],
   Shotgun: [0.18, 0.48, 4, 0xffffff], 'Double-barrel': [0.22, 0.54, 4, 0xffffff], 'Scoped rifle': [0.17, 0.42, 4, 0xffffff],
   'Lever-action': [0.14, 0.36, 4, 0xffffff], 'Flare gun': [0.12, 0.27, 5, 0xff8c80],
+  // What drives a rocket goes out of the back: only a lick of it follows out of the mouth.
+  'Rocket launcher': [0.2, 0.34, 6, 0xffe6cc], Bazooka: [0.18, 0.4, 6, 0xffdcb8],
 }
 export class MuzzleFlash extends T.Mesh<T.BufferGeometry, T.ShaderMaterial> {
   private age = 1
@@ -78,7 +83,7 @@ export class MuzzleFlash extends T.Mesh<T.BufferGeometry, T.ShaderMaterial> {
     super(g, new T.ShaderMaterial({
       vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, side: T.DoubleSide,
       blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor,
-      uniforms: { seed: { value: 0 }, power: { value: 0 }, spikes: { value: 4 }, turn: { value: 0 }, length_: { value: 0.1 }, wide: { value: 0.05 }, tint: { value: new T.Color(1, 1, 1) } },
+      uniforms: { seed: { value: 0 }, power: { value: 0 }, spikes: { value: 4 }, turn: { value: 0 }, length_: { value: 0.1 }, wide: { value: 0.05 }, tint: { value: new T.Color(1, 1, 1) }, ...heatUniforms },
     }))
     this.visible = false
     this.frustumCulled = false

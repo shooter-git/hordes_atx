@@ -4,7 +4,7 @@ Everything the [front page](../README.md) leaves out: how a run goes, how the ho
 
 **The run:** [How a run goes](#how-a-run-goes) · [Where to start and how many](#where-to-start-and-how-many) · [Places to try](#places-to-try) · [Reading the map](#reading-the-map)
 
-**The fight:** [Staying alive](#staying-alive) · [How the horde behaves](#how-the-horde-behaves) · [Drawing the horde](#drawing-the-horde) · [Rare infected](#rare-infected)
+**The fight:** [Staying alive](#staying-alive) · [Rocket launcher and bazooka](#rocket-launcher-and-bazooka) · [How the horde behaves](#how-the-horde-behaves) · [Drawing the horde](#drawing-the-horde) · [Rare infected](#rare-infected)
 
 **The machines:** [Vehicles and kits](#vehicles-and-kits) · [The Grackle](#the-grackle) · [BASE jumping](#base-jumping)
 
@@ -135,9 +135,47 @@ Friends, vehicles, entrances, the paramotor and the balloon are marked too.
 - **Healing.** Get clear. About four seconds after the last blow your health begins to come back.
 - **Being hurt.** A blow throws your view, claw marks show the side it came from, and the edges close in as your health falls. If that is too much, turn it down with **Settings → Shake and claw marks**.
 - **Rounds on the dead.** One in 14 carries some, and one in two of those in uniform. Walk over the box. It is always for the gun that needs it most.
-- **Ammo caches.** There are 31, and each fills every gun you carry.
+- **Ammo caches.** There are 31, and each fills every gun you carry. None has rockets.
 - **Nothing left.** With every weapon empty, get 15 m clear of them and stand still for six seconds. You find one load in your pockets.
+- **Look for warmth.** [A thermal imager](#the-thermal-imager) shows the freshly turned in the dark and through smoke. Not the old ones.
 - **Night.** Your headlamp comes on by itself and reaches 46 m. Their eyes shine back at you.
+
+## Rocket launcher and bazooka
+
+Three of the weapons in the city fire a rocket off the shoulder. They lie in the same places in every run.
+
+| Weapon | Where | Rockets |
+| --- | --- | --- |
+| **Rocket launcher** | On the pavement outside the Army headquarters on West Seventh | One. Then the empty tube is thrown away. |
+| **Rocket launcher** | At the Capitol's west checkpoint, Colorado at 14th | One. Then the empty tube is thrown away. |
+| **Bazooka** | In the Bullock Texas State History Museum, on the east side of the room | One loaded and four more. You load it from the back, in about four seconds. |
+
+- **No more rockets.** No ammo cache, body or pocket has one. A second launcher picked up while you hold the first is your spare.
+- **What they are for.** One hit finishes a Brood and badly hurts a Gorger that has fed. One that has eaten hardly anybody dies of it. Against a loose crowd most of a rocket is wasted: it reaches only about five meters.
+- **How far.** It strikes where your sights rest, up to about 150 m with the launcher and 120 m with the bazooka. Farther off it falls short.
+- **Look behind you.** The blast out of the back burns whoever stands there, up to 7 m away, friends too. With a wall or a car within 2.5 m behind you, or in any room, it hurts you as well.
+- **Keep your distance.** Of all the blasts only a rocket's own hurts you and your friends.
+- **They hear it for blocks.** The shot is heard about 320 m away. Those within about 260 m come along the streets to where you fired, the farthest in two minutes or so. Shoot, then move.
+- **On foot only.** Nobody fires one aboard anything or under a canopy. In a seat you can shoot from, another weapon comes up.
+
+Where they lie, and why there: [the shoulder tubes](shoulder-tubes.md).
+
+### The thermal imager
+
+A camera like the ones firefighters carry. There are two in the city, in every run: one lies on Trinity Street before the engine doors of Fire Station 1, the other inside Fire Station 2 on West Martin Luther King Jr. Boulevard. It takes a place among your weapons, and you can't shoot while it is in your hands.
+
+| Action | Keyboard & mouse | Gamepad | Touch |
+| --- | --- | --- | --- |
+| Hold it to your eye | Right click | LT | Look |
+| Swap black and white | Left click | RT | Invert |
+| 1× or 2× | Wheel or + / − | D-pad up / down | Zoom |
+
+- **What it shows:** the city in cold greys, and whatever is warm in amber and white. Fires, running engines and your friends show too. Darkness and smoke don't matter to it.
+- **Not all of them:** about a third of the walkers turned not long ago, and they glow, as every runner does. Another third are lukewarm. The rest are a degree or two warmer than the street. You find those only if you look closely, so a street that looks empty may not be. The Drowned are as cold as the lake.
+- **What stops it:** walls, roofs, glass and water.
+- **The time of day:** streets and walls hold the sun's heat into the evening. The picture is clearest late at night.
+- **The battery:** two minutes of looking. It fills in a minute and a half in any seat of a vehicle with a motor, or beside a charging pad that has power, but not while it is at your eye. When it is flat the screen goes dark.
+- **The price:** you walk slowly, you see nothing beside the screen, and they still see you. You can shove with it in your hands, and it comes down when one of them grabs you.
 
 ## How the horde behaves
 
@@ -162,6 +200,7 @@ Noise brings them. That is a danger, and it is also the best tool you have.
 | **Car alarm.** A parked sedan, pickup, Tesla, Cybertruck or robotaxi goes off the first time it is struck: shot, rammed, or hit by something thrown from a roof. | About 120 m | 45 s |
 | **Horn.** Hold it while you drive. They leave what they are at and come for the vehicle. | Car 140 m, bus and fire truck 220 m, golf cart 70 m | As long as you hold it |
 | **Fireworks.** They come to where the box lands. | About 160 m | 9 s |
+| **Rocket launcher or bazooka.** They come to where you fired it, not to where it struck. | About 260 m | 30 s |
 | **Pipe bomb.** It lies there ticking, and those nearby come to look. | About 35 m | 3.5 s |
 | **Mariachi speaker.** Waits outside the Mexic-Arte Museum on Congress. Carry it, throw it, and those who get close stop and dance. | About 120 m | 45 s, or until it is shot |
 | **Ice cream truck jingle.** A kit for the police cruiser. The crowd follows the car itself. | About 250 m | While it plays |
@@ -316,7 +355,7 @@ Police cruiser kits also fit the state trooper SUV. Sedan kits also fit the Tesl
 - **Searchlight pod:** A searchlight and a siren. *East Eighth by Interstate 35.*
 - **Cargo winch:** Lifts a car or a crate on a sling and drops it. *The filling station at East Ninth and Interstate 35.*
 - **Spare flight battery:** Half as much flight again, heavier and slower. *South Congress, by Barton Springs Road.*
-- **Thermal camera:** Shows the infected through roofs and in the dark. *Dell Seton Medical Center.*
+- **Thermal camera:** Shows whatever is warm, in the dark and through smoke. *Dell Seton Medical Center, on East 15th.*
 - **Loudspeaker:** Calls the crowd to the spot under the sight. *City Hall, West Second.*
 
 [How each kit is used and refilled](upgrades.md#using-them)
@@ -354,7 +393,7 @@ Its M249 sits on a powered, stabilized mount under the nose. Let go of aim and i
 - **Searchlight** (kit): a helicopter-class lamp slaved to the gun mount. Fire switches it on and off. It costs about 4% more battery while it burns.
 - **Siren** (same kit as the searchlight): Fire switches it on and off. It turns every infected within about 450 m toward the aircraft, waking those asleep.
 - **Winch** (kit): picks up a car or a crate on a 6 m line. A car costs the aircraft much of its speed and climb. Let go, and it falls on whoever is below.
-- **Thermal camera** (kit): shows bodies through roofs and lobbies, up to 300 m away.
+- **Thermal camera** (kit): Fire switches it on and off, and it fills your view, in the gun sight as well. Warm bodies glow up to 300 m away, in the dark and through smoke. Walls and roofs hide them, and [the old ones barely show](#the-thermal-imager). It costs about 1% more battery while it is on.
 - **Loudspeaker** (kit): the crowd within 450 m goes to the spot you mark and keeps going there for a minute.
 
 Fitting a kit takes 20 seconds beside the airframe, and getting hurt pauses the work. If the Grackle is rebuilt after a wreck, its kits are lost and new ones wait where the first ones did.

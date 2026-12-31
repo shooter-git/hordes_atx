@@ -32,7 +32,12 @@ export const sights: Record<string, Sight> = {
   'Lever-action': s(0.15, 1.6, 0.24, 0.65, [0.057, 0, 0.0655, -0.6], { cheek: 0.025 }),
   'Double-barrel': s(0.15, 1.25, 0.24, 0.8, [0.052, 0, 0.0555, -0.55], { cheek: 0.027 }),
   Crossbow: s(0.24, 1.8, 0.27, 0.65, [0.0725, 0, 0.076, -0.42]),
+  // Its screen, from just behind the hood. The picture itself takes over there.
+  'Thermal imager': s(0.127, 1, 0.35, 0.7, [0.05, 0.043, 0.05, -0.12], { kind: 'imager' }),
   'Compound bow': s(0.42, 1.5, 0.34, 1.1, [0.104, -0.09, 0.104, -0.4], { across: [-0.075, 0.122] }),
+  // On the tube's left side, so that it lies past the eye's right.
+  'Rocket launcher': s(0.24, 1.4, 0.34, 1, [0.124, 0.02, 0.124, -0.336], { x: -0.106 }),
+  Bazooka: s(0.25, 1.4, 0.4, 1.2, [0.121, 0.026, 0.121, -0.52], { x: -0.101 }),
 }
 // Weapons without sights only steady the view: a brace, or a throw being judged.
 export const braced: Sight = s(0, 1.15, 0.2, 1)

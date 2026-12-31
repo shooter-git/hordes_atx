@@ -36,6 +36,23 @@ async function boot(page: Page, quality = 'Low', players = 1, profile = players 
   await expect(page.locator('#play')).toBeVisible()
 }
 
+// Which of a touch screen's buttons and words lie over each other or off its edge.
+const overlaps = (page: Page) => page.evaluate(() => {
+  const nodes = [...document.querySelectorAll<HTMLElement>('#touch button,#stick,#top,#health,#ammo,#heading,#prompt,#lesson,#bearing')]
+    .filter(el => el.offsetWidth)
+  const bad:string[] = []
+  for (const [i,a] of nodes.entries()) {
+    const r=a.getBoundingClientRect()
+    if (r.top<0 || r.left<0 || r.bottom>innerHeight+.1 || r.right>innerWidth+.1) bad.push(a.id||a.className)
+    for (const b of nodes.slice(i+1)) {
+      const v=b.getBoundingClientRect()
+      if (r.top<v.bottom && r.bottom>v.top && r.left<v.right && r.right>v.left)
+        bad.push([a.id||a.className,b.id||b.className].join(' / '))
+    }
+  }
+  return bad
+})
+
 async function frames(page: Page, count: number) {
   await page.evaluate(async n => {
     for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame)
@@ -474,28 +491,35 @@ test.describe('touch', () => {
     for (const [width,height] of [[320,568],[390,844],[768,1024],[568,320],[740,360],[844,390]]) {
       await page.setViewportSize({width,height})
       await frames(page,2)
-      const errors = await page.evaluate(() => {
-        const nodes = [...document.querySelectorAll<HTMLElement>('#touch button,#stick,#top,#health,#ammo,#heading,#prompt,#lesson,#bearing')]
-          .filter(el => el.offsetWidth)
-        const bad:string[] = []
-        for (const [i,a] of nodes.entries()) {
-          const r=a.getBoundingClientRect()
-          if (r.top<0 || r.left<0 || r.bottom>innerHeight+.1 || r.right>innerWidth+.1) bad.push(a.id||a.className)
-          for (const b of nodes.slice(i+1)) {
-            const v=b.getBoundingClientRect()
-            if (r.top<v.bottom && r.bottom>v.top && r.left<v.right && r.right>v.left)
-              bad.push([a.id||a.className,b.id||b.className].join(' / '))
-          }
-        }
-        return bad
-      })
-      expect(errors, width + ' × ' + height).toEqual([])
+      expect(await overlaps(page), width + ' × ' + height).toEqual([])
       if (width===390) await capture(page, info, 'portrait.png')
     }
     await page.locator('#touch .pause').tap()
     await page.locator('#save').tap()
     await page.locator('#resume').tap()
     await expect(page.locator('#stick')).toBeVisible()
+  })
+  test('with the thermal imager at the eye no button lies over another', async ({page}, info) => {
+    await boot(page, 'Low', 1, false)
+    await page.locator('#play').tap()
+    await expect(page.locator('#stick')).toBeVisible({timeout: 90_000})
+    await page.evaluate(() => {
+      const s = atx.sim.state, p = s.players[atx.local]
+      s.zombies = []
+      s.infiltration = false
+      p.gear[1] = {name:'Thermal imager',ammo:100,reserve:0}
+      p.slot = 1
+    })
+    await expect(page.locator('#ammo')).toContainText('100%')
+    await page.locator('#touch .aim').tap()
+    await expect(page.locator('#zoom-step')).toBeVisible()
+    // Where the buttons lie is the page's own doing: spare it drawing the street again.
+    await page.evaluate(() => { window.requestAnimationFrame = () => 0 })
+    for (const [width,height] of [[844,390],[740,360],[568,320],[390,844],[320,568]]) {
+      await page.setViewportSize({width,height})
+      expect(await overlaps(page), width + ' × ' + height).toEqual([])
+      if (height<=390) await capture(page, info, 'imager-' + width + '.png')
+    }
   })
   test('two taps turn a player around, and a driver has a horn', async ({page}, info) => {
     // Two to three minutes on GitHub's machines, which draw all of it in software.
@@ -978,4 +1002,65 @@ test('live zoom uses the selected local camera and restores the street view', as
   await expectZoom(7)
   await page.keyboard.up('c')
   await expectZoom(1)
+})
+
+test('the thermal imager takes the place of the street, goes dark with its battery and gives the street back', async ({ page }, info) => {
+  await boot(page, 'Low', 1, false)
+  await page.locator('#play').click()
+  await expect(page.locator('#hud')).toBeVisible()
+  await page.evaluate(() => {
+    const s = atx.sim.state,
+      p = s.players[atx.local]
+    s.zombies = []
+    s.infiltration = false
+    p.gear[1] = { name: 'Thermal imager', ammo: 100, reserve: 0 }
+    p.slot = 1
+  })
+  const overlay = page.locator('#scope'),
+    seen = () => page.evaluate(() => (atx as unknown as { game: { thermal?: { kind: string; black: boolean } } }).game.thermal)
+  await expect(page.locator('#ammo')).toContainText('100%')
+  await page.mouse.down({ button: 'right' })
+  await expect.poll(seen).toEqual({ kind: 'imager', black: false })
+  await expect(overlay).toHaveAttribute('data-shape', 'imager')
+  await expect(page.locator('#power')).toHaveText('1×')
+  await expect(page.locator('#scope .greys')).toHaveText('White hot')
+  await expect(overlay).toHaveAttribute('data-live', '')
+  await capture(page, info, 'imager.png')
+  // At dusk the street is as warm as it gets, and a black sky takes most of the
+  // picture. Even so nothing in an empty city may have the colours of a body.
+  const share = await page.evaluate(() => {
+    const { game, sim, local } = atx as typeof atx & { game: { draw(sim: Simulation, p: object, dt: number, events: []): void } },
+      p = sim.state.players[local]
+    sim.state.hours = 17.9
+    p.pitch = 0.5
+    const k = Object.assign(document.createElement('canvas'), { width: 480, height: 270 }),
+      g = k.getContext('2d')!
+    for (let i = 0; i < 4; i++) game.draw(sim, p, 0.1, [])
+    g.drawImage(document.querySelector<HTMLCanvasElement>('#world')!, 0, 0, 480, 270)
+    const d = g.getImageData(0, 0, 480, 270).data
+    let lit = 0,
+      warm = 0
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 2] > 40) lit++
+      if (d[i] - d[i + 2] > 12) warm++
+    }
+    return { lit: (4 * lit) / d.length, warm: (4 * warm) / d.length }
+  })
+  expect(share.lit).toBeGreaterThan(0.2)
+  expect(share.warm).toBeLessThan(0.015)
+  await page.mouse.down()
+  await expect.poll(seen).toEqual({ kind: 'imager', black: true })
+  await page.mouse.up()
+  await expect(page.locator('#scope .greys')).toHaveText('Black hot')
+  await page.mouse.wheel(0, -120)
+  await expect(page.locator('#power')).toHaveText('2×')
+  // Nothing left in it: the glass stays before the eye, and is dark.
+  await page.evaluate(() => (atx.sim.state.players[atx.local].gear[1].ammo = 0))
+  await expect(overlay).toHaveAttribute('data-cells', '0')
+  await expect.poll(seen).toBeUndefined()
+  await expect(overlay).toBeVisible()
+  await capture(page, info, 'flat.png')
+  await page.mouse.up({ button: 'right' })
+  await expect(overlay).toBeHidden()
+  await page.waitForFunction(() => atx.projection().hands && atx.projection().scale === 1)
 })

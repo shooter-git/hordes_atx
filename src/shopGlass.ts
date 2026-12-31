@@ -28,7 +28,7 @@ export function glassPane(g: Batch, width: number, seed: number) {
 const varying = 'varying vec2 vShop; varying vec3 vShopEye;\n'
 export function shopPaint(night: { value: number }) {
   const m = finish(paint.clone())
-  m.customProgramCacheKey = () => 'street-interiors-v8'
+  m.customProgramCacheKey = () => 'street-interiors-v9'
   m.onBeforeCompile = (s) => {
     s.uniforms.shopAtlas = { value: shopAtlas() }
     s.uniforms.shopNight = night
@@ -62,6 +62,7 @@ export function shopPaint(night: { value: number }) {
         .replace(
         '#include <opaque_fragment>',
         `
+    if(heatOn.x>0.&&vShop.x< -100.)heat=heatPane(fract(floor(vShop.y*.005)*.371),normal,vViewPosition);
     if(vShop.x< -100.){
       #ifdef FINE_DETAIL
       vec3 shopAt=cameraPosition-vShopEye;

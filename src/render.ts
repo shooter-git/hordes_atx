@@ -17,6 +17,9 @@ import { squareSun } from './canopy'
 import { Background } from './background'
 import { clouded, groundLight, lampAtlas, soaked } from './lighting'
 import { Rain } from './rain'
+import { patchHeat } from './heatShade'
+import { imager } from './thermal'
+import { ThermalView, setHeat, type Seeing } from './thermalView'
 import { dome, fogAt, hazeAt, patchHaze, setSky, skyNow, sunlight, weatherHaze, lamplight } from './skyLight'
 import { airAt, moods, type Air, type Mood } from './skyMood'
 import { setFineDetail } from './weathering'
@@ -64,7 +67,7 @@ import { lightRoost, roostModel } from './roostModel'
 import { Burden } from './burden'
 import { animateGrackle, chargePad, lookThrough, show, speck, supplyCrate } from './grackle'
 import { dressKits, kitCase, speakerModel, streetEntrance, winchLine } from './kitArt'
-import { kitByName, mariachi } from './upgrades'
+import { gear as kits, kitByName, mariachi } from './upgrades'
 import { Parachute } from './parachute'
 import { cfg, $, mobile } from './input'
 import { sightLine } from './recoil'
@@ -80,6 +83,9 @@ const exposure = 1.1
 const outdoors = mobile ? 1.2 : 1
 const murk = new T.Color()
 const ember = new T.Color(0xff9a4a)
+// Where shadows are wanted from while none are drawn.
+const nowhere = new T.Frustum()
+nowhere.planes[0].constant = -Infinity
 export class GameView {
   ready: Promise<unknown>
   camera = new T.PerspectiveCamera(70, 1, 0.045, 5900)
@@ -146,6 +152,9 @@ export class GameView {
     restore: () => this.lamps.update(),
   }
   private streetShadow = new StreetShadow()
+  /** The thermal camera the eye is at, if any. */
+  thermal?: Seeing
+  private sensor = new ThermalView()
   private composer?: EffectComposer
   private bloom?: EffectPass
   private rain = new Rain()
@@ -169,6 +178,7 @@ export class GameView {
     const r = this.renderer
     patchHaze()
     patchLights()
+    patchHeat()
     this.city = city ?? new Downtown(sim)
     this.scene.add(
       this.city,
@@ -290,7 +300,9 @@ export class GameView {
   // How much of the daylight is gone. `night` is ahead of it: windows and signs
   // are lit while the sun still stands low.
   private dark = 0
+  private hour = 0
   light(hour: number, inside = false, tick = 0, run?: number, street = 0, seconds = 0, outage?: number) {
+    this.hour = hour
     setGridTime(hour, tick, seconds, outage)
     const dir = sunlight(hour % 24),
       pos = this.camera.position,
@@ -436,7 +448,7 @@ export class GameView {
           for (const m of stale.children) if (m instanceof T.Mesh) m.geometry.dispose()
         }
         const o = prop(key, () => vehicle(v.name, v.id))
-        dressVehicle(o, v, dist(p, v) / this.focus.scale, this.quality, night.value, this.elapsed, dt)
+        dressVehicle(o, v, dist(p, v) / this.focus.scale, this.quality, night.value, this.elapsed, dt, v.hp <= 0 && !!sim.state.fires?.some((f) => dist(f, v) < 2.5))
         dressKits(o, v, this.elapsed)
         this.windows.dress(o, v)
         if (v.wing) {
@@ -573,8 +585,9 @@ export class GameView {
     }
     if (this.cabin && seat) {
       const v = seat
-      // The gun sight is a camera on the mount: no cockpit in its picture.
-      this.cabin.visible = !(this.focus.kind === 'sight' && this.focus.progress > 0)
+      // The gun sight is a camera on the mount: no cockpit in its picture, nor
+      // in that of the thermal one.
+      this.cabin.visible = !(this.focus.kind === 'sight' && this.focus.progress > 0) && !this.thermal
       const line = openCraft(v) || !p.vehicle ? sightLine(p) : p
       this.cabin.rotation.set(-line.pitch, line.yaw - v.yaw, 0, 'XYZ')
       this.cabin.position.set(0, Math.sin(this.elapsed * 15) * Math.min(0.018, Math.abs(v.speed) * 0.0009), 0)
@@ -706,6 +719,11 @@ export class GameView {
   private prepareScene() {
     if (this.city.visible) {
       this.camera.updateMatrixWorld()
+      if (this.thermal) {
+        // Heat casts no shadows.
+        this.city.water.update(this.quality, this.elapsed, this.camera.position)
+        return this.city.cull(this.camera, this.quality, false, nowhere)
+      }
       const shadow = this.sun.castShadow
         ? this.streetShadow.prepare(this.sun, this.city, this.city.revision)
         : undefined
@@ -722,6 +740,17 @@ export class GameView {
   }
   private present(hour?: number) {
     const r = this.renderer
+    if (this.thermal) {
+      this.sense(this.thermal)
+      return
+    }
+    if (this.sensor.on) {
+      // Back to the eye. What keeps its last picture draws it anew.
+      this.sensor.release()
+      this.background.invalidate()
+      this.sun.shadow.needsUpdate = true
+      this.city.water.forget()
+    }
     r.info.reset()
     this.lamps.update()
     if (this.quality >= 2 && this.composer) this.composer.render()
@@ -744,8 +773,31 @@ export class GameView {
     this.calls = r.info.render.calls
     this.triangles = r.info.render.triangles
   }
+  /** Which thermal camera the player is looking through. */
+  private seeing(sim: Simulation, p: Player, ride?: Vehicle): Seeing | undefined {
+    if (ride?.air?.thermal && ride.driver === p.id) return { kind: 'aircraft', black: false }
+    if (this.focus.kind === 'imager' && this.focus.concealed && sim.looking(p)) return { kind: 'imager', black: !!p.lens?.black }
+  }
+  // The one picture of a frame with a thermal camera at the eye. It takes no
+  // notice of rain, shadows and lamps.
+  private sense(seeing: Seeing) {
+    const r = this.renderer,
+      unseen = [this.rain, this.mates, this.contacts, this.grip, this.cabin].filter((o) => o?.visible) as T.Object3D[]
+    this.lamps.update()
+    r.info.reset()
+    for (const o of unseen) o.visible = false
+    setHeat(true, this.hour, this.air.wet, !this.city.visible, this.level)
+    const drawn = this.sensor.render(r, this.scene, this.camera, seeing, this.elapsed, !(this.quality >= 2 && this.composer))
+    setHeat(false)
+    for (const o of unseen) o.visible = true
+    if (!drawn) return
+    this.frames++
+    this.calls = r.info.render.calls
+    this.triangles = r.info.render.triangles
+  }
   view(x: number, y: number, z: number, yaw: number, pitch: number, hour: number, fov = 65, tick = 0) {
     if (cfg.quality !== this.quality) this.resize()
+    this.thermal = undefined
     this.camera.position.set(x, y, z)
     this.camera.rotation.set(pitch, -yaw, 0, 'YXZ')
     this.focus.reset()
@@ -842,9 +894,10 @@ export class GameView {
     await slices(this.readying(sim, p))
     const sheen = await this.sheen()
     // One of each thing that may walk or drive into view, and a driver's seat.
+    // The imager's little screen is like nothing else a phone's player may carry.
     const gorger = new GorgerBody(),
       extras = new T.Group()
-    extras.add(gorger.object, sampler(), roostModel(), balloonModel(), speck(), this.horde.sample(), this.hands.sample(handheld ? p.gear.map((g) => g.name) : undefined))
+    extras.add(gorger.object, sampler(), roostModel(), balloonModel(), speck(), this.horde.sample(), ...this.effects.sample(), this.hands.sample(handheld ? [...p.gear.map((g) => g.name), imager.name] : undefined))
     extras.traverse((o) => (o.frustumCulled = false))
     this.scene.add(extras)
     const pictures = new Set<T.Texture>()
@@ -853,6 +906,8 @@ export class GameView {
     for (let i = this.quality < 2 ? 3 : 1; i > 0; i--) {
       await slices(rehearse(this.renderer, this.scene, () => this.draw(sim, p, 0, []), pictures))
     }
+    // A thermal camera's own pass over the screen.
+    await slices(rehearse(this.renderer, this.scene, () => this.sensor.quad.render(this.renderer)))
     this.scene.remove(extras)
     gorger.dispose()
     sheen()
@@ -867,11 +922,13 @@ export class GameView {
   }
   draw(sim: Simulation, p: Player, dt: number, events: Sfx[], zoomStep: ZoomStep = 0) {
     this.elapsed += dt
+    // A thermal camera's frames say nothing about the normal picture's.
+    const plain = !this.thermal
     // First-use shader compilation and texture uploads distort the first few
     // samples. Start the phone average after the city and actors have drawn.
-    if (mobile) {
+    if (plain && mobile) {
       if (this.frames >= 6) this.avg = this.avg ? T.MathUtils.lerp(this.avg, dt, 0.08) : dt
-    } else {
+    } else if (plain) {
       this.avg =
         this.frames < 4
           ? (this.avg * this.frames + dt) / (this.frames + 1)
@@ -885,7 +942,7 @@ export class GameView {
     const sample = mobile
       ? this.frames > 0 && this.frames % 24 === 0
       : this.frames % (this.avg > 0.045 ? 15 : 60) === 4
-    if (cfg.adaptive && sample) {
+    if (cfg.adaptive && sample && plain) {
       const next = mobile
         ? phoneScale(this.scale, this.avg, this.quality)
         : clamp(
@@ -961,6 +1018,7 @@ export class GameView {
     cam.updateMatrixWorld()
     this.light(sim.state.hours, !!p.inside, sim.state.tick, sim.state.skies, sim.ground(cam.position.x, cam.position.z, cam.position.y), sim.state.secondsPerHour, sim.state.outage)
     // Pulled under by one of the Drowned: green dark, and nothing past your hands.
+    this.thermal = this.seeing(sim, p, ride)
     const below = !p.inside && cam.position.y < 0.055 && sim.water(cam.position.x, cam.position.z)
     const dry = this.air.rain > 0 ? this.shelter(sim, p, below, open ? undefined : ride) : 0
     this.rain.update(this.air.rain, dry, sim.state.tick / 60, this.quality, mobile, skyNow.edge, this.headlamp.strength * 0.57, (2 * Math.tan((cam.fov * Math.PI) / 360)) / this.renderer.domElement.height, dt)
@@ -1013,7 +1071,7 @@ export class GameView {
       visible,
       this.actorDetail * (this.focus.kind ? this.focus.scale : 1),
       this.city.paving,
-      { events, model: (v) => this.props.get(v.id + v.name), seat: (v, q) => (q.seat ? lap(v, q) : seats[v.name]), lamp: this.headlamp.strength, haze }
+      { events, model: (v) => this.props.get(v.id + v.name), seat: (v, q) => (q.seat ? lap(v, q) : seats[v.name]), lamp: this.thermal ? 0 : this.headlamp.strength, haze, reach: this.thermal?.kind === 'aircraft' ? kits.thermal.range : 0 }
     )
     this.mates.update(sim, p, cam, this.gloomy, dt, this.quality >= 2, haze, this.renderer.domElement.height, (id, at, turned) => this.horde.head(id, at, turned))
     this.contacts.update(sim, p, this.props, this.city.paving, this.horde.soles, haze)
@@ -1026,7 +1084,7 @@ export class GameView {
     this.effects.shake = Math.max(this.effects.shake, sway.jolt * 0.35)
     // A narrow viewport crops the foreground at a fixed vertical FOV.
     // Pull the resting pose inward without stretching it or changing aim.
-    if (cam.aspect < 1 && p.hp > 0) this.hands.position.x *= T.MathUtils.lerp(Math.max(0.6, Math.sqrt(cam.aspect)), 1, sway.aim)
+    if (cam.aspect < 1 && p.hp > 0) this.hands.position.x *= T.MathUtils.lerp(Math.max(0.6, Math.sqrt(cam.aspect)), 1, Math.max(sway.aim, sway.centred))
     this.burden.update(p, dt, sway.aim, cam.aspect)
     // Put by while both hands are on a friend, and let go of at the end.
     const put = this.tending.amount

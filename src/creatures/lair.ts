@@ -121,6 +121,10 @@ if (threat.y > 0. && vPlace.y < 2.2) {
   outgoingLight += vec3(1., .42, .10) * threat.y * within * (.035 + 1.25 * lines) * (.55 + .6 * tile.b) * (1. - wilt);
 }
 vec3 rayOut = normalize(vViewPosition);
+// To a thermal camera (src/heatShade.ts) it is a body too, coldest at its fingers' ends.
+#ifdef HEAT
+if (heatOn.x > 0.) heat = heatBody(clamp(glow, 0., 1.) * (.12 + .62 * close + .30 * vein + .40 * sac + .12 * along) * (.75 + .35 * tile.b) * (1. - wilt));
+#endif
 // Far off the cords are finer than a pixel: the same light, spread over the flesh.
 float afar = smoothstep(16., 60., length(vViewPosition));
 outgoingLight += ember * glow * afar * (.10 + .20 * along) * (1. - net) * (1. - sac) * smoothstep(.0, .5, vGrown.x) * (1. - wilt);
@@ -136,7 +140,7 @@ outgoingLight += rimmed * .14 * (reflectedLight.indirectDiffuse + ember * glow *
 export function tissue(actors: ActorLight) {
   const u: LairUniforms = { beat: { value: 0 }, glow: { value: 1 }, wilt: { value: 0 }, heave: { value: 0 }, mark: { value: new T.Vector4() }, threat: { value: new T.Vector3() } }
   const mat = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.34, metalness: 0 })
-  mat.customProgramCacheKey = () => 'brood-tissue-v11'
+  mat.customProgramCacheKey = () => 'brood-tissue-v12'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { skin: skinDetail(), hearth })
     actors.lend(s.uniforms)

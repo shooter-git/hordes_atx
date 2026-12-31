@@ -9,12 +9,17 @@ name or mark, and only the outside. Nothing is downloaded, copied or traced.
 blender -b --factory-startup -P pipeline/arsenal/build.py -- <raw> ["Item name" | module]...
 node pipeline/arsenal/pack.mjs <raw>          # needs meshoptimizer; writes public/models/arsenal/arsenal.bin
 node pipeline/arsenal/pack.mjs <raw>/gear public/models/arsenal/gear.bin   # the second file: kits, aircraft, street
+node pipeline/arsenal/add.mjs <new.bin>       # puts the items of a small pack into arsenal.bin
 node bench/armoury.mjs out.png views.json     # studio pictures in the game's own finish, in seconds
 ```
 
 `kit.py` holds the tools (lofts, plates, lathes, sweeps, cuts, bevels, lettering) and the bake. A module of models ends
 with `items = {'Pistol': pistol, ...}`; each function runs twice, for the hands and, with `low()` true, for the copy in
-the street. The packer thins both until they fit: 50,000 triangles in the hands, 6,000 in the street. Big plain things (the propane tank, road sign and guitar) get 18,000 and 3,500.
+the street. The packer thins both until they fit: 50,000 triangles in the hands, 6,000 in the street. Big plain things (the propane tank, road sign and guitar) get 18,000 and 3,500, the two shoulder tubes 21,000 and 3,800.
+
+To add or remake a few items, bake only those, pack them to a file of their own and run `add.mjs` on it. The other
+items keep their bytes: packing everything again would redo each one whose bake or limits have changed since. The
+second argument names another file than `arsenal.bin`.
 
 Millimetres; x right, y up, muzzle toward -z, the grip at the origin.
 
@@ -35,6 +40,8 @@ What it has of glass or light hangs under it as `<part>/clear` and `<part>/glow`
 | `sight` | on the line of sight at the rear sight (or the eyepiece); put the eye on this line, behind it, looking along `axis` |
 | `bead` | the tip of the front sight, on that same line: `looking()` in `sidearms.py` marks both |
 | `support` | the left palm |
+| `breech` | the open back of a shoulder tube, `axis` the way the back blast goes |
+| `rest` | where a shoulder tube lies on the shoulder |
 | `hinge` | a break-action's pin, `axis` along the pin |
 | `crane` | the swing of a revolver's cylinder, `axis` along the hinge |
 | `mag` | the magazine; `axis` is its way out |
@@ -42,6 +49,7 @@ What it has of glass or light hangs under it as `<part>/clear` and `<part>/glow`
 | `handle` | a charging handle or a bolt's knob, where a hand takes hold |
 | `latch` | the opening lever on a double-barrel |
 | `lever`, `hammer`, `trigger` | the pin each turns on, with its `axis` |
+| `button` | the thermal imager's button; `axis` is its way out |
 
 ## What a corner carries
 
@@ -64,6 +72,19 @@ below y -36 in front and y -18 behind. The left glove closes on a fore-end about
 z -300, or round a pump near (0, 1) at z -383. `tests/fit.test.ts` allows no crossing and at most 2 mm of air. A part
 named `loader` starts hidden.
 
+## The two shoulder tubes
+
+`launchers.py` holds the Rocket launcher and the Bazooka. The tube's axis lies 75 mm above the grip and the sights stand
+about 100 mm to the left, so the eye passes beside the tube: `sight` and `bead` are not at x 0. Both tubes are open from
+end to end, and with `load` hidden an empty one shows daylight. `load` is the rocket in the tube. The Bazooka's has its
+two wires on the contacts, and only what shows of it is finished. `loader` is the next rocket, whole, for the left hand:
+its middle is at `chamber`, which is where it lies once it is in. It is an item of its own, `Bazooka+loader`, when it is
+baked, or the tube would shade it; `add.mjs` makes it a part of the Bazooka.
+
+A tube is one long round surface and the packer spends its triangles on that. Keep the sides few (36 to 44), leave out
+what a band covers (`between()`), and lay print on in narrow flat strips (`lay()`), which stay sharp. What must stay
+round to the eye, such as the ring of a sight, has a flat face of its own (`peep()`).
+
 ## Salvage weapons
 
 `tools.py`, `throwables.py` and `rigs.py` hold everything that isn't a firearm; `craft.py` holds the shapes they share.
@@ -83,6 +104,7 @@ leaves the weapons as they are. `src/arsenal.ts` opens both.
 | `cases.py` | `Kit <id>`: one transit case for each upgrade in `src/upgrades.ts`, in its vehicle's colour, its name on both sides and the thing itself on the lid |
 | `aircraft.py` | the Grackle, the paramotor, their propellers, the M249 and everything fitted to either |
 | `places.py` | the ammunition crate, the mariachi speaker, the charging pad and the building entrance, which hangs on a wall |
+| `imager.py` | the thermal imager, the only one of these that is held |
 | `shapes.py` | parts that several of them share |
 
 The origins are where the game hangs them: `src/grackle.ts`, `src/wingModel.ts` and the table `aboard` in
@@ -102,6 +124,15 @@ and that a player can stand before it. The one station whose shop lies beyond th
 under its canopy.
 
 `tests/gear-models.test.ts` holds all of it to its allowance and its place.
+
+## The thermal imager
+
+The glass of its screen is a part of its own, `screen`, made of light alone. In the hands `src/imagerScreen.ts` paints it
+by the corner a dozen times a second: a cold street that turns with the player, the charge in five marks, dark when the
+battery is flat. It never shows anybody, so nobody can watch it from the hip. On somebody else's it keeps the picture it
+was baked with. Raised, the screen fills the middle 56 per cent of the view's height, and the thermal picture takes over
+from there. The strap before the knuckles leaves room for both gloves. `tests/imager.test.ts` holds it to that.
+[The thermal cameras](thermal.md) has the picture itself, the battery and the places.
 
 ## The ammunition cache
 

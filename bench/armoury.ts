@@ -18,6 +18,10 @@ export type View = {
   light?: 'day' | 'shade' | 'night' | 'room'
   // In the hands, from the player's eye: `from` and `at` are not used.
   held?: 'hip' | 'aim' | 'fire' | number
+  // Stop this far on the way up to the eye, 0 to 1; metres a second at the hip.
+  raised?: number
+  speed?: number
+  phone?: boolean
   only?: string[]
   // Blood on the hands and on what they hold: how much, how wet.
   blood?: [number, number]
@@ -37,12 +41,20 @@ const bare = (show: keyof typeof channel) =>
 function hold(v: View) {
   const hands = new Hands(),
     p = { id: 'p', gear: [{ name: v.item }], slot: 0, hp: 100, speed: 0, yaw: 0, reload: 0, aim: v.held === 'aim' } as Player
+  if (v.speed) p.speed = v.speed
+  if (v.raised !== undefined) p.aim = false
   for (let i = 0; i < 40; i++) hands.update(p, 1 / 30, [])
+  if (v.raised !== undefined) {
+    p.aim = true
+    while (hands.handling.aim < v.raised) hands.update(p, 1 / 240, [])
+  }
   if (v.held === 'fire') hands.update(p, 1 / 60, [{ type: 'shot', id: 'p', name: v.item, x: 0, y: 0, z: 0 } as Sfx])
   if (typeof v.held === 'number') {
     p.reload = weapons[v.item].reload * (1 - v.held)
     hands.update(p, 1 / 60, [])
   }
+  // As the game does on an upright phone.
+  if (v.phone) hands.position.x *= 0.68 + 0.32 * hands.handling.aim
   return hands
 }
 
@@ -75,7 +87,7 @@ async function shoot(views: View[], columns: number, w: number, h: number) {
     const scene = new T.Scene(),
       light = v.light ?? 'day'
     scene.background = new T.Color({ day: 0x8c98a0, shade: 0x6d767c, night: 0x0b0d12, room: 0x4a4138 }[light])
-    const camera = new T.PerspectiveCamera(v.fov ?? (v.held === undefined ? 30 : 70), w / h, 0.01, 60)
+    const camera = new T.PerspectiveCamera(v.fov ?? (v.held === undefined ? 30 : 70), w / h, v.held === undefined ? 0.01 : 0.045, 60)
     if (v.from && v.at) {
       camera.position.set(...v.from).multiplyScalar(0.001)
       camera.lookAt(new T.Vector3(...v.at).multiplyScalar(0.001))

@@ -6,6 +6,7 @@ import * as T from 'three'
 import type { ActorLight } from '../actorLight'
 import { infectedReady, sculpted } from '../infected'
 import type { Kind, Player, Sfx, Simulation, Zombie } from '../sim'
+import { warmth } from '../thermal'
 import { bestiary, everybody, speciesOf } from './bestiary'
 import { Doors, lightLair } from './brood'
 import { broodlingSpecies } from './broodling'
@@ -174,6 +175,11 @@ export class Menagerie extends T.Group {
         this.add(v.object)
       }
       v.update(m, scene)
+      const warm = m.kind === 'drowned' ? -1 : warmth(m)
+      v.object.traverse((o) => {
+        const own = ((o as T.Mesh).material as T.Material | undefined)?.userData?.warmth as { value: number } | undefined
+        if (own) own.value = warm
+      })
     }
     for (const [id, v] of this.views)
       if (!seen.has(id)) {

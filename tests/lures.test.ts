@@ -85,6 +85,13 @@ test('a struck parked sedan sets off its alarm once; the crowd within about 120 
   assert.equal(far.alert, 0)
   run(60 * lures.car.time)
   assert.equal(s.lures!.length, 0)
+  // Burnt out while it still sounds, a car falls silent and dark.
+  const other = s.vehicles.find((v) => v.name === 'Sedan' && !v.driver && !v.alarmed && v !== car)!
+  ;(sim as unknown as { wreck: (v: typeof car, p: typeof s.players.p, n: number) => void }).wreck(other, p, 5)
+  assert.equal(s.lures!.length, 1)
+  ;(sim as unknown as { wreck: (v: typeof car, p: typeof s.players.p, n: number) => void }).wreck(other, p, 500)
+  assert.equal(other.hp, 0)
+  assert.ok(!s.lures!.some((l) => l.id === 'car:' + other.id))
   // Bikes, buses and boats have no alarm.
   const bus = s.vehicles.find((v) => v.name === 'City bus')
   if (bus) {

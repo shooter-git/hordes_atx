@@ -54,8 +54,10 @@ test('gloves follow each animated surface without crossings and rest within 2 mm
     })
     function check(idle = false) {
       h.updateMatrixWorld(true)
-      // A hand that has let go to work the gun touches what it works.
-      const { leftFree, rightFree } = h.handling.work
+      // A hand that has let go to work the gun touches what it works, and a
+      // spent tube is on its way out of both.
+      const { leftFree, rightFree, gone } = h.handling.work
+      if (gone !== undefined) return
       for (const [i, hand] of gloves.entries()) {
         if (i ? leftFree : rightFree) continue
         const inverse = hand.matrixWorld.clone().invert()

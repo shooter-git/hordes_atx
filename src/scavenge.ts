@@ -1,5 +1,6 @@
 import { campus, deputy, officer, trooper } from './posts'
-import { weapons, type Item, type Player, type Zombie } from './sim'
+import { supplied, weapons, type Item, type Player, type Zombie } from './sim'
+import { imager } from './thermal'
 
 // Loose ammunition on the dead. What a body carries follows from its id, so
 // the run's own dice are left alone and every page agrees. A box is of no
@@ -58,9 +59,13 @@ export function pocket(p: Player): string | undefined {
 export const search = { time: 6, clear: 15 }
 /** What that is, for a gun. */
 export const load = (name: string) => count(weapons[name].mag, boxes[name][1]).replace(/^1 /, 'One ')
-export const destitute = (p: Player) => p.gear.every((g) => !g.ammo && !g.reserve)
+// A charged camera is no weapon.
+const fights = (g: Item) => g.name !== imager.name
+export const destitute = (p: Player) => p.gear.every((g) => !fights(g) || (!g.ammo && !g.reserve))
 export function turnUp(p: Player) {
-  const held = p.gear[p.slot], gun = weapons[held.name].reload ? held : (p.gear.find((g) => weapons[g.name].reload) ?? held)
+  // No pocket has a rocket in it, and the camera is not for loading.
+  const own = [p.gear[p.slot], ...p.gear].filter(fights), gun = own.find((g) => supplied(weapons[g.name])) ?? own.find((g) => !weapons[g.name].reload)
+  if (!gun) return
   const w = weapons[gun.name]
   // What is swung or thrown has no magazine: a few more uses.
   gun.ammo = w.reload ? w.mag : Math.ceil(w.mag / 4)

@@ -8,6 +8,7 @@ const text =
   '<details><summary>Turning, vehicles, flying and kits</summary>' +
   '<p tabindex="-1">To turn right around, press [turn], B on a pad, or double-tap the view on touch. It goes to the side you are moving or looking, or else to the right.</p>' +
   '<p tabindex="-1">Cars, buses, the fire truck and the pontoon boat have a horn: hold [horn], B on a pad, or Horn. The infected within earshot leave whatever they are at and come for the vehicle for as long as it sounds, so it can gather a herd, lead one away or draw them off a friend. A bus and a fire truck are heard furthest.</p>' +
+  '<p tabindex="-1">Thermal imager · A firefighter' + apostrophe + 's camera, and a hard one to find: there is one at each of the two fire stations. Aim holds it to your eye, Fire swaps black and white, and the zoom goes to 2×. The freshly turned glow. Old ones are nearly as cold as the street, so look twice at a street that seems empty. It sees in the dark and through smoke, and not through walls, glass or water. The battery lasts two minutes of looking. The seat of anything with a motor charges it, and so does a charging pad with power. The Grackle has a thermal camera of its own as a kit.</p>' +
   '<p tabindex="-1">Upgrade kits wait at real sites across the city, marked as orange triangles on the map. Carry one to the vehicle it fits and Use beside it to fit it. Kits that add equipment put it on Fire: switch with [arm], D-pad right or a tap on the weapon panel. On the paramotor the same keys go round your own weapon, the flares and the crop duster; Fire then drops a flare or opens and shuts the spray, a flare lights the fuel, and choosing a weapon puts Fire back on it. With an ejector seat, Use at speed punches out of the car, which drives on and explodes. A mariachi speaker waits at the Mexic-Arte Museum: pick it up, Use to throw it, and the infected nearby stop to dance. Racks, trailers and the fire truck ladder work from behind the vehicle.</p>' +
   '<p tabindex="-1">Grackle · The roof of Sixth and Guadalupe. Enter the lobby on the south side of the tower, take the door marked Roof and follow the painted walk. Fly with [forward][left][back][right] or the left stick; [jump], A or Up climbs, [sprint], LB or Down sinks, and letting go hovers. Its M249 is on Fire, and aiming frees the gun from the nose. Its pad there always has power.</p>' +
   '<p tabindex="-1">Paramotor · County garage roof, San Antonio and 10th. Hold [forward], RB or the left stick forward to launch and climb. Release to glide. Steer with [left]/[right] or the left stick. Tap [jump], A or Flare to slow for landing. Holding the brakes too long stalls the wing.</p>' +
@@ -87,7 +88,7 @@ const notes: Record<Kit, string> = {
   pod: 'a searchlight and a siren',
   winch: 'lift a car or a crate on a sling and drop it',
   cell: 'half as much flight again, heavier and slower',
-  thermal: 'see the infected through roofs and in the dark',
+  thermal: 'Pick it with [arm] and Fire turns it on: warm bodies glow to 300 m, in the dark and through smoke, but not through walls or roofs',
   speaker: 'call the crowd to the spot under the sight',
   wing: 'glides further and lands softer, turns slower',
   flares: 'drop a burning flare that draws the infected near it',

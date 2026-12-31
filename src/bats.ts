@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { duskFlight, windTime } from './gridPower'
 import { random } from './mesh'
+import { heatGlsl, heatUniforms } from './heatShade'
 import { skyUniforms } from './skyLight'
 
 // At dusk the colony under the Congress Avenue bridge streams out down
@@ -64,14 +65,16 @@ export function bats() {
     fragmentShader: `
       #include <common>
       #include <fog_pars_fragment>
+      ${heatGlsl}
       void main(){
         gl_FragColor=vec4(.018,.015,.014,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
+        if(heatOn.x>0.)gl_FragColor=heatOut(.6);
       }`,
   })
-  Object.assign(material.uniforms, skyUniforms)
+  Object.assign(material.uniforms, skyUniforms, heatUniforms)
   material.uniforms.batTime = windTime
   material.uniforms.flight = duskFlight
   const mesh = new T.Mesh(geometry, material)
