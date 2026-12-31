@@ -20,6 +20,7 @@ import { setupOf } from '../opening'
 import { newPace, type Pace } from '../pace'
 import { home } from '../saves'
 import { known, rescue, type Command, type Guest, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
+import { gear as kits } from '../upgrades'
 import {
   extraKeys,
   extraOf,
@@ -557,11 +558,13 @@ export class Together {
     const s = sim.state
     const p = s.players[id]
     const center = (p.vehicle && s.vehicles.find((v) => v.id === p.vehicle)) || p
-    const within = <T extends { x: number; z: number }>(list: readonly T[]) =>
-      list.filter((a) => Math.abs(a.x - center.x) < reach && Math.abs(a.z - center.z) < reach && dist(a, center) < reach)
+    const within = <T extends { x: number; z: number }>(list: readonly T[], far = reach) =>
+      list.filter((a) => Math.abs(a.x - center.x) < far && Math.abs(a.z - center.z) < far && dist(a, center) < far)
+    // The Grackle's thermal camera shows its pilot the infected farther off than anybody else sees them.
+    const sight = 'air' in center && center.air?.thermal ? Math.max(reach, kits.thermal.range) : reach
     // Those who are up or falling first. After a fight the dead lie nearest, and
     // would leave no room for whoever comes next.
-    const nearest = within(sim.active ?? s.zombies)
+    const nearest = within(sim.active ?? s.zombies, sight)
       .map((m) => [dist(m, center), m, +(m.hp <= 0 && m.dead > lain)] as const)
       .sort((a, b) => a[2] - b[2] || a[0] - b[0])
     const up = nearest.filter((a) => !a[2]).length
@@ -627,7 +630,7 @@ export class Together {
       // A body may lie a hand's breadth nearer on the other page.
       const last = nearest[n - 1]?.[0] ?? 0,
         bodies = n > up ? last - 0.5 : 0
-      return { ...common, c: [center.x, center.z, n < up ? last : reach, n < nearest.length ? bodies : reach], z: packZombies(listed), zx }
+      return { ...common, c: [center.x, center.z, n < up ? last : sight, n < nearest.length ? bodies : sight], z: packZombies(listed), zx }
     }
     let count = Math.min(crowd, nearest.length)
     let body = build(count)
