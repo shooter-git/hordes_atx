@@ -122,10 +122,18 @@ const farther = 0.6
 const fastest = 60
 const afoot = 16
 const riders = new Set(['spire', 'drowned'])
+// Once the line falls silent, whoever runs at somebody is looked at for whether
+// they see them: only those this near, as nobody further off gets there in time,
+// and so many in one picture, or that picture would be a long one.
+const nearby = 45
+const looks = 8
 // Under this many pictures a second a page can't keep up; a world this far
 // old (seconds) comes over a slow line.
 const labours = 12
 const slow = 0.3
+// Two computers' clocks run apart by up to so much of the time: over an evening
+// that would look like a slow line, so the quickest there was is forgotten as fast.
+const astray = 1e-4
 // A correction larger than this (metres) is made at once, not eased in.
 const jump = 2
 const tick = 1 / 60
@@ -158,6 +166,8 @@ export class Together {
   private others = new Map<string, Player>()
   // Vehicles others drive: where the owner last had each, and its way since the time before.
   private cars = new Map<string, Course>()
+  // How many more of the infected may be looked at with this picture (`runOn`).
+  private looks = 0
   // Where whatever has hold of this player has them.
   private grip?: Pose
   private clock = 0
@@ -170,6 +180,7 @@ export class Together {
   // the owner's clock, which took half of the shortest time from a command here
   // to its effect. The first command that counts for that.
   private quickest = Infinity
+  private heardAt = 0
   private delay = 0
   private shortest = Infinity
   private begun = 0
@@ -241,6 +252,8 @@ export class Together {
       if (!this.owns() || !sim) return
       this.queues.delete(from)
       this.lines.delete(from)
+      // The rest of a copy is nothing to a page that has forgotten its beginning.
+      this.given.delete(from)
       this.sent.set(from, this.dropped + this.events.length)
       // Back before anyone missed them: they are still where they were.
       const p = sim.state.players[from]
@@ -271,8 +284,10 @@ export class Together {
       this.latest = snap
       this.newest = t
       if (snap.hd.at !== undefined) {
-        const took = (performance.now() - snap.hd.at) / 1000
-        this.quickest = Math.min(this.quickest, took)
+        const at = performance.now() / 1000,
+          took = at - snap.hd.at / 1000
+        this.quickest = Math.min(this.quickest + (at - this.heardAt) * astray, took)
+        this.heardAt = at
         this.delay += (took - this.quickest - this.delay) * 0.2
       }
       // At once, for a page still getting ready gives no commands.
@@ -323,13 +338,21 @@ export class Together {
     if (this.pictures.rate && this.pictures.rate < labours)
       return 'This device is struggling' + (this.owns() ? `, so your friends${apostrophe} picture is jerky too` : ' to keep up')
     if (this.owns()) {
-      const known = [...this.lines].filter(([id, l]) => l.behind && this.present(id)).sort((a, b) => b[1].behind - a[1].behind)[0]
+      // Whoever has put their page away sees nothing, late or not.
+      const known = [...this.lines]
+        .map(([id, l]) => [id, l.behind(this.now)] as const)
+        .filter(([id, behind]) => behind && this.present(id) && !this.mates.get(id)?.away)
+        .sort((a, b) => b[1] - a[1])[0]
       if (!known) return ''
-      const [id, { behind }] = known
+      const [id, behind] = known
       return behind < slow ? 'Connection: good' : `Connection: slow, ${this.name(id) || 'a friend'} sees the run ${at(behind)} late`
     }
     const { late } = this
-    if (this.hosts && this.hosts < labours) return `The host${apostrophe}s computer is struggling` + (late < slow ? '' : ` and the picture is ${at(late)} behind`)
+    if (this.hosts && this.hosts < labours) {
+      // Not "the host": in the room that is whoever opened it.
+      const name = this.name(this.run!.owner)
+      return (name ? `${name}${apostrophe}s device` : 'The device that runs the game') + ' is struggling' + (late < slow ? '' : ` and the picture is ${at(late)} behind`)
+    }
     if (!late) return ''
     return late < slow ? 'Connection: good' : `Connection: slow, the picture is ${at(late)} behind`
   }
@@ -339,7 +362,7 @@ export class Together {
     const f = (n: number, d = 1) => n.toFixed(d),
       here = `${f(this.pictures.rate, 0)} pictures/s here`
     if (!this.owns()) return { line: `friend, ${f(this.late, 2)} s behind, ${this.apart ? f(1 / this.apart) : '-'} snapshots/s, host ${this.hosts ?? '-'} pictures/s, ${here}` }
-    return { line: `host, ${here}` + [...this.lines.values()].map((l) => `, friend ${l.tells ? f(l.behind, 2) : '-'} s behind, ${f(1 / l.every)} snapshots/s`).join('') }
+    return { line: `host, ${here}` + [...this.lines.values()].map((l) => `, friend ${l.tells ? f(l.behind(this.now), 2) : '-'} s behind, ${f(1 / l.every)} snapshots/s`).join('') }
   }
   // How old what stands on this screen is, on the whole; 0 while nothing tells.
   private get late() {
@@ -868,6 +891,9 @@ export class Together {
     if (this.latest) this.apply(sim, this.me, this.latest, [])
     const s = Object.assign(sim.state, this.joined(sim.state))
     for (const v of s.vehicles) if (v.driver && !s.players[v.driver]) v.driver = ''
+    // Whoever ran it before a break still has a pacing with its lists from then, and
+    // would put people back where they were. Another object, and it begins with this.
+    if (s.pace) s.pace = { ...s.pace }
     sim.puppet = false
     this.reset()
   }
@@ -1178,6 +1204,7 @@ export class Together {
     const k = 1 - Math.exp(-dt * 12)
     const byId = new Map(sim.state.zombies.map((m) => [m.id, m]))
     const people = Object.values(sim.state.players).filter((p) => p.hp > 0)
+    this.looks = looks
     for (const [id, course] of this.targets) {
       const m = byId.get(id)
       if (!m) continue
@@ -1213,8 +1240,9 @@ export class Together {
     const v = Math.hypot(c.vx, c.vz)
     if (c.age < c.lasts || c.age > c.lasts + onward || v < 1 || v > 12) return
     if (c.after === undefined) {
-      const near = people.filter((p) => p.inside === m.inside && Math.abs(p.y - m.y) < 3).sort((a, b) => dist(a, m) - dist(b, m))[0]
+      const near = people.filter((p) => p.inside === m.inside && Math.abs(p.y - m.y) < 3 && dist(p, m) < nearby).sort((a, b) => dist(a, m) - dist(b, m))[0]
       const at = near && ((near.x - m.x) * c.vx + (near.z - m.z) * c.vz) / (v * (dist(near, m) || 1)) > 0.5
+      if (at && this.looks-- <= 0) return
       c.after = at && sim.visible({ x: m.x, y: m.y + 1, z: m.z }, { x: near.x, y: near.y + 1, z: near.z }, near.roof) ? near.id : ''
     }
     const p = people.find((p) => p.id === c.after),
@@ -1222,6 +1250,8 @@ export class Together {
     if (!p || d <= arm) return
     const on = Math.min(d - arm, v * dt) / d,
       by = { x: (p.x - m.x) * on, y: (p.y - m.y) * on, z: (p.z - m.z) * on }
+    // Whoever they ran at has gone round a corner since.
+    if (sim.solid(m.x + by.x, m.y + by.y + 1, m.z + by.z, m, p.roof)) return void (c.after = '')
     shift(m, by)
     shift(c.gone, by)
   }

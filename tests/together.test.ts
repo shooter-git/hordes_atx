@@ -417,12 +417,16 @@ class Lines {
   readonly said: { from: string; body: { s: number; c: unknown[]; k?: number }; to: string }[] = []
   private readonly free = new Map<string, number>()
   private wire: { at: number; go: () => void }[] = []
-  private readonly ears = new Map<string, (body: unknown, from: string) => void>()
+  readonly ears = new Map<string, (body: unknown, from: string) => void>()
   private readonly values = new Map<string, unknown>()
+  /** Everyone in the room, as each of them hears of it. */
+  readonly players: { id: string; name: string; away?: boolean }[]
   constructor(
     readonly ids: string[],
     private readonly answers?: boolean,
-  ) {}
+  ) {
+    this.players = ids.map((id) => ({ id, name: 'The one called ' + id }))
+  }
   private post(from: string, to: string, kind: string, body: unknown) {
     const text = JSON.stringify(body ?? null),
       line = from + to,
@@ -442,11 +446,10 @@ class Lines {
     })
   }
   private company(id: string) {
-    const players = this.ids.map((id) => ({ id, name: 'The one called ' + id }))
     return {
       me: { id },
       session: {
-        players,
+        players: this.players,
         ...(this.answers === undefined ? {} : { answers: this.answers }),
         get: (key: string) => this.values.get(key) ?? null,
         set: async (key: string, value: unknown) => {
@@ -539,6 +542,16 @@ made('for minutes on end a thin line gets no slower', { timeout: 120_000 }, asyn
   assert.ok(late.age < 0.7, `${late.age}`)
 })
 
+made('on a line that carries less than two a second the world is a little old, and gets no older', { timeout: 120_000 }, async () => {
+  const lines = await Lines.open(['p1', 'p2'], { p2: 0.2 })
+  await lines.go(60 * 100)
+  const { list, age, under } = lines.to('p2', 60 * 40)
+  assert.ok(age < 3, `after forty seconds it was ${age} s old`)
+  assert.ok(under < 4, under + ' still on their way')
+  const late = list.filter((s) => s.came && s.tick > 60 * 80).map((s) => (s.came! - s.tick) / 60)
+  assert.ok(late.length > 15 && Math.max(...late) < 3, `and at the end ${Math.max(...late)}, ${late.length} of them`)
+})
+
 made('on a good line ten a second leave, and to a page that never says what came as well', {}, async () => {
   for (const [answers, rate] of [[undefined, {}], [undefined, { p2: 1.6 }], [false, { p2: thin }]] as const) {
     const lines = await Lines.open(['p1', 'p2'], rate, answers)
@@ -609,7 +622,8 @@ made('a hidden page is sent little, and is back in the run at once', {}, async (
   await lines.go(60 * 5)
   lines.hidden.add('p2')
   await lines.go(60 * 6)
-  assert.ok(lines.to('p2', 60 * 7).rate <= 2.1, lines.to('p2', 60 * 7).rate + ' a second to nobody')
+  // One now and then all the same, in case it is the line that has lost them.
+  assert.ok(lines.to('p2', 60 * 7).rate <= 0.6 && lines.to('p2', 60 * 7).rate > 0.2, lines.to('p2', 60 * 7).rate + ' a second to nobody')
   lines.hidden.delete('p2')
   const back = lines.tick
   await lines.go(60 * 4)
@@ -618,7 +632,7 @@ made('a hidden page is sent little, and is back in the run at once', {}, async (
   const early = await Lines.open(['p1', 'p2'], { p2: thin })
   early.hidden.add('p2')
   await early.go(60 * 5)
-  assert.ok(early.to('p2', 60 * 2).rate <= 2.1, early.to('p2', 60 * 2).rate + ' a second before it could look')
+  assert.ok(early.to('p2', 60 * 2).rate <= 0.7, early.to('p2', 60 * 2).rate + ' a second before it could look')
 })
 
 made('whoever takes the run over finds out for themselves what each line carries', {}, async () => {
@@ -664,7 +678,7 @@ made('the pause menu says in plain words how the line is, and whose computer hol
   assert.match(thinly[1].figures.line!, /^friend, 0\.\d\d s behind, [2-5]\.\d snapshots\/s, host 60 pictures\/s, 60 pictures\/s here$/)
   const labours = await words({}, { p1: 10 })
   assert.match(labours[0].connection, /^This device is struggling/)
-  assert.match(labours[1].connection, /^The host’s computer is struggling/)
+  assert.match(labours[1].connection, /^The one called p1’s device is struggling/)
   // Through a relay that lets no word of it through, the friend still knows.
   const mute = await words({ p2: 0.5 }, {}, false)
   assert.equal(mute[0].connection, '')
@@ -743,6 +757,169 @@ made('through a silence of the line a runner runs on, and stops at arm’s reach
     assert.ok(least > 1.3, `drawn as near as ${least} m`)
     // They are always shown a little ahead, so that a shot meets them.
     assert.ok(last <= d + 0.05 && last > d - 0.8, `${last} m, and really ${d}`)
+  }
+})
+
+made('whoever comes back in the middle of a copy of the run is given it from the beginning', {}, async () => {
+  const lines = await Lines.open(['p1', 'p2'], { p2: thin })
+  const host = lines.at.get('p1')!.together as unknown as { given: Map<string, { from: number; text: string }> },
+    { together } = lines.at.get('p2')!
+  while (!((host.given.get('p2')?.from ?? 0) > 12_000)) await lines.go(6)
+  // As when their line broke for a moment: what they had of it is forgotten.
+  together['back']()
+  await lines.go(60 * 8)
+  const { copy, count } = together['arriving'],
+    parts = together['arriving'].parts
+  assert.ok(copy && count > 5, `${count} pieces`)
+  for (let i = 0; i < count; i++) assert.ok(parts[i], `the piece ${i} is missing`)
+})
+
+made('while a friend’s line is dead the host reads so, but not of one who has put the page away', {}, async () => {
+  const lines = await Lines.open(['p1', 'p2'])
+  const host = lines.at.get('p1')!.together
+  await lines.go(60 * 10)
+  assert.equal(host.connection, 'Connection: good')
+  lines.silent = lines.tick + 60 * 8
+  await lines.go(60 * 5)
+  assert.match(host.connection, /^Connection: slow, The one called p2 sees the run (4\.[89]|5\.[01]) s late$/)
+  assert.match(host.figures.line!, /, friend [45]\.\d\d s behind, /)
+  lines.players[1].away = true
+  assert.equal(host.connection, '')
+  delete lines.players[1].away
+  await lines.go(60 * 8)
+  assert.equal(host.connection, 'Connection: good')
+  // And on a long way there and back, where nothing waits, it is as good as ever.
+  assert.ok(host['lines'].get('p2')!.behind(host['now']) < 0.2)
+})
+
+made('after the run has changed hands it is whoever runs it now whose device is named', {}, async () => {
+  const lines = await Lines.open(['p1', 'p2', 'p3'])
+  await lines.go(60 * 4)
+  lines.at.get('p1')!.together.hidden(true)
+  await lines.go(60 * 2)
+  lines.at.get('p1')!.together.hidden(false)
+  await lines.go(60 * 8, undefined, undefined, { p2: 10 })
+  assert.ok(lines.at.get('p2')!.together.owns())
+  for (const id of ['p1', 'p3']) assert.match(lines.at.get(id)!.together.connection, /^The one called p2’s device is struggling/)
+  // One without a name is not made one of.
+  lines.players[1].name = ''
+  assert.match(lines.at.get('p3')!.together.connection, /^The device that runs the game is struggling/)
+})
+
+made('two clocks that run apart do not make a good line look slow after an hour', {}, async () => {
+  for (const fast of [1e-4, -1e-4]) {
+    const lines = await Lines.open(['p1', 'p2'])
+    await lines.go(60 * 5)
+    const { together } = lines.at.get('p2')!,
+      hear = lines.ears.get('p2snap')!,
+      body = { hd: {}, z: '', c: [], p: [], e: [], v: [] },
+      from = lines.tick
+    // An hour of snapshots, without the pictures in between.
+    while (lines.tick < from + 60 * 3600) {
+      lines.tick += 6
+      hear({ ...body, hd: { t: lines.tick, at: Math.round(((lines.tick - 2) * 1000 * (1 - fast)) / 60) } }, 'p1')
+    }
+    assert.equal(together.connection, 'Connection: good', String(together.figures.line))
+  }
+})
+
+made('as the line falls silent they are looked at a few at a time, the near ones only', {}, async () => {
+  const { lines, sim, copy, at } = await chased('runner', 9)
+  const { together } = lines.at.get('p2')!,
+    p = copy.state.players.p2,
+    first = sim.state.zombies[0]
+  copy.state.zombies = Array.from({ length: 120 }, (_, i) => Object.assign(structuredClone(first), { id: 'e' + (70_000 + i), ...at(6 + i * 0.6) }))
+  const run = (m: Zombie) => {
+    const d = Math.hypot(p.x - m.x, p.z - m.z)
+    return { x: m.x, y: m.y, z: m.z, yaw: 0, vx: ((p.x - m.x) / d) * 4.7, vy: 0, vz: ((p.z - m.z) / d) * 4.7, spin: 0, age: 0.3, lead: 0, still: false, gap: 0.1, lasts: 0.25, gone: { x: 0, y: 0, z: 0 } }
+  }
+  const courses = (together as unknown as { targets: Map<string, ReturnType<typeof run> & { after?: string }> }).targets
+  for (const m of copy.state.zombies) courses.set(m.id, run(m))
+  const far = new Map(copy.state.zombies.map((m) => [m.id, Math.hypot(p.x - m.x, p.z - m.z)])),
+    { visible } = copy
+  let looks = 0,
+    most = 0
+  copy.visible = (...a) => (looks++, visible.apply(copy, a))
+  for (let i = 0; i < 12; i++) {
+    looks = 0
+    together['smooth'](copy, 1 / 60)
+    most = Math.max(most, looks)
+  }
+  assert.ok(most <= 8, `${most} in one picture`)
+  const after = [...far].filter(([id]) => courses.get(id)!.after === 'p2').map(([, d]) => d)
+  assert.ok(after.length > 50 && Math.max(...after) < 45, `${after.length} run on, from as far as ${Math.max(...after)} m`)
+})
+
+made('nobody runs on through a wall after a friend who has gone round a corner', {}, async () => {
+  const lines = await Lines.open(['p1', 'p2'], {}, undefined, { start: 'congress', horde: 'outbreak' })
+  const { sim, together } = lines.at.get('p2')!,
+    p = sim.state.players.p2,
+    c = sim.state.sectors.find((a) => a.name === 'Congress')! as unknown as { x: number; z: number },
+    runner = sim.state.zombies.find((m) => m.kind === 'runner' && m.hp > 0)!,
+    eye = (a: { x: number; z: number }) => ({ x: a.x, y: sim.ground(a.x, a.z) + 1, z: a.z })
+  let seed = 11,
+    corners = 0,
+    inside = 0,
+    ran = 0
+  const roll = () => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff
+  while (corners < 60) {
+    const x = c.x + (roll() - 0.5) * 500,
+      z = c.z + (roll() - 0.5) * 500,
+      w = roll() * 6.283,
+      r = 6 + roll() * 12,
+      from = { x: x + Math.cos(w) * r, z: z + Math.sin(w) * r },
+      go = roll() * 6.283,
+      on = (i: number) => ({ x: x + (Math.cos(go) * i * 5) / 60, z: z + (Math.sin(go) * i * 5) / 60 })
+    // In plain sight of each other, and two seconds later round a corner.
+    if (sim.blocked(x, z, 0.5) || sim.blocked(from.x, from.z, 0.5) || Math.abs(sim.ground(x, z) - sim.ground(from.x, from.z)) > 1 || !sim.visible(eye(from), eye({ x, z }))) continue
+    if (Array.from({ length: 24 }, (_, i) => on(5 * i + 5)).some((q) => sim.blocked(q.x, q.z, 0.4)) || sim.visible(eye(from), eye(on(120)))) continue
+    corners++
+    const y = sim.ground(from.x, from.z),
+      m = Object.assign(structuredClone(runner), { ...from, y, inside: '', roof: '', hp: 50, climb: 0 })
+    Object.assign(p, { x, z, y: sim.ground(x, z), hp: 100, inside: '', roof: '', vehicle: '' })
+    sim.state.zombies = [m]
+    const courses = (together as unknown as { targets: Map<string, unknown> }).targets
+    courses.clear()
+    courses.set(m.id, { ...from, y, yaw: 0, vx: ((x - from.x) / r) * 4.7, vy: 0, vz: ((z - from.z) / r) * 4.7, spin: 0, age: 0, lead: 0, still: false, gap: 0.1, lasts: 0.25, gone: { x: 0, y: 0, z: 0 } })
+    for (let i = 1; i <= 120; i++) {
+      Object.assign(p, on(i), { y: sim.ground(on(i).x, on(i).z) })
+      together['smooth'](sim, 1 / 60)
+      if (sim.solid(m.x, m.y + 1, m.z)) inside++
+    }
+    if (Math.hypot(m.x - from.x, m.z - from.z) > 2.5) ran++
+  }
+  // A few pictures at most, where one is eased in from a corner it cut.
+  assert.ok(inside < 6, `${inside} pictures of one inside a house`)
+  assert.ok(ran > 30, `${ran} of ${corners} ran on`)
+})
+
+made('whoever is given the run again after a break leaves everybody where the others had them', {}, async () => {
+  const lines = await Lines.open(['p1', 'p2'], {}, undefined, { start: 'congress-1x9f2k', horde: 'outbreak' })
+  await lines.go(30)
+  const { sim, together } = lines.at.get('p1')!,
+    p = sim.state.players.p1
+  for (let i = 0; i < 5; i++) sim.step({})
+  const director = sim['director'](),
+    front = [...director['fronts']].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0],
+    at = { x: front.x + front.to.x * 1.4, z: front.z + front.to.z * 1.4 },
+    y = sim.ground(at.x, at.z),
+    out = sim.state.zombies.filter((m) => m.hp > 0 && !m.inside && m.kind === 'shambler' && Math.hypot(m.x - p.x, m.z - p.z) < 150).slice(0, 5)
+  // Some are on their way out of a window as the page is put away.
+  for (const m of out) {
+    Object.assign(m, { x: at.x - front.to.x * 2.5, z: at.z - front.to.z * 2.5, y })
+    director['comeOut'](m, { at: { ...at, y }, to: front.to, wall: 1.4, sill: 0.6 })
+  }
+  assert.equal(director['through'].length, 5)
+  together.hidden(true)
+  // It is given back while the page still sleeps, or after some steps as a friend's.
+  for (const steps of [0, 3]) {
+    sim.puppet = true
+    for (let i = 0; i < steps; i++) sim.step({})
+    for (const [i, m] of out.entries()) Object.assign(m, sim.free(p.x + 26 + i, p.z + 5), { climb: 0 })
+    together['takeOver'](sim)
+    const was = out.map((m) => ({ x: m.x, z: m.z }))
+    sim.step({})
+    out.forEach((m, i) => assert.ok(m.hp <= 0 || Math.hypot(m.x - was[i].x, m.z - was[i].z) < 0.5, `${m.id} went ${Math.hypot(m.x - was[i].x, m.z - was[i].z).toFixed(1)} m in one step`))
   }
 })
 

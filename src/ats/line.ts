@@ -15,8 +15,11 @@ const widest = 0.5
 // more than this, and there is room for more.
 const crowded = 0.18
 const free = 0.11
-// The oldest without an answer has been away so much longer than at best: wait.
+// The oldest without an answer has been away so much longer than at best: wait
+// for it, though not for ever, as it may have been lost. One more every half a
+// second would be more than a very thin line carries, or one that three share.
 const stuck = 0.7
+const lost = 3
 // The best of the last so many seconds, which is never taken to be longer than this.
 const memory = 30
 const longest = 1
@@ -38,7 +41,7 @@ export class Line {
   due(now: number, dt: number) {
     this.since += dt
     if (this.since < this.every) return false
-    if (this.tells && this.away.length && now - this.away[0].at > this.best + stuck && now - this.last < widest) return false
+    if (this.tells && this.away.length && now - this.away[0].at > this.best + stuck && now - this.last < lost) return false
     this.since %= this.every
     return true
   }
@@ -65,9 +68,10 @@ export class Line {
     else if (over < free) this.every = Math.max(usual, this.every * 0.985)
   }
 
-  /** How old the world on their screen is lately, on the whole (seconds); 0 while they haven't said. */
-  get behind() {
-    return this.took && this.took - this.best / 2 + this.every / 2
+  /** How old the world on their screen is lately, on the whole (seconds), or by now, if no word comes any more; 0 while they haven't said. */
+  behind(now: number) {
+    const [oldest] = this.away
+    return this.took && Math.max(this.took + this.every / 2, oldest ? now - oldest.at : 0) - this.best / 2
   }
   private get best() {
     return this.trips.reduce((n, a) => Math.min(n, a.took), longest)
