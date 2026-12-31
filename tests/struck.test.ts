@@ -7,6 +7,7 @@ import { after, before, test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 import * as T from 'three'
 import type { Downtown } from '../src/downtown'
+import { bazooka, rocketLauncher } from '../src/launchers'
 import type { GameView } from '../src/render'
 import type { Sfx, Simulation } from '../src/sim'
 
@@ -162,6 +163,56 @@ test('rounds and a blast at the garage leave their marks, and say nothing', () =
   assert.ok(events.some((e) => e.type === 'foley' && e.name === 'strike-concrete'))
 })
 
+test('a rocket fired with its back to the garage, and one that goes into it, leave their marks and say nothing', () => {
+  for (const name of [rocketLauncher, bazooka]) {
+    const effects = new game.Effects(),
+      p = sim.state.players.p1,
+      camera = new T.PerspectiveCamera(),
+      o = garage(),
+      was = { ...p }
+    // Before one of its walls, looking straight away from it.
+    const ray = new T.Raycaster(),
+      box = o.geometry.boundingBox!,
+      z = (box.min.z + box.max.z) / 2,
+      x = box.min.x - 12,
+      y = sim.ground(x, z)
+    ray.set(new T.Vector3(x, y + 1.62, z), new T.Vector3(1, 0, 0))
+    const wall = ray.intersectObject(o, false)[0]
+    assert.ok(wall, 'there is a wall')
+    const at = { x: wall.point.x - 3, y: sim.ground(wall.point.x - 3, z), z }
+    Object.assign(p, at, { yaw: -Math.PI / 2, pitch: 0 })
+    camera.position.set(p.x, p.y + 1.62, p.z)
+    assert.ok(sim.rear(p).clear < 6, `open for ${sim.rear(p).clear} m behind`)
+    const n = p.gear.push({ name, ammo: 1, reserve: 0 })
+    p.slot = n - 1
+    let told = hearing(() => {
+      effects.update(sim, p, camera, city, 1 / 60, [{ type: 'shot', id: p.id, name, ...at }])
+      for (let i = 0; i < 90; i++) effects.update(sim, p, camera, city, 1 / 60, [])
+    })
+    assert.deepEqual(told, [], name + ' fired')
+    // Dust, chips and soot on the wall behind.
+    const { scars } = effects.load
+    assert.ok(scars > 0, 'nothing on the wall behind')
+    // And another from across the street, seen on its way in.
+    const from = wall.point.clone().add(new T.Vector3(-9, 0.4, 0)),
+      shot = { id: 'r1', name, owner: 'p2', ...from, vx: 90, vy: 0, vz: 0, age: 0.2 }
+    sim.state.shots.push(shot as unknown as (typeof sim.state.shots)[number])
+    told = hearing(() => {
+      for (let i = 0; i < 5; i++) {
+        effects.update(sim, p, camera, city, 1 / 60, [])
+        shot.x += 1.5
+      }
+      sim.state.shots.pop()
+      effects.update(sim, p, camera, city, 1 / 60, [{ type: 'blast', id: 'p2', name, x: wall.point.x, y: wall.point.y, z: wall.point.z }])
+      for (let i = 0; i < 90; i++) effects.update(sim, p, camera, city, 1 / 60, [])
+    })
+    assert.deepEqual(told, [], name + ' struck')
+    assert.ok(effects.load.scars > scars + 2, `${effects.load.scars} marks, and ${scars} before`)
+    p.gear.pop()
+    Object.assign(p, was)
+  }
+})
+
 test('a fault among the effects costs that effect alone, and is told once', () => {
   const effects = new game.Effects(),
     p = sim.state.players.p1,
@@ -179,6 +230,7 @@ test('a fault among the effects costs that effect alone, and is told once', () =
       { type: 'impact', id: 'a', name: 'Rifle', x: p.x + 5, y: p.y + 1, z: p.z },
       { type: 'impact', id: 'b', name: 'vehicle', x: p.x + 5, y: p.y + 1, z: p.z + 1 },
       { type: 'break', id: 'c', name: 'bench', x: p.x + 3, y: p.y, z: p.z },
+      { type: 'blast', id: 'd', name: rocketLauncher, x: p.x + 5, y: p.y + 1, z: p.z },
     ]
     const told = hearing(() => {
       for (let i = 0; i < 20; i++) {
@@ -187,8 +239,8 @@ test('a fault among the effects costs that effect alone, and is told once', () =
         assert.equal(events[2].type, 'break')
       }
     })
-    assert.equal(n, 40, 'both rounds were tried in every picture')
-    assert.equal(told.length, 1, 'and the fault told once')
+    assert.ok(n >= 60, `both rounds and the rocket were tried in every picture, ${n}`)
+    assert.equal(told.length, 2, 'and the fault told once for each of the two')
     assert.match(String(told[0]), /reading '1'/)
     assert.ok(effects.load.chips > 0, 'the bench still went to pieces')
   } finally {
