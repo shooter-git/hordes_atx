@@ -105,6 +105,11 @@ const fallen = 10
 const holds = 10
 // Nobody that far off is drawn going faster than this (metres a second).
 const quick = 8
+// One that drops out at the edge of the full list may be drawn so much nearer
+// (metres) than it is. It stays there till its turn among those far off comes,
+// within so many snapshots.
+const edge = 8
+const soon = 12
 // Bodies that have lain this long (seconds) come after the living, and are gone after so long (src/sim.ts).
 const lain = 3
 const life = 240
@@ -193,7 +198,8 @@ export class Together {
   private targets = new Map<string, Course>()
   private others = new Map<string, Player>()
   // Those far off: where the owner has them, the seconds left to get there, and when that was heard.
-  private distant = new Map<string, Far & { left: number; at: number }>()
+  // `more`: nothing was yet, and one of so many snapshots has to say it is still there.
+  private distant = new Map<string, Far & { left: number; at: number; more?: number }>()
   // Whom this player has killed here, with the command it was done by.
   private felled = new Map<string, number>()
   // Vehicles others drive: where the owner last had each, and its way since the time before.
@@ -972,7 +978,7 @@ export class Together {
         // The copy is older than the last word of where those far off are.
         const at = zx[old.id]?.inside || zx[old.id]?.roof ? undefined : this.distant.get(old.id),
           r = at ? { ...old, x: at.x, y: at.y, z: at.z } : old
-        if (!ids.has(r.id) && !told(r)) s.zombies.push(fallen.get(r.id) ?? body(r, zx[r.id]))
+        if (!ids.has(r.id) && (at || !told(r))) s.zombies.push(fallen.get(r.id) ?? body(r, zx[r.id]))
       }
       // Whoever has come since is known from far off only.
       for (const m of now.zombies) if (this.distant.has(m.id) && serial(m.id) >= rest.serial) s.zombies.push(m)
@@ -1178,17 +1184,30 @@ export class Together {
       else course.still = true
       this.targets.set(r.id, course)
     }
+    for (const id of seen) this.distant.delete(id)
+    // One that has just dropped out at the edge is drawn a little ahead of where
+    // it is, inside it. It is not gone.
+    for (const id of this.targets.keys())
+      if (!seen.has(id)) {
+        const m = byId.get(id),
+          d = m ? dist(m, center) : 0
+        if (m && m.hp > 0 && d > radius - edge) this.distant.set(id, { id, kind: m.kind, up: true, x: m.x, y: m.y, z: m.z, left: 0, at: this.now, ...(d <= radius && { more: soon }) })
+        this.targets.delete(id)
+      }
     if (hd.fr) this.afar(unpackFar(hd.fr, center).filter((r) => !seen.has(r.id)), s.zombies, byId, snap.a)
     let kept = 0
     for (const m of s.zombies) {
       const lies = m.hp <= 0 && !seen.has(m.id)
       // A body there was no room for lies on where it fell, for as long as one does.
       if (lies && (m.dead += gap) > life) continue
-      if (seen.has(m.id) || dist(m, center) > (lies ? bodies : radius) || (!lies && this.distant.has(m.id))) s.zombies[kept++] = m
+      const far = this.distant.get(m.id)
+      if (far?.more !== undefined && !far.more--) {
+        this.distant.delete(m.id)
+        continue
+      }
+      if (seen.has(m.id) || dist(m, center) > (lies ? bodies : radius) || (!lies && far)) s.zombies[kept++] = m
     }
     s.zombies.length = kept
-    for (const id of this.targets.keys()) if (!seen.has(id)) this.targets.delete(id)
-    for (const id of seen) this.distant.delete(id)
     s.pickups = s.pickups.filter((k) => dist(k, center) > reach).concat(snap.k)
     for (const [id, ready] of snap.q) {
       const c = s.caches.find((a) => a.id === id)

@@ -1142,6 +1142,76 @@ made('one first told of from far off takes as much and wears the same as for the
   assert.equal(shown(late)?.hp, late.hp, 'nobody is gone')
 })
 
+made('nobody blinks out at the edge of what there is room for', {}, async () => {
+  const { lines, sim, copy, at } = await chased('shambler', 30),
+    { together } = lines.at.get('p2')!,
+    p = sim.state.players.p2
+  lines.way = () => 7
+  // A street full of them on their way to the friend, who walks to meet them. Runners go through the others both ways.
+  const crowd = Array.from({ length: 400 }, (_, i) => {
+      const pace = i % 4 ? 1.2 : i % 8 ? 4.7 : -4.7
+      return { pace, d: 40 + i * 0.36 + pace * 5, side: ((i * 7) % 11) - 5, m: sim.spawn(at(40), '', i % 4 ? 'shambler' : 'runner') }
+    }),
+    ids = new Set(crowd.map((a) => a.m.id)),
+    away = (m: { x: number; z: number }) => Math.hypot(m.x - p.x, m.z - p.z)
+  // Taken out of the run, wherever it is.
+  const take = (one: (typeof crowd)[number]) => {
+    ids.delete(one.m.id)
+    for (const [list, a] of [[crowd, one], [sim.state.zombies, one.m], [sim.active, one.m]] as [unknown[], unknown][]) list.splice(list.indexOf(a), 1)
+  }
+  let walked = 0
+  const place = () => {
+    walked += 3 / 60
+    Object.assign(p, at(Math.min(30, walked)))
+    for (const a of crowd) {
+      a.d = Math.max(34, a.d - a.pace / 60)
+      Object.assign(a.m, at(a.d), { speed: Math.abs(a.pace) })
+      a.m.x += a.side
+    }
+    // Now and then there is room for some more.
+    if (lines.tick % 50 === 0) for (const a of [...crowd].sort((a, b) => away(a.m) - away(b.m)).slice(0, 6)) take(a)
+  }
+  place()
+  sim.step({})
+  while (!together['stored']) await lines.go(6)
+  // Whoever puts the run away or carries it on at that moment has all of them, in their places.
+  const whole = () => {
+    const mine = new Map(together.entire(copy)!.zombies.map((m) => [m.id, m]))
+    for (const { m } of crowd) {
+      const one = mine.get(m.id)
+      assert.ok(one, `${m.id} is missing, ${away(m)} m off`)
+      assert.ok(Math.hypot(one.x - m.x, one.z - m.z) < 6, `${m.id} is ${Math.hypot(one.x - m.x, one.z - m.z)} m from its place`)
+    }
+  }
+  let shown = new Set<string>(),
+    gone = 0,
+    dropped = 0,
+    looked = 0
+  const here = new Set<string>()
+  await lines.go(60 * 12, place, () => {
+    const now = new Set(copy.state.zombies.map((m) => m.id))
+    for (const id of shown) if (ids.has(id) && !now.has(id)) gone++
+    shown = now
+    // Those told of in full, and then not.
+    for (const id of ids)
+      if (together['targets'].has(id)) here.add(id)
+      else if (here.delete(id)) {
+        dropped++
+        if (dropped % 3 === 0) looked = lines.tick
+      }
+    if (looked === lines.tick) whole()
+  })
+  assert.ok(dropped > 20, `${dropped} dropped out of ${unpackZombies(lines.left.at(-1)!.body.z).length}`)
+  assert.equal(gone, 0, `${gone} blinked out, of ${dropped} that dropped out`)
+  // One that is taken away for good near there does not stand there for long.
+  await lines.go(30)
+  const rim = lines.left.at(-1)!.body.c[2],
+    last = crowd.find(({ m }) => Math.abs(rim - 4 - away(m)) < 1)!
+  take(last)
+  await lines.go(60 * 5)
+  assert.ok(!copy.state.zombies.some((m) => m.id === last.m.id))
+})
+
 made('an older host is told nothing of what has come, as its page would refuse the commands with it', {}, async () => {
   const lines = await Lines.open(['p1', 'p2'])
   const hear = lines.ears.get('p2snap')!
