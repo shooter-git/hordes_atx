@@ -154,7 +154,7 @@ void main(){
   gl_Position=projectionMatrix*mv;
 }`
 const fragment = `
-uniform sampler2D sheet; uniform vec3 ambient,haze; uniform float fog;
+uniform sampler2D sheet; uniform vec3 ambient,haze; uniform float fog,burns;
 varying vec2 vUv; varying vec4 vTint; varying float vAdd,vFar; varying vec3 vBeam;
 ${heatGlsl}
 void main(){
@@ -170,7 +170,7 @@ void main(){
   }
   float clear=exp(-fog*fog*vFar*vFar);
   vec3 c=vTint.rgb*t.rgb;
-  c=vAdd>.5?c*clear:mix(haze,c*(ambient+vBeam),clear);
+  c=vAdd>.5?c*clear*burns:mix(haze,c*(ambient+vBeam),clear);
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -201,7 +201,7 @@ export class Scars extends T.InstancedMesh<T.BufferGeometry, T.ShaderMaterial> {
       vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, side: T.DoubleSide,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6,
       blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
-      uniforms: { sheet: { value: pictures() }, ambient: { value: new T.Color(1, 1, 1) }, haze: { value: new T.Color(1, 1, 1) }, fog: { value: 0 }, ...beamUniforms, ...heatUniforms },
+      uniforms: { sheet: { value: pictures() }, ambient: { value: new T.Color(1, 1, 1) }, haze: { value: new T.Color(1, 1, 1) }, fog: { value: 0 }, burns: { value: 1 }, ...beamUniforms, ...heatUniforms },
     }), most)
     this.tint = tint
     this.kind = kind

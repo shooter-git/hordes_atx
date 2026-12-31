@@ -1652,7 +1652,7 @@ article a {
    round, and only while it is at the eye. */
 #touch[data-eye=off] .fire, #touch:is([data-eye=on], [data-eye=off]) .reload {display:none}
 /* Use shows only when there is something to use. */
-#touch :is(.use, .shove)[hidden] {display:none}
+#touch :is(.use, .shove, .lamp)[hidden] {display:none}
 /* Over Reload, beside Use. */
 #touch .shove {background:#b8431fcc}
 /* With the imager in the hands a phone's buttons keep off its screen: Zoom goes over the stick. */
@@ -1750,8 +1750,10 @@ article a {
 #touch[data-driving=true][data-horn=true] .horn {display:grid;right:calc(5% + 78px) !important;bottom:26% !important;width:62px;height:62px}
 /* And Fire over it, for as long as a kit it works is selected. */
 #touch[data-driving=true][data-kit]:not([data-kit='']) .fire {display:grid;right:calc(5% + 82px) !important;bottom:calc(26% + 74px) !important;width:76px;height:76px;font-size:14px}
-#touch :is(.pause,.map) {top:12px;bottom:auto !important}
+#touch :is(.pause,.map,.lamp) {top:12px;bottom:auto !important}
 #touch .map {right:calc(3% + 58px) !important}
+/* The lamp and the goggles: beside Map, or upright under Pause. */
+#touch .lamp {right:calc(3% + 116px) !important;font-size:11px;line-height:1.05}
 #top, #notice, #health {left: max(3vw, var(--safe-l))}
 #top {top:calc(var(--safe-t) + 4vh)}
 #notice {margin-top:var(--safe-t)}
@@ -1801,6 +1803,7 @@ article a {
   #touch .jump {right:4% !important;bottom:calc(28% - 54px) !important}
   #touch .cycle {right:calc(4% + 50px) !important;bottom:calc(28% - 54px) !important}
   #touch #zoom-step {bottom:13%}
+  #touch .lamp {top:72px;right:3% !important}
   #top {top:calc(var(--safe-t) + 12px)}
 }
 @media (max-width:360px) and (orientation:portrait) {
@@ -1809,6 +1812,12 @@ article a {
   #hud:has(#touch[data-driving=true]:not([hidden])) #heading {margin-bottom:9px}
   #touch .map {right:calc(3% + 49px) !important}
   #hud:has(#touch:not([hidden])) #heading {font-size:12px}
+}
+@media (max-width:480px) and (orientation:portrait) {
+  #touch .lamp {top:64px}
+}
+@media (max-height:500px) and (orientation:landscape) {
+  #touch .lamp {right:calc(3% + 108px) !important}
 }
 /* Phones keep a compact compass: top centre in landscape, between the top
    bar and the Map button; above the district box in portrait. */
@@ -2172,6 +2181,9 @@ nav :is(#friends,#saves) {text-align:left;white-space:nowrap;letter-spacing:.05e
 #fallen i.left {background:linear-gradient(90deg, #ff6a3d var(--done), #ffffff26 var(--done))}
 #hud.down :is(#ammo, #cross, #prompt), #hud.helping #cross {visibility:hidden}
 #hud.down #touch :is(.fire, .aim, .use, .shove, .reload, .cycle, .power, .jump, #stick) {display:none}
+/* Through the goggles: no colour but theirs, and at night nothing brighter than they are. */
+#hud.goggled .pin {color:#f2ecd9}
+#hud.softly {opacity:.8}
 @media (max-height:550px) and (orientation:landscape) {
   .mate {font-size:11px}
   #fallen {top:56%;padding:7px 12px 9px}

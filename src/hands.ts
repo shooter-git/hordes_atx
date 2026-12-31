@@ -293,6 +293,8 @@ export class Hands extends T.Group {
   }
   // How far the gun is put by, 0 to 1. Behind a wheel or a stick: wholly.
   stowed = 0
+  /** How much of the flash at the muzzle is seen. */
+  dim = 1
   update(p: Player, dt: number, events: Sfx[]) {
     const name = p.gear[p.slot].name, w = weapons[name]
     this.visible = (!p.vehicle || this.stowed < 0.98) && p.hp > 0
@@ -326,7 +328,7 @@ export class Hands extends T.Group {
       this.light.color.setHex(name === 'Flare gun' ? 0xff6a5a : 0xffbd73)
     }
     // Looking along the barrel, the flash hides less of what is being aimed at.
-    this.flash.update(h.flash ? 0 : dt, 1 - 0.55 * h.aim)
+    this.flash.update(h.flash ? 0 : dt, (1 - 0.55 * h.aim) * this.dim)
     this.light.intensity *= h.flash ? 1 : Math.exp(-dt * 43)
     // The stock slides past the cheek as the eye comes down to the sights.
     const stop = sightOf(name).cheek, near = T.MathUtils.smoothstep(h.aim, 0.1, 0.95)

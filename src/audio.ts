@@ -22,7 +22,7 @@ import { Director, Soundtrack, cleared, enabled as soundtrackOn, lakeLeft } from
 import { behind, dulled, softer } from './bearings'
 import { reachOf } from './hunting'
 import { airAt } from './skyMood'
-import { Throng, type Call, type How } from './throng'
+import { reaches, start, Throng, type Call, type How } from './throng'
 import { bangs, failing, outageHour } from './gridPower'
 import { airborne } from './falls'
 import { Rain, thunder, transformer, weather, type Cover } from './weatherSound'
@@ -84,7 +84,9 @@ const attackRange=22,chorus=3
 const headVoices=8,headRange=25,headTrim=.66
 const common=new Set(['shambler','runner','crawler','heavy'])
 // Events the infected make themselves.
-const theirs=new Set(['growl','death','blow','beast','step','howl','brood'])
+const theirs=new Set(['growl','death','blow','beast','step','howl','brood','saw'])
+// One who saw a headlamp from far down the street calls out, at most this often (seconds).
+const sawEvery=4
 const blades=new Set(['Machete','Fire axe','Chainsaw'])
 const rainLevel=.5,thunderLevel=1,gridLevel=.8
 const heavySwings=new Set(['Fire axe','Road sign','Sledgehammer','Shovel'])
@@ -185,6 +187,7 @@ export class Sound {
  private where:'home'|'play'|'result'='home'
  // When the soundtrack next looks at the game for its cue.
  private nextCue=0
+ private nextSaw=0
  private won=false
  private gain(value:number,out:Bus){
   const g=this.context!.createGain()
@@ -610,7 +613,7 @@ export class Sound {
   }
   const loud=tube||e.type==='shot'&&!['melee','throw','blast'].includes(arms(e.name)?.kind??'')||e.type==='blast'||e.type==='crash'
   const cue=e.type==='beast'?cues[e.name]:undefined
-  const {tone:b,group}=this.place(p,e,blocks?700:occluded?cue?.clear??650:tube?Math.max(700,19000*Math.exp(-d/40)):Math.max(2200,19000-d*95),blocks?1:occluded?cue?.clear||tube?.8:.4:1,{reflect:loud||e.type==='growl',ears:theirs.has(e.type)&&!mine&&d>1&&d<headRange,ref:tube?blocks?tubeRange.thump:tubeRange.near:undefined})
+  const {tone:b,group}=this.place(p,e,blocks?700:occluded?cue?.clear??650:tube?Math.max(700,19000*Math.exp(-d/40)):Math.max(2200,19000-d*95),blocks?1:occluded?cue?.clear||tube?.8:.4:1,{reflect:loud||e.type==='growl',ears:theirs.has(e.type)&&!mine&&d>1&&d<headRange,ref:tube?blocks?tubeRange.thump:tubeRange.near:e.type==='saw'?14:undefined})
   const {speaker}=group
   if(tube&&d>tubeRange.far/2)speaker.connect(this.distance())
   switch(e.type){
@@ -645,6 +648,17 @@ export class Sound {
    case 'reload':{
     // A payload selector click, and a grenade leaving the rack.
     if(e.name==='Payload'){this.play('bolt',b,t,.3,1.45,mine);break}
+    // The switch of a headlamp, and goggles on their hinge.
+    if(e.name==='Lamp on'||e.name==='Lamp out'){this.play('ui-click',b,t,.4,e.name==='Lamp on'?1.9:1.7,mine);break}
+    if(e.name==='Goggles down'||e.name==='Goggles up'){
+     this.play('bolt',b,t,.28,1.25,mine)
+     if(e.name==='Goggles down'){
+      this.play('bolt',b,t+.26,.3,1.7,mine)
+      // Their tubes come up to strength: too faint for anybody but the wearer.
+      if(mine){this.synthesize();this.play('tube',b,t+.26,.04,1,true)}
+     }
+     break
+    }
     // A pilot's brake toggles, one after the other, onto their keepers and off,
     // with the gun's holster before or after.
     if(e.name==='Unclip'||e.name==='Clip'){
@@ -938,6 +952,14 @@ export class Sound {
      g.linearRampToValueAtTime(0,t+howlerTune.shriek.seconds)
     }
     break
+   case 'saw':{
+    // Nearer ones give their own voice already (src/throng.ts).
+    const m=d>reaches.notice&&t>=this.nextSaw&&sim.state.zombies.find(z=>z.id===e.id)
+    if(!m)break
+    this.nextSaw=t+sawEvery
+    for(const [key,gain,rate,after=0,how] of start(m,.5))this.play(key,b,t+after,gain,rate,true,how)
+    break
+   }
    case 'howl':
     this.play('howl',b,t,1,.92+hash(e.id)%10/100,true)
     this.throng.rouse(t);this.dip(t)
@@ -1097,6 +1119,14 @@ export class Sound {
    d[i]=(.30*Math.sin(t*312)+.16*Math.sin(t*624+.6)+.10*Math.sin(t*1248)+.05*Math.sin(t*2496))*(1+.12*Math.sin(t*7))*.5+low*.55*fade
   }
   this.clips.set('whine',[b])
+  // What a pair of goggles gives off as it comes on: a thin note that climbs, once.
+  const long=Math.round(n*.9),rise=c.createBuffer(1,long,n),r=rise.getChannelData(0)
+  for(let i=0,turn=0;i<long;i++){
+   const k=i/long
+   turn+=2*Math.PI*(1800+2700*k*(2-k))/n
+   r[i]=Math.sin(turn)*Math.min(1,k*12)*Math.min(1,(1-k)*2.5)
+  }
+  this.clips.set('tube',[rise])
  }
  private propulsion(e:Pos,id:string,power:number,occluded:boolean){
   const prop='prop:'+id

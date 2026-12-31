@@ -178,7 +178,7 @@ export class Together {
   private outbox: Packed[] = []
   private seq = 0
   private firstUnsent = 1
-  private history = new Map<number, { p: Pose; v?: Pose; seat: string; gear: string }>()
+  private history = new Map<number, { p: Pose; v?: Pose; seat: string; gear: string; head: string }>()
   private sendClock = 0
   private latest?: Snapshot
   // The ticks of the newest that came, and of the first not shown yet.
@@ -217,6 +217,7 @@ export class Together {
   private pictures = { n: 0, since: 0, rate: 0 }
   private hosts?: number
   private gear = { text: '', since: 0 }
+  private head = { text: '', since: 0 }
   private kit = { text: '', since: 0 }
   private waiting = 0
   private idleAt = 0
@@ -601,7 +602,7 @@ export class Together {
     const p = sim.state.players[local]
     if (p) {
       const v = p.vehicle ? sim.state.vehicles.find((a) => a.id === p.vehicle && a.driver === local) : undefined
-      this.history.set(this.seq, { p: pose(p), v: v && pose(v), seat: seat(p), gear: armed(p) })
+      this.history.set(this.seq, { p: pose(p), v: v && pose(v), seat: seat(p), gear: armed(p), head: worn(p) })
       if (this.history.size > 300) this.history.delete(this.history.keys().next().value!)
     }
     this.seq++
@@ -889,9 +890,9 @@ export class Together {
     s.guests = [...(s.guests ?? []).filter((g) => g.who !== mine.who || g.id !== id), mine].slice(-guests)
   }
   private guest(p: Player): Guest {
-    const { id, role, hp, gear, slot, kills, perk, carry } = p
+    const { id, role, hp, gear, slot, kills, perk, carry, unlit, goggles } = p
     const name = this.name(id)
-    return structuredClone({ who: this.who(id), ...(name && { name }), id, role, hp: hp > 0 ? hp : rescue.hp, gear, slot, kills, perk, carry })
+    return structuredClone({ who: this.who(id), ...(name && { name }), id, role, hp: hp > 0 ? hp : rescue.hp, gear, slot, kills, perk, carry, ...(unlit && { unlit }), ...(goggles && { goggles }) })
   }
   // Before the relay told browsers apart, friends were kept by their names alone.
   private theirs(g: Guest, id: string) {
@@ -1307,6 +1308,16 @@ export class Together {
       if (p.lens && q.lens) p.lens.spent = q.lens.spent
       this.gear.since = 0
     }
+    // The same for the lamp and the goggles on their head.
+    const head = worn(q)
+    if (head === was.head) this.head = { text: '', since: 0 }
+    else if (this.head.text !== head) this.head = { text: head, since: now }
+    else if (this.head.since && now - this.head.since > 1000) {
+      for (const k of ['unlit', 'goggles'] as const) if (q[k]) Object.assign(p, { [k]: q[k] })
+        else delete p[k]
+      for (const h of this.history.values()) h.head = head
+      this.head.since = 0
+    }
   }
 
   // The infected and the other players, eased toward the owner's.
@@ -1431,11 +1442,14 @@ function fold(list: Command[]): Command {
     last.cycle ??= c.cycle
     last.slot ??= c.slot
     last.arm ??= c.arm
+    // This one says how things should be, so the last word counts.
+    last.head = c.head ?? last.head
   }
   return last
 }
 const turnOf = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 const armed = (p: Player) => JSON.stringify([p.gear, p.slot])
+const worn = (p: Player) => JSON.stringify([p.unlit, p.goggles])
 const pose = (a: Pose): Pose => ({ x: a.x, y: a.y, z: a.z, yaw: a.yaw })
 // Where a player is: which vehicle, room and roof.
 const seat = (p: Player) => [p.vehicle, p.inside, p.roof, p.seat ?? '', p.seat ? (p.berth ?? '') : ''].join('|')

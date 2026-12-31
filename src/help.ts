@@ -7,6 +7,7 @@ const text =
   '<p>Aim for the head. When they are close enough to touch, shove them back. It breaks off an attack and works during a reload, but it does no harm and your arms tire. Pipe bombs and fireworks draw the infected to where they land. Some of the dead drop rounds: walk over a box to take it.</p>' +
   '<details><summary>Turning, vehicles, flying and kits</summary>' +
   '<p tabindex="-1">To turn right around, press [turn], B on a pad, or double-tap the view on touch. It goes to the side you are moving or looking, or else to the right.</p>' +
+  '<p tabindex="-1">Your headlamp comes on by itself in the dark, and the infected can see it. Put it out with [lamp], D-pad up or Lamp out, and your eyes get used to the dark in a few seconds. Night vision goggles show a dark street in green while you move and shoot. Street lamps, fire and your own shots blind them.</p>' +
   '<p tabindex="-1">Cars, buses, the fire truck and the pontoon boat have a horn: hold [horn], B on a pad, or Horn. The infected within earshot leave whatever they are at and come for the vehicle for as long as it sounds, so it can gather a herd, lead one away or draw them off a friend. A bus and a fire truck are heard furthest.</p>' +
   '<p tabindex="-1">Thermal imager · A firefighter' + apostrophe + 's camera, and a hard one to find: there is one at each of the two fire stations. Aim holds it to your eye, Fire swaps black and white, and the zoom goes to 2×. The freshly turned glow. Old ones are nearly as cold as the street, so look twice at a street that seems empty. It sees in the dark and through smoke, and not through walls, glass or water. The battery lasts two minutes of looking. The seat of anything with a motor charges it, and so does a charging pad with power. The Grackle has a thermal camera of its own as a kit.</p>' +
   '<p tabindex="-1">Upgrade kits wait at real sites across the city, marked as orange triangles on the map. Carry one to the vehicle it fits and Use beside it to fit it. Kits that add equipment put it on Fire: switch with [arm], D-pad right or a tap on the weapon panel. On the paramotor the same keys go round your own weapon, the flares and the crop duster; Fire then drops a flare or opens and shuts the spray, a flare lights the fuel, and choosing a weapon puts Fire back on it. With an ejector seat, Use at speed punches out of the car, which drives on and explodes. A mariachi speaker waits at the Mexic-Arte Museum: pick it up, Use to throw it, and the infected nearby stop to dance. Racks, trailers and the fire truck ladder work from behind the vehicle.</p>' +
@@ -38,6 +39,8 @@ const ways = {
     ['Shove', '[shove], or right click with a melee weapon', 'Right click with a melee weapon. No key yet'],
     ['Turn around', '[turn], to the side you are moving', 'No key yet. Choose one below'],
     ['Horn', '[horn], held while driving', 'No key yet. Choose one below'],
+    ['Headlamp', '[lamp], on or off', 'No key yet. Choose one below'],
+    ['Night vision goggles', '[goggles], once you have found them', 'No key yet. Choose one below'],
     ['Talk to friends', '[talk], held, once voice chat is on', 'No key yet. Choose one below'],
   ],
   pad: [
@@ -48,6 +51,8 @@ const ways = {
     ['Shove', 'Press the right stick, or LT with a melee weapon'],
     ['Turn around', 'B'],
     ['Horn', 'B while driving, held'],
+    ['Headlamp', 'D-pad up'],
+    ['Night vision goggles', 'D-pad right, or up in a vehicle'],
     ['Use, get in or out', 'X'],
     ['Jump, brake', 'A'],
     ['Change gear', 'LB, RB'],
@@ -67,6 +72,7 @@ const ways = {
     ['Shove', 'Its button when one is close, or Aim with a melee weapon'],
     ['Turn around', 'Tap the view twice'],
     ['Horn', 'Its button while driving, held'],
+    ['Headlamp and goggles', 'Their button, after dark'],
     ['Change gear', 'Swap, or tap the weapon'],
     ['Use, get in or out', 'The button that comes up beside you'],
     ['Talk to friends', 'Its button, held, once voice chat is on'],

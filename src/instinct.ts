@@ -49,7 +49,7 @@ export const burstPace = 2.9
 export const veer = 0.5
 
 // Another even number for the same one, by purpose and by turn.
-function lot(id: string, n: number) {
+export function lot(id: string, n: number) {
   let h = Math.imul((seeds(id) * 4294967296) ^ Math.imul(Math.floor(n * 2) + 1, 0x9e3779b1), 0x85ebca6b)
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296

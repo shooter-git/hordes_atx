@@ -49,6 +49,8 @@ export const lines = (device: Device, key: (action: string) => string | undefine
   'A low roof is not safe. They climb on one another.',
   'If something screams, look for the one the others turn to.',
   'Yellow diamonds on the map are ammo caches. Grey ones are still filling up.',
+  'After dark they can see your headlamp from far off. Put it out when you can.',
+  'Rescue helicopter crews fly at night with goggles. Some were left at Dell Seton.',
 ]
 
 export class Loading {

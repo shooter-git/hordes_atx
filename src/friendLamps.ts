@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { darkUniforms } from './darkness'
 import { worn } from './headlamp'
+import { lampOn } from './lamp'
 import type { Player, Simulation } from './sim'
 
 // The lamps your friends wear (src/survivors.ts has the lamp itself). In the
@@ -58,7 +59,8 @@ const at = new T.Vector3(),
   way = new T.Vector3(),
   turned = new T.Quaternion(),
   look = new T.Euler(),
-  to = new T.Vector3()
+  to = new T.Vector3(),
+  ahead = new T.Vector3()
 /** How far a beam gets before a wall, by a few looks along it. */
 export function reaches(sim: Pick<Simulation, 'visible'>, from: T.Vector3, way: T.Vector3, most: number) {
   let near = 0
@@ -79,6 +81,8 @@ export class FriendLamps extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMater
   private reach = worn.reach
   private look = 0
   private aim = new T.Vector3()
+  /** How much of a friend's lamp shines straight into goggles, 0 to 1. */
+  blinding = 0
   constructor() {
     const g = new T.InstancedBufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3))
@@ -101,21 +105,31 @@ export class FriendLamps extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMater
     let n = 0,
       nearest: Player | undefined,
       least = 90
-    const eye = camera.position
+    const eye = camera.position,
+      tubes = p.goggles === 'down'
+    this.blinding = 0
+    camera.getWorldDirection(ahead)
     if (dark > 0.02)
       for (const q of Object.values(sim.state.players)) {
-        // Down, it goes out. At a wheel or under a canopy it is put by.
-        if (n === most || q.id === p.id || q.inside !== p.inside || !this.wears(q)) continue
+        // Down, it goes out. At a wheel or under a canopy it is put by. The
+        // small lamp on goggles shows only to somebody who looks through a pair.
+        const lit = lampOn(q)
+        if (n === most || q.id === p.id || q.inside !== p.inside || !this.wears(q) || !(lit || (tubes && q.goggles === 'down'))) continue
         const lamp = this.place(q, head)
         const d = at.distanceTo(eye),
           facing = to.subVectors(eye, at).dot(way) / Math.max(0.1, d),
           back = facing < -0.2
-        if (d < least) {
+        if (lit && d < least) {
           least = d
           nearest = q
         }
+        if (tubes && lit) {
+          const smooth = T.MathUtils.smoothstep,
+            full = dark * smooth(facing, 0.6, 0.97) * smooth(-to.dot(ahead) / Math.max(0.1, d), 0.7, 0.92) * (1 - smooth(d, 4, 22))
+          if (full > this.blinding && sim.visible(eye, at)) this.blinding = full
+        }
         // On the plain body that stands in until theirs is here, it would hang beside the head.
-        if (!lamp) continue
+        if (!lamp || (back && !lit)) continue
         if (back) at.add(to.subVectors(lamp.rear, lamp.front).applyQuaternion(turned))
         // From the side the lens itself is hidden, and only its edge glows.
         this.lamp.setXYZW(n, at.x, at.y, at.z, dark * (back ? 1 : 0.15 + 0.85 * T.MathUtils.smoothstep(facing, 0, 0.5)))
@@ -144,7 +158,7 @@ export class FriendLamps extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMater
       this.aim.copy(way)
     }
     mateAt.value[3] = 0
-    if (!lit || !this.on || lit.inside !== p.inside) return
+    if (!lit || !lampOn(lit) || !this.on || lit.inside !== p.inside) return
     this.place(lit, head)
     // It trails the head, as yours does.
     if (this.aim.distanceTo(way) > 1) this.aim.copy(way)
@@ -154,7 +168,8 @@ export class FriendLamps extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMater
       this.reach = lit.inside ? worn.reach : reaches(sim, at, this.aim, worn.reach)
     }
     at.toArray(mateAt.value)
-    mateAt.value[3] = worn.power * dark * this.on
+    // Through goggles it dazzles, and leaves something to be seen.
+    mateAt.value[3] = worn.power * dark * this.on * (tubes ? 0.2 : 1)
     this.aim.toArray(mateWay.value)
     mateWay.value[3] += (Math.min(worn.reach, this.reach * 1.25) - mateWay.value[3]) * Math.min(1, dt * 12)
   }

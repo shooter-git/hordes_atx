@@ -341,7 +341,12 @@ function cityLights(night?: { value: number }) {
     }`
         : ''
     }else{
-      outgoingLight=mix(vec3(.034,.032,.029),outgoingLight,gridPower);
+      vec3 dead=vec3(.034,.032,.029);
+      #ifdef HEAT
+      // Goggles turn the light up, and what is dead would glow (src/nightView.ts).
+      if(heatOn.x<0.)dead*=.35;
+      #endif
+      outgoingLight=mix(dead,outgoingLight,gridPower);
     }
     #include <opaque_fragment>
    `

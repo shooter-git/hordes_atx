@@ -590,8 +590,8 @@ function farBatch(light:ActorLight){
 const lights=shirts.map(hex=>{const c=new T.Color(hex),l=.3*c.r+.59*c.g+.11*c.b;return c.lerp(new T.Color(l,l,l),.36).multiplyScalar(.98)})
 const poses=(a:Pos,p:Pos)=>(a.x-p.x)**2+(a.z-p.z)**2
 // What the other players need of the frame around them.
-// lamp: how much of the viewer's own lamp is on. haze: per metre, at the eye.
-export type Company={events:Sfx[],model:(v:Vehicle)=>T.Object3D|undefined,seat:(v:Vehicle,p:Player)=>readonly (number|undefined)[]|undefined,lamp?:number,haze?:number,reach?:number}
+// lamp: how much of the viewer's own lamp is on. tubes: how far their goggles turn the light up. haze: per metre, at the eye.
+export type Company={events:Sfx[],model:(v:Vehicle)=>T.Object3D|undefined,seat:(v:Vehicle,p:Player)=>readonly (number|undefined)[]|undefined,lamp?:number,tubes?:number,haze?:number,reach?:number}
 const shirt=new T.Color()
 // The distant falls for each way to die: on the back, the front or the side.
 const onto:Record<Fate,0|1|2>={thrown:0,blown:0,limp:2,spun:2,knees:1,headlong:1}
@@ -676,8 +676,8 @@ export class Horde extends T.Group{
   this.near[look].push(m);this.add(m)
   return this.near.some(pool=>!pool.length)
  }
- light(night:number,lamps:T.Texture|null){
-  this.illumination.set(night,lamps)
+ light(night:number,lamps:T.Texture|null,keen=1){
+  this.illumination.set(night,lamps,keen)
  }
  private broods=new Map<string,T.Group>()
  private nest(list:Zombie[]){
@@ -800,7 +800,7 @@ export class Horde extends T.Group{
   const score=(a:Zombie|Player)=>unseen(a)?Infinity:poses(a,p)*(few?aside(a):1)/(enlarged.has(a)?magnification*magnification:1)*(few&&'kind' in a&&a.kind==='heavy'?.5:1)
   const nearCount=closest(entities,score,still,a=>!!this.clocks.get(a.id)?.close,[9,16,25,40][quality],[15,24,34,46][quality]**2,[2,3,5,8][quality])
   const mates=Object.values(sim.state.players).filter(q=>q.hp>0)
-  this.eyes.begin(p,frame?.lamp??(p.inside?0:1-this.menagerie.day),quality,dt,frame?.haze??((this.parent as T.Scene|null)?.fog as T.FogExp2|null)?.density)
+  this.eyes.begin(p,frame?.lamp??(p.inside?0:1-this.menagerie.day),quality,dt,frame?.haze??((this.parent as T.Scene|null)?.fog as T.FogExp2|null)?.density,frame?.tubes)
   for(let rank=0;rank<entities.length;rank++){
    const a=entities[rank]
    const z='kind' in a?a:null
@@ -964,7 +964,7 @@ export class Horde extends T.Group{
     // the camera. Allow full climbing height plus the outstretched arm.
     // Fallen bodies can travel away from the original floor contact.
     if(view&&!z.dead)m.visible=view.intersectsSphere(this.bounds.set(m.position,3.2*scale))
-    if(!z.dead&&m.visible&&this.eyes.wants(poses(a,p)))this.eyes.near(m,who!.seed)
+    if(!z.dead&&m.visible&&this.eyes.wants(poses(a,p),z.alert>0&&!p.inside))this.eyes.near(m,who!.seed,z.alert>0&&!p.inside)
    }else if(motion&&mesh.count<2048){
     own.away()
     const o=this.obj,lay=z?.dead?this.fallen.get(a.id)?.rest:undefined
@@ -984,7 +984,7 @@ export class Horde extends T.Group{
     phase.setXYZ(mesh.count,motion.from,motion.to,motion.weight)
     const tint=z?lights[variant]:shirt.setHex(personOf(a.id).dyes.top)
     palette.setXYZW(mesh.count,tint.r,tint.g,tint.b,variant+64*(who?who.lost&63:0)+.999*(z?warmth(z):heats.survivor))
-    if(who&&!z!.dead&&this.eyes.wants(poses(a,p)))this.eyes.far(this.far.glances,motion.from,motion.to,motion.weight,o.matrix,who.seed)
+    if(who&&!z!.dead&&this.eyes.wants(poses(a,p),z!.alert>0&&!p.inside))this.eyes.far(this.far.glances,motion.from,motion.to,motion.weight,o.matrix,who.seed,z!.alert>0&&!p.inside)
     mesh.setMatrixAt(mesh.count++,o.matrix)
    }
   }
