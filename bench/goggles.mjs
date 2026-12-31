@@ -188,6 +188,9 @@ await p.evaluate(async () => {
       Object.assign(v, { x: P.x, y: P.y, z: P.z, yaw: N, driver: P.id })
       P.vehicle = v.id
     },
+    // What there is to aim a throw by, and the balloon's bombs: name the thing thrown after the light.
+    throw: () => { stand(-170, 420, N, { pitch: -0.28 }); crowd([[13, 2.4], [22, -2]], N) },
+    bombs: () => { places.balloon(); P.pitch = -1.2; const v = s.vehicles.find((v) => v.bag); Object.assign(v, { kits: { bombs: true }, mode: 'bombs', bombs: 4 }); v.bag.landed = false },
     grackle: () => {
       stand(-170, 420, N, { up: 60, pitch: -0.35 })
       crowd(some, N)
