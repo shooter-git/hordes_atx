@@ -162,9 +162,9 @@ const astray = 1e-4
 const doubt = 8
 // But a bolt flies by the owner's ticks. Commands that had to wait there are used
 // two and three a tick, and are past the hit before it lands. So with a bow the
-// ticks count, and by how many the owner was behind at the most, lately: half a
-// second more than now, and that fades by so many a second.
-const fades = 6
+// ticks count, from the one that used the shot. None is under way for longer than
+// so many.
+const flight = 180
 // If it missed there they get up, and are where the owner has them after so long (seconds).
 const rise = 0.5
 // A correction larger than this (metres) is made at once, not eased in.
@@ -205,10 +205,11 @@ export class Together {
   // Those far off: where the owner has them, the seconds left to get there, and when that was heard.
   // `more`: nothing was yet, and one of so many snapshots has to say it is still there.
   private distant = new Map<string, Far & { left: number; at: number; more?: number }>()
-  // Whom this player has killed here, with the command it was done by. How many
-  // ticks the owner was behind with the commands at the most, lately.
-  private felled = new Map<string, { at: number; bolt: boolean }>()
-  private behind = -Infinity
+  // The last shot of this player, if it was a bolt, and those the owner has not used yet.
+  private loosed?: Bolt
+  private bolts = new Set<Bolt>()
+  // Whom this player has killed here, with the command it was done by.
+  private felled = new Map<string, { at: number; bolt?: Bolt }>()
   // Vehicles others drive: where the owner last had each, and its way since the time before.
   private cars = new Map<string, Course>()
   // How many more of the infected may be looked at with this picture (`runOn`).
@@ -655,9 +656,12 @@ export class Together {
       this.outbox = []
     }
     for (const e of events)
-      if (e.type === 'hit' && e.kill && e.by === local) {
-        const p = sim.state.players[local]
-        this.felled.set(e.id, { at: this.seq, bolt: arms(p?.gear[p.slot]?.name)?.kind === 'bolt' })
+      if (e.type === 'shot' && e.id === local) {
+        this.loosed = arms(e.name)?.kind === 'bolt' ? { at: this.seq, behind: -Infinity } : undefined
+        if (this.loosed) this.bolts.add(this.loosed)
+      } else if (e.type === 'hit' && e.kill && e.by === local) {
+        const { loosed } = this
+        this.felled.set(e.id, { at: this.seq, bolt: loosed && this.seq - loosed.at < flight ? loosed : undefined })
         const course = this.targets.get(e.id)
         if (course) course.lies = true
       }
@@ -1091,10 +1095,12 @@ export class Together {
     // takes to act on a command: the ones sent but not yet used.
     const gap = (hd.h - this.clock) * hd.sp,
       lag = Math.min(0.35, Math.max(0, this.seq - snap.a) * tick)
-    if (snap.a > this.begun) {
-      this.shortest = Math.min(this.shortest, Math.max(1, this.seq - snap.a) * tick)
-      const now = hd.t - snap.a
-      this.behind = Math.max(now, Math.min(now + patience, this.behind - gap * fades))
+    if (snap.a > this.begun) this.shortest = Math.min(this.shortest, Math.max(1, this.seq - snap.a) * tick)
+    for (const bolt of this.bolts) {
+      // It is used between two of these. After a stall the owner is behind the most just then.
+      const behind = hd.t - snap.a
+      bolt.behind = snap.a < bolt.at ? behind : Math.max(bolt.behind, behind)
+      if (snap.a >= bolt.at) this.bolts.delete(bolt)
     }
     const apart = this.now - this.shown
     this.apart += (apart - this.apart) * (this.apart ? 0.2 : 1)
@@ -1234,10 +1240,10 @@ export class Together {
       events.push({ type, id, name, x, y, z, ...(by ? { by } : {}), ...(kill ? { kill: true } : {}), ...(spot.length === 3 ? { spot: spot as [number, number, number] } : {}) } as Sfx)
   }
 
-  // Whether the owner must have used the shot by which this one fell here.
+  // Whether the shot by which this one fell here must have hit or missed for the owner too.
   private used(id: string, { a, hd }: Snapshot) {
     const shot = this.felled.get(id)
-    return !shot || (shot.bolt ? hd.t - this.behind : a) >= shot.at + doubt
+    return !shot || (shot.bolt ? hd.t - shot.bolt.behind : a) >= shot.at + doubt
   }
 
   // Those too far off to be told of in full: each goes on to where it is said to
@@ -1439,7 +1445,6 @@ export class Together {
   private unknown() {
     this.newest = this.hosts = undefined
     this.quickest = this.shortest = Infinity
-    this.behind = -Infinity
     this.delay = this.apart = 0
     this.begun = this.seq
     this.shown = this.now
@@ -1457,6 +1462,8 @@ export class Together {
     this.targets.clear()
     this.distant.clear()
     this.felled.clear()
+    this.bolts.clear()
+    this.loosed = undefined
     this.others.clear()
     this.cars.clear()
     this.latest = undefined
@@ -1518,6 +1525,9 @@ type Course = Pose & {
   gap: number; lasts: number; after?: string; gone: { x: number; y: number; z: number }
   lies?: boolean; rose?: number
 }
+// With which command a bolt was loosed, and how many ticks the owner was behind with
+// them when it used that one, or is by now.
+type Bolt = { at: number; behind: number }
 const onward = 2
 function plot(last: Course | undefined, v: Pose, gap: number, most = fastest): Course {
   const lasts = Math.max(carried, Math.min(farther, gap * 1.3)),

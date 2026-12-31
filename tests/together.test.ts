@@ -505,8 +505,8 @@ class Lines {
           n = every[id] ?? 1
         owed[id] = (owed[id] ?? 0) + 1
         if (this.busy[id]?.(this.tick)) continue
-        // As src/main.ts does it: every step that is owed, and a picture of a tenth of a second at most.
-        const steps = owed[id]
+        // As src/main.ts does it: every step that is owed, up to half a second of them, and a picture of a tenth of a second at most.
+        const steps = Math.min(30, owed[id])
         owed[id] = 0
         for (let k = 0; k < steps; k++) {
           sim.state.tick++
@@ -810,6 +810,9 @@ async function chased(kind: Kind, from: number) {
   return { lines, sim, copy, m, at, shown, fell }
 }
 
+// They fire it, as their own page says.
+const fired = (name: string): Sfx => ({ type: 'shot', id: 'p2', name, x: 0, y: 0, z: 0 })
+
 made('through a silence of the line a runner runs on, and stops at arm’s reach', {}, async () => {
   for (const [from, still] of [[16, 0], [7, 0], [16, 1]]) {
     const { lines, m, at, shown } = await chased('runner', from + 9)
@@ -1105,7 +1108,7 @@ made('one that gets up again after a shot that missed for the host runs to where
 })
 
 made('whoever falls to a bolt falls once, though the commands reach the host in a heap', {}, async () => {
-  for (const [gun, flight, hits] of [['Crossbow', 14, true], ['Compound bow', 20, true], ['Crossbow', 14, false], ['Pistol', 0, true]] as const) {
+  for (const [gun, flight, stall, hits, next] of [['Crossbow', 14, 31, true], ['Crossbow', 18, 34, true], ['Compound bow', 20, 31, true], ['Crossbow', 14, 31, true, 'Pistol'], ['Crossbow', 14, 31, false], ['Pistol', 0, 31, true]] as const) {
     const { lines, sim, copy, m, fell } = await chased('shambler', 24),
       host = lines.at.get('p1')!.together as unknown as { queues: Map<string, { seq: number }> },
       friend = lines.at.get('p2')!.together as unknown as { seq: number }
@@ -1116,7 +1119,8 @@ made('whoever falls to a bolt falls once, though the commands reach the host in 
     const from = lines.tick,
       shot = friend.seq + 1,
       up = [true]
-    lines.deaf.p1 = (t) => t < from + 31
+    lines.deaf.p1 = (t) => t < from + stall
+    ;(lines.own.p2 ??= []).push(fired(gun))
     let used = Infinity
     await lines.go(
       150,
@@ -1126,15 +1130,46 @@ made('whoever falls to a bolt falls once, though the commands reach the host in 
       },
       () => {
         const z = copy.state.zombies.find((a) => a.id === m.id)!
-        if (lines.tick === from + flight + 1) fell(z)
+        // Someone quick has the next weapon up before the bolt is there.
+        if (next) for (const s of [sim, copy]) s.state.players.p2.gear[0].name = next
+        if (lines.tick === from + flight + 1) {
+          fell(z)
+          // And they shoot at somebody else.
+          lines.own.p2!.push(fired(gun))
+        }
         up.push(z.hp > 0)
       },
     )
-    assert.ok(used > from + 25 && used < from + 40, `the host used it after ${used - from} ticks`)
+    assert.ok(used > from + 25 && used < from + stall + 9, `the host used it after ${used - from} ticks`)
     const changes = up.filter((v, i) => i && v !== up[i - 1]).length
     assert.equal(changes, hits ? 1 : 2, `with a ${gun} it fell and got up ${changes} times`)
     // One that was missed does not lie there for long.
     if (!hits) assert.ok(up.lastIndexOf(false) - up.indexOf(false) < 60, `for ${up.lastIndexOf(false) - up.indexOf(false)} ticks`)
+  }
+})
+
+made('whoever a bolt missed is soon up again, also where the host draws fewer than two pictures a second', {}, async () => {
+  // The bolt is there after 14 ticks. After ten seconds it is no longer that one that kills.
+  for (const flight of [14, 600]) {
+    const times = 5
+    let lay = 0
+    for (let i = 0; i < times; i++) {
+      const { lines, sim, copy, m, fell } = await chased('shambler', 24)
+      lines.way = () => 3
+      for (const s of [sim, copy]) Object.assign(s.state.players.p2, { gear: [{ name: 'Crossbow', ammo: 5, reserve: 5 }], slot: 0 })
+      // Of each picture's time such a page makes up half a second, and is farther behind with every one.
+      lines.busy.p1 = (t) => t % 40 > 0
+      await lines.go(60 * 12 + i * 8)
+      const from = lines.tick
+      ;(lines.own.p2 ??= []).push(fired('Crossbow'))
+      await lines.go(flight + 240, undefined, () => {
+        const z = copy.state.zombies.find((a) => a.id === m.id)!
+        if (lines.tick === from + flight + 1) fell(z)
+        else if (z.hp <= 0) lay++
+      })
+      assert.ok(copy.state.zombies.find((a) => a.id === m.id)!.hp > 0, 'it is up again')
+    }
+    assert.ok(lay / times < 50, `it lay for ${lay / times} ticks on the whole`)
   }
 })
 
