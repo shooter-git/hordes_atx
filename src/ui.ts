@@ -171,7 +171,7 @@ export function panel(title: string, html: string, subtitle = 'Hordes / ATX', cs
 export function pause(friends?: string, note = '', save = true, run?: { where: string; how: string }, last?: Entry) {
   panel(
     'Paused',
-    '<p id="behind" class="friends-keep" hidden></p>' +
+    '<p id="behind" class="friends-keep" hidden><span></span><span id="line" style="display:block"></span></p>' +
       (run?.how ?? '') +
       button('resume', 'Resume', 'play', svg('arrows'), 'primary') +
       button('map', 'District map', 'map') +
@@ -186,8 +186,11 @@ export function pause(friends?: string, note = '', save = true, run?: { where: s
     'paused'
   )
 }
-/** The menu a run is paused in, when it isn't: with friends in it the run goes on, and so do the infected. */
-export function behind(shared: boolean, p: Player) {
+/**
+ * The menu a run is paused in, when it isn't: with friends in it the run goes on, and so do the infected.
+ * `line`: how the connection between them is.
+ */
+export function behind(shared: boolean, p: Player, line = '') {
   const el = document.getElementById('behind')
   if (!el) return
   const title = shared ? 'The run goes on' : 'Paused',
@@ -195,8 +198,16 @@ export function behind(shared: boolean, p: Player) {
     how = p.hp > 0 ? 'Your health is ' + Math.ceil(p.hp) + '. Your friends play on, and you can be hurt while you read this.' : p.down ? 'You are down. A friend can still help you up.' : 'You died.'
   if (head.textContent !== title) head.textContent = title
   el.hidden = !shared
-  if (shared && el.textContent !== how) el.textContent = how
+  if (!shared) return
+  const [said, link] = el.children
+  if (said.textContent !== how) said.textContent = how
+  // Not oftener than it can be read.
+  if (link.textContent !== line && (!link.textContent || performance.now() - told > 1000)) {
+    link.textContent = line
+    told = performance.now()
+  }
 }
+let told = 0
 /** Where and when it is, and the goal with what the quiet interface leaves out: for the menu a run is paused in. */
 export function standing(sim: Simulation, p: Player) {
   const s = sim.state,

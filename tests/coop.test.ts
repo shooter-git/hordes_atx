@@ -33,6 +33,8 @@ class Room {
   /** `delay`: ticks a message takes, one way. */
   constructor(readonly ids: string[], private readonly delay: () => number) {
     this.present = ids.map((id) => ({ id }))
+    // How the line does is judged by the clock, which goes with the ticks here.
+    performance.now = () => (this.now * 1000) / 60
   }
   private post(from: string, to: string, kind: string, body: unknown) {
     const text = JSON.stringify(body ?? null),

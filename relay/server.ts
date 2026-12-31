@@ -15,7 +15,7 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 import { pathToFileURL } from 'node:url'
 import { WebSocketServer, type WebSocket } from 'ws'
 import {
-  buildNumber, isBroken, isDevice, isMessage, isName, isRun, isSpeech, largest, newCode, plain, protocol, readCode, seats, sizes,
+  buildNumber, isBroken, isDevice, isMessage, isName, isRun, isSpeech, largest, newCode, plain, protocol, readCode, seats, sizes, takes,
   type FromRelay, type Json, type Name, type Refusal, type Room as RoomView, type RunValue,
 } from '../src/friends/protocol'
 
@@ -290,7 +290,7 @@ export function relay(options: Options) {
     const values: [string, Json][] = []
     if (room.run) values.push(['run', room.run])
     if (room.broken) values.push(['broken', room.broken])
-    send(ws, { t: 'in', you: seat.id, token: seat.token.toString('base64url'), room: view(room), values })
+    send(ws, { t: 'in', you: seat.id, token: seat.token.toString('base64url'), room: view(room), values, takes })
   }
 
   // ---- In a room ---------------------------------------------------------------

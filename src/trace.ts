@@ -17,6 +17,8 @@ export type Note = {
   lean?: boolean
   // Whether it ran inside All the Spaces, whose own scene shares the page's memory.
   hosted?: boolean
+  // How it went between friends, in figures (`figures` in src/ats/together.ts).
+  line?: string
 }
 
 // What a run notes when the browser takes the graphics card away from it.
@@ -104,7 +106,7 @@ export function explain(n: Note) {
   if (n.clean && n.error !== lostGraphics) return 'On the lightest settings, because an earlier run stopped early on this device.'
   const where = n.stage === 'play' ? `after ${n.seconds} s of play` : `while ${n.stage}`
   const facts = [n.build && `v${n.build}`, n.hosted && 'in All the Spaces', n.lean ? 'lightest' : n.quality, `${n.graphics} MB of graphics`, n.error].filter(Boolean).join(', ')
-  return `The last run stopped ${where} (${facts}). This one is on the lightest settings.`
+  return `The last run stopped ${where} (${facts}). ${n.line ? `With friends: ${n.line}. ` : ''}This one is on the lightest settings.`
 }
 
 export class Trace {

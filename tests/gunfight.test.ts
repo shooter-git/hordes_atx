@@ -485,6 +485,7 @@ async function pair() {
   type Hear = (body: unknown, from: string) => void
   const ears = new Map<string, Map<string, Hear>>(), wire: { at: number; go: () => void }[] = []
   const now = { t: 0, snap: '' }
+  performance.now = () => (now.t * 1000) / 60
   const portal = (id: string) => {
     ears.set(id, new Map())
     return {
@@ -535,6 +536,42 @@ async function pair() {
   run(30)
   return { sim, copy, run, heard, now }
 }
+test("whoever a friend shoots falls once on that friend's page, and gets up only if the shot missed", async () => {
+  const page = globalThis as { document?: unknown }
+  page.document = { documentElement: { classList: { toggle() {} } } }
+  try {
+    const { sim, copy, run } = await pair()
+    for (const really of [true, false]) {
+      const m = sim.spawn({ x: 0, y: 4, z: 92 }, '', 'shambler')
+      Object.assign(m, { yaw: Math.PI, stun: 99 })
+      run(40)
+      const body = () => copy.state.zombies.find((z) => z.id === m.id)!
+      // For the host it stands elsewhere by the time the shot comes.
+      if (!really) Object.assign(m, { x: 30 })
+      run(1, { fire: true, pitch: at(1.2, 8) })
+      const up: boolean[] = [], dead: number[] = []
+      for (let i = 0; i < 60; i++) {
+        run(1, { pitch: at(1.2, 8) })
+        up.push(body().hp > 0)
+        dead.push(body().dead)
+      }
+      const fell = up.indexOf(false)
+      assert.ok(fell >= 0 && fell < 6, `it fell after ${fell} ticks`)
+      if (really) {
+        assert.ok(m.hp <= 0)
+        assert.ok(!up.slice(fell).includes(true), 'it got up again')
+        assert.ok(dead.slice(fell).every((d, i, all) => !i || d >= all[i - 1]), 'it fell twice')
+        assert.ok(dead.at(-1)! > 0.6)
+      } else {
+        assert.ok(m.hp > 0)
+        assert.ok(up.at(-1), 'it lies there though nothing hit it')
+        assert.ok(up.lastIndexOf(false) - fell < 40)
+      }
+    }
+  } finally {
+    delete page.document
+  }
+})
 test("a friend's page: their own hits, shove, rounds and bomb, each of them once", async () => {
   const page = globalThis as { document?: unknown }
   page.document = { documentElement: { classList: { toggle() {} } } }

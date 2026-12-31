@@ -6,8 +6,9 @@
 // setup (the city and the opening crowd come out the same) that moves only its
 // own player. They send the owner their commands, one per tick, which the owner
 // replays through the same code, so driving, doors, pickups and every shot
-// happen once, in the owner's run. The owner sends each of them, about twelve
-// times a second, what is near them: the infected, vehicles, pickups, fires,
+// happen once, in the owner's run. The owner sends each of them, ten times a
+// second or as often as their line carries it (./line.ts), what is near them:
+// the infected, vehicles, pickups, fires,
 // other players and sounds, and their own player as the owner has it with the
 // number of the last command it used, so their prediction can be corrected
 // without a jump. If the owner leaves, the next player in the run carries it
@@ -15,11 +16,13 @@
 // like anyone else.
 import { dist } from '../city'
 import { wary } from '../instinct'
+import { apostrophe } from '../glyphs'
 import { audible, launcher } from '../launchers'
 import { hands } from '../openCraft'
 import { setupOf } from '../opening'
 import { newPace, type Pace } from '../pace'
 import { home } from '../saves'
+import { Line, usual } from './line'
 import { known, rescue, type Command, type Guest, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
 import { gear as kits } from '../upgrades'
 import {
@@ -27,13 +30,16 @@ import {
   extraOf,
   held,
   packCommand,
+  packFar,
   packZombies,
   takeBeast,
   type Extra,
+  type Far,
   type Packed,
   type Record,
   serial,
   unpackCommand,
+  unpackFar,
   unpackZombies,
 } from './wire'
 
@@ -46,6 +52,8 @@ export type Company = {
   session: {
     /** `away`: still in the list, but not looking at the game. */
     readonly players: readonly Mate[]
+    /** Whether commands may say what has come (`k`). Not said: they may. A relay from before that throws such commands away. */
+    readonly answers?: boolean
     get<T extends Json>(key: string): T | null
     set(key: string, value: Json): Promise<void>
     onChange<T extends Json>(key: string, listener: (value: T, by: string | null) => void): unknown
@@ -56,13 +64,14 @@ export type Company = {
 }
 export type Run = { id: string; owner: string; setup: Setup; ended?: boolean }
 type Pose = { x: number; y: number; z: number; yaw: number }
-type Input = { s: number; c: Packed[] }
+// `k`: the tick of the newest snapshot that has come.
+type Input = { s: number; c: Packed[]; k?: number }
 // A piece of the whole run, sent a little at a time (see `parcel`): which
 // copy it belongs to, its place in it, how many there are, and the text.
 type Part = [copy: number, at: number, of: number, text: string]
 type Snapshot = {
   a: number
-  hd: { t: number; h: number; sp: number; st: number; w: boolean; r: number; wv: number; nw: number; inf: boolean; sk?: number; out?: number; tr?: number; pc?: Pick<Pace, 'lull' | 'spared' | 'herd'>; id?: string; kp?: number; sec: [number, number][]; si: NonNullable<Simulation['state']['sightings']>; b?: Part }
+  hd: { t: number; h: number; sp: number; st: number; w: boolean; r: number; wv: number; nw: number; inf: boolean; sk?: number; out?: number; tr?: number; pc?: Pick<Pace, 'lull' | 'spared' | 'herd'>; id?: string; kp?: number; at?: number; fp?: number; fr?: string; sec: [number, number][]; si: NonNullable<Simulation['state']['sightings']>; b?: Part }
   // Round where it is, and how far off it has all of the living and all of the bodies.
   c: number[]
   p: Player[]
@@ -85,13 +94,30 @@ type Snapshot = {
 // 16 KB). About 100 KB a second to each of the others at most.
 const reach = 220
 const crowd = 220
+// There is seldom room for more than the nearest hundred or so. Where the others
+// are, out to this far, is told of so many with each snapshot, in turn: left
+// standing where they were last seen, they would be much nearer all at once.
+// Of those that fell, for so long (seconds).
+const distant = 320
+const turns = 36
+const fallen = 10
+// What is known of one of them holds for so long, and what it can take till the rest is told.
+const holds = 10
+// Nobody that far off is drawn going faster than this (metres a second).
+const quick = 8
+const usualHp = 90
 // Bodies that have lain this long (seconds) come after the living, and are gone after so long (src/sim.ts).
 const lain = 3
 const life = 240
 const largest = 12_000
+const spare = (turns / 3) * 40 + 8
 // The whole run goes to each of the others in pieces of this many characters,
 // one with every snapshot, and in the largest that fit when it changes hands.
+// To someone who gets few snapshots it goes in larger ones, or a copy would take
+// more than three times as long.
 const piece = 2000
+const slab = 3600
+const few = 0.25
 const crate = 13_000
 // Commands waiting from a player: past `ahead` they are used two and three a
 // tick, and past `most` the oldest are given up. With none left, the player
@@ -101,9 +127,33 @@ const most = 60
 const patience = 30
 // The infected are shown at most this far ahead of the last snapshot (seconds).
 const foresight = 0.3
-// Snapshots to each player ten times a second; commands sent twenty.
-const snapEvery = 1 / 10
 const sendEvery = 0.05
+// For so long after the last word of it a course is carried on (seconds): on a
+// thin line, past the time to the next.
+const carried = 0.25
+const farther = 0.6
+// A step at more than this (metres a second) is no way of getting there: they
+// were put there. No infected on foot comes near the lower one. The Spire leaps
+// faster, and it and the Drowned ride on whatever they have caught.
+const fastest = 60
+const afoot = 16
+const riders = new Set(['spire', 'drowned'])
+// These are nothing without what only a full record tells.
+const common = new Set(['shambler', 'runner', 'crawler', 'heavy'])
+// Once the line falls silent, whoever runs at somebody is looked at for whether
+// they see them: only those this near, as nobody further off gets there in time,
+// and so many in one picture, or that picture would be a long one.
+const nearby = 45
+const looks = 8
+// Under this many pictures a second a page can't keep up; a world this far
+// old (seconds) comes over a slow line.
+const labours = 12
+const slow = 0.3
+// Two computers' clocks run apart by up to so much of the time: over an evening
+// that would look like a slow line, so the quickest there was is forgotten as fast.
+const astray = 1e-4
+// What a shot does here it does for the owner with the same command, give or take so many ticks.
+const doubt = 8
 // A correction larger than this (metres) is made at once, not eased in.
 const jump = 2
 const tick = 1 / 60
@@ -120,7 +170,10 @@ export class Together {
   private events: Sfx[] = []
   private dropped = 0
   private brokenCount = 0
-  private snapClock = 0
+  private lines = new Map<string, Line>()
+  // Of those far off, the last one each player was told of.
+  private turn = new Map<string, number>()
+  private beat = 0
   // Everyone else: commands not yet sent, and where they left the player.
   private outbox: Packed[] = []
   private seq = 0
@@ -128,20 +181,48 @@ export class Together {
   private history = new Map<number, { p: Pose; v?: Pose; seat: string; gear: string; head: string }>()
   private sendClock = 0
   private latest?: Snapshot
+  // The ticks of the newest that came, and of the first not shown yet.
+  private newest?: number
+  private unshown = 0
+  // Whether the owner's page has a use for the first of these. One from before
+  // it says no time of its own, and refuses commands that tell of it.
+  private heeds = false
   private targets = new Map<string, Course>()
   private others = new Map<string, Player>()
+  // Those far off: where the owner has them, the seconds left to get there, and when that was heard.
+  private distant = new Map<string, Far & { left: number; at: number }>()
+  // Whom this player has killed here, with the command it was done by.
+  private felled = new Map<string, number>()
   // Vehicles others drive: where the owner last had each, and its way since the time before.
   private cars = new Map<string, Course>()
+  // How many more of the infected may be looked at with this picture (`runOn`).
+  private looks = 0
   // Where whatever has hold of this player has them.
   private grip?: Pose
   private clock = 0
   private lag = 0
+  // Seconds of pictures here, when the last snapshot was shown and the seconds between them.
+  private now = 0
+  private shown = 0
+  private apart = 0
+  // How long they were under way: longer than the quickest of them, going by
+  // the owner's clock, which took half of the shortest time from a command here
+  // to its effect. The first command that counts for that.
+  private quickest = Infinity
+  private heardAt = 0
+  private delay = 0
+  private shortest = Infinity
+  private begun = 0
+  // Pictures a second: here, in play, and the owner's.
+  private pictures = { n: 0, since: 0, rate: 0 }
+  private hosts?: number
   private gear = { text: '', since: 0 }
   private head = { text: '', since: 0 }
   private kit = { text: '', since: 0 }
   private waiting = 0
   private idleAt = 0
   private idleDebt = 0
+  private idling = false
   // Whether this player was in the session's list when it was last sent.
   private here = true
   // Everyone seen in the session, by id: a place can go to someone else later.
@@ -150,7 +231,7 @@ export class Together {
   private fresh = false
   // The owner: the copy of the run being sent, and how far each player has it.
   private whole = { copy: 0, text: '' }
-  private given = new Map<string, { copy: number; at: number }>()
+  private given = new Map<string, { copy: number; text: string; at: number; from: number }>()
   // Everyone else: the last copy of it that arrived complete, and the one arriving.
   private stored = ''
   private storedAt = -1
@@ -178,6 +259,8 @@ export class Together {
     s.onChange<Run>('run', (run) => {
       const was = this.run?.owner
       this.run = run
+      // The next one knows nothing of what the last one sent.
+      if (run?.owner !== was) this.unknown()
       if (this.sim && run?.owner === this.me && was !== this.me) {
         this.takeOver(this.sim)
         if (this.gone === was) {
@@ -198,6 +281,9 @@ export class Together {
       const sim = this.sim
       if (!this.owns() || !sim) return
       this.queues.delete(from)
+      this.lines.delete(from)
+      // The rest of a copy is nothing to a page that has forgotten its beginning.
+      this.given.delete(from)
       this.sent.set(from, this.dropped + this.events.length)
       // Back before anyone missed them: they are still where they were.
       const p = sim.state.players[from]
@@ -219,7 +305,24 @@ export class Together {
       if (this.run?.owner !== from || this.owns()) return
       if (snap.hd?.b) this.collect(snap.hd.b)
       // The rest of a run being handed over comes without a picture of the moment.
-      if (snap.z !== undefined) this.latest = snap
+      if (snap.z === undefined) return
+      const { t } = snap.hd,
+        first = this.newest === undefined
+      // Two in one picture: what happened in the first happened all the same.
+      if (this.latest && t - this.unshown <= 30) snap.e = [...this.latest.e, ...snap.e]
+      else this.unshown = t
+      this.latest = snap
+      this.newest = t
+      this.heeds = snap.hd.at !== undefined
+      if (snap.hd.at !== undefined) {
+        const at = performance.now() / 1000,
+          took = at - snap.hd.at / 1000
+        this.quickest = Math.min(this.quickest + (at - this.heardAt) * astray, took)
+        this.heardAt = at
+        this.delay += (took - this.quickest - this.delay) * 0.2
+      }
+      // At once, for a page still getting ready gives no commands.
+      if (first && this.sim) this.answer([])
     })
     s.onChange<string[]>('broken', (list) => this.broken(list))
     s.onPlayers((players) => {
@@ -257,6 +360,46 @@ export class Together {
   /** Word of the run being followed has come in, and the next frame will show it as it is. */
   get heard() {
     return !!this.latest
+  }
+
+  /** How it goes between them, for the pause menu; nothing alone, or while nobody can tell. */
+  get connection() {
+    if (!this.shared) return ''
+    const at = (s: number) => (Math.max(1, Math.round(s * 10)) / 10).toFixed(1) + ' s'
+    if (this.pictures.rate && this.pictures.rate < labours)
+      return 'This device is struggling' + (this.owns() ? `, so your friends${apostrophe} picture is jerky too` : ' to keep up')
+    if (this.owns()) {
+      // Whoever has put their page away sees nothing, late or not.
+      const known = [...this.lines]
+        .map(([id, l]) => [id, l.behind(seconds())] as const)
+        .filter(([id, behind]) => behind && this.present(id) && !this.mates.get(id)?.away)
+        .sort((a, b) => b[1] - a[1])[0]
+      if (!known) return ''
+      const [id, behind] = known
+      return behind < slow ? 'Connection: good' : `Connection: slow, ${this.name(id) || 'a friend'} sees the run ${at(behind)} late`
+    }
+    const { late } = this
+    if (this.hosts && this.hosts < labours) {
+      // Not "the host": in the room that is whoever opened it.
+      const name = this.name(this.run!.owner)
+      return (name ? `${name}${apostrophe}s device` : 'The device that runs the game') + ' is struggling' + (late < slow ? '' : ` and the picture is ${at(late)} behind`)
+    }
+    if (!late) return ''
+    return late < slow ? 'Connection: good' : `Connection: slow, the picture is ${at(late)} behind`
+  }
+  /** The same in figures, for the note of how a run went (src/trace.ts). */
+  get figures(): { line?: string } {
+    if (!this.shared) return { line: undefined }
+    const f = (n: number, d = 1) => n.toFixed(d),
+      here = `${f(this.pictures.rate, 0)} pictures/s here`
+    if (!this.owns()) return { line: `friend, ${f(this.late, 2)} s behind, ${this.apart ? f(1 / this.apart) : '-'} snapshots/s, host ${this.hosts ?? '-'} pictures/s, ${here}` }
+    return { line: `host, ${here}` + [...this.lines.values()].map((l) => `, friend ${l.tells ? f(l.behind(seconds()), 2) : '-'} s behind, ${f(1 / l.every)} snapshots/s`).join('') }
+  }
+  // How old what stands on this screen is, on the whole; 0 while nothing tells.
+  private get late() {
+    if (this.shortest === Infinity || this.quickest === Infinity) return 0
+    const silent = this.now - this.shown
+    return this.shortest / 2 + this.delay + (silent > farther ? silent : this.apart / 2)
   }
 
   /** What to call a player, to show the others. */
@@ -467,21 +610,23 @@ export class Together {
     return { [local]: command }
   }
 
-  /** Once a frame, after its ticks: sends, receives and corrects. */
-  frame(sim: Simulation, local: string, events: Sfx[], dt: number) {
+  /**
+   * Once a frame, after its ticks: sends, receives and corrects. `passed`: how
+   * long it really took, where `dt` is held down for the sake of what is drawn.
+   */
+  frame(sim: Simulation, local: string, events: Sfx[], dt: number, passed = dt) {
     if (sim !== this.sim || !this.run || this.run.ended) return
     document.documentElement.classList.toggle('atx-guest', !this.owns())
+    this.now += dt
+    if (!this.idling) this.count()
     if (this.owns()) {
       this.events.push(...events)
       if (this.events.length > 3000) {
         this.dropped += 1000
         this.events.splice(0, 1000)
       }
-      this.snapClock += dt
-      if (this.snapClock >= snapEvery) {
-        this.snapClock %= snapEvery
-        this.snapshots(sim, local)
-      }
+      this.snapshots(sim, local, passed)
+      this.beat = (this.beat + passed) % usual
       this.share(sim)
       // The others hear of the victory from the snapshots: a few more of them first.
       if (sim.state.won && (!this.shared || (this.over += dt) > 1)) void this.end()
@@ -490,10 +635,17 @@ export class Together {
     this.sendClock += dt
     if (this.sendClock >= sendEvery && this.outbox.length) {
       this.sendClock = 0
-      this.portal.session.send('in', { s: this.firstUnsent, c: this.outbox }, this.run.owner)
+      this.answer(this.outbox)
       this.firstUnsent += this.outbox.length
       this.outbox = []
     }
+    for (const e of events)
+      if (e.type === 'hit' && e.kill && e.by === local) {
+        this.felled.set(e.id, this.seq)
+        const m = sim.state.zombies.find((m) => m.id === e.id),
+          course = this.targets.get(e.id)
+        if (m && course) Object.assign(course, pose(m), { still: true })
+      }
     // The puppet's step made this player's own sounds; the world's come from the owner.
     const mine = new Set([local, sim.state.players[local]?.vehicle || local])
     for (let i = events.length - 1; i >= 0; i--) if (!mine.has(events[i].id)) events.splice(i, 1)
@@ -501,6 +653,22 @@ export class Together {
     this.latest = undefined
     if (snap) this.apply(sim, local, snap, events)
     this.smooth(sim, dt)
+  }
+
+  // Commands, and which snapshot was the newest here.
+  private answer(c: Packed[]) {
+    const { newest } = this,
+      { session } = this.portal
+    session.send('in', { s: this.firstUnsent, c, ...(newest === undefined || !this.heeds || session.answers === false ? {} : { k: newest }) }, this.run!.owner)
+  }
+
+  // Pictures a second, taken over two seconds.
+  private count() {
+    const p = this.pictures,
+      now = performance.now()
+    p.since ||= now
+    if (now - p.since > 2000) Object.assign(p, { rate: (p.n * 1000) / (now - p.since), n: 0, since: now })
+    p.n++
   }
 
   /** Behind a menu in a shared run: the run goes on (and nothing is held down). */
@@ -514,11 +682,14 @@ export class Together {
       events.push(...sim.step(this.commands(sim, local, {})))
       this.idleDebt -= tick
     }
+    this.idling = true
     this.frame(sim, local, events, dt)
+    this.idling = false
   }
 
   /** Back in play: the idle clock starts again next time. */
   resume() {
+    Object.assign(this.pictures, { n: 0, since: 0 })
     this.idleAt = 0
     this.idleDebt = 0
   }
@@ -527,6 +698,7 @@ export class Together {
 
   private receive(from: string, body: Input) {
     if (!this.owns() || !this.sim?.state.players[from] || !Array.isArray(body?.c)) return
+    if (typeof body.k === 'number') this.line(from).came(body.k, seconds())
     let q = this.queues.get(from)
     if (!q) this.queues.set(from, (q = { list: [], last: {}, seq: body.s - 1, dry: 0 }))
     body.c.forEach((c, i) => q.list.push({ seq: body.s + i, c: unpackCommand(c) }))
@@ -540,7 +712,14 @@ export class Together {
     }
   }
 
-  private snapshots(sim: Simulation, local: string) {
+  private line(id: string) {
+    let line = this.lines.get(id)
+    if (!line) this.lines.set(id, (line = new Line(this.beat)))
+    return line
+  }
+
+  // To each of them if it is time, and to all of them, whatever their line is like, without `passed`.
+  private snapshots(sim: Simulation, local: string, passed?: number) {
     for (const id of Object.keys(sim.state.players)) {
       if (id === local) continue
       if (!this.present(id)) {
@@ -548,10 +727,14 @@ export class Together {
         this.drop(id)
         continue
       }
+      // Before anything is counted as sent: what isn't goes with the next.
+      const line = this.line(id)
+      if (passed !== undefined && !line.due(seconds(), passed)) continue
       const since = this.sent.get(id) ?? this.dropped + this.events.length
       const body = this.snapshot(sim, id, this.queues.get(id)?.seq ?? 0, since)
-      body.hd.b = this.portion(sim, id)
+      body.hd.b = this.portion(sim, id, line.every > few ? slab : piece)
       this.sent.set(id, this.dropped + this.events.length)
+      line.left(sim.state.tick, seconds())
       this.portal.session.send('snap', body as unknown as Json, id)
     }
   }
@@ -601,6 +784,9 @@ export class Together {
         // Which run it is among those kept (src/saves.ts), whoever has it next.
         ...(s.saved ? { id: s.saved } : {}),
         ...(this.kept === undefined ? {} : { kp: this.kept }),
+        // This page's clock, and how many pictures a second it makes while it plays.
+        at: Math.round(performance.now()),
+        ...(this.pictures.rate && !this.idling ? { fp: Math.round(this.pictures.rate) } : {}),
         // A quiet start, for as long as it keeps anyone calm.
         ...(s.truce && s.tick < s.truce + wary ? { tr: s.truce } : {}),
         // Who is after nobody for now, so that no page plays them as if they were.
@@ -641,25 +827,41 @@ export class Together {
     }
     let count = Math.min(crowd, nearest.length)
     let body = build(count)
-    for (let size = JSON.stringify(body).length; size > largest && count > 0; size = JSON.stringify(body).length) {
-      count = Math.floor((count * largest * 0.95) / size)
+    const most = largest - spare
+    for (let size = JSON.stringify(body).length; size > most && count > 0; size = JSON.stringify(body).length) {
+      count = Math.floor((count * most * 0.95) / size)
       body = build(count)
+    }
+    const near = new Set(nearest.slice(0, count).map(([, m]) => m)),
+      rest = within(sim.active ?? s.zombies, distant)
+        .filter((m) => !near.has(m) && !m.inside && !m.roof && (m.hp > 0 || m.dead < fallen))
+        .sort((a, b) => serial(a.id) - serial(b.id))
+    if (rest.length) {
+      const last = this.turn.get(id) ?? -1,
+        from = Math.max(0, rest.findIndex((m) => serial(m.id) > last)),
+        some = [...rest.slice(from), ...rest.slice(0, from)].slice(0, turns)
+      this.turn.set(id, serial(some[some.length - 1].id))
+      body.hd = { ...body.hd, fr: packFar(some, center) }
     }
     return body
   }
 
   // A snapshot holds what is near its player. Whoever carries the run on needs
   // the rest too, so all of it goes to everyone as one text, a piece with each
-  // snapshot: about five seconds for a copy, and then the next one.
-  private portion(sim: Simulation, id: string): Part {
+  // snapshot: some eighteen seconds for a copy, and then the next one.
+  private portion(sim: Simulation, id: string, size: number): Part {
     let g = this.given.get(id)
-    if (!g || g.at * piece >= this.whole.text.length || g.copy !== this.whole.copy) {
-      // The players are served together, so one copy does for all of them.
+    if (!g || g.from >= g.text.length) {
+      // One copy does for all of them. Whoever gets fewer snapshots than the
+      // rest still has the whole of theirs before the next.
       if (!this.whole.text || g?.copy === this.whole.copy) this.whole = { copy: sim.state.tick, text: this.parcel(sim) }
-      this.given.set(id, (g = { copy: this.whole.copy, at: 0 }))
+      this.given.set(id, (g = { ...this.whole, at: 0, from: 0 }))
     }
-    const at = g.at++
-    return [g.copy, at, Math.ceil(this.whole.text.length / piece), this.whole.text.slice(at * piece, (at + 1) * piece)]
+    // As many as there will be if the rest goes in pieces like this one.
+    const at = g.at++,
+      { from, text } = g
+    g.from += size
+    return [g.copy, at, at + Math.ceil((text.length - from) / size), text.slice(from, g.from)]
   }
   private parcel(sim: Simulation) {
     const { zombies, players: _, ...rest } = sim.state
@@ -709,6 +911,8 @@ export class Together {
     this.sim?.leave(id)
     this.queues.delete(id)
     this.sent.delete(id)
+    this.lines.delete(id)
+    this.turn.delete(id)
     this.given.delete(id)
   }
 
@@ -741,6 +945,9 @@ export class Together {
     if (this.latest) this.apply(sim, this.me, this.latest, [])
     const s = Object.assign(sim.state, this.joined(sim.state))
     for (const v of s.vehicles) if (v.driver && !s.players[v.driver]) v.driver = ''
+    // Whoever ran it before a break still has a pacing with its lists from then, and
+    // would put people back where they were. Another object, and it begins with this.
+    if (s.pace) s.pace = { ...s.pace }
     sim.puppet = false
     this.reset()
   }
@@ -760,7 +967,12 @@ export class Together {
       const fallen = new Map(s.zombies.filter((m) => m.hp <= 0 && !told(m)).map((m) => [m.id, m]))
       s.zombies = s.zombies.filter((m) => this.targets.has(m.id) || (fallen.has(m.id) && dist(m, near) <= near.radius))
       const ids = new Set(s.zombies.map((m) => m.id))
-      for (const r of unpackZombies(zombies)) if (!ids.has(r.id) && !told(r)) s.zombies.push(fallen.get(r.id) ?? body(r, zx[r.id]))
+      for (const old of unpackZombies(zombies)) {
+        // The copy is older than the last word of where those far off are.
+        const at = zx[old.id]?.inside || zx[old.id]?.roof ? undefined : this.distant.get(old.id),
+          r = at ? { ...old, x: at.x, y: at.y, z: at.z } : old
+        if (!ids.has(r.id) && !told(r)) s.zombies.push(fallen.get(r.id) ?? body(r, zx[r.id]))
+      }
       const mine = new Map(s.vehicles.map((v) => [v.id, v]))
       s.vehicles = vehicles.map(known).map((v) => (near.vehicles.has(v.id) ? (mine.get(v.id) ?? v) : v))
       const listed = new Set(s.vehicles.map((v) => v.id))
@@ -816,7 +1028,8 @@ export class Together {
   }
 
   private collect([copy, at, of, text]: Part) {
-    if (this.arriving.copy !== copy || this.arriving.parts.length !== of) this.arriving = { copy, parts: Array<string>(of).fill(''), count: 0 }
+    // A run handed over may be of the very tick of the copy that had just begun.
+    if (this.arriving.copy !== copy || !at) this.arriving = { copy, parts: [], count: 0 }
     const { parts } = this.arriving
     if (!text || parts[at]) return
     parts[at] = text
@@ -861,6 +1074,11 @@ export class Together {
     // takes to act on a command: the ones sent but not yet used.
     const gap = (hd.h - this.clock) * hd.sp,
       lag = Math.min(0.35, Math.max(0, this.seq - snap.a) * tick)
+    if (snap.a > this.begun) this.shortest = Math.min(this.shortest, Math.max(1, this.seq - snap.a) * tick)
+    const apart = this.now - this.shown
+    this.apart += (apart - this.apart) * (this.apart ? 0.2 : 1)
+    this.shown = this.now
+    this.hosts = hd.fp
     // Commands go in batches, so that goes up and down a little: evened out for the infected.
     this.lag += (lag - this.lag) * (Math.abs(lag - this.lag) > 0.15 ? 1 : 0.15)
     this.clock = hd.h
@@ -921,30 +1139,48 @@ export class Together {
     for (const r of unpackZombies(snap.z)) {
       seen.add(r.id)
       let m = byId.get(r.id)
+      const shot = this.felled.get(r.id)
       if (!m) {
         m = body(r, snap.zx[r.id])
         s.zombies.push(m)
         byId.set(r.id, m)
+      } else if (shot !== undefined && m.hp <= 0) {
+        // Whoever fell to a shot from here is up in what the owner sends until it
+        // has used that shot too. They don't get up in between, nor fall twice.
+        const { dead, fell } = m
+        if (r.hp <= 0) {
+          dress(m, r, snap.zx[r.id])
+          Object.assign(m, { dead: Math.max(dead + gap, r.dead) }, fell && { fell })
+          if (r.dead > lain) this.felled.delete(r.id)
+        } else if (snap.a < shot + doubt) {
+          m.dead += gap
+          continue
+        } else {
+          this.felled.delete(r.id)
+          dress(m, r, snap.zx[r.id])
+        }
       } else dress(m, r, snap.zx[r.id])
       // An attack is shown that much ahead too, so that whoever is out of reach
       // when the blow falls on their own screen is out of reach for the owner.
       if (m.attack) m.attack = Math.max(0, m.attack - Math.min(foresight, this.lag))
       // Shown where they will be when what this player does now reaches the
       // owner, or a shot at someone running would pass behind them.
-      const course = heading(plot(this.targets.get(r.id), r, gap), this.targets.get(r.id), gap)
+      const course = heading(plot(this.targets.get(r.id), r, gap, riders.has(r.kind) ? fastest : afoot), this.targets.get(r.id), gap)
       if (r.hp > 0) course.lead = Math.min(foresight, this.lag)
       else course.still = true
       this.targets.set(r.id, course)
     }
+    if (hd.fr) this.afar(unpackFar(hd.fr, center).filter((r) => !seen.has(r.id)), s.zombies, byId, snap.a)
     let kept = 0
     for (const m of s.zombies) {
       const lies = m.hp <= 0 && !seen.has(m.id)
       // A body there was no room for lies on where it fell, for as long as one does.
-      if (lies && dist(m, center) <= radius && (m.dead += gap) > life) continue
-      if (seen.has(m.id) || dist(m, center) > (lies ? bodies : radius)) s.zombies[kept++] = m
+      if (lies && (m.dead += gap) > life) continue
+      if (seen.has(m.id) || dist(m, center) > (lies ? bodies : radius) || (!lies && this.distant.has(m.id))) s.zombies[kept++] = m
     }
     s.zombies.length = kept
     for (const id of this.targets.keys()) if (!seen.has(id)) this.targets.delete(id)
+    for (const id of seen) this.distant.delete(id)
     s.pickups = s.pickups.filter((k) => dist(k, center) > reach).concat(snap.k)
     for (const [id, ready] of snap.q) {
       const c = s.caches.find((a) => a.id === id)
@@ -957,6 +1193,40 @@ export class Together {
     s.shots = s.shots.filter((b) => b.owner === local).concat(snap.s)
     for (const [type, id, name, x, y, z, by, kill, ...spot] of snap.e)
       events.push({ type, id, name, x, y, z, ...(by ? { by } : {}), ...(kill ? { kill: true } : {}), ...(spot.length === 3 ? { spot: spot as [number, number, number] } : {}) } as Sfx)
+  }
+
+  // Those too far off to be told of in full: each goes on to where it is said to
+  // be, in about the time until it is said again.
+  private afar(list: Far[], all: Zombie[], byId: Map<string, Zombie>, ack: number) {
+    for (const r of list) {
+      const m = byId.get(r.id)
+      if (!m) {
+        // One this page has never heard of: the rest of it comes when it is nearer.
+        if (r.up && common.has(r.kind)) all.push(body({ ...r, yaw: 0, hp: usualHp, dead: 0, speed: 0, attack: 0, climb: 0, alert: 0, hit: 0, phase: serial(r.id) % 6 }))
+        continue
+      }
+      const { x, y, z } = r,
+        far = Math.hypot(x - m.x, z - m.z),
+        since = this.now - (this.distant.get(r.id)?.at ?? this.now - 1),
+        left = Math.max(since * 1.1, far / quick)
+      if (!r.up) {
+        if (m.hp > 0) Object.assign(m, { x, y, z, hp: 0, dead: tick })
+        continue
+      }
+      if (m.hp <= 0) {
+        // Hit here, and not where the owner had them.
+        if (ack < (this.felled.get(r.id) ?? -Infinity) + doubt) continue
+        Object.assign(m, { hp: usualHp, dead: 0 })
+        delete m.fell
+        this.felled.delete(r.id)
+      }
+      m.inside = m.roof = ''
+      // Too far to have walked: they were put there, where nobody could see it.
+      const put = far > quick * (1 + since)
+      if (put) Object.assign(m, { x, y, z })
+      m.speed = far > 0.3 && !put ? far / left : 0
+      this.distant.set(r.id, { ...r, left, at: this.now })
+    }
   }
 
   // The balloon you fly. The owner says what has hit it and what is in its
@@ -1055,15 +1325,28 @@ export class Together {
     const k = 1 - Math.exp(-dt * 12)
     const byId = new Map(sim.state.zombies.map((m) => [m.id, m]))
     const people = Object.values(sim.state.players).filter((p) => p.hp > 0)
+    this.looks = looks
     for (const [id, course] of this.targets) {
       const m = byId.get(id)
       if (!m) continue
       if (m.attack) m.attack = Math.max(0, m.attack - dt)
       if (course.still) follow(m, course, k)
       else {
+        this.runOn(sim, m, course, people, dt)
         keepTo(m, course, dt, k, false)
         // They stop at the people they run for, not beyond.
         for (const p of people) stopAt(m, p, course)
+      }
+    }
+    for (const [id, g] of this.distant) {
+      const m = byId.get(id)
+      if (!m || m.hp <= 0 || this.now - g.at > holds) this.distant.delete(id)
+      else if (g.left > 0) {
+        const part = Math.min(1, dt / g.left),
+          by = { x: (g.x - m.x) * part, y: (g.y - m.y) * part, z: (g.z - m.z) * part }
+        if (m.speed) m.yaw = Math.atan2(by.x, -by.z)
+        shift(m, by)
+        if ((g.left -= dt) <= 0) m.speed = 0
       }
     }
     for (const [id, q] of this.others) {
@@ -1082,6 +1365,29 @@ export class Together {
     if (this.sim) sim.settle(this.me)
   }
 
+  // Nothing has been heard for a while. Whoever was running at somebody goes on
+  // doing that for a time: left standing, they would be upon them all at once
+  // with the next word. Not nearer than arm's reach, nor through a wall.
+  private runOn(sim: Simulation, m: Zombie, c: Course, people: Player[], dt: number) {
+    const v = Math.hypot(c.vx, c.vz)
+    if (c.age < c.lasts || c.age > c.lasts + onward || v < 1 || v > 12) return
+    if (c.after === undefined) {
+      const near = people.filter((p) => p.inside === m.inside && Math.abs(p.y - m.y) < 3 && dist(p, m) < nearby).sort((a, b) => dist(a, m) - dist(b, m))[0]
+      const at = near && ((near.x - m.x) * c.vx + (near.z - m.z) * c.vz) / (v * (dist(near, m) || 1)) > 0.5
+      if (at && this.looks-- <= 0) return
+      c.after = at && sim.visible({ x: m.x, y: m.y + 1, z: m.z }, { x: near.x, y: near.y + 1, z: near.z }, near.roof) ? near.id : ''
+    }
+    const p = people.find((p) => p.id === c.after),
+      d = p ? dist(p, m) : 0
+    if (!p || d <= arm) return
+    const on = Math.min(d - arm, v * dt) / d,
+      by = { x: (p.x - m.x) * on, y: (p.y - m.y) * on, z: (p.z - m.z) * on }
+    // Whoever they ran at has gone round a corner since.
+    if (sim.solid(m.x + by.x, m.y + by.y + 1, m.z + by.z, m, p.roof)) return void (c.after = '')
+    shift(m, by)
+    shift(c.gone, by)
+  }
+
   private broken(list: string[] | null) {
     const sim = this.sim
     if (!list || !sim || this.owns()) return
@@ -1089,17 +1395,32 @@ export class Together {
     for (const id of list) if (!have.has(id)) sim.state.broken.push(id)
   }
 
+  // Of another owner, or of the same one after a break, there is nothing to go by yet.
+  private unknown() {
+    this.newest = this.hosts = undefined
+    this.quickest = this.shortest = Infinity
+    this.delay = this.apart = 0
+    this.begun = this.seq
+    this.shown = this.now
+  }
+
   private reset() {
     this.queues.clear()
     this.sent.clear()
+    this.lines.clear()
+    this.turn.clear()
     this.events = []
     this.dropped = 0
     this.outbox = []
     this.history.clear()
     this.targets.clear()
+    this.distant.clear()
+    this.felled.clear()
     this.others.clear()
     this.cars.clear()
     this.latest = undefined
+    this.unknown()
+    this.pictures = { n: 0, since: 0, rate: 0 }
     this.covered = this.grip = undefined
     this.stored = ''
     this.storedAt = -1
@@ -1112,6 +1433,7 @@ export class Together {
 }
 
 const round = (v: number) => Math.round(v * 10) / 10
+const seconds = () => performance.now() / 1000
 // The last command, with every press made in the ones before it.
 function fold(list: Command[]): Command {
   const last = { ...list[list.length - 1] }
@@ -1150,10 +1472,17 @@ function shift(body: { x: number; y: number; z: number }, by: { x: number; y: nu
 }
 
 // A vehicle's way between two snapshots: metres and radians a second.
-type Course = Pose & { vx: number; vy: number; vz: number; spin: number; age: number; lead: number; still: boolean }
-function plot(last: Course | undefined, v: Pose, gap: number): Course {
-  const at = { x: v.x, y: v.y, z: v.z, yaw: v.yaw, age: 0, lead: 0 }
-  if (!last || gap < tick / 2 || gap > 1 || Math.hypot(v.x - last.x, v.z - last.z) > 60 * gap) return { ...at, vx: 0, vy: 0, vz: 0, spin: 0, still: true }
+// `gap`: the seconds between them. `lasts`: how long it is carried on without
+// another. `after`: whom it is run on after since, and `gone` how far.
+type Course = Pose & {
+  vx: number; vy: number; vz: number; spin: number; age: number; lead: number; still: boolean
+  gap: number; lasts: number; after?: string; gone: { x: number; y: number; z: number }
+}
+const onward = 2
+function plot(last: Course | undefined, v: Pose, gap: number, most = fastest): Course {
+  const lasts = Math.max(carried, Math.min(farther, gap * 1.3)),
+    at = { x: v.x, y: v.y, z: v.z, yaw: v.yaw, age: 0, lead: 0, gap, lasts, gone: { x: 0, y: 0, z: 0 } }
+  if (!last || gap < tick / 2 || gap > 1 || Math.hypot(v.x - last.x, v.z - last.z) > most * gap) return { ...at, vx: 0, vy: 0, vz: 0, spin: 0, still: true }
   const vx = (v.x - last.x) / gap,
     vy = (v.y - last.y) / gap,
     vz = (v.z - last.z) / gap,
@@ -1175,10 +1504,9 @@ function keepTo(v: Pose, c: Course, dt: number, k: number, turns = true) {
     Object.assign(v, { x: c.x, y: c.y, z: c.z, yaw: c.yaw })
     return
   }
-  // When snapshots stop coming it goes no further than a quarter of a second.
-  const on = Math.min(0.25, c.age + dt) - Math.min(0.25, c.age)
+  const on = Math.min(c.lasts, c.age + dt) - Math.min(c.lasts, c.age)
   c.age += dt
-  const t = Math.min(0.25, c.age) + c.lead
+  const t = Math.min(c.lasts, c.age) + c.lead
   // How far round it has turned since halfway between the two snapshots.
   const along = (since: number) => {
     const a = c.spin * since,
@@ -1186,27 +1514,29 @@ function keepTo(v: Pose, c: Course, dt: number, k: number, turns = true) {
       n = Math.cos(a)
     return { x: c.vx * n - c.vz * s, z: c.vx * s + c.vz * n }
   }
-  const whole = along((t + snapEvery) / 2),
-    now = along(t + snapEvery / 2)
+  const whole = along((t + c.gap) / 2),
+    now = along(t + c.gap / 2)
   v.x += now.x * on
   v.y += c.vy * on
   v.z += now.z * on
   const spin = turns ? c.spin : 0
   v.yaw += spin * on
-  follow(v, { x: c.x + whole.x * t, y: c.y + c.vy * t, z: c.z + whole.z * t, yaw: c.yaw + spin * t }, k)
+  follow(v, { x: c.x + whole.x * t + c.gone.x, y: c.y + c.vy * t + c.gone.y, z: c.z + whole.z * t + c.gone.z, yaw: c.yaw + spin * t }, k)
 }
-// Someone running at a player, carried on past them: back to arm's length on the side they came from.
+// Someone running at a player, carried on past them: back to arm's length on the side they came from,
+// or to where the owner has them if that is nearer.
 const arm = 1.45
 function stopAt(m: Pose, p: Pose, c: Course) {
-  if (Math.abs(p.y - m.y) > 2 || Math.hypot(c.x - p.x, c.z - p.z) < arm) return
+  if (Math.abs(p.y - m.y) > 2) return
+  const least = Math.min(arm, Math.hypot(c.x - p.x, c.z - p.z))
   const wx = m.x - c.x,
     wz = m.z - c.z,
     way = wx * wx + wz * wz
   if (way < 1e-4) return
   const t = Math.max(0, Math.min(1, ((p.x - c.x) * wx + (p.z - c.z) * wz) / way))
   const off = Math.hypot(c.x + wx * t - p.x, c.z + wz * t - p.z)
-  if (off >= arm) return
-  const s = Math.max(0, t - Math.sqrt(arm * arm - off * off) / Math.sqrt(way))
+  if (off >= least) return
+  const s = Math.max(0, t - Math.sqrt(least * least - off * off) / Math.sqrt(way))
   m.x = c.x + wx * s
   m.z = c.z + wz * s
 }

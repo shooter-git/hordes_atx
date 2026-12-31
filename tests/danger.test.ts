@@ -262,9 +262,19 @@ test('one that waits comes nearer behind their back, and stands and stares when 
   go(2, yaw)
   assert.ok(far(m, { x, z }) < 0.1 && m.act === 'stare' && facing(m, p) > 0.9, `${far(m, { x, z })} ${m.act}`)
   assert.ok(at > 18 && !director['freed'].has(m))
-  // Nearer than that it calls.
-  for (let i = 0; i < 20 && !director['freed'].has(m); i++) go(0.5, yaw, { forward: 1 })
-  assert.ok(director['freed'].has(m) && far(m, p) > 10)
+  // Nearer than that it calls, whichever tick that happens on.
+  for (let i = 0; i < 100 && far(m, p) > 20; i++) go(0.1, yaw, { forward: 1 })
+  const near = { x: p.x, y: p.y, z: p.z }
+  for (let k = 0; k < 20; k++) {
+    Object.assign(p, near)
+    sim.relocate(m, sim.free(x, z, 0.4))
+    director['freed'].clear()
+    director['lurking'].add(m)
+    m.act = 'stare'
+    go(k / 60, yaw)
+    for (let i = 0; i < 90 && !director['freed'].has(m); i++) go(1 / 60, yaw, { forward: 1 })
+    assert.ok(director['freed'].has(m) && far(m, p) > 16, `${k} ticks later: ${director['freed'].has(m)}, ${far(m, p)} m`)
+  }
 })
 
 test('whoever sprints gets away from them, whatever they do, by day and by night', async () => {

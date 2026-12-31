@@ -20,6 +20,10 @@ export class Room {
   readonly snaps: string[] = []
   private readonly values = new Map<string, unknown>()
   private wire: { at: number; go: () => void }[] = []
+  constructor() {
+    // How the line does is judged by the clock, which goes with the ticks here.
+    performance.now = () => (this.now * 1000) / 60
+  }
 
   private post(from: string, to: string, kind: string, body: unknown) {
     const text = JSON.stringify(body ?? null)

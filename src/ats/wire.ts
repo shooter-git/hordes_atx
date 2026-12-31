@@ -126,6 +126,40 @@ export function unpackZombies(text: string): Record[] {
   return out
 }
 
+// Of one far off only what and where it is, and whether it is up: id, place from
+// the middle in steps of 2 cm, height in decimetres, and kind.
+const brief = 10
+export type Far = Pick<Zombie, 'x' | 'y' | 'z' | 'kind'> & { id: string; up: boolean }
+export function packFar(list: readonly Zombie[], { x, z }: { x: number; z: number }): string {
+  const view = new DataView(new ArrayBuffer(list.length * brief))
+  list.forEach((m, i) => {
+    const o = i * brief,
+      n = serial(m.id)
+    view.setUint16(o, n & 0xffff, true)
+    view.setUint8(o + 2, (n >> 16) & 0xff)
+    view.setUint8(o + 3, Math.max(0, kinds.indexOf(m.kind)) * 2 + +(m.hp > 0))
+    view.setInt16(o + 4, Math.round((m.x - x) * 50), true)
+    view.setInt16(o + 6, Math.round((m.z - z) * 50), true)
+    view.setInt16(o + 8, Math.round(m.y * 10), true)
+  })
+  return base64(new Uint8Array(view.buffer))
+}
+export function unpackFar(text: string, { x, z }: { x: number; z: number }): Far[] {
+  const bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0)),
+    view = new DataView(bytes.buffer),
+    out: Far[] = []
+  for (let o = 0; o + brief <= bytes.length; o += brief)
+    out.push({
+      id: 'e' + (view.getUint16(o, true) + view.getUint8(o + 2) * 0x10000),
+      kind: kinds[view.getUint8(o + 3) >> 1] ?? 'shambler',
+      up: !!(view.getUint8(o + 3) & 1),
+      x: x + view.getInt16(o + 4, true) / 50,
+      z: z + view.getInt16(o + 6, true) / 50,
+      y: view.getInt16(o + 8, true) / 10,
+    })
+  return out
+}
+
 /** Base64 of a byte array (the app's messages are JSON). */
 export function base64(bytes: Uint8Array) {
   let text = ''
