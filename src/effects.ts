@@ -418,11 +418,11 @@ export class Effects extends T.Group {
     this.shake = Math.max(this.shake, mine ? 0.6 : 0.6 / Math.max(1, dist(q, s.p) / 4))
     // A few uneven tongues of it, from white to orange.
     this.spray(mine ? 4 : 6, flames, (i) => {
-      const k = 4 + 11 * Math.random(), v = dir.clone().multiplyScalar(k).addScaledVector(side, wobble(3)).addScaledVector(over, wobble(3))
-      return { ...at.clone().addScaledVector(dir, 0.1 + 0.09 * i), vx: v.x, vy: v.y, vz: v.z, size: (mine ? 0.12 : 0.3) * (0.7 + 0.8 * Math.random()), grow: 4, life: 0.035 + 0.04 * Math.random(), look: look.smoke + (i % 3), mode: fire, drag: 6, roll: turn(), spin: wobble(4) }
+      const k = mine ? 4 + 11 * Math.random() : 1 + 6 * Math.random(), v = dir.clone().multiplyScalar(k).addScaledVector(side, wobble(3)).addScaledVector(over, wobble(3))
+      return { ...at.clone().addScaledVector(dir, mine ? 0.1 + 0.09 * i : 0.05 * i), vx: v.x, vy: v.y, vz: v.z, size: (mine ? 0.12 : 0.17) * (0.7 + 0.8 * Math.random()), grow: 4, life: 0.035 + 0.04 * Math.random(), look: look.smoke + (i % 3), mode: fire, drag: 6, roll: turn(), spin: wobble(4) }
     })
     // Ahead of the mouth and no wider than that, or it would lie over the shooter's hands.
-    this.puffs.emit(0xffb878, { ...at.clone().addScaledVector(dir, mine ? 0.7 : 0.3), size: mine ? 0.9 : 3, life: 0.07, look: look.glow, mode: glow, alpha: mine ? 0.3 : 0.5 })
+    this.puffs.emit(0xffb878, { ...at.clone().addScaledVector(dir, mine ? 0.7 : 0.3), size: mine ? 0.9 : 2, life: 0.07, look: look.glow, mode: glow, alpha: mine ? 0.3 : 0.5 })
     // A ring of smoke round the mouth, thrown wide of the line.
     this.spray(11, 0xd6d1c7, (i) => {
       const a = i * 0.571 + wobble(0.3), out = side.clone().multiplyScalar(Math.cos(a)).addScaledVector(over, Math.sin(a)), k = 3 + 1.6 * Math.random(), on = 4 * Math.random()
@@ -433,11 +433,12 @@ export class Effects extends T.Group {
     // Not for whoever fires: it would lie over their own hands from behind the eye.
     if (!mine) {
       this.puffs.emit(0xffe0b0, { ...end.clone().addScaledVector(back, reach * 0.45), vx: back.x, vy: back.y, vz: back.z, size: 0.6, streak: reach, life: 0.07, look: look.glow, mode: glow, r: 1.6, g: 1.6, b: 1.6 })
-      this.puffs.emit(0xffc478, { ...end.clone().addScaledVector(back, 0.3), size: 2.1, life: 0.08, look: look.star, mode: glow, roll: turn(), r: 2.4, g: 2.4, b: 2.4 })
+      this.puffs.emit(0xffc478, { ...end.clone().addScaledVector(back, 0.3), size: 1.3, life: 0.08, look: look.glow, mode: glow, r: 2.4, g: 2.4, b: 2.4 })
       this.puffs.emit(0xff9a48, { ...end.clone().addScaledVector(back, 0.8), size: 4, life: 0.14, look: look.glow, mode: glow, alpha: 0.55 })
-      this.spray(16, flames, (i) => {
-        const k = (9 + 34 * Math.random()) * Math.min(1, free * 1.3), v = back.clone().multiplyScalar(k).add(V(wobble(0.2) * k, wobble(0.2) * k, wobble(0.2) * k))
-        return { ...end.clone().addScaledVector(back, 0.1 + 0.05 * i), vx: v.x, vy: v.y, vz: v.z, size: 0.34 + 0.012 * k, grow: 2.6, life: 0.12 + 0.16 * Math.random(), look: look.smoke + (i % 3), mode: fire, drag: 7, roll: turn(), spin: wobble(3) }
+      // The slow ones stay at the open end, so that the flame hangs on to it.
+      this.spray(20, flames, (i) => {
+        const k = (1 + 40 * Math.random()) * Math.min(1, free * 1.3), v = back.clone().multiplyScalar(k).add(V(wobble(0.2) * k, wobble(0.2) * k, wobble(0.2) * k))
+        return { ...end.clone().addScaledVector(back, 0.1 + 0.03 * i), vx: v.x, vy: v.y, vz: v.z, size: 0.24 + 0.014 * k, grow: 2.6, life: 0.12 + 0.16 * Math.random(), look: look.smoke + (i % 3), mode: fire, drag: 7, roll: turn(), spin: wobble(3) }
       })
       this.sparks(end, 14, 24 * Math.min(1, free + 0.2), [0xffd890, 0xff9a40], 0.4, back)
     }
