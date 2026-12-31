@@ -117,6 +117,7 @@ Choose a numbered marker or a district name, then follow the bearing and distanc
 | Yellow diamond | Ammo cache. Grey while it fills up again. |
 | Yellow square | Supply crate. |
 | Orange triangle | Upgrade kit. |
+| Green triangle | Night vision goggles, once the power is gone and while you have none. |
 | Green ring | Charging pad. Grey without power. |
 | Blue **P** | Way into a garage, from 2× zoom. |
 | Red square | Fire alarm. |
@@ -138,7 +139,9 @@ Friends, vehicles, entrances, the paramotor and the balloon are marked too.
 - **Ammo caches.** There are 31, and each fills every gun you carry. None has rockets.
 - **Nothing left.** With every weapon empty, get 15 m clear of them and stand still for six seconds. You find one load in your pockets.
 - **Look for warmth.** [A thermal imager](#the-thermal-imager) shows the freshly turned in the dark and through smoke. Not the old ones.
-- **Night.** Your headlamp comes on by itself and reaches 46 m. Their eyes shine back at you.
+- **Night.** Your headlamp comes on by itself and reaches 46 m. Their eyes shine back at you, and they see the lamp: from up to 55 m while the street lights work, from up to 78 m once the power is gone, if it points their way. Two points far down the street are one that has seen you. Behind you the lamp gives nothing away. Put it out and walk aside, and they go to where it was. Run, and they stay on you. In a building it always burns. A quiet car's lights give you away the same way, and a friend's lamp draws them to all of you. With friends about the city is wider awake: each of them adds an eighth to how far a lamp is seen.
+- **Lamp out.** Your eyes get used to the dark in a few seconds, enough for shapes close by. Further down the street you see less than with the lamp. A shot spoils that.
+- **Night vision goggles.** They make the most of what light there is and carry a small lamp of their own that the infected cannot see. The picture is green, narrow and grainy, and it shows the cold ones too. You can shoot with them on. Street lamps, fire, a friend's lamp and your own shots blind them, so they are at their best once the power is gone. *Inside Dell Seton Medical Center, Red River and East 15th.*
 
 ## Rocket launcher and bazooka
 

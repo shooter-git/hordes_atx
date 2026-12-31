@@ -11,6 +11,9 @@ import { arms, thermite, thrown, type Player, type Shot, type Simulation } from 
 // take. Rounds faster than this cross the screen inside a frame.
 const visible = 120
 const dots = 48
+// Goggles tell a lamp by alpha (src/heatShade.ts). What only shows where a throw
+// goes is none: it brings the alpha under it down with it.
+const aid = { transparent: true, depthWrite: false, depthTest: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.SrcAlphaFactor } as const
 
 // The simulation throws from the eye. On screen the thrower's own item leaves
 // the hand, a little ahead, right and low, and joins its true path within a
@@ -54,12 +57,12 @@ export class Flight extends T.Group {
   // paving that sits a few centimetres above the terrain.
   private arc = new T.InstancedMesh(
     new T.SphereGeometry(1, 6, 4),
-    new T.MeshBasicMaterial({ color: 0xfff1d6, transparent: true, opacity: 0.8, depthWrite: false, depthTest: false }),
+    new T.MeshBasicMaterial({ color: 0xfff1d6, opacity: 0.8, ...aid }),
     dots
   )
   private mark = new T.Mesh(
     new T.RingGeometry(0.8, 1, 40),
-    new T.MeshBasicMaterial({ color: 0xffd38a, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, side: T.DoubleSide })
+    new T.MeshBasicMaterial({ color: 0xffd38a, opacity: 0.9, side: T.DoubleSide, ...aid })
   )
   // Where a bomb would land: a thin ring as wide as its blast is deadly.
   private near = this.mark.geometry
@@ -72,7 +75,8 @@ export class Flight extends T.Group {
     this.mark.rotation.x = -Math.PI / 2
     this.add(this.arc, this.mark)
   }
-  update(sim: Simulation, p: Player, camera: T.Camera, leaves?: Leaves) {
+  /** gain: how far goggles turn the light up. What is only there to aim by is no light: most of that is taken back, and enough left for it to show on a pale street. */
+  update(sim: Simulation, p: Player, camera: T.Camera, leaves?: Leaves, gain = 1) {
     const seen = new Set<string>()
     for (const s of sim.state.shots) {
       // Vehicle-mounted guns are not in the carried-weapon table.
@@ -100,7 +104,9 @@ export class Flight extends T.Group {
       }
     const drop = sim.predictDrop(p.id),
       path = drop?.path ?? sim.predictThrow(p.id)
-    ;(this.mark.material as T.MeshBasicMaterial).color.setHex(drop?.low ? 0xff4a34 : 0xffd38a)
+    const less = Math.min(1, 5 / gain)
+    ;(this.mark.material as T.MeshBasicMaterial).color.setHex(drop?.low ? 0xff4a34 : 0xffd38a).multiplyScalar(less)
+    ;(this.arc.material as T.MeshBasicMaterial).color.setHex(0xfff1d6).multiplyScalar(less)
     this.arc.visible = this.mark.visible = !!path
     if (!path) return
     this.mark.geometry = drop ? this.zone : this.near

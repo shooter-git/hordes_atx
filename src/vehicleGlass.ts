@@ -69,7 +69,12 @@ vec3 street(vec3 ray,vec3 wp,float blur){
   vec3 road=mix(vec3(.050,.053,.056),vec3(.115,.112,.105),smoothstep(-.7,-.05,ray.y));
   seen=mix(seen,road,smoothstep(.015-blur*.2,.06+blur*.4,-ray.y));
   seen*=1.-.90*roadNight;
-  seen+=vec3(.53,.32,.12)*roadNight*band*clear*(1.-openSky)*smoothstep(.64,.94,fract(angle*4.41));
+  float windows=roadNight;
+  #ifdef HEAT
+  // Painted light, which goggles would turn up (src/nightView.ts).
+  if(heatOn.x<0.)windows*=.1;
+  #endif
+  seen+=vec3(.53,.32,.12)*windows*band*clear*(1.-openSky)*smoothstep(.64,.94,fract(angle*4.41));
   return seen;
 }
 `

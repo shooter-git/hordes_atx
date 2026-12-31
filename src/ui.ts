@@ -12,6 +12,8 @@ import { $, bound, cfg, choose, defaults, key, keyIf, learn, persist, qualityNam
 import { handheld } from './device'
 import { horns } from './horns'
 import { hurt } from './hurt'
+import { outageHour } from './gridPower'
+import { afterDark, goggles, offered } from './lamp'
 import { epitaph } from './epitaph'
 import { Goals, outside, supply, wayTo, wording, type Device } from './goals'
 import { breachWords, crowded, crowdWords, herdOf, herdWords, last as lastFew, lastRounds, noMore, noRounds, nothingLeft } from './placeWords'
@@ -526,6 +528,8 @@ const actions: Record<string, string> = {
   shove: 'Shove',
   turn: 'Turn around',
   horn: 'Horn',
+  lamp: 'Headlamp on or off',
+  goggles: 'Night vision goggles',
   arm: 'Next kit',
   status: 'Show everything',
   talk: 'Talk to friends',
@@ -595,7 +599,9 @@ export function map(sim: Simulation, p: Player, everyone = sim.state.zombies) {
   const dot = (o: Pos, color: string, r: number) => glyph(o.x, o.z, 'circle', color, r)
   const doors = new Map(sim.access.map((a) => [a.id, a.door])),
     home = goals.district(sim, p)
-  const sounding = new Set((s.lures ?? []).map((l) => l.id))
+  const sounding = new Set((s.lures ?? []).map((l) => l.id)),
+    // Once the power is gone, for whoever has none: where they were told of them.
+    pair = !p.goggles && s.hours >= (s.outage ?? outageHour) ? doors.get(sim.crewCase?.inside ?? '') : undefined
   goals.teacher.charted = true
   glance(sim, p)
   const known = infected(sim, p, doors, everyone),
@@ -616,6 +622,7 @@ export function map(sim: Simulation, p: Player, everyone = sim.state.zombies) {
       .filter((a) => kitNames.includes(a.name))
       .map((a) => glyph(a.x, a.z, marks.kit.shape, marks.kit.color, 30))
       .join('') +
+    (pair ? glyph(pair.x, pair.z, marks.goggles.shape, marks.goggles.color, 36) : '') +
     sim.chargers
       .map((a) => glyph(a.x, a.z, marks.pad.shape, sim.powered(a) ? marks.pad.color : spent, 22))
       .join('') +
@@ -691,6 +698,7 @@ export function map(sim: Simulation, p: Player, everyone = sim.state.zombies) {
           s.vehicles.some((a) => a.bag && a.hp > 0) && 'balloon',
           s.pickups.some((a) => a.name === ammoCrate) && 'crate',
           s.pickups.some((a) => kitNames.includes(a.name)) && 'kit',
+          pair && 'goggles',
           sounding.size && 'sounding',
           target && 'waypoint',
         ])
@@ -1107,6 +1115,7 @@ const marks: Record<string, { label: string; shape: Shape; color: string }> = {
   cache: { label: 'Ammo cache', shape: 'diamond', color: '#d9c25a' },
   pad: { label: 'Charging pad', shape: 'ring', color: '#6fe39a' },
   kit: { label: 'Upgrade kit', shape: 'triangle', color: '#ff8a3d' },
+  goggles: { label: goggles, shape: 'triangle', color: '#8be04e' },
   alarm: { label: 'Fire alarm', shape: 'square', color: '#ff3b3b' },
   bells: { label: 'Church bells', shape: 'diamond', color: '#c9b2ff' },
   sounding: { label: 'Sounding', shape: 'ring', color: '#ffffff' },
@@ -1183,6 +1192,7 @@ function legend(on: Set<unknown>) {
     some('herd') +
     item(marks.cache) +
     some('kit') +
+    some('goggles') +
     some('crate') +
     item(marks.entrance) +
     item(marks.vehicle) +
@@ -1389,6 +1399,14 @@ function pipper(sim: Simulation, p: Player, camera: Camera, zoomed: boolean, ass
   sight.hidden = !shown
 }
 let crossWide = 1
+// How long the goggles have shown little but light; below 0 once it was said.
+let dazed: { of?: Simulation; for: number } = { for: 0 }
+/** A press on the lamp in a room, where it always burns. */
+export function indoors(p: Player) {
+  if (telling > 0 || !(p.hp > 0)) return
+  info = 1.6
+  html('notice', 'Indoors the lamp stays on')
+}
 export function hud(
   sim: Simulation,
   p: Player,
@@ -1396,7 +1414,8 @@ export function hud(
   camera: Camera,
   events: Sfx[],
   dt: number,
-  focus: CameraFocus
+  focus: CameraFocus,
+  light = { gloom: 0, washed: false }
 ) {
   const s = sim.state,
     item = p.gear[p.slot],
@@ -1409,7 +1428,13 @@ export function hud(
   const full = !cfg.quiet || input.status,
     shown = quiet.step(p, dt, !!target)
   goals.teacher.turned ||= !!cfg.learnt.turn
-  goals.step(sim, p, events, dt, !free(), telling > 0)
+  // What the one button for a light does now: nothing by day, but for whoever
+  // would be left with a lamp they put out, or behind the goggles.
+  const does = p.hp > 0 && (light.gloom > 0.25 || p.unlit || p.goggles === 'down') ? offered(p) : undefined
+  goals.step(sim, p, events, dt, !free(), telling > 0, input.touch ? { out: does === 'out', down: does === 'down' } : {})
+  const green = p.hp > 0 && p.goggles === 'down'
+  $('hud').classList.toggle('goggled', green)
+  $('hud').classList.toggle('softly', green && afterDark(s.hours))
   goals.teacher.looked ||= input.status
   still(full, shown, s)
   // A kit in the hands is about to be fitted.
@@ -1482,6 +1507,12 @@ export function hud(
     if (trigger.textContent !== fires) trigger.textContent = fires
     const horn = String(!!ride && ride.hp > 0 && !!horns[ride.name])
     if (panel.dataset.horn !== horn) panel.dataset.horn = horn
+    const lamp = panel.querySelector<HTMLElement>('.lamp')
+    if (lamp) {
+      const label = does === 'out' ? 'Lamp out' : does === 'down' ? 'Goggles' : 'Lamp'
+      lamp.hidden = !does
+      if (lamp.textContent !== label) lamp.textContent = label
+    }
     const several = String(!!ride && openCraft(ride) && wingModes(ride).length > 1)
     if (panel.dataset.kits !== several) panel.dataset.kits = several
     const button = panel.querySelector('.aim')
@@ -1513,6 +1544,20 @@ export function hud(
   if (note) {
     info = 3.5
     html('notice', note.name.slice(5))
+  }
+  // The lamp put out or lit, unless they are being told of what is coming.
+  const switched = events.find((e) => e.id === p.id && e.type === 'reload' && (e.name === 'Lamp out' || e.name === 'Lamp on'))
+  if (switched && telling <= 0) {
+    info = 1.2
+    html('notice', switched.name)
+  }
+  // Once in a run, for whoever goes on looking at nothing but light.
+  if (dazed.of !== sim) dazed = { of: sim, for: 0 }
+  dazed.for = dazed.for < 0 ? -1 : light.washed ? dazed.for + dt : 0
+  if (dazed.for > 2 && free()) {
+    dazed.for = -1
+    info = 4
+    html('notice', 'Too bright for the goggles. Raise them.')
   }
   rounds(sim, p)
   // Loose rounds, unless there is something more to say; and the last resort
@@ -1812,6 +1857,8 @@ export function hud(
     else if (!loose || dist(a, p) < dist(loose, p)) loose = a
   }
   if (loose) mark(loose, box, 9, 0.6)
+  const pair = sim.crewCase
+  if (pair && !p.goggles && p.inside === pair.inside) mark(pair, goggles, 14, 1.1)
   // Caches are resupply points, so they are signposted from further away.
   for (const a of s.caches ?? [])
     if (p.inside === a.inside && lootVisible(a.y) && !p.vehicle && a !== supplies?.at)

@@ -50,6 +50,7 @@ What it has of glass or light hangs under it as `<part>/clear` and `<part>/glow`
 | `latch` | the opening lever on a double-barrel |
 | `lever`, `hammer`, `trigger` | the pin each turns on, with its `axis` |
 | `button` | the thermal imager's button; `axis` is its way out |
+| `hinge` | the night vision goggles turn up about it; `axis` lies along its pins |
 
 ## What a corner carries
 
@@ -105,6 +106,7 @@ leaves the weapons as they are. `src/arsenal.ts` opens both.
 | `aircraft.py` | the Grackle, the paramotor, their propellers, the M249 and everything fitted to either |
 | `places.py` | the ammunition crate, the mariachi speaker, the charging pad and the building entrance, which hangs on a wall |
 | `imager.py` | the thermal imager, the only one of these that is held |
+| `goggles.py` | the night vision goggles as they are worn, and the open case they are found in |
 | `shapes.py` | parts that several of them share |
 
 The origins are where the game hangs them: `src/grackle.ts`, `src/wingModel.ts` and the table `aboard` in
@@ -133,6 +135,27 @@ battery is flat. It never shows anybody, so nobody can watch it from the hip. On
 was baked with. Raised, the screen fills the middle 56 per cent of the view's height, and the thermal picture takes over
 from there. The strap before the knuckles leaves room for both gloves. `tests/imager.test.ts` holds it to that.
 [The thermal cameras](thermal.md) has the picture itself, the battery and the places.
+
+## The night vision goggles
+
+The part `tubes` is the pair on somebody's head: its origin lies midway between the eyes, and it turns up about the
+pivot `hinge`. `Visor` in `src/survivors.ts` hangs it on the head bone, 120 degrees up or 0 down, as one mesh: the full
+one within 7 m, the light one from there to 45 m. The two pins sit on either side of the headlamp's case, so the lamp
+shines out between the arms whichever way the goggles are turned. The faces of the six stand up to 26 mm ahead of their
+eyes, and the cups begin at 28. Whoever has them down aims without bending the neck to the stock, or the rear sight of
+a rifle aimed up would go through a lens. On the two who wear caps the hinge goes through the peak.
+
+The part `case` stands on the floor of the hospital's lobby (`gogglesCase()` in `src/kitArt.ts`), its front to +z, with a
+second pair in the foam because it never runs out. The pale foam and the tape are there to be found by: the case is
+black, and so is the skirting behind it. The two parts would shade each other, so the pair is baked by itself as
+`Night vision goggles+tubes`, and `add.mjs` makes it a part of the other.
+
+    blender -b --factory-startup -P pipeline/arsenal/build.py -- <raw> goggles
+    node pipeline/arsenal/pack.mjs <raw>/gear new.bin
+    node pipeline/arsenal/add.mjs new.bin public/models/arsenal/gear.bin
+
+Name the file in the last line, or it goes to the weapons. The wearer sees no tubes of their own, only the left hand that
+goes up to turn them (`src/brow.ts`). `tests/goggles.test.ts` holds the cups to every face and the hand to its half second.
 
 ## The ammunition cache
 

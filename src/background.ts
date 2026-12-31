@@ -43,6 +43,11 @@ export class Background {
   invalidate() {
     this.last = this.drawn = ''
   }
+  /** Gives a phone back what the street is kept in, for as long as it is not used. */
+  rest() {
+    this.invalidate()
+    this.image.setSize(1, 1)
+  }
   // The stationary street cache and the high-quality shadow path are
   // mutually exclusive. Release the old targets before allocating the next set.
   selectTargets(shadows: boolean, shadow: T.DirectionalLightShadow) {

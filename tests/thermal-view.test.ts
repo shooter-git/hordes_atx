@@ -24,13 +24,22 @@ test('every built-in material gets a temperature, once, behind one switch that a
 
 test('every shader of our own says how warm it is, or is not drawn for a thermal camera', () => {
   // The first three are out of its picture (`sense` in src/render.ts), no eyes
-  // shine without a lamp, and the last only puts a picture on the screen.
-  const without = new Set(['rain.ts', 'friendLamps.ts', 'contact.ts', 'eyeshine.ts', 'background.ts'])
+  // shine without a lamp, and the last two only put a picture on the screen.
+  const without = new Set(['rain.ts', 'friendLamps.ts', 'contact.ts', 'eyeshine.ts', 'background.ts', 'nightView.ts'])
   for (const name of readdirSync('src').filter((f) => f.endsWith('.ts'))) {
     const code = readFileSync('src/' + name, 'utf8')
     if (/new T\.ShaderMaterial\(/.test(code) && !without.has(name) && name !== 'thermalView.ts')
       assert.ok(code.includes('heatOn.x>0.') && code.includes('heatUniforms'), name)
   }
+})
+
+test('back from another picture, the shadows are asked for before the street is culled for them', () => {
+  // Afterwards, a phone's kept shadows had only what stood in view, until one had walked eight metres.
+  const code = readFileSync('src/render.ts', 'utf8'),
+    prepare = code.slice(code.indexOf('private prepareScene()'), code.indexOf('  render() {')),
+    present = code.slice(code.indexOf('private present('), code.indexOf('private seeing('))
+  assert.ok(prepare.indexOf('this.sun.shadow.needsUpdate = true') > 0 && prepare.indexOf('this.sun.shadow.needsUpdate = true') < prepare.indexOf('this.streetShadow.prepare('))
+  assert.ok(present.includes('this.night.release()') && !present.includes('shadow.needsUpdate'))
 })
 
 test('the city holds the heat of the day in the evening and none of it before dawn', () => {

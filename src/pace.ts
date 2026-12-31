@@ -329,6 +329,10 @@ export class Pacing {
   private eased() {
     return share(this.s.tick / minute + (this.s.truce ? -late : table.early.by * share(this.pace.power, table.early.power)), table.ease)
   }
+  /** How far that has come, for what else begins gently (`lampsSeen` in src/sim.ts). */
+  get ease() {
+    return this.eased()
+  }
   /** How well they do, from 0 to 1: what presses them harder goes by it. */
   private keen() {
     return this.eased() * share(this.pace.power, table.keen)

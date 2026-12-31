@@ -16,6 +16,28 @@ test('rounds from the mounted gun pass through the projectile renderer', () => {
   assert.equal(flight.children.length, 2)
 })
 
+test('what is only there to aim by shows in the goggles and is no lamp to them', () => {
+  const path = Array.from({ length: 40 }, (_, i) => ({ x: 0, y: 2, z: -i / 2 })),
+    p = { id: 'p', inside: '' } as unknown as Player,
+    looks = (gain: number | undefined, drop?: object) => {
+      const flight = new Flight()
+      flight.update({ state: { shots: [] }, predictThrow: () => path, predictDrop: () => drop } as unknown as Simulation, p, new T.PerspectiveCamera(), undefined, gain)
+      return flight.children.map((o) => (o as T.Mesh).material as T.MeshBasicMaterial)
+    }
+  // The arc and the ring where it lands, and the ring of a bomb, too low or not.
+  for (const drop of [undefined, { path, low: false }, { path, low: true }]) {
+    const plain = looks(undefined, drop),
+      green = looks(16, drop)
+    for (const [i, m] of plain.entries()) {
+      const more = (green[i].color.g * 16) / m.color.g
+      assert.ok(more > 3 && more < 6, String(more))
+      // It lowers the alpha a lamp is told by, whatever it is drawn over.
+      assert.deepEqual([m.blending, m.blendSrcAlpha, m.blendDstAlpha], [T.CustomBlending, T.ZeroFactor, T.SrcAlphaFactor])
+      assert.ok(m.opacity <= 0.92)
+    }
+  }
+})
+
 test('a thrown item leaves the hand and is on its true path a fifth of a second later', () => {
   const camera = new T.PerspectiveCamera(), at = new T.Vector3(), p = { id: 'p', inside: '' } as unknown as Player
   const shot = (age: number, owner = 'p') => ({ id: 's', owner, name: 'Molotov', x: 1, y: 2, z: -3, vx: 0, vy: 0, vz: -15, age, inside: '' }) as unknown as Shot

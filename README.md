@@ -103,7 +103,7 @@ Up to four share a run. Ride in one car and shoot out of its windows. Turn on vo
 1. **Pick a class and press New game.** Look around before you shoot. At first nobody turns on you for standing still, and the game shows you the controls as you need them.
 2. **Shove, turn, run.** **V** pushes back whoever is at arm's length, even in the middle of a reload. **T** turns you right around. **Shift** gets you out of there.
 3. **Count your rounds.** Yellow diamonds on the map are ammo caches. With nothing left at all, get clear and stand still for six seconds. You will find one load in your pockets.
-4. **Be ready for the dark.** Your headlamp comes on by itself. After dark they are faster and they hear further.
+4. **Be ready for the dark.** Your headlamp comes on by itself, and after dark they can see it. **G** puts it out. They are faster at night and they hear further.
 5. **Get inside, or get up.** An orange canopy marks a building you can enter. At the far end is the way up to the roof.
 6. **Pick a district.** Open the map, choose one, and follow the bearing and distance on your screen. When the whole city is clear, hold it.
 
@@ -128,6 +128,8 @@ Died on your own? **Last checkpoint** takes you back to a quiet moment a little 
 | Zoom while aiming | Wheel or + / − | D-pad up / down |
 | Turn right around | T | B |
 | Horn, while driving (hold) | H | B |
+| Headlamp on or off | G | D-pad up |
+| Night vision goggles, once found | N | D-pad right, or up in a vehicle |
 | Switch vehicle weapon or kit | X | D-pad right |
 | Talk to friends, with voice chat on (hold) | B | D-pad down |
 | Map / pause | M / Escape | View / Start |
@@ -146,6 +148,7 @@ Playing on a touch screen? See [On your phone](#on-your-phone). The [paramotor a
 - **Move and look:** left stick to move, swipe to look. Push the stick fully to run, double-tap the view to turn right around.
 - **Fight:** hold **Fire** and slide it to turn. **Shove** appears when one of them is close.
 - **Gear:** **Swap**, or tap the weapon panel. In a vehicle, the panel switches its weapons and kits.
+- **After dark:** one button for your light. It says what it does: **Lamp out**, **Lamp**, and **Goggles** once you have found some.
 - **Drive:** the stick steers. **Brake** and **Horn** have buttons of their own.
 - **See more:** **Settings → Interface → Full** keeps health, ammo and the rest on the screen.
 
