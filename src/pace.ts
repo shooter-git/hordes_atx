@@ -5,7 +5,8 @@
 // made of infected who already stood somewhere out of sight, so the streets
 // round about empty before it comes and the count only falls because someone
 // made it fall. The rare creatures are brought within reach the same way, one
-// at a time.
+// at a time. Nobody is ever taken from where a player could see it, nor put down
+// where one could (`hid`): whatever comes into view has walked there.
 //
 // Only the machine that keeps the run does any of this; friends see the bodies.
 // It has random numbers of its own, so nothing else in the city changes with
@@ -19,13 +20,14 @@ import { dress } from './clothes'
 import { begin as strike, makeBeast } from './creatures/beast'
 import { addCues } from './creatures/cues'
 import { heart } from './creatures/broodMind'
+import { on as hold } from './creatures/spireMind'
 import { minds } from './creatures/minds'
 import { distracted } from './hunting'
 import { dull, dullness, gaze, heed, held, mercy, minding, passing, spared, wary } from './instinct'
 import { destitute } from './scavenge'
 import { compass } from './placeWords'
 import { seeds } from './attacks'
-import type { Kind, Player, Pos, Simulation, State, Vehicle, Zombie } from './sim'
+import type { Access, Kind, Player, Pos, Simulation, State, Vehicle, Zombie } from './sim'
 import { Ground, Way } from './ways'
 import type { World } from './world'
 
@@ -181,6 +183,20 @@ addCues({
 const walkers = new Set<Kind>(['shambler', 'runner', 'heavy'])
 const rares = new Set<Kind>(['spire', 'howler', 'gorger', 'brood'])
 const eyes = 1.62
+// As far as one of them is drawn on anybody's screen: the best picture there is (src/horde.ts).
+const drawn = 780
+// Nobody is taken away from nearer to a player than this, seen or not.
+const keep = 45
+// How tall they stand, where that is not as tall as anybody.
+const tall: Partial<Record<Kind, number>> = { crawler: 0.7, heavy: 2.2, spire: 2.2, howler: 2, gorger: 5 }
+// What of a body is looked for: how high up it, as a share, and how far to the side.
+const parts = [[1, 0], [0.75, 0.4], [0.75, -0.4], [0.2, 0]]
+// How far ahead of this page a friend's own can be, in seconds.
+const sooner = 0.35
+// How far behind a window or a door they start, in the dark of the room, and how
+// far before it they are on their own again, if there is room there.
+const deep = 1.1,
+  outside = 0.75
 
 export class Pacing {
   private readonly ground: Ground
@@ -198,14 +214,17 @@ export class Pacing {
   private spots: Spot[] = []
   private ghost?: { spot: Spot; body: Zombie; steps: number; best: number; ahead?: { going: number; sight: number[] } }
   private bad: Flat[] = []
-  // Whether the places are ones that could be seen, had anyone looked round.
-  private open = false
-  private queue: { m: Zombie; at: Pos; i: number; open?: boolean; after?: (m: Zombie) => void }[] = []
+  private queue: { m: Zombie; at: Pos; i: number; after?: (m: Zombie) => void }[] = []
   private mob: Zombie[] = []
   private herdlings: Zombie[] = []
   private hidden = new WeakMap<Zombie, boolean>()
   private stood = new WeakMap<Zombie, { x: number; z: number; tick: number }>()
   private door?: Door & { since: number; give: boolean; out?: Zombie[]; first: Zombie[] }
+  // Those on their way out through a window or a door.
+  private through: Through[] = []
+  private hung = new WeakMap<Zombie, number>()
+  // How fast each player goes, and which way.
+  private going = new Map<string, Flat & { u: number; v: number }>()
   // How many of a crowd could not be put where they were to come from.
   private late = 0
   // How far off one of a crowd is left behind.
@@ -253,14 +272,32 @@ export class Pacing {
           zs = r.p.map((a) => a[1])
         return { r, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }
       })
-    // Kept while they hung through a shop window: out of the wall with them.
-    for (const m of s.zombies) if (m.climb > 0 && m.hp > 0 && !m.inside && !m.roof && !m.pile && sim.blocked(m.x, m.z, 0.1)) Object.assign(m, sim.free(m.x, m.z, 0.5))
     const ids = new Set([...pace.mob, ...(pace.herd?.ids ?? [])])
     if (!ids.size) return
     const by = new Map(s.zombies.filter((m) => ids.has(m.id)).map((m) => [m.id, m]))
     const find = (list: string[]) => list.map((id) => by.get(id)).filter((m) => m && m.hp > 0) as Zombie[]
     this.mob = find(pace.mob)
     this.herdlings = find(pace.herd?.ids ?? [])
+  }
+
+  // Kept while they were in a shop window, or on their way out of one: out they come.
+  // They are known by where they stand, as the lift of their step is over at once.
+  private resumed = false
+  private resume() {
+    this.resumed = true
+    const { sim, s } = this,
+      near = (m: Zombie, a: Flat) => Math.abs(a.x - m.x) < 7 && Math.abs(a.z - m.z) < 7
+    for (const m of s.zombies) {
+      if (m.hp <= 0 || m.inside || m.roof || m.pile || m.wall || !sim.blocked(m.x, m.z, 0.1)) continue
+      const doors: Mouth[] = [...this.fronts.filter((f) => near(m, f)).map((f) => mouthOf(before(f, sim), f.to, 1.4, f.sill)), ...sim.access.filter((a) => near(m, a.door)).flatMap((a) => this.doorOf(a) ?? [])],
+        off = (d: Mouth) => {
+          const { back, side } = placed(m, d)
+          return back > 0 && back < d.wall + deep + 0.5 ? Math.abs(side) : Infinity
+        },
+        door = doors.sort((a, b) => off(a) - off(b))[0]
+      if (door && off(door) < 4) this.comeOut(m, door)
+      else if (m.climb > 0) Object.assign(m, sim.free(m.x, m.z, 0.5))
+    }
   }
 
   private get s(): State {
@@ -341,11 +378,13 @@ export class Pacing {
       pace = this.pace,
       tick = s.tick
     this.feel(players)
+    if (!this.resumed) this.resume()
+    if (this.through.length) this.emerge(players)
     this.march(players)
     this.pass(players)
     if (this.staring.length || this.turning.length) this.waver()
     if (this.leaving.length && tick > this.gone) this.leave()
-    if (this.queue.length) this.move(players)
+    if (this.queue.length) this.move()
     this.led = undefined
     if (pace.guest?.out) this.lead(players)
     if (pace.guest && !this.led && pace.phase !== 'fade') this.stir(players)
@@ -396,11 +435,26 @@ export class Pacing {
     delete pace.due
     return true
   }
+  /** Places about there where nobody can see them come in. None if it lies open to somebody: then it is tried again soon. */
+  covert(x: number, z: number) {
+    const out: Pos[] = []
+    for (let k = 0; k < 36 && (out.length || k < 12); k++) {
+      const at = this.sim.free(x + this.random() * 16, z + this.random() * 16)
+      if (this.hid(at)) out.push(at)
+    }
+    if (!out.length) this.pace.due = this.s.tick - 6 * minute + 5 * second
+    return out
+  }
 
   // ---- How the players are doing ----
   private feel(players: Player[]) {
     const { heat } = this.pace
     for (const p of players) {
+      const from = this.going.get(p.id) ?? { x: p.x, z: p.z },
+        u = (p.x - from.x) * second,
+        v = (p.z - from.z) * second
+      // Put somewhere else, they went nowhere.
+      this.going.set(p.id, Math.hypot(u, v) < 90 ? { x: p.x, z: p.z, u, v } : { x: p.x, z: p.z, u: 0, v: 0 })
       const was = this.was.get(p.id) ?? { hp: p.hp, kills: p.kills, held: false, lately: 0 },
         damage = Math.max(0, was.hp - p.hp),
         lately = was.lately * (1 - 1 / 45) + damage,
@@ -892,15 +946,58 @@ export class Pacing {
   // in between, so a house in the way is found at once; what is too thin for steps
   // that long hides nobody.
   private clear(p: Pos, at: Pos) {
-    const from = { x: p.x, y: p.y + eyes, z: p.z },
-      dx = at.x - p.x,
-      dy = at.y + 1.4 - from.y,
-      dz = at.z - p.z,
+    return this.line({ x: p.x, y: p.y + eyes, z: p.z }, at.x, at.y + 1.4, at.z)
+  }
+  private line(from: Pos, x: number, y: number, z: number, roof?: string) {
+    const dx = x - from.x,
+      dy = y - from.y,
+      dz = z - from.z,
       d = Math.hypot(dx, dz),
       n = Math.ceil(d / (d < 45 ? 1.5 : d < 120 ? 3 : 4.5))
     for (const first of [4, 8, 2, 6, 1, 3, 5, 7])
-      for (let i = first; i < n; i += 8) if (this.sim.solid(p.x + (dx * i) / n, from.y + (dy * i) / n, p.z + (dz * i) / n, from)) return false
+      for (let i = first; i < n; i += 8) if (this.sim.solid(from.x + (dx * i) / n, from.y + (dy * i) / n, from.z + (dz * i) / n, from, roof)) return false
     return true
+  }
+  /**
+   * Whether nobody at all can see one of them there: from no player's eyes, wherever
+   * they look and through whatever sight, as far off as it is drawn on any screen,
+   * nor from where those eyes will be in a moment, as a friend's own page is ahead
+   * of this one. Its head, either shoulder and its shins are looked for, and what is
+   * in doubt counts as seen. Only where this holds is one taken away or put down.
+   */
+  private hid(at: Pos, kind: Kind = 'shambler') {
+    const h = tall[kind] ?? 1.85,
+      { sim } = this
+    for (const p of Object.values(this.s.players)) {
+      const from = sim.eyes(p),
+        d = dist(from, at)
+      if (d > drawn) continue
+      if (d < 6) return false
+      const u = (at.z - from.z) / d,
+        v = (from.x - at.x) / d,
+        on = this.going.get(p.id),
+        ahead = on && Math.hypot(on.u, on.v) > 1 ? { x: from.x + on.u * sooner, y: from.y, z: from.z + on.v * sooner } : undefined
+      for (const [up, side] of parts) {
+        const x = at.x + u * side,
+          y = at.y + h * up,
+          z = at.z + v * side
+        // Behind a wall, in the dark of a room: from nowhere.
+        if (sim.solid(x, y, z, from, p.roof)) continue
+        if (this.line(from, x, y, z, p.roof) || (ahead && this.line(ahead, x, y, z, p.roof))) return false
+      }
+    }
+    return true
+  }
+  /** Whether this one can be taken away with nobody to miss it. */
+  private mayGo(m: Zombie, near = keep) {
+    return Object.values(this.s.players).every((p) => dist(p, m) > near) && this.hid(m, m.kind)
+  }
+  /** This one if it can go, or another of those gathered who can. */
+  private taken(m: Zombie | undefined, runners: number) {
+    for (let k = 0; k < 4; k++) {
+      if (m && m.hp > 0 && !m.alert && this.mayGo(m)) return m
+      m = this.draw(1, runners)[0]
+    }
   }
 
   // ---- Making up a crowd ----
@@ -952,7 +1049,7 @@ export class Pacing {
     }
     // Runners are few, so room is kept for them.
     if (m.kind !== 'runner' && this.band.reduce((n, o) => n + (o.kind === 'runner' ? 0 : 1), 0) >= want * (0.62 - 0.27 * this.keen())) return
-    if (this.idle(m) && !this.band.includes(m) && !this.seen(m, players)) this.band.push(m)
+    if (this.idle(m) && !this.band.includes(m) && !players.some((q) => dist(q, m) < 62) && !this.seen(m, players, drawn)) this.band.push(m)
   }
   private idle(m: Zombie) {
     return m.hp > 0 && !m.inside && !m.roof && !m.alert && !m.trek && !m.pile && !m.burn && walkers.has(m.kind) && !this.mob.includes(m) && !this.herdlings.includes(m)
@@ -983,7 +1080,7 @@ export class Pacing {
 
   // ---- Where it comes from ----
   // Out of sight, with a way on foot that a body has actually walked.
-  private scout(p: Player, players: Player[], want: number, [near, far]: number[], behind = false, open = false, ahead?: Cut) {
+  private scout(p: Player, players: Player[], want: number, [near, far]: number[], behind = false, ahead?: Cut) {
     const way = this.way
     if (!way || this.spots.length >= want) return
     if (this.ghost) return this.walk(way, p)
@@ -1005,7 +1102,7 @@ export class Pacing {
         best = c
       }
     }
-    if (!best || (this.seen(best, players) && !(open && this.away(best, players)))) return
+    if (!best || !this.hid(best)) return
     this.ghost = { spot: best, steps: 0, best: best.walk, body: this.spirit(best), ahead: ahead && { going: going!, sight: ahead.sight } }
   }
   private spirit({ x, y, z }: Pos): Zombie {
@@ -1039,11 +1136,6 @@ export class Pacing {
       }
     }
   }
-  // Far off and behind everybody's back. In the middle of a bridge or a lawn nothing
-  // else is out of sight.
-  private away(at: Pos, players: Player[]) {
-    return players.every((p) => dist(p, at) > table.mob.open[0] && Math.cos(bearing(p, at) - p.yaw) < -0.3)
-  }
   private drop(spot: Flat) {
     this.bad.push(spot)
     if (this.bad.length > 30) this.bad.shift()
@@ -1061,14 +1153,16 @@ export class Pacing {
     return q
   }
   // One a tick at most, each looked at once more as it goes.
-  private move(players: Player[]) {
+  private move() {
     const job = this.queue.shift()
     if (!job) return
-    const to = this.stand(job.at, job.i)
-    let m: Zombie | undefined = job.m
-    if (m.hp <= 0 || m.alert || (dist(m, to) > 1 && this.seen(m, players, 200))) m = this.draw(1, 0.3)[0]
+    let { i } = job,
+      to = this.stand(job.at, i)
+    const m = job.m.hp > 0 && !job.m.alert && dist(job.m, to) < 1 ? job.m : this.taken(job.m, 0.3)
     if (!m) return
-    if (this.seen(to, players) && !(job.open && this.away(to, players))) {
+    // Closer in where the outermost would be seen.
+    while (i && !this.hid(to, m.kind)) to = this.stand(job.at, (i >>= 1))
+    if (!this.hid(to, m.kind)) {
       // They have come round the corner: the rest find another way in.
       this.band.push(m)
       if (job.after) this.late++
@@ -1078,10 +1172,10 @@ export class Pacing {
     dress(m, [...this.mob, ...this.herdlings])
     job.after?.(m)
   }
-  private send(list: Zombie[], at: readonly Spot[], p: Player, open = false) {
+  private send(list: Zombie[], at: readonly Spot[], p: Player) {
     this.leash = Math.max(85, ...at.map((a) => dist(a, p) + 25))
     list.forEach((m, i) => {
-      this.queue.push({ m, at: at[i % at.length], i: Math.floor(i / at.length), open, after: (o) => this.join(o, p) })
+      this.queue.push({ m, at: at[i % at.length], i: Math.floor(i / at.length), after: (o) => this.join(o, p) })
     })
   }
   // `sent`: it knows already what it is coming for, and doesn't stop as it comes
@@ -1223,8 +1317,9 @@ export class Pacing {
         if (!was || dist(was, m) > 1.2) this.stood.set(m, { x: m.x, z: m.z, tick })
         else if (own && !seen && d > 16 && way && tick - was.tick > 150) {
           // Held up where nobody can see: a little further along.
-          const to = way.next(m, 3)
-          if (to && !(d > 125 && this.seen(m, players)) && !this.seen(to, players)) this.sim.relocate(m, this.stand(to, 0))
+          const next = way.next(m, 3),
+            to = next && this.stand(next, 0)
+          if (to && this.mayGo(m, 16) && this.hid(to, m.kind)) this.sim.relocate(m, to)
           this.stood.set(m, { x: m.x, z: m.z, tick })
         }
         const walk = way?.from(m) ?? Infinity
@@ -1388,7 +1483,7 @@ export class Pacing {
     const sides = Math.min(3, (pace.peaks % 3 === 2 ? 3 : pace.peaks % 2 ? 2 : 1) + (this.keen() > 0.3 ? 1 : 0))
     // On open ground nowhere close is out of sight, so it looks further and further off.
     const [near, far] = table.mob.reach
-    if (pace.plan !== 'rare') this.scout(p, players, sides, this.open ? table.mob.open : [near, Math.min(140, far + Math.max(0, 5 - left / second) * 8)], false, this.open)
+    if (pace.plan !== 'rare') this.scout(p, players, sides, [near, Math.min(140, far + Math.max(0, 5 - left / second) * 8)])
     if (left > 0) return
     // Enough on them already: that is the peak.
     if (this.hottest() > 0.95 || this.around > table.mob.crowded) return this.peak(0)
@@ -1403,22 +1498,22 @@ export class Pacing {
     }
     if (!this.spots.length) {
       if (left > -5 * second) return
-      // Nowhere at all to come from unseen: those standing about in plain view
-      // turn round instead, all of them at once.
-      const about = this.open ? [] : this.muster(p, this.size() - this.hunters)
+      // Nowhere at all to come from unseen, on a lawn or in the middle of a bridge:
+      // those standing about in plain view turn round instead, all of them at once,
+      // and where they are few those further off as well.
+      const n = this.size() - this.hunters,
+        near = this.muster(p, n, 82),
+        about = near.length > 5 ? near : this.muster(p, n, table.mob.open[1])
       if (about.length > 5) {
         const [m] = about
         this.sim.arena.cue('crowd-cry', { x: m.x, y: m.y + 1.5, z: m.z, id: 'crowd' })
-        this.leash = 110
+        this.leash = 175
         for (const m of about) this.join(m, p, false)
         pace.plan = 'mob'
         return this.peak(about.length)
       }
-      // Or they come from a long way off behind them.
-      if (this.band.length > 5 && left > -11 * second) return void (this.open = true)
       // Nobody can get here. It builds up again, and they will have moved on.
       this.bad = []
-      this.open = false
       this.missed.set(p.id, { x: p.x, z: p.z })
       this.go('build', this.between([20, 35]))
       return
@@ -1433,13 +1528,16 @@ export class Pacing {
       if (pace.plan === 'breach') this.announce(at, p)
       return
     }
-    if (pace.plan === 'breach') this.space(players)
+    if (pace.plan === 'breach') this.space()
     if (left > -3.5 * second) return
+    const due = pace.plan === 'breach' && pace.due !== undefined,
+      rooms = due ? this.rooms.filter((at) => this.hid(at)) : []
+    // They have come to where all of it can be seen: from somewhere else, then.
+    if (due && !rooms.length) return void ((this.rooms = []), (this.spots = []), (this.cried = false), (pace.until = s.tick + 5 * second))
     this.cried = false
     let n = Math.max(0, this.size() - Math.round(Math.max(this.hunters, this.called.length) * 0.7))
-    if (pace.plan === 'breach' && pace.due !== undefined) {
+    if (due) {
       delete pace.due
-      const { rooms } = this
       this.rooms = []
       for (const m of this.sim.breach(this.spots, (i) => rooms[i % rooms.length])) this.join(m, p)
       n = Math.max(0, n - this.mob.length)
@@ -1447,7 +1545,7 @@ export class Pacing {
     // Now and then it is a pack, all of them running: fewer, and no time to think.
     const pack = pace.plan === 'mob' && pace.peaks > 2 && pace.power > 0.7 && this.random() < table.mob.pack ? this.draw(Math.ceil(n * 0.45), 1) : []
     const sent = pack.length > 4 ? pack : [...pack, ...this.draw(n - pack.length, this.runners())]
-    this.send(sent, this.spots, p, this.open)
+    this.send(sent, this.spots, p)
     this.peak(sent.length + this.mob.length)
   }
   // How long this crowd has waited for that.
@@ -1461,18 +1559,18 @@ export class Pacing {
   // Room for the new ones, out of sight. It is found while the first of them are
   // heard, a few a tick, and each place looked at again until they come.
   private rooms: Pos[] = []
-  private space(players: Player[]) {
+  private space() {
     const { rooms, spots } = this,
       i = rooms.length < 80 ? rooms.length : this.s.tick % rooms.length,
       spot = spots[i % spots.length],
       ring = Math.floor(i / spots.length),
       at = rooms[i] ?? this.stand(spot, ring)
     // Spread out as a wave is, some would stand in plain view: those go closer in.
-    rooms[i] = ring > 1 && this.seen(at, players) ? this.stand(spot, Math.floor(ring * this.random() * 0.4)) : at
+    rooms[i] = ring > 1 && !this.hid(at) ? this.stand(spot, Math.floor(ring * this.random() * 0.4)) : at
   }
-  private muster(p: Player, n: number) {
+  private muster(p: Player, n: number, far: number) {
     const from = new Map<Zombie, number>()
-    for (const m of this.sim.active) if (dist(m, p) < 82 && this.idle(m) && this.way) from.set(m, this.way.from(m))
+    for (const m of this.sim.active) if (dist(m, p) < far && this.idle(m) && this.way) from.set(m, this.way.from(m))
     return [...from.keys()].filter((m) => from.get(m)! < 130).sort((a, b) => from.get(a)! - from.get(b)!).slice(0, Math.max(0, n))
   }
   private choose(): Peak {
@@ -1495,7 +1593,6 @@ export class Pacing {
     delete pace.plan
     this.hush(pace.last === 'noise' ? 1 : table.hush[1])
     this.spots = []
-    this.open = false
     this.rooms = []
     this.ghost = undefined
     this.stray = this.late = 0
@@ -1558,7 +1655,7 @@ export class Pacing {
     }
     if (tick - this.flight < k.after * second) return
     const how = cuts[this.next!]
-    this.scout(p, players, 1, k.reach, false, false, how)
+    this.scout(p, players, 1, k.reach, false, how)
     const [at] = this.spots
     if (!at) return
     this.spots = []
@@ -1710,7 +1807,7 @@ export class Pacing {
         rooms = new Map()
         for (const m of this.s.zombies) if (m.inside && m.hp > 0 && walkers.has(m.kind)) rooms.set(m.inside, (rooms.get(m.inside) ?? 0) + 1)
       }
-      if ((rooms.get(a.id) ?? 0) >= 6 && !this.s.zombies.some((m) => m.inside === a.id && m.kind === 'brood')) return { id: a.id, at: a.door }
+      if ((rooms.get(a.id) ?? 0) >= 6 && this.doorOf(a) && !this.s.zombies.some((m) => m.inside === a.id && m.kind === 'brood')) return { id: a.id, at: a.door }
     }
   }
   // Any other front on the street, in plain view: the buildings with a lobby to
@@ -1752,6 +1849,9 @@ export class Pacing {
     if (!((this.way?.from(q.at) ?? Infinity) < dist(q.at, p) + 12) || this.sim.blocked(q.at.x, q.at.z, 0.6)) return
     const at = { ...q.at, y: this.sim.ground(q.at.x, q.at.z) }
     if (!this.sim.visible({ x: p.x, y: p.y + eyes, z: p.z }, { ...at, y: at.y + 1.2 })) return
+    // Some are built out before the house: there would be nothing to hide them behind the glass.
+    const mouth = mouthOf(at, q.front.to, 1.4, q.front.sill)
+    if (!gapsOf(q.front).every((side) => this.dark(mouth, side))) return
     this.walls = undefined
     this.knock({ id: q.front.id, at, to: q.front.to, front: q.front }, row)
   }
@@ -1762,7 +1862,7 @@ export class Pacing {
       row = rows.get(door.give ? 'doors' : 'false')!,
       t = (this.s.tick - door.since) / second,
       at = { x: door.at.x, y: door.at.y + 1.2, z: door.at.z, id: door.id },
-      gaps = gapsOf(door)
+      gaps = gapsOf(door.front)
     // The last blow waits a little for somebody to look round at the noise.
     if (t < row.tell || (door.give && t < row.tell + 4 && !door.out && !players.some((q) => q.hp > 0 && Math.cos(bearing(q, door.at) - q.yaw) > 0.6))) {
       const gap = t < row.tell * 0.45 ? 78 : t < row.tell * 0.75 ? 48 : 27
@@ -1774,9 +1874,12 @@ export class Pacing {
         const side = gaps[crack] ?? 0
         this.sim.arena.cue('door-crack', door.to ? { ...at, x: at.x - door.to.z * side, z: at.z + door.to.x * side } : at)
         // The first of them is through it to the waist before the rest can follow.
-        const m = door.to && crack < gaps.length && this.draw(1, 0)[0]
-        if (m && !this.seen(m, players)) door.first.push(m)
-        else if (m) this.band.push(m)
+        const m = door.to && crack < gaps.length && this.taken(undefined, 0)
+        if (m) {
+          // It may have hung in another one before.
+          this.hung.delete(m)
+          door.first.push(m)
+        }
       }
       this.hang(door)
       if (crack < 0 && (this.s.tick - door.since) % gap === 0) this.sim.arena.cue('door-pound', at)
@@ -1785,14 +1888,15 @@ export class Pacing {
     if (door.out) {
       // Out they come, one on the heels of another, each through the same gap.
       if ((this.s.tick - door.since) % 13) return
-      const m = door.out.shift()
-      if (!m) return void (this.door = undefined)
-      if (m.hp <= 0 || m.alert || this.seen(m, players, 200)) return
-      const { x, z } = door.to ?? { x: 0, z: 0 },
-        side = gaps[Math.floor(this.random() * gaps.length)] + (this.random() - 0.5) * 0.6
-      this.sim.relocate(m, this.sim.free(door.at.x - x * 0.6 - z * side, door.at.z - z * 0.6 + x * side, 0.4))
-      m.climb = ((door.front?.sill ?? 0.6) < 0.5 ? 0.25 : 0.6) + 0.3 * this.random()
+      if (!door.out.length) return void (this.door = undefined)
+      const m = this.taken(door.out.shift(), table.mob.runners),
+        mouth = mouthOf(door.at, door.to!, 1.4, door.front?.sill),
+        gap = gaps[Math.floor(this.random() * gaps.length)],
+        side = gap + (this.random() - 0.5) * 0.6
+      if (!m) return
+      this.sim.relocate(m, indoors(mouth, this.dark(mouth, side) ? side : gap))
       dress(m, this.mob)
+      this.comeOut(m, mouth)
       return this.join(m, p)
     }
     if (!door.give) return void (this.door = undefined)
@@ -1815,32 +1919,113 @@ export class Pacing {
   // stick, reaching, one beside the other.
   private hang(door: NonNullable<Pacing['door']>) {
     const { at, to, first } = door,
-      gaps = gapsOf(door),
+      gaps = gapsOf(door.front),
       // Through it to the waist: with a low sill they stand on the floor behind it,
       // and only a high one has to be got over.
       sill = door.front?.sill ?? 0.6,
       over = Math.min(0.55, Math.max(0.05, sill - 0.75))
     first.forEach((m, i) => {
       if (m.hp <= 0 || !to) return
-      const last = this.stood.get(m)?.tick ?? this.s.tick,
+      const last = this.hung.get(m) ?? this.s.tick,
         back = 1.6 + 0.2 * over + 0.9 * Math.max(0, 1 - (this.s.tick - last) / 26),
-        side = gaps[i % gaps.length]
+        side = gaps[i % gaps.length],
+        x = at.x - to.x * back - to.z * side,
+        z = at.z - to.z * back + to.x * side
       if (last === this.s.tick) {
-        this.sim.relocate(m, at)
+        this.sim.relocate(m, { x, y: at.y, z })
         dress(m, first)
-        this.stood.set(m, { x: at.x, z: at.z, tick: last })
+        this.hung.set(m, last)
       }
-      Object.assign(m, { x: at.x - to.x * back - to.z * side, z: at.z - to.z * back + to.x * side, yaw: Math.atan2(to.x, -to.z) + 0.2 * Math.sin(this.s.tick / 23 + i * 2), climb: lifted(over + 0.04 * Math.sin(this.s.tick / 11 + i * 1.7)) })
+      Object.assign(m, { x, z, yaw: Math.atan2(to.x, -to.z) + 0.2 * Math.sin(this.s.tick / 23 + i * 2), climb: lifted(over + 0.04 * Math.sin(this.s.tick / 11 + i * 1.7)) })
     })
   }
   /** Out over the sill, on to the pavement. */
-  private climbOut({ at, first, front }: NonNullable<Pacing['door']>, p?: Player) {
+  private climbOut({ at, to, first, front }: NonNullable<Pacing['door']>, p?: Player) {
     for (const m of first.splice(0)) {
-      if (m.hp <= 0) continue
-      this.sim.relocate(m, this.sim.free(at.x + (m.x - at.x) * 0.5, at.z + (m.z - at.z) * 0.5, 0.4))
-      m.climb = (front?.sill ?? 0.6) < 0.5 ? 0.2 : 0.45
+      if (m.hp <= 0 || !to) continue
+      this.comeOut(m, mouthOf(at, to, 1.4, front?.sill))
       if (p) this.join(m, p)
     }
+  }
+
+  // ---- Out of a house ----
+  /** From where it is, behind a window or a door, it walks out on its own feet. */
+  private comeOut(m: Zombie, mouth: Mouth) {
+    this.through.push({ m, ...mouth, ...placed(m, mouth), up: 0.68 * Math.sin(Math.min(1, m.climb / 1.4) * Math.PI) })
+    m.climb = Math.max(m.climb, lifted(0.02))
+  }
+  // At their own pace, with a leg over the sill, until there is nothing over them.
+  private emerge(players: Player[]) {
+    this.through = this.through.filter((o) => {
+      const { m, at, to, wall, sill } = o
+      if (m.hp <= 0 || m.inside) return false
+      const hunted = m.alert > 0 && players.length > 0,
+        own = (m.kind === 'runner' ? 4.7 : m.kind === 'heavy' ? 1.62 : m.kind === 'crawler' ? 1.04 : 1.18) * (0.92 + 0.17 * Math.sin(m.phase)) * this.sim.arena.temper,
+        speed = own + (hunted && m.kind !== 'runner' && m.kind !== 'crawler' ? 1.3 + 0.9 * this.keen() : 0),
+        // Slower for a moment where there is a sill to get over.
+        out = wall - o.back,
+        high = Math.min(0.6, Math.max(0.03, sill - 0.1)),
+        over = Math.max(0, 1 - ((out - 0.1) / 0.6) ** 2)
+      o.back -= (speed * (1 - 0.5 * high * over)) / second
+      o.up += Math.max(-0.045, Math.min(0.045, high * over - o.up))
+      // Clear of whatever stands beside the way out, if it is that long.
+      if (out > outside) o.side -= Math.sign(o.side) * Math.min(Math.abs(o.side), speed / second)
+      const x = at.x - to.x * o.back - to.z * o.side,
+        z = at.z - to.z * o.back + to.x * o.side,
+        free = out > outside && !this.sim.blocked(x, z, 0.35)
+      Object.assign(m, { x, z, y: out > 0 ? this.sim.ground(x, z, at.y + 0.5) : m.y, yaw: Math.atan2(to.x, -to.z), climb: free ? 0 : lifted(Math.max(0.02, o.up)), speed })
+      return !free && o.back > -0.1
+    })
+  }
+  /** Whether it is all dark there, behind the wall: solid, for whoever looks from outside. */
+  private dark(mouth: Mouth, side: number) {
+    const { x, y, z } = indoors(mouth, side)
+    return [0.4, 1.1, 1.8].every((up) => this.sim.solid(x, y + up, z))
+  }
+  /** The door of a house one can walk into, as those in it come out by it: the first wall behind the place before it that is as high as they are. */
+  private doorOf(a: Access): Mouth | undefined {
+    const known = this.doors.get(a.id)
+    if (known !== undefined) return known || undefined
+    const { door, front } = a,
+      ways = [...(front ? [Math.atan2(front.x - door.x, front.z - door.z)] : []), ...Array.from({ length: 16 }, (_, k) => (k * Math.PI) / 8)]
+    let best: Mouth | undefined
+    for (const [i, w] of ways.entries()) {
+      if (i === 1 && front && best) break
+      const to = { x: -Math.sin(w), z: -Math.cos(w) },
+        full = (r: number) => [0.4, 1.1, 1.8].every((up) => this.sim.solid(door.x - to.x * r, door.y + up, door.z - to.z * r))
+      let wall = 0.6
+      while (wall < 3.4 && !full(wall)) wall += 0.1
+      if (wall < (best?.wall ?? 3.4) && full(wall + 0.3)) best = mouthOf(door, to, wall, 0)
+    }
+    this.doors.set(a.id, best ?? false)
+    return best
+  }
+  private doors = new Map<string, Mouth | false>()
+  /**
+   * One of those in a house has come to its door. Whether it is out: from the dark
+   * behind the door, or if that is no hiding place, as a wall can be thin and a door
+   * stand far from its house, from round a corner near it. Failing that it waits inside.
+   */
+  leaves(m: Zombie, a: Access) {
+    const mouth = this.doorOf(a),
+      side = lane(m) * 0.35,
+      at = mouth && indoors(mouth, side)
+    if (mouth && at && (this.dark(mouth, side) || this.hid(at, m.kind))) {
+      Object.assign(m, at, { inside: '' })
+      this.comeOut(m, mouth)
+      return true
+    }
+    const first = this.s.tick * 2 + Math.floor(m.phase * 97)
+    for (let k = first; k < first + 2; k++) {
+      const r = 5 + 2 * (k % 12),
+        q = this.sim.free(a.door.x + r * Math.cos(k * 2.399963), a.door.z + r * Math.sin(k * 2.399963), 0.45),
+        by = this.way ? Math.abs(this.way.from(q) - this.way.from(a.door)) : 0
+      if (dist(q, a.door) > 32 || Math.abs(q.y - a.door.y) > 3 || by > r + 12 || !this.hid(q, m.kind)) continue
+      this.sim.relocate(m, q)
+      m.inside = ''
+      return true
+    }
+    return false
   }
   // A parked car goes off with nobody near it, in plain view if there is one.
   private alarm(p: Player, players: Player[], [near, far]: number[]) {
@@ -2166,7 +2351,7 @@ export class Pacing {
   private nests = 0
   // One that is still empty, and a Brood somewhere to put there.
   private nest(p: Player, reach: number[]) {
-    const rooms = this.sim.access.filter((a) => lobby(a, p, reach))
+    const rooms = this.sim.access.filter((a) => lobby(a, p, reach) && this.doorOf(a))
     if (!rooms.length) return false
     const broods = this.s.zombies.filter((m) => m.kind === 'brood' && m.hp > 0)
     return broods.some((m) => !m.alert && dist(m, p) > 110) && rooms.some((a) => !broods.some((m) => m.inside === a.id))
@@ -2232,7 +2417,7 @@ export class Pacing {
       quest.m = quest.found
         .sort((a, b) => dist(a, p) - dist(b, p))
         .slice(0, 4)
-        .find((o) => !this.seen(o, players))
+        .find((o) => this.mayGo(o))
       return false
     }
     if (m.hp <= 0 || m.alert) return false
@@ -2244,9 +2429,10 @@ export class Pacing {
     }
     if (kind === 'brood') {
       const room = this.sim.access
-        .filter((a) => lobby(a, p, row.reach) && !players.some((q) => q.inside === a.id) && !s.zombies.some((o) => o.inside === a.id && o.kind === 'brood'))
+        .filter((a) => lobby(a, p, row.reach) && this.doorOf(a) && !players.some((q) => q.inside === a.id) && !s.zombies.some((o) => o.inside === a.id && o.kind === 'brood'))
         .sort((a, b) => dist(a.door, p) - dist(b.door, p))[0]
       if (!room) return (quest.m = undefined), false
+      if (!this.mayGo(m)) return false
       const { x, z } = heart(room)
       settle({ x, y: this.sim.arena.floor(room, z), z })
       Object.assign(m, { inside: room.id, yaw: Math.PI, birth: 6 })
@@ -2263,7 +2449,7 @@ export class Pacing {
     // Not where it would have to go all the way round a block first.
     if (c.walk > dist(c, p) * 1.7 + 12 || dist(c, centre) < near || dist(c, centre) > far || players.some((q) => dist(q, c) < near)) return false
     const at = this.sim.free(c.x, c.z, 0.9)
-    if (this.seen(at, players) || this.seen({ ...at, y: at.y + 1.5 }, players) || this.seen(m, players)) return false
+    if (!this.hid(at, m.kind) || !this.mayGo(m)) return false
     settle(at)
     // A Howler is never without its crowd.
     if (kind === 'howler') this.draw(Math.round(this.size() * 0.7), 0.15).forEach((o, k) => this.queue.push({ m: o, at, i: k + 2 }))
@@ -2274,12 +2460,7 @@ export class Pacing {
     const g = this.pace.guest!,
       m = this.guesting()!
     g.out = true
-    // Down from the wall it was waiting on, while nobody sees it.
-    if (m.kind === 'spire' && m.beast && !this.seen(m, [p]) && !this.seen({ ...m, y: m.y + 2 }, [p])) {
-      delete m.beast
-      Object.assign(m, this.sim.free(m.x, m.z, 0.6))
-      m.y = this.sim.ground(m.x, m.z)
-    }
+    if (m.kind === 'spire' && m.beast) this.down(m)
     // What a Brood has borne comes out of the door.
     if (m.kind === 'brood') for (const o of this.s.zombies) if (o.inside === m.inside && o !== m && o.hp > 0) this.join(o, p)
     if (m.kind !== 'brood') m.alert = Math.max(m.alert, 14)
@@ -2321,8 +2502,8 @@ export class Pacing {
     const tick = this.s.tick,
       d = dist(m, p),
       was = this.stood.get(m),
-      mind = minds[m.kind]!,
-      b = (m.beast ??= makeBeast(m.id))
+      mind = minds[m.kind]!
+    let b = (m.beast ??= makeBeast(m.id))
     if (g.here) {
       if (this.pace.phase !== 'peak' || tick % 60) return
       // It lost them on the way, or has stood behind a house since: on along the
@@ -2347,6 +2528,15 @@ export class Pacing {
     const turned = this.detour && this.detour.till > tick ? this.detour.to : undefined,
       to = turned && dist(turned, m) > 0.5 ? turned : this.way.next(m, 2)
     if (!to) return
+    // On a wall in somebody's view: down from there it comes by itself, its own way.
+    if (m.kind === 'spire' && b.phase !== hold.flat) {
+      if (!this.down(m)) {
+        g.here = true
+        return this.rally(m, p)
+      }
+      // And on at once, or it would be back up there.
+      b = m.beast = makeBeast(m.id)
+    }
     this.led = m
     if (mind.moves[b.move]?.name !== by.move) strike(b, mind.moves, by.move, p.id)
     b.t += 1 / second
@@ -2364,7 +2554,7 @@ export class Pacing {
         on = this.way.next(m, 1)
       if (round && this.detour?.to.x !== round.x) this.detour = { to: round, till: tick + 1.5 * second }
       // Too big for the gap. Nobody sees it squeeze through.
-      else if (on && this.hidden.get(m) && !this.seen({ ...on, y: on.y + 1 }, players)) Object.assign(m, { x: on.x, y: on.y, z: on.z })
+      else if (on && this.hid(m, m.kind) && this.hid(on, m.kind)) Object.assign(m, { x: on.x, y: on.y, z: on.z })
       // In plain view and going nowhere, it had better think for itself.
       else {
         g.here = true
@@ -2372,6 +2562,14 @@ export class Pacing {
       }
       this.stood.set(m, { x: m.x, z: m.z, tick })
     }
+  }
+  // Off the wall it was waiting on, if nobody sees it.
+  private down(m: Zombie) {
+    const foot = this.sim.free(m.x, m.z, 0.6)
+    if (!this.hid(m, m.kind) || !this.hid(foot, m.kind)) return false
+    delete m.beast
+    Object.assign(m, foot)
+    return true
   }
   private detour?: { to: Pos; till: number }
   // It knows where they are, from the moment it is there.
@@ -2427,9 +2625,19 @@ const fronts: Front[] = Object.entries(windows as Record<string, number[][]>).fl
     return { id, x: x / 10, z: z / 10, to: { x: Math.sin(a), z: -Math.cos(a) }, wide: wide / 10, sill: sill / 10, left, right, light }
   })
 )
+/** A way out of a house: the place before it, which way is out, how far behind that place the wall is and how high its sill. */
+type Mouth = { at: Pos; to: Flat; wall: number; sill: number }
+/** One on its way through it: how far behind the place before it, how far to the side, and how high its step has taken it. */
+type Through = Mouth & { m: Zombie; back: number; side: number; up: number }
+const mouthOf = ({ x, y, z }: Pos, to: Flat, wall: number, sill = 0.6): Mouth => ({ at: { x, y, z }, to, wall, sill })
+const placed = (m: Flat, { at, to }: Mouth) => ({ back: (at.x - m.x) * to.x + (at.z - m.z) * to.z, side: (at.x - m.x) * to.z - (at.z - m.z) * to.x })
+/** Behind the wall, that far to the side. */
+const indoors = ({ at, to, wall }: Mouth, side: number): Pos => ({ x: at.x - to.x * (wall + deep) - to.z * side, y: at.y, z: at.z - to.z * (wall + deep) + to.x * side })
+/** The place on the pavement before a window. */
+const before = ({ x, z, to }: Front, sim: Simulation): Pos => ({ x: x + to.x * 1.4, y: sim.ground(x + to.x * 1.4, z + to.z * 1.4), z: z + to.z * 1.4 })
 /** Where in a front there is glass for one of them each, in metres to the right of its middle: one to a pane, two to a wide one. */
-function gapsOf({ to, front }: Door) {
-  if (!to || !front) return [0]
+function gapsOf(front?: Front) {
+  if (!front) return [0]
   const { wide, left, right } = front,
     own = wide >= 2.1 ? [-wide / 4, wide / 4] : [0]
   return [...own, ...(right ? [wide] : []), ...(left ? [-wide] : [])].slice(0, 3)

@@ -1502,7 +1502,10 @@ export class Simulation extends City{
   const west=!!this.world.zilker&&Object.values(s.players).some(p=>p.hp>0&&p.x< -1850)
   const groups=west?[zilker.waves]:Object.values(config.waves),group=groups[s.waves%groups.length]
   const [x,z]=group[Math.floor(this.random()*group.length)]
-  this.breach([{x,y:0,z}])
+  // Only where nobody sees them come from nowhere, or they wait a little.
+  const places=s.pace&&this.director().covert(x,z)
+  if(places&&!places.length)return
+  this.breach([{x,y:0,z}],places&&(i=>places[i%places.length]))
  }
  /** The next wave comes in here, on however many sides, each at a place of its own if there are any: whoever it brought. */
  breach(sides:Pos[],room?:(i:number)=>Pos|undefined):Zombie[]{
@@ -4389,9 +4392,14 @@ export class Simulation extends City{
    const kept=(m.drawn??0)>1,d=kept?{x:m.tx,z:m.tz}:{x:a.x,z:a.z+a.d/2-.68}
    if(kept&&dist(d,m)<.55)m.speed=0
    else if(dist(d,m)<.55){
-    Object.assign(m,a.door,{inside:'',climb:1+m.phase*.12})
-    m.yaw=Math.atan2(m.tx-m.x,m.z-m.tz)
-    this.fx('crash',m,'Breach')
+    // Out through the door on its own feet, where the pace of a run sees to that.
+    if(s.pace){
+     if(!this.director().leaves(m,a)){m.speed=0;return}
+    }else{
+     Object.assign(m,a.door,{inside:'',climb:1+m.phase*.12})
+     m.yaw=Math.atan2(m.tx-m.x,m.z-m.tz)
+    }
+    this.fx('crash',{...a.door,id:m.id},'Breach')
    }else{
     const to=Math.atan2(d.x-m.x,m.z-d.z),turn=Math.atan2(Math.sin(to-m.yaw),Math.cos(to-m.yaw))
     m.yaw+=clamp(turn,-15*dt,15*dt);m.speed=2.35
