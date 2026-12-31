@@ -9,7 +9,7 @@ import type { World } from '../src/world'
 import type { Portal } from '@allthespaces/portal'
 import { Together, type Company } from '../src/ats/together'
 import { held, packCommand, packZombies, unpackCommand, unpackZombies } from '../src/ats/wire'
-import { isMessage } from '../src/friends/protocol'
+import { isMessage, sizes } from '../src/friends/protocol'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
 
@@ -407,7 +407,7 @@ class Lines {
   tick = 0
   readonly at = new Map<string, { together: Together; sim: Simulation }>()
   /** Snapshots, to whom: the ticks they left and came. */
-  readonly left: { to: string; tick: number; body: Told; came?: number }[] = []
+  readonly left: { to: string; tick: number; size: number; body: Told; came?: number }[] = []
   /** Megabits a second to each friend; none: as fast as they come. */
   readonly rate: { [id: string]: number } = {}
   /** Until this tick nothing gets through. */
@@ -430,7 +430,7 @@ class Lines {
       done = start + (this.rate[to] ? (text.length * 8 * 60) / (this.rate[to] * 1e6) : 0)
     this.free.set(line, done)
     const snap = kind === 'snap' ? (JSON.parse(text) as Told & { hd: { t: number; b?: Told['b'] } }) : undefined,
-      one = snap?.z === undefined ? undefined : { to, tick: this.tick, body: { t: snap.hd.t, c: snap.c, z: snap.z, e: snap.e, b: snap.hd.b }, came: undefined as number | undefined }
+      one = snap?.z === undefined ? undefined : { to, tick: this.tick, size: text.length, body: { t: snap.hd.t, c: snap.c, z: snap.z, e: snap.e, b: snap.hd.b }, came: undefined as number | undefined }
     if (one) this.left.push(one)
     if (kind === 'in') this.said.push({ from, to, body: JSON.parse(text) })
     this.wire.push({
@@ -803,4 +803,12 @@ made('with a hundred and sixty bodies about a friend they are still told of the 
     told = unpackZombies(body.z)
   assert.ok(told.filter((m) => m.hp > 0).length >= 100, `told of ${told.filter((m) => m.hp > 0).length} living and ${told.filter((m) => m.hp <= 0).length} bodies`)
   assert.ok(body.c[2] >= 80, `as far as ${body.c[2]} m`)
+  // On a thin line a larger piece of the run goes with one as full as this. Longer than so many
+  // characters, the relay would drop it, and nobody would know.
+  lines.rate.p2 = 0.4
+  await lines.go(60 * 10)
+  const full = lines.left.filter((s) => s.body.b![3].length === 3600)
+  assert.ok(full.length > 5, full.length + ' with a larger piece')
+  assert.ok(Math.max(...full.map((s) => s.size)) > 14_000, 'as full as they get')
+  assert.ok(Math.max(...lines.left.map((s) => s.size)) <= sizes.snap, Math.max(...lines.left.map((s) => s.size)) + ' characters')
 })
