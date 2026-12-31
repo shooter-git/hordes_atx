@@ -645,6 +645,8 @@ const glowFinish = new T.ShaderMaterial({
         float along=smoothstep(0.,.12,v.y)*pow(1.-v.y,1.5);
         float across=exp(-pow(p.x/(.25+.75*v.y),2.)*3.);
         c=vec3(1.,.88,.68)*power.x*along*across*.34;
+        // In the goggles (src/nightView.ts) the road is bright enough without it.
+        if(heatOn.x<0.)c*=.04;
       }
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
