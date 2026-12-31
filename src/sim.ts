@@ -203,7 +203,7 @@ import { tempo } from './gaits'
 import events from './data/events.json'
 import { carry, fling, lands, reelOf, settled, type Fell, type Reel } from './falls'
 import { blocked, onward, widest, type Skirt } from './skirt'
-import { burstPace, calmDown, dull, dullness, facesWalls, heed, heedless, held, mercy, minding, nerve, notice, passing, spared, stands, swerve, type Act } from './instinct'
+import { burstPace, calmDown, dull, dullness, facesWalls, heed, heedless, held, lot, mercy, minding, nerve, notice, passing, spared, stands, swerve, type Act } from './instinct'
 import { stature } from './wreck'
 import { feelOf, footingOf, kick, legless, roll, scatter, settle, sightLine, stray, type Recoil } from './recoil'
 import { advance, boxHit, breakables, cylinderHit, durability, gravity, holdOver, lob, throwSpeed, type Breakable } from './ballistics'
@@ -216,6 +216,7 @@ import { calls, decoys, heard, quiet, snap, turned } from './decoys'
 import { horn, horns } from './horns'
 import { backBlast, burst, inBackBlast, kickback, launcher, launcherSites, muffled, stays } from './launchers'
 import { imager, type Lens } from './thermal'
+import { afterDark, beacon, goggles, lampOn, seenFrom } from './lamp'
 
 // radius: blast reach in metres. feed: rounds load one at a time and
 // firing interrupts the reload, as with a tube magazine.
@@ -1083,6 +1084,8 @@ export class Simulation extends City{
   if(!p)return
   Object.assign(p,{role:classOf(role),hp,gear,slot,kills})
   if(perk)p.perk=perk
+  if(was.unlit)p.unlit=true
+  if(was.goggles)p.goggles=was.goggles
   if(!carry)return
   if(kitNames.has(carry)){
    // Unless somebody has taken it since.
@@ -1602,6 +1605,54 @@ export class Simulation extends City{
  private spared(m:Zombie){
   return spared(this.state,m)
  }
+ /** The lamp and the goggles on a head. */
+ private don(p:Player,c:Command){
+  if(p.hp<=0){if(p.goggles==='down')p.goggles='up';return}
+  const want=c.head
+  if(!want||(want==='down'||want==='up')&&!p.goggles)return
+  const down=p.goggles==='down',unlit=!!p.unlit
+  if(p.goggles)p.goggles=want==='down'?'down':'up'
+  if(want==='lit')delete p.unlit
+  else if(want==='out')p.unlit=true
+  if(down!==(p.goggles==='down'))this.fx('reload',p,down?'Goggles up':'Goggles down')
+  else if(unlit!==!!p.unlit)this.fx('reload',p,unlit?'Lamp on':'Lamp out')
+ }
+ /** Where the light somebody carries is, which way it points, and how far off they are noticed without it. */
+ private lampOf(p:Player){
+  if(p.hp<=0||p.inside||!lampOn(p)||p.seat||p.rig&&p.rig.phase!=='spent'||p.roof===countyGarage||parkingRoom(p.roof))return
+  if(!p.vehicle)return {...eye(p),yaw:p.yaw,plain:beacon.plain}
+  // A motor is heard from further than its lights are seen. A quiet car's lights give it away.
+  const plain=this.hushed.get(p.id),v=plain===undefined?undefined:this.state.vehicles.find(v=>v.id===p.vehicle)
+  if(v&&!v.air&&!v.bag&&!v.wing)return {x:v.x,y:v.y+.8,z:v.z,yaw:v.yaw,plain:plain!}
+ }
+ // After dark a lit lamp is seen from far off by those it shines toward. They
+ // come to where it was, so whoever puts it out and walks aside has lost them.
+ private lampsSeen(players:Player[]){
+  const s=this.state,{awake}=this
+  if(!afterDark(s.hours))return
+  const most=s.hours<(s.outage??outageHour)?beacon.lit:beacon.out,
+   ease=.4+.6*(s.pace?this.director().ease:1),keen=(1+company.senses*((s.crew??1)-1))*Math.sqrt(s.pace?.lull??1)
+  for(let k=0;k<players.length;k++){
+   // In turn by the round, not by the tick, or half the infected would for good look at the same one first.
+   const p=players[(Math.floor(s.tick/beacon.every)+k)%players.length],lamp=this.lampOf(p)
+   if(!lamp)continue
+   for(let i=s.tick%beacon.every;i<awake.length;i+=beacon.every){
+    const m=awake[i]
+    if(m.hp<=0||m.inside||m.roof||m.alert>beacon.again||m.drawn||m.act==='heed'||m.trek||special.has(m.kind)||dull(m)||this.spared(m)||this.passing(m))continue
+    const dx=m.x-lamp.x,dz=m.z-lamp.z,d=Math.hypot(dx,m.y-lamp.y,dz)
+    if(d<1)continue
+    const reach=seenFrom(lamp.plain,most,(dx*Math.sin(lamp.yaw)-dz*Math.cos(lamp.yaw))/d,ease)*keen*mercy(s,d)
+    // Not with their back to it, and the further off the longer it takes.
+    if(d>=reach||(dz*Math.cos(m.yaw)-dx*Math.sin(m.yaw))/d<-.1||lot(m.id,s.tick)>.05+.5*(1-(d/reach)**2))continue
+    if(this.visible(lamp,{x:m.x,y:m.y+(m.kind==='crawler'?.4:1.5),z:m.z},p.roof)){
+     if(m.alert<=0&&d>lamp.plain)this.fx('saw',m,p.id)
+     m.alert=beacon.alert;m.tx=lamp.x;m.tz=lamp.z
+    }
+    // Looking along a street is the dear part: one such look a tick, for all lamps together.
+    return
+   }
+  }
+ }
  // One of a herd going by has eyes for the back in front of it: what the player
  // does wakes it, not another of them running past.
  private passing(m:Zombie){return passing(this.state,m)}
@@ -2017,6 +2068,11 @@ export class Simulation extends City{
    s.pickups.splice(s.pickups.indexOf(kit),1)
    this.fx('pickup',p,kit.name)
   }}
+  const pair=this.crewCase,byCase=!!pair&&pair.inside===p.inside&&sameLevel(p,pair)&&dist(p,pair)<2.55
+  if(byCase&&!p.goggles)return {label:'Take '+goggles.toLowerCase(),run:()=>{
+   p.goggles='up'
+   this.fx('pickup',p,'Note:'+goggles+', worn on the head')
+  }}
   const pick=nearest(p,s.pickups.filter(a=>a.inside===p.inside&&a.name!==ammoCrate&&!a.until&&!kitNames.has(a.name)&&sameLevel(p,a)))
   if(pick && canCollect && dist(p,pick)<2.55)return {label:'Take '+pick.name,run:()=>{
    const i=p.gear.findIndex(w=>w.name===pick.name)
@@ -2110,7 +2166,7 @@ export class Simulation extends City{
      this.fx('enter',p,'Roof')
     }}
    }
-   return
+   return byCase?{label:'You have a pair',run:()=>{},info:true}:undefined
   }
   // Service an aircraft on foot: install a carried pack, repair on a pad,
   // or field-repair a downed airframe. A second press boards instead.
@@ -5706,13 +5762,15 @@ export class Simulation extends City{
   for(const p of players){
    const c=commands[p.id]
    if(Array.isArray(c)){
-    for(const one of c)this.input(p,one)
+    for(const one of c){this.don(p,one);this.input(p,one)}
     if(!c.length)this.settle(p.id)
-   }else if(!this.puppet||c)this.input(p,c??{})
+   }else if(!this.puppet||c){this.don(p,c??{});this.input(p,c??{})}
   }
   // A puppet follows a run kept elsewhere: the infected, the clock and the
   // waves come from there.
   if(this.puppet){if(s.hurled)drift(s.hurled,dt);return this.events}
+  // By day nobody misses a lamp they put out, and the next night they would think it broken.
+  if((s.hours-delta)%24<7.5&&s.hours%24>=7.5)for(const p of players)delete p.unlit
   this.wave()
   this.restock()
   this.upkeep()
@@ -5731,6 +5789,7 @@ export class Simulation extends City{
   this.corpses.length=0;this.corpseIds.clear()
   for(const m of awake)if(m.hp<=0&&(m.flesh??1)>0){this.corpses.push(m);this.corpseIds.set(m.id,m)}
   this.spread(players)
+  this.lampsSeen(players)
   for(let i=0;i<awake.length;i++)this.think(awake[i],players,i)
   if(s.slicks||s.hurled)fallout(this)
   this.herd()
