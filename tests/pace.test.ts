@@ -1299,33 +1299,56 @@ test('whoever comes out of a shop window was in the dark behind it, and walks ou
 })
 
 test('those who leave a lobby after somebody start behind its door and walk out of it, or come round a corner', async () => {
-  // By a door in a wall; by one that nothing behind it would hide them; and where there is no corner either.
+  // By a door in a wall; by one that nothing behind it would hide them; and where there is no corner either:
+  // there they wait, and then step out of it one after another, or it would never give at all.
   for (const way of ['door', 'corner', 'none']) {
     const { sim, s, p } = await setup(6)
     const room = sim.access.find((a) => a.name === 'Lobby')!,
       { door } = room,
       director = sim['director']()
     if (way !== 'door') director['doors'].set(room.id, false)
-    if (way === 'none') director['hid'] = () => false
+    // How often somebody at the door looks down the street, from everybody's eyes, for a corner.
+    let looks = 0,
+      asked = false
+    const hid = director['hid'].bind(director),
+      leaves = director.leaves.bind(director)
+    director['hid'] = (...a) => (asked && looks++, way !== 'none' && hid(...a))
+    director.leaves = (...a) => {
+      asked = true
+      const out = leaves(...a)
+      asked = false
+      return out
+    }
     s.zombies = s.zombies.slice(0, 6)
     const pack = [...s.zombies]
     for (const [i, m] of pack.entries()) Object.assign(m, { x: room.x + (i % 3) - 1, y: lobbyY(room, room.z), z: room.z + (i >> 1), inside: room.id, alert: 60 })
     // Right before the door, looking at it.
     const place = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => sim.free(door.x + 9 * Math.sin((k * Math.PI) / 4), door.z + 9 * Math.cos((k * Math.PI) / 4))).find((a) => inSight(a, door))!
-    let out = 0
-    for (let i = 0; i < 60 * 20; i++) {
+    let out = 0,
+      stood = Infinity
+    const when: number[] = []
+    for (let i = 0; i < 60 * (way === 'none' ? 24 : 20); i++) {
       Object.assign(p, place, { hp: 100 })
       const was = new Map(pack.map((m) => [m, { x: m.x, y: m.y, z: m.z, inside: m.inside }]))
       sim.step({ one: {} })
+      if (way === 'none' && pack.some((m) => m.inside && !m.speed)) stood = Math.min(stood, i)
       for (const [m, w] of was) {
         if (m.inside || m.hp <= 0) continue
         if (w.inside) {
           out++
-          assert.ok(far(m, door) < (way === 'door' ? 5 : 36) && !inSight(p, m), `${m.id} is there at once, ${far(m, door).toFixed(2)} m from the door`)
+          when.push(i)
+          if (way === 'none') assert.ok(far(m, door) < 0.5, `${m.id} is ${far(m, door).toFixed(2)} m from the door`)
+          else assert.ok(far(m, door) < (way === 'door' ? 5 : 36) && !inSight(p, m), `${m.id} is there at once, ${far(m, door).toFixed(2)} m from the door`)
         } else if (far(m, w) > 0.13) assert.ok(!inSight(p, m) && !inSight(p, w), `${m.id} goes ${far(m, w).toFixed(2)} m in one step`)
       }
     }
-    assert.ok(way === 'none' ? !out && pack.every((m) => m.inside) : out >= 5, `${way}: ${out}`)
+    assert.ok(out >= 5, `${way}: ${out}`)
+    if (way === 'none') {
+      // Each of the six in its turn, and not all of them in every step.
+      assert.ok(looks > 60 && looks < (2 * 6 * (when.at(-1)! - stood)) / 15, `${looks} looks in ${when.at(-1)! - stood} ticks`)
+      assert.ok(when[0] - stood > 60 * 9.5 && when[0] - stood < 60 * 11, `the first after ${when[0] - stood} ticks`)
+      assert.ok(when.every((t, i) => !i || (t - when[i - 1] > 40 && t - when[i - 1] < 90)), when.join(' '))
+    }
     for (const m of pack) if (!m.inside && m.hp > 0) assert.ok(!m.climb && !sim.blocked(m.x, m.z, 0.2), `${m.id} is in the wall`)
   }
 })

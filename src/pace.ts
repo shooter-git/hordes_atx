@@ -1496,7 +1496,7 @@ export class Pacing {
       // and where they are few those further off as well.
       const n = this.size() - this.hunters,
         near = this.muster(p, n, 82),
-        about = near.length > 5 ? near : this.muster(p, n, table.mob.open[1])
+        about = near.length > 5 ? near : this.muster(p, n, table.mob.open)
       if (about.length > 5) {
         const [m] = about
         this.sim.arena.cue('crowd-cry', { x: m.x, y: m.y + 1.5, z: m.z, id: 'crowd' })
@@ -1994,31 +1994,56 @@ export class Pacing {
     return best
   }
   private doors = new Map<string, Mouth | false>()
+  // The doors with no dark behind them: since when nobody has got out, when somebody last
+  // stood there, how many places near by have been looked at, which of them was out of
+  // sight, and when the next may go there or out of the door.
+  private vain = new Map<string, { since: number; last: number; looked: number; good?: number; next: number }>()
   /**
    * One of those in a house has come to its door. Whether it is out: from the dark
    * behind the door, or if that is no hiding place, as a wall can be thin and a door
    * stand far from its house, from round a corner near it. Failing that it waits inside.
+   * A door that never gives would be worse than one of them seen in it, though: where
+   * nobody has got out for ten seconds they step out of it as they are, one at a time.
    */
   leaves(m: Zombie, a: Access) {
-    const mouth = this.doorOf(a),
+    const { tick } = this.s,
+      // So that they don't stand in each other.
+      gap = 0.7 * second,
+      // All but the first of this is a look down the street from everybody's eyes, and a
+      // whole lobby may stand there waiting: each of them takes its turn at it.
+      turn = !((tick + Math.floor(m.phase * 97)) % 15),
+      mouth = this.doorOf(a),
       side = lane(m) * 0.35,
       at = mouth && indoors(mouth, side)
-    if (mouth && at && (this.dark(mouth, side) || this.hid(at, m.kind))) {
+    if (mouth && at && (this.dark(mouth, side) || (turn && this.hid(at, m.kind)))) {
       Object.assign(m, at, { inside: '' })
       this.comeOut(m, mouth)
+      this.vain.delete(a.id)
       return true
     }
-    const first = this.s.tick * 2 + Math.floor(m.phase * 97)
-    for (let k = first; k < first + 2; k++) {
+    if (!turn) return false
+    let wait = this.vain.get(a.id)
+    // Whoever stood there last has long gone: it begins anew.
+    if (!wait || tick - wait.last > 3 * second) this.vain.set(a.id, (wait = { since: tick, last: tick, looked: 0, next: 0 }))
+    wait.last = tick
+    for (const k of [tick < wait.next ? undefined : wait.good, wait.looked++]) {
+      if (k === undefined) continue
+      if (k === wait.good) delete wait.good
       const r = 5 + 2 * (k % 12),
         q = this.sim.free(a.door.x + r * Math.cos(k * 2.399963), a.door.z + r * Math.sin(k * 2.399963), 0.45),
         by = this.way ? Math.abs(this.way.from(q) - this.way.from(a.door)) : 0
       if (dist(q, a.door) > 32 || Math.abs(q.y - a.door.y) > 3 || by > r + 12 || !this.hid(q, m.kind)) continue
       this.sim.relocate(m, q)
       m.inside = ''
+      Object.assign(wait, { since: tick, good: k, next: tick + gap })
       return true
     }
-    return false
+    if (tick - wait.since < 10 * second || tick < wait.next) return false
+    wait.next = tick + gap
+    const yaw = Math.atan2(m.tx - a.door.x, a.door.z - m.tz)
+    this.sim.relocate(m, a.door)
+    Object.assign(m, { inside: '', yaw })
+    return true
   }
   // A parked car goes off with nobody near it, in plain view if there is one.
   private alarm(p: Player, players: Player[], [near, far]: number[]) {
