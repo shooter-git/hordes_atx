@@ -125,6 +125,7 @@ export class Contacts extends T.InstancedMesh {
     for (const a of [
       ...sim.state.pickups.map((a) => a.id + a.name),
       ...(sim.state.caches ?? []).map((a) => a.id + (a.ready <= sim.state.hours ? 'full' : 'empty')),
+      'crew case',
     ]) {
       const obj = props.get(a)
       if (!obj?.visible || n >= this.instanceMatrix.count) continue

@@ -645,6 +645,9 @@ export class Sound {
    case 'reload':{
     // A payload selector click, and a grenade leaving the rack.
     if(e.name==='Payload'){this.play('bolt',b,t,.3,1.45,mine);break}
+    // The switch of a headlamp, and goggles on their hinge.
+    if(e.name==='Lamp on'||e.name==='Lamp out')break
+    if(e.name==='Goggles down'||e.name==='Goggles up')break
     // A pilot's brake toggles, one after the other, onto their keepers and off,
     // with the gun's holster before or after.
     if(e.name==='Unclip'||e.name==='Clip'){
@@ -937,6 +940,8 @@ export class Sound {
      g.setValueAtTime(-24,t+howlerTune.shriek.seconds*.4)
      g.linearRampToValueAtTime(0,t+howlerTune.shriek.seconds)
     }
+    break
+   case 'saw':
     break
    case 'howl':
     this.play('howl',b,t,1,.92+hash(e.id)%10/100,true)

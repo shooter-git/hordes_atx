@@ -4,6 +4,7 @@
 import { dist } from './city'
 import { horns } from './horns'
 import { hunting, reachOf } from './hunting'
+import { afterDark, dark, sunrise } from './lamp'
 import { launcher } from './launchers'
 import { compass, crowded, few, inWords, last, metres, opening, side } from './placeWords'
 import { atArmsLength, push } from './shove'
@@ -14,10 +15,7 @@ import { imager } from './thermal'
 export type Line = { title: string; text: string }
 export type Device = 'keys' | 'pad' | 'touch'
 
-/** Dark from about here until the sun is up again. */
-export const dark = 18.5,
-  sunrise = 6.5
-const isDark = (hour: number) => hour >= dark || hour < sunrise
+export { dark, sunrise }
 /** Kills to the first goal, and to not needing to be told of the caches. */
 const start = 15,
   veteran = 80
@@ -54,8 +52,8 @@ export function goal(s: State, p: Player, aim?: { count: number }, stocked = fal
   // The first night is there to be lasted. After that they know what dark is.
   // A run that begins at dusk is in it before anyone has found a cache, and that comes first.
   if (s.hours < 24 + sunrise && !(aim && aim.count <= few)) {
-    if (isDark(hour) && !bare) return 'night'
-    if (!isDark(hour) && hour > 12 && minutes(dark - hour, s) <= 10) return 'dusk'
+    if (afterDark(hour) && !bare) return 'night'
+    if (!afterDark(hour) && hour > 12 && minutes(dark - hour, s) <= 10) return 'dusk'
   }
   return bare ? 'restock' : 'clear'
 }

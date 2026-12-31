@@ -69,7 +69,8 @@ import { gear, kitBody, kitByName, kitIds, kitName, kits, kitSites, mariachi, ma
 export { gear, kitName, kits, kitSites, mariachi, modes, modeName, type Kit } from './upgrades'
 export type Role='runner'|'marksman'|'clearer'|'medic'|'mechanic'|'demolitionist'
 // power: the paramotor's throttle or the balloon's burner, on a control of its own.
-export type Command={power?:boolean,arm?:number,forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean,hold?:boolean,shove?:boolean,horn?:boolean}
+// head: how the lamp and the goggles should be, not that a key was pressed (src/lamp.ts).
+export type Command={head?:'lit'|'out'|'down'|'up',power?:boolean,arm?:number,forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean,hold?:boolean,shove?:boolean,horn?:boolean}
 export type Pos={x:number,y:number,z:number}
 export type Body=Pos & {jumpFloor?:number,id:string,yaw:number,hp:number,inside:string,roof:string,speed:number}
 export type Item={name:string,ammo:number,reserve:number}
@@ -88,7 +89,8 @@ export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:n
 // helping up.
 // brace: the arms after a shove (src/shove.ts).
 // lens: the thermal imager they carry (src/thermal.ts).
-export type Player=Body & {brace?:Brace,lens?:Lens,down?:number,help?:number,helping?:string,held?:{by:string,at:Pos,grip:number,until:number,heave?:number,ledge?:boolean},flung?:{x:number,z:number},recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,berth?:number,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
+// unlit: they put their headlamp out. goggles: they have a pair, over the eyes or raised.
+export type Player=Body & {unlit?:true,goggles?:'up'|'down',brace?:Brace,lens?:Lens,down?:number,help?:number,helping?:string,held?:{by:string,at:Pos,grip:number,until:number,heave?:number,ledge?:boolean},flung?:{x:number,z:number},recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,berth?:number,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
 // flesh: what is left of a body to feed on (1 when it falls). meal: the body
 // this one is feeding on. pile and rank: the climbing pile it is part of.
 // trek: where a migrating herd is bound. With a y it is where a rocket was
@@ -148,7 +150,8 @@ export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:bo
 // door: where a player stands to go in. front: the plain doors on the wall there.
 export type Access=Pos & {id:string,name:string,door:Pos,front?:Front,roofX:number,roofY:number,roofZ:number,w:number,d:number}
 // A hit also says whose it was, whether it killed, and where it struck.
-export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam'|'dust'|'music'|'beast'|'foley'|'blow'|'shove'|'horn',id:string,name:string,gain?:number,rate?:number,by?:string,kill?:boolean,spot?:[number,number,number]}
+// saw: that infected has seen a headlamp from far off; the name says whose.
+export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam'|'dust'|'music'|'beast'|'foley'|'blow'|'shove'|'horn'|'saw',id:string,name:string,gain?:number,rate?:number,by?:string,kill?:boolean,spot?:[number,number,number]}
 // A launched body in flight: bullet, bolt, flare or thrown stock. cone widens
 // the hit radius with distance for spread charges and aim assist. pellets: what
 // is left of a shell (src/pellets.ts). fuse: seconds until something that has
@@ -166,7 +169,7 @@ export type Line={id:string,ax:number,az:number,bx:number,bz:number,y:number,lef
 export type Speaker=Pos & {id:string,hp:number,left:number,owner:string}
 // A friend who is out of a shared run, as they were. who is what tells them
 // from the others wherever the run is played next, id their place in this room.
-export type Guest={who:string,name?:string,id:string}&Pick<Player,'role'|'hp'|'gear'|'slot'|'kills'|'perk'|'carry'>
+export type Guest={who:string,name?:string,id:string}&Pick<Player,'role'|'hp'|'gear'|'slot'|'kills'|'perk'|'carry'|'unlit'|'goggles'>
 // guests: friends to come back. crew: how many the city has got used to
 // facing, none for one alone. saver: whose player is the one who saved.
 // saved: which run this is among those kept (src/saves.ts).
@@ -714,6 +717,7 @@ export class Simulation extends City{
   this.addAircraft()
   yield
   this.placeLures()
+  this.placeCase()
   yield
   this.placeSpecies(dealt?.shift)
   yield
@@ -904,6 +908,15 @@ export class Simulation extends City{
    const room=indoors&&this.rooms.get(station)
    this.state.pickups.push({id,...(room?{x,y:lobbyY(room,z),z}:this.free(x,z,.6)),name:imager.name,inside:room?station:''})
   }
+ }
+ // A flight crew's night vision goggles, in the lobby of their hospital. The
+ // case is part of the map and never empty: nothing of it is in a save.
+ crewCase?:Pos & {inside:string}
+ private placeCase(){
+  const [inside,east,south]=config.goggles as [string,number,number],room=this.rooms.get(inside)
+  if(!room)return
+  const x=room.x+east,z=room.z+south
+  this.crewCase={x,y:lobbyY(room,z),z,inside}
  }
  // A kit lost with its vehicle, or dropped in the lake, waits at its site again.
  private returnKit(kit:Kit){

@@ -47,6 +47,16 @@ export function speakerModel(): T.Group {
   })
 }
 
+/** The open case a flight crew left in a lobby, a pair of goggles in it. Its front is +z. */
+export function gogglesCase(): T.Group {
+  const o = new T.Group()
+  o.userData.footprint = [0.3, 0.24]
+  const g = new Batch()
+  g.box(rubber, 0, 0.06, 0, 0.3, 0.12, 0.24)
+  o.add(g.mesh(shell))
+  return o
+}
+
 /** The door to a building whose rooms are elsewhere, over the plain shape that
  * src/downtown.ts puts in the street's mesh for the far view. */
 export function streetEntrance(): T.Group {

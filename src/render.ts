@@ -66,7 +66,7 @@ import { roost } from './roost'
 import { lightRoost, roostModel } from './roostModel'
 import { Burden } from './burden'
 import { animateGrackle, chargePad, lookThrough, show, speck, supplyCrate } from './grackle'
-import { dressKits, kitCase, speakerModel, streetEntrance, winchLine } from './kitArt'
+import { dressKits, gogglesCase, kitCase, speakerModel, streetEntrance, winchLine } from './kitArt'
 import { gear as kits, kitByName, mariachi } from './upgrades'
 import { Parachute } from './parachute'
 import { cfg, $, mobile } from './input'
@@ -297,6 +297,13 @@ export class GameView {
   private level = NaN
   // How dark it is where the eye is, 0 to 1: what a headlamp is needed for.
   private gloomy = 0
+  get gloom() {
+    return this.gloomy
+  }
+  /** Too much light for the goggles over the eyes. */
+  get washed(): boolean {
+    return false
+  }
   // How much of the daylight is gone. `night` is ahead of it: windows and signs
   // are lit while the sun still stands low.
   private dark = 0
@@ -572,6 +579,16 @@ export class GameView {
         const yaw = (hash(a.id + a.name) % 360) * rad
         settle(o, a, yaw, surfaces)
         o.userData.stamp = stamp
+      }
+    }
+    const box = sim.crewCase
+    if (box && box.inside === p.inside) {
+      const o = prop('crew case', gogglesCase)
+      if (o.userData.stamp !== box.inside) {
+        room?.updateMatrixWorld(true)
+        // Its front to the middle of the lobby.
+        settle(o, box, -Math.PI / 2, room ? [room] : [])
+        o.userData.stamp = box.inside
       }
     }
     const seat = p.vehicle ? sim.state.vehicles.find((v) => v.id === p.vehicle) : sim.state.vehicles.find((v) => cabined(v, p))
@@ -850,6 +867,7 @@ export class GameView {
         yield
         this.loot(a)
       }
+    if (sim.crewCase?.inside === p.inside) this.prop('crew case', gogglesCase)
     yield
     this.camera.position.set(p.x, p.y + 1.62, p.z)
     this.camera.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
