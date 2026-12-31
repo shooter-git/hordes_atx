@@ -133,6 +133,47 @@ test('the rare ones, the dull, those already on their way and those spared stay 
   assert.equal((await trial({ ...at, seconds: 6, them: { drawn: 9 } })).told.length, 0)
 })
 
+test('what holds their senses back or sharpens them does so for the lamp', async () => {
+  const sim = await createSim(field, ['p'], 'runner'),
+    s = sim.state,
+    { p } = s.players,
+    inner = sim as unknown as { lampsSeen(p: Player[]): void; awake: Zombie[]; visible: () => boolean; director(): { ease: number } }
+  beginAt(s, blackout)
+  Object.assign(p, { x: 0, y: 4, z: 100, yaw: 0 })
+  inner.visible = () => true
+  // How far off one is that sees it within ten seconds.
+  const far = (set: () => void, them: Partial<Zombie> = {}) => {
+    let most = 0
+    for (let d = 20; d < 100; d++) {
+      const m = { id: 'm1', kind: 'runner', x: 0, y: 4, z: 100 - d, yaw: Math.PI, hp: 100, alert: 0, inside: '', roof: '', ...them } as unknown as Zombie
+      inner.awake = [m]
+      s.pace = newPace(7)
+      delete s.crew
+      delete s.truce
+      const from = 1e6
+      s.tick = from
+      set()
+      for (; s.tick < from + 600; s.tick++) inner.lampsSeen([p])
+      if (m.alert > 0) most = d
+    }
+    return most
+  }
+  const plain = far(() => {})
+  assert.ok(plain >= 74 && plain <= 78, String(plain))
+  // The city is wider awake to a company, by a share for each friend.
+  const three = far(() => (s.crew = 3))
+  assert.ok(Math.abs(three / plain - 1.24) < 0.03, String(three))
+  // While somebody gets their breath back it is the root of how much they notice.
+  const lull = far(() => (s.pace!.lull = 0.25))
+  assert.ok(Math.abs(lull / plain - 0.5) < 0.03, String(lull))
+  // On a first run it comes in bit by bit.
+  const first = far(() => (s.truce = s.tick))
+  assert.ok(first > 20 && first < 0.45 * plain, String(first))
+  // A herd going by goes by, and one on a roof has nothing to come along.
+  assert.equal(far(() => (s.pace!.herd = { ids: ['m1'] } as unknown as NonNullable<typeof s.pace>['herd'])), 0)
+  assert.equal(far(() => {}, { roof: 'hall' }), 0)
+})
+
 test('one long look a tick at most, whoever is about', async () => {
   const sim = await createSim(field, ['a', 'b', 'c', 'd'], 'runner'),
     s = sim.state,
@@ -382,6 +423,48 @@ test('a friend\u2019s lamp and goggles reach the page that keeps the run, and wh
   }
   await room.go(60)
   assert.deepEqual(heard.map((e) => [e.id, e.name]), [['z9', 'p2']])
+})
+
+test('of the presses in a stretch that was missed the last one counts', async () => {
+  const room = await Room.of('Ann', 'Ben'),
+    { sim, s } = room.at('p1'),
+    { together } = room.pages.get('p1')!,
+    owner = together as unknown as { receive(from: string, body: { s: number; c: unknown[] }): void; queues: Map<string, { list: { c: Command }[]; seq: number }> }
+  s.players.p2.goggles = 'up'
+  // Two seconds in one go: more than is caught up on.
+  const send = (heads: { [i: number]: Command['head'] }) => {
+    const q = owner.queues.get('p2')!
+    q.list.length = 0
+    owner.receive('p2', { s: q.seq + 1, c: Array.from({ length: 120 }, (_, i) => packCommand({ head: heads[i] })) })
+    assert.ok(q.list.length < 30, 'the rest was folded')
+    // The first of them, and no more than that.
+    sim.step({ p2: q.list[0].c })
+    return [!!s.players.p2.unlit, s.players.p2.goggles]
+  }
+  assert.deepEqual(send({ 10: 'out' }), [true, 'up'])
+  assert.deepEqual(send({ 10: 'down', 30: 'lit' }), [false, 'up'])
+  assert.deepEqual(send({ 10: 'lit', 30: 'down' }), [false, 'down'])
+})
+
+test('what was taken over from the page that keeps the run is not taken over again', async (t) => {
+  const room = await Room.of('Ann', 'Ben'),
+    { s } = room.at('p1'),
+    together = room.pages.get('p2')!.together as unknown as { history: Map<number, { head: string }>; head: { since: number } },
+    now = performance.now
+  performance.now = () => (room.now * 1000) / 60
+  t.after(() => (performance.now = now))
+  s.players.p2.goggles = 'up'
+  let taken = 0
+  while (!room.at('p2').p.goggles && taken++ < 200) await room.go(1)
+  assert.ok(taken > 60 && taken < 200, String(taken))
+  // What they had after each command still under way is what it is now, or the
+  // next word from there would look like another difference.
+  assert.ok(together.history.size > 0)
+  assert.deepEqual([...new Set([...together.history.values()].map((h) => h.head))], [JSON.stringify([undefined, 'up'])])
+  for (let i = 0; i < 30; i++) {
+    await room.go(1)
+    assert.equal(together.head.since, 0)
+  }
 })
 
 test('who leaves comes back with both', async () => {

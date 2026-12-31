@@ -1638,7 +1638,7 @@ export class Simulation extends City{
    if(!lamp)continue
    for(let i=s.tick%beacon.every;i<awake.length;i+=beacon.every){
     const m=awake[i]
-    if(m.hp<=0||m.inside||m.roof||m.alert>beacon.again||m.drawn||m.act==='heed'||m.trek||special.has(m.kind)||dull(m)||this.spared(m)||this.passing(m))continue
+    if(m.hp<=0||m.inside||m.roof||m.alert>beacon.again||m.drawn||m.act==='heed'||m.trek||special.has(m.kind)||dull(m)||this.passing(m))continue
     const dx=m.x-lamp.x,dz=m.z-lamp.z,d=Math.hypot(dx,m.y-lamp.y,dz)
     if(d<1)continue
     const reach=seenFrom(lamp.plain,most,(dx*Math.sin(lamp.yaw)-dz*Math.cos(lamp.yaw))/d,ease)*keen*mercy(s,d)

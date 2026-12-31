@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Frustum, PerspectiveCamera, SkinnedMesh, Vector3 } from 'three'
+import { Eyeshine } from '../src/eyeshine'
 import { Horde, looks } from '../src/horde'
 import { hash } from '../src/mesh'
 import type { Simulation, Player } from '../src/sim'
@@ -79,6 +80,24 @@ test('actors sharing a mesh keep independent blinking and head poses when their 
   }
   swapped.update(sim, viewer, 1, 1 / 60)
   assert.ok(visible(swapped).every((m) => m.morphTargetInfluences![0] === 0))
+})
+
+test('the crowd tells whose eyes have seen you, near ones and far ones alike', () => {
+  // At Ultra a body has bones of its own up to 46 m.
+  for (const d of [34, 44, 56, 70]) {
+    const eyes = (alert: number, inside = '') => {
+      const horde = new Horde(),
+        m = { id: 'a', x: 0, y: 0, z: -d, kind: 'runner', hp: 90, speed: 0, yaw: Math.PI, phase: 0, dead: 0, alert, inside: '' },
+        shine = horde.children.find((o) => o instanceof Eyeshine) as Eyeshine
+      let most = 0
+      for (let i = 0; i < 60; i++) {
+        horde.update({ state: { zombies: [m], players: {} }, ground: () => 0 } as unknown as Simulation, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, inside } as Player, 3, 1 / 60, undefined, 1, undefined, { lamp: 1 } as Parameters<Horde['update']>[7])
+        most = Math.max(most, shine.geometry.instanceCount)
+      }
+      return most
+    }
+    assert.deepEqual([eyes(0), eyes(7)], [0, 1], d + ' m')
+  }
 })
 
 test('upright neighbors draw in their upper bodies without shifting the soles or root', () => {
