@@ -685,8 +685,8 @@ test('on a slow line a friend\'s own shots and changes of weapon stay as they ma
   await go(250, { slot: 1 })
   assert.deepEqual(seen, ['Double-barrel 1', 'Pistol 16'])
   assert.deepEqual(a.s.players.p2.gear, b.p.gear)
-  // What the owner did not give them is still taken back.
+  // What the owner did not give them is still taken back, on a line this long with two snapshots a second.
   b.p.gear.push({ name: bazooka, ammo: 1, reserve: 4 })
-  await go(170, {})
+  await go(230, {})
   assert.deepEqual(b.p.gear.map((g) => g.name), ['Double-barrel', 'Pistol'])
 })
