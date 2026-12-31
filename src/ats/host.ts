@@ -24,7 +24,10 @@ import { distantShelf, traceSlot } from '../trace'
 const quality = { low: 0, mid: 1, high: 1 } as const
 
 export async function join() {
-  const portal = await connect({ save: { version: 1 } })
+  // On an iPhone's home screen the picture runs up behind the clock, as it does
+  // when the game is installed on its own. Words and buttons start below it
+  // (--safe-t in style.css).
+  const portal = await connect({ save: { version: 1 }, underStatusBar: true })
   portal.progress(0.3, 'Opening downtown')
 
   const saved = portal.save.personal
@@ -85,9 +88,9 @@ export async function join() {
     '#install,#full,#starts{display:none!important}' +
     // The app asks for 44 px touch targets; the sideways phone menu rows are 41.
     '#panel button,#menu button{min-height:44px}' +
-    // Its menu button sits in the top-left 56 px.
-    '#top,#hud.quiet:has(#touch) #heading{left:max(3vw,64px)!important}' +
-    '@media(max-height:500px) and (orientation:landscape){#panel:is(.map,.classes)>:is(.eyebrow,h2){margin-left:30px}}' +
+    // Its menu button sits in the top-left 56 px, clear of the notch.
+    '#top,#hud.quiet:has(#touch) #heading{left:max(3vw,var(--safe-l) + 64px)!important}' +
+    '@media(max-height:500px) and (orientation:landscape){#panel:is(.map,.classes)>:is(.eyebrow,h2){margin-left:30px}#home .eyebrow{margin-left:56px}}' +
     '#credits-panel{box-sizing:border-box;margin:auto;width:min(620px,92vw);max-height:84vh;padding:20px 22px;color:#eeeade;background:#101718;border:none;border-top:3px solid #ff622a}' +
     '#credits-panel::backdrop{background:#050909cf}' +
     '#credits-panel pre{white-space:pre-wrap;font:13px/1.45 "IBM Plex Mono",monospace;max-height:62vh;overflow:auto;margin:0 0 16px}' +
