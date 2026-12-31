@@ -79,7 +79,7 @@ function growl(m: Zombie, turn: number, gain: number, said: readonly number[]): 
   return [['zombie-growl', gain * even[take], own(m), 0, { take }]]
 }
 // A sharp breath in, then a bark that rises.
-function start(m: Zombie, gain: number): Layer[] {
+export function start(m: Zombie, gain: number): Layer[] {
   const o = own(m),
     h = lot(m.id),
     bark = [3, 4, 9, 7][h % 4]

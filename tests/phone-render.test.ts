@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DirectionalLight, Group, Mesh } from 'three'
-import { pixelRatio, phoneScale } from '../src/resolution'
+import { nextScale, pixelRatio, phoneScale } from '../src/resolution'
 import { StreetShadow } from '../src/streetShadow'
 
 test('phone resolution preserves the short axis in both orientations within a fixed pixel budget', () => {
@@ -24,6 +24,25 @@ test('phone resolution preserves the short axis in both orientations within a fi
   assert.equal(pixelRatio(393, 852, 1, 0, true, scale), 1)
   for (let i = 0; i < 50; i++) scale = phoneScale(scale, 1 / 60, 0)
   assert.equal(scale, 1)
+})
+
+test('neither the goggles nor a thermal camera make the street coarser or finer by their own pace', () => {
+  const after = (view: 'plain' | 'goggles' | 'thermal', seconds: number, phone: boolean, from: number, quality = phone ? 0 : 2) => {
+    let scale = from
+    for (let i = 0; i < 50; i++) scale = nextScale(scale, seconds, quality, phone, view)
+    return scale
+  }
+  for (const phone of [false, true]) {
+    // A thermal camera has no average of its own, only the street's from before it.
+    for (const seconds of [0, 1 / 120, 1 / 12]) assert.equal(after('thermal', seconds, phone, 0.9), 0.9)
+    // Quick in the goggles says nothing about the street, and slow is slow.
+    assert.equal(after('goggles', 0, phone, 0.9), 0.9)
+    assert.equal(after('goggles', 1 / 120, phone, 0.9), 0.9)
+    assert.ok(after('goggles', 1 / 12, phone, 0.9) < 0.9)
+    assert.equal(after('plain', 1 / 120, phone, 0.9), 1)
+    assert.equal(after('plain', 1 / 12, phone, 0.9), after('goggles', 1 / 12, phone, 0.9))
+  }
+  assert.deepEqual([0, 1, 2, 3].map((q) => after('plain', 1 / 12, false, 1, q)), [0.64, 0.64, 0.84, 0.92])
 })
 
 test('phone sun map excludes moving actors and refreshes on motion, streamed scenery and time', () => {

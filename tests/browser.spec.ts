@@ -36,11 +36,11 @@ async function boot(page: Page, quality = 'Low', players = 1, profile = players 
   await expect(page.locator('#play')).toBeVisible()
 }
 
-// Which of a touch screen's buttons and words lie over each other or off its edge.
-const overlaps = (page: Page) => page.evaluate(() => {
+// Which of a touch screen's buttons and words lie over each other or off its edge, and whether `must` is among them.
+const overlaps = (page: Page, must: string) => page.evaluate(must => {
   const nodes = [...document.querySelectorAll<HTMLElement>('#touch button,#stick,#top,#health,#ammo,#heading,#prompt,#lesson,#bearing')]
     .filter(el => el.offsetWidth)
-  const bad:string[] = []
+  const bad:string[] = nodes.some(el => el.matches(must)) ? [] : ['no ' + must]
   for (const [i,a] of nodes.entries()) {
     const r=a.getBoundingClientRect()
     if (r.top<0 || r.left<0 || r.bottom>innerHeight+.1 || r.right>innerWidth+.1) bad.push(a.id||a.className)
@@ -51,12 +51,21 @@ const overlaps = (page: Page) => page.evaluate(() => {
     }
   }
   return bad
-})
+}, must)
 
 async function frames(page: Page, count: number) {
   await page.evaluate(async n => {
     for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame)
   }, count)
+}
+
+// After dark, and only then, one more button is up: the lamp's, in its longest words.
+async function lampUp(page: Page) {
+  await page.evaluate(() => { atx.sim.state.hours = 12 })
+  await expect(page.locator('#touch .lamp')).toBeHidden()
+  await page.evaluate(() => { atx.sim.state.hours = 22 })
+  await expect(page.locator('#touch .lamp')).toHaveText('Lamp out')
+  await expect(page.locator('#touch .lamp')).toBeVisible()
 }
 
 async function capture(page: Page, info: TestInfo, file: string) {
@@ -497,11 +506,12 @@ test.describe('touch', () => {
     }
     await page.locator('.list button').first().tap()
     await expect(page.locator('#stick')).toBeVisible()
+    await lampUp(page)
     for (const [width,height] of [[320,568],[390,844],[768,1024],[568,320],[740,360],[844,390]]) {
       await page.setViewportSize({width,height})
       await frames(page,2)
-      expect(await overlaps(page), width + ' × ' + height).toEqual([])
-      if (width===390) await capture(page, info, 'portrait.png')
+      expect(await overlaps(page, '.lamp'), width + ' × ' + height).toEqual([])
+      if (width===390 || width===568) await capture(page, info, width===390 ? 'portrait.png' : 'landscape.png')
     }
     await page.locator('#touch .pause').tap()
     await page.locator('#save').tap()
@@ -522,11 +532,12 @@ test.describe('touch', () => {
     await expect(page.locator('#ammo')).toContainText('100%')
     await page.locator('#touch .aim').tap()
     await expect(page.locator('#zoom-step')).toBeVisible()
+    await lampUp(page)
     // Where the buttons lie is the page's own doing: spare it drawing the street again.
     await page.evaluate(() => { window.requestAnimationFrame = () => 0 })
     for (const [width,height] of [[844,390],[740,360],[568,320],[390,844],[320,568]]) {
       await page.setViewportSize({width,height})
-      expect(await overlaps(page), width + ' × ' + height).toEqual([])
+      expect(await overlaps(page, '.lamp'), width + ' × ' + height).toEqual([])
       if (height<=390) await capture(page, info, 'imager-' + width + '.png')
     }
   })
@@ -596,26 +607,12 @@ test.describe('touch', () => {
     await touch('touchEnd')
     await expect(page.locator('#touch .use')).toBeVisible()
     await capture(page, info, 'driving-kit.png')
+    await lampUp(page)
     for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [568, 320], [740, 360], [844, 390]]) {
       await page.setViewportSize({width, height})
       await frames(page, 2)
-      const errors = await page.evaluate(() => {
-        const nodes = [...document.querySelectorAll<HTMLElement>('#touch button,#stick,#top,#health,#ammo,#heading,#prompt,#lesson,#bearing')]
-          .filter(el => el.offsetWidth)
-        const bad: string[] = []
-        for (const [i, a] of nodes.entries()) {
-          const r = a.getBoundingClientRect()
-          if (r.top < 0 || r.left < 0 || r.bottom > innerHeight + .1 || r.right > innerWidth + .1) bad.push(a.id || a.className)
-          for (const b of nodes.slice(i + 1)) {
-            const v = b.getBoundingClientRect()
-            if (r.top < v.bottom && r.bottom > v.top && r.left < v.right && r.right > v.left)
-              bad.push([a.id || a.className, b.id || b.className].join(' / '))
-          }
-        }
-        return bad
-      })
-      expect(errors, width + ' × ' + height).toEqual([])
-      if (width === 390) await capture(page, info, 'driving-portrait.png')
+      expect(await overlaps(page, '.lamp'), width + ' × ' + height).toEqual([])
+      if (width === 390 || width === 568) await capture(page, info, width === 390 ? 'driving-portrait.png' : 'driving-landscape.png')
     }
     await fit({}, '')
     await expect(fire).toBeHidden()
@@ -1072,4 +1069,199 @@ test('the thermal imager takes the place of the street, goes dark with its batte
   await page.mouse.up({ button: 'right' })
   await expect(overlay).toBeHidden()
   await page.waitForFunction(() => atx.projection().hands && atx.projection().scale === 1)
+  // It comes before the goggles, which are back over the eyes as it is lowered.
+  const goggled = () => page.evaluate(() => (atx as unknown as { game: { goggled: boolean } }).game.goggled)
+  await page.evaluate(() => {
+    const p = atx.sim.state.players[atx.local]
+    p.gear[1].ammo = 100
+    p.goggles = 'down'
+  })
+  await expect.poll(goggled).toBe(true)
+  await page.mouse.down({ button: 'right' })
+  await expect.poll(seen).toMatchObject({ kind: 'imager' })
+  expect(await goggled()).toBe(false)
+  await page.mouse.up({ button: 'right' })
+  await expect.poll(goggled).toBe(true)
+})
+
+test('the headlamp goes out by its key, and the goggles take the place of the street and give it back', async ({ page }, info) => {
+  await boot(page, 'Low', 1, false)
+  await page.locator('#play').click()
+  await expect(page.locator('#hud')).toBeVisible()
+  // The second night: the power is gone.
+  await page.evaluate(() => {
+    const s = atx.sim.state
+    s.zombies = []
+    s.infiltration = false
+    s.hours = 45
+  })
+  // One press within 0.35 s of another is left out, so that nobody can make the picture flicker.
+  const press = async (key: string) => {
+    await page.waitForTimeout(400)
+    await page.keyboard.press(key)
+  }
+  const mine = () => page.evaluate(() => {
+    const { unlit, goggles } = atx.sim.state.players[atx.local]
+    return { unlit, goggles, goggled: (atx as unknown as { game: { goggled: boolean } }).game.goggled }
+  })
+  // How much of the picture is green light and nothing else, and how much any other.
+  const light = () => page.evaluate(() => {
+    const { game, sim, local } = atx as typeof atx & { game: { draw(sim: Simulation, p: object, dt: number, events: []): void } },
+      k = Object.assign(document.createElement('canvas'), { width: 480, height: 270 }),
+      g = k.getContext('2d')!
+    game.draw(sim, sim.state.players[local], 0.05, [])
+    g.drawImage(document.querySelector<HTMLCanvasElement>('#world')!, 0, 0, 480, 270)
+    const d = g.getImageData(0, 0, 480, 270).data
+    let green = 0,
+      other = 0
+    for (let i = 0; i < d.length; i += 4) {
+      const [r, y, b] = d.subarray(i, i + 3)
+      if (y > 30 && y > 1.5 * Math.max(r, b)) green++
+      else if (Math.max(r, y, b) > 30) other++
+    }
+    return { green: (4 * green) / d.length, other: (4 * other) / d.length }
+  })
+  const street = await light()
+  expect(street.green).toBeLessThan(0.1)
+  await press('g')
+  await expect.poll(mine).toEqual({ unlit: true, goggles: undefined, goggled: false })
+  await press('g')
+  await expect.poll(mine).toEqual({ unlit: undefined, goggles: undefined, goggled: false })
+  // Without a pair the key does nothing.
+  await press('n')
+  await frames(page, 4)
+  expect(await mine()).toEqual({ unlit: undefined, goggles: undefined, goggled: false })
+  await page.evaluate(() => (atx.sim.state.players[atx.local].goggles = 'up'))
+  await press('n')
+  await expect.poll(mine).toMatchObject({ goggles: 'down', goggled: true })
+  await expect.poll(async () => (await light()).green).toBeGreaterThan(0.12)
+  expect((await light()).other).toBeLessThan(0.01)
+  await capture(page, info, 'goggles.png')
+  await press('n')
+  await expect.poll(mine).toMatchObject({ goggles: 'up', goggled: false })
+  await expect.poll(async () => (await light()).other).toBeGreaterThan(street.other * 0.5)
+  expect((await light()).green).toBeLessThan(0.1)
+})
+
+test('what the goggles and the dark do to the eyes, the lights and the words', async ({ page }) => {
+  await boot(page, 'Low', 1, false)
+  await page.locator('#play').click()
+  await expect(page.locator('#hud')).toBeVisible()
+  await page.evaluate(() => {
+    const s = atx.sim.state
+    s.zombies = []
+    s.infiltration = false
+    s.hours = 45
+  })
+  // Frames drawn one after another, with none of the game's own between them.
+  const found = await page.evaluate(() => {
+    type Light = { intensity: number }
+    const { game, sim, local } = atx as unknown as {
+        sim: Simulation
+        local: string
+        game: {
+          draw(sim: Simulation, p: object, dt: number, events: object[]): void
+          goggled: boolean
+          eyes: { keen: number }
+          hands: { dim: number }
+          effects: { burst: Light; hearth?: object }
+          lamps: { pairs: { real: Light; stand: Light }[] }
+          props: Map<string, { visible: boolean; position: { x: number; z: number } }>
+        }
+      },
+      s = sim.state,
+      p = s.players[local],
+      go = (n: number, dt: number, events: object[] = []) => {
+        for (let i = 0; i < n; i++) game.draw(sim, p, dt, i ? [] : events)
+      },
+      out: Record<string, unknown> = {}
+    // Eyes get used to the dark with no lamp on, their own or a car's.
+    go(4, 0.3)
+    out.lit = game.eyes.keen
+    p.unlit = true
+    go(40, 0.5)
+    out.unlit = game.eyes.keen
+    const v = s.vehicles.find((v) => v.name === 'Sedan' && !v.inside && v.hp > 0)!,
+      was = { x: p.x, y: p.y, z: p.z }
+    s.players.q = { ...structuredClone(p), id: 'q', vehicle: v.id }
+    delete s.players.q.unlit
+    v.driver = 'q'
+    Object.assign(p, { x: v.x, y: v.y, z: v.z, seat: v.id })
+    go(4, 0.3)
+    out.beams = game.eyes.keen
+    s.players.q.unlit = true
+    go(40, 0.5)
+    out.dark = game.eyes.keen
+    v.driver = ''
+    delete s.players.q
+    Object.assign(p, was)
+    delete p.seat
+    delete p.unlit
+    // The flash of a shot is dimmed in the goggles, and lights nothing else up.
+    const flash = () => {
+      go(1, 0.01, [{ type: 'blast', id: 'x', name: 'Pipe bomb', x: p.x, y: p.y + 1, z: p.z - 12 }])
+      return [game.effects.burst.intensity > 1, game.lamps.pairs.find((a) => a.real === game.effects.burst)!.stand.intensity > 1, game.hands.dim]
+    }
+    out.eye = flash()
+    go(8, 0.5)
+    p.goggles = 'down'
+    go(8, 0.2)
+    out.down = game.goggled
+    out.tubes = flash()
+    go(8, 0.5)
+    // Whoever goes down sees the street at once.
+    p.hp = 0
+    go(1, 0.001)
+    out.fallen = game.goggled
+    p.hp = 100
+    // The open case lies in the lobby where the goggles are.
+    const box = sim.crewCase!
+    Object.assign(p, { x: box.x, y: box.y, z: box.z + 2, inside: box.inside, goggles: undefined })
+    go(2, 0.1)
+    const drawn = game.props.get('crew case')
+    out.box = !!drawn?.visible && Math.hypot(drawn.position.x - box.x, drawn.position.z - box.z) < 0.5
+    Object.assign(p, was, { inside: '' })
+    delete p.goggles
+    return out
+  })
+  expect(found).toEqual({ lit: 0, unlit: 1, beams: 0, dark: 1, eye: [true, true, 1], down: true, tubes: [true, false, 0.04], fallen: false, box: true })
+  // On the map only once the power is gone, and for who has none.
+  const mark = page.locator('#atlas path[fill="#8be04e"], #atlas polygon[fill="#8be04e"]')
+  for (const [hours, goggles, count] of [[45, undefined, 1], [45, 'up', 0], [20, undefined, 0]] as const) {
+    await page.evaluate(([hours, goggles]) => {
+      atx.sim.state.hours = hours
+      atx.sim.state.players[atx.local].goggles = goggles
+    }, [hours, goggles] as const)
+    await page.keyboard.press('m')
+    await expect(page.locator('#atlas .zone')).toHaveCount(22)
+    await expect(mark).toHaveCount(count)
+    await page.keyboard.press('m')
+    await expect(page.locator('#hud')).toBeVisible()
+    await expect(page.locator('#atlas')).toHaveCount(0)
+  }
+  // By day they show little but light. That is said once somebody goes on looking at it.
+  const wait = await page.evaluate(async () => {
+    const { game } = atx as unknown as { game: { washed: boolean; draw?: () => void } },
+      s = atx.sim.state,
+      p = s.players[atx.local]
+    s.hours = 37
+    Object.assign(p, { goggles: 'down', hp: 100 })
+    let since = 0
+    for (;;) {
+      await new Promise(requestAnimationFrame)
+      // The game counts a tenth of a second at most for each picture, so two
+      // seconds are twenty of them, and a slow machine draws one by day in
+      // three. Once they are blinded no more are drawn.
+      if (!since && game.washed) {
+        since = performance.now()
+        game.draw = () => {}
+      }
+      const said = document.querySelector('#notice')!.textContent!.startsWith('Too bright for the goggles')
+      if (!said && !(since && performance.now() - since > 60_000)) continue
+      delete game.draw
+      return said ? since && performance.now() - since : Infinity
+    }
+  })
+  expect(wait).toBeGreaterThan(1900)
+  expect(wait).toBeLessThan(60_000)
 })

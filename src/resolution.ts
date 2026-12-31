@@ -33,3 +33,14 @@ export function phoneScale(scale: number, seconds: number, quality: number) {
     quality === 0 ? (seconds > 0.055 ? 0.56 : Math.min(0.72, scale)) : [0, 0.76, 0.84, 0.92][quality]
   return Math.min(1, Math.max(floor, scale + delta))
 }
+/**
+ * What the next frames are drawn at, by the seconds one takes now. The goggles'
+ * are often quicker than the plain picture's, so theirs may only make it
+ * coarser, and a thermal camera's say nothing about it at all.
+ */
+export function nextScale(scale: number, seconds: number, quality: number, phone: boolean, view: 'plain' | 'goggles' | 'thermal') {
+  if (view === 'thermal' || (view === 'goggles' && !seconds)) return scale
+  const step = seconds > 0.045 ? -0.36 : seconds > 0.023 ? -0.12 : seconds < 0.018 ? 0.04 : 0,
+    best = phone ? phoneScale(scale, seconds, quality) : Math.min(1, Math.max([0.64, 0.64, 0.84, 0.92][quality], scale + step))
+  return view === 'plain' ? best : Math.min(best, scale)
+}

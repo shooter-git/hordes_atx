@@ -4,7 +4,7 @@
 // room from its own measurements, one mesh and one draw for the lot, and lit
 // by what travels along it from the core. See docs/brood.md.
 import * as T from 'three'
-import { nightLight, type ActorLight } from '../actorLight'
+import { nightLight, noLamp, type ActorLight } from '../actorLight'
 import { lobbyY, type Access } from '../sim'
 import { heart, nest, type Sac } from './broodMind'
 import { hearth, hearthLight, hearthVertex } from './flesh'
@@ -155,7 +155,7 @@ float det = dot(sx, r1), rise = (.055 * cord + .022 * fine) * (1. - smoothstep(1
 normal = normalize(abs(det) * normal - sign(det) * (dFdx(rise) * r1 + dFdy(rise) * r2));
 normal = normalize(normal + tbnLess(tile.rg * 2. - 1.) * .65);`)
         .replace('void main() {', 'vec3 tbnLess(vec2 n) { vec3 a = normalize(cross(vec3(0., 1., .01), vec3(.3, .1, 1.))); return a * n.x + cross(a, vec3(0., 0., 1.)) * n.y; }\nvoid main() {')
-        .replace('#include <opaque_fragment>', light + hearthLight + nightLight)
+        .replace('#include <opaque_fragment>', light + hearthLight + nightLight.replace(noLamp, ''))
   }
   return { material: mat, uniforms: u }
 }

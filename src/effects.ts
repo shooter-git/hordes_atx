@@ -110,8 +110,11 @@ export class Effects extends T.Group {
     return [this.puffs, this.scars, this.chips, this.brass, this.hulls, this.openings].map((o) => twin(o as unknown as T.Mesh))
   }
   // The light and haze everything drawn here should sit in. `haze`: per metre, at the eye.
-  light(hemi: T.HemisphereLight, sun: T.DirectionalLight, night: number, fog: T.FogExp2 | T.Fog | null, haze: number, quality: number, height: number) {
+  // `gain`: how far goggles turn the light up. A fire turned up as far is a flat
+  // white patch to the edge of each picture it is made of, so most of that is taken back.
+  light(hemi: T.HemisphereLight, sun: T.DirectionalLight, night: number, fog: T.FogExp2 | T.Fog | null, haze: number, quality: number, height: number, gain = 0) {
     this.night = night
+    for (const m of [this.puffs.material, this.scars.material]) m.uniforms.burns.value = gain ? Math.min(1, 4 / gain) : 1
     this.height = height
     if (quality !== this.quality) {
       this.quality = quality
@@ -1243,7 +1246,7 @@ export class Effects extends T.Group {
   // Foam on the street, burning flare lines, flashing light bars and grill smoke.
   private kits(sim: Simulation, p: Player, camera: T.Camera, dt: number) {
     if (p.inside) return
-    const eye = camera.position, t = sim.state.tick / 60, close = (a: { x: number; z: number }, d: number) => Math.hypot(a.x - eye.x, a.z - eye.z) < d
+    const eye = camera.position, close = (a: { x: number; z: number }, d: number) => Math.hypot(a.x - eye.x, a.z - eye.z) < d
     // Foam lies white; spilled fuel a dark, oily sheen.
     for (const [list, color, alpha, most] of [[sim.state.foam, 0xf2f3ee, 0.88, 40], [sim.state.fuel, 0x1d160d, 0.62, 80]] as const)
       for (const f of (list ?? []).filter((f) => close(f, 200)).slice(-most))
@@ -1264,7 +1267,7 @@ export class Effects extends T.Group {
         if (v.name === 'Police cruiser') for (const g of barGlow(v, eye, this.clock, this.night)) this.puffs.now(g.color, { ...g.at, size: g.size, look: look.glow, mode: glow, alpha: g.alpha })
         else {
           // Red and blue alternate on the light bar about twice a second.
-          const red = Math.floor(t * 4) % 2 === 0, side = red ? -0.32 : 0.32
+          const red = Math.floor(this.clock * 4) % 2 === 0, side = red ? -0.32 : 0.32
           this.puffs.now(red ? 0xff2020 : 0x2a5cff, { x: v.x + side * c + 0.15 * s, y: v.y + 1.75, z: v.z + side * s - 0.15 * c, size: 1.5, look: look.glow, mode: glow })
         }
       }

@@ -8,7 +8,7 @@ import { balloonModel } from '../src/balloonModel'
 import { Burden } from '../src/burden'
 import { refill } from '../src/filling'
 import { chargePad, cockpitFrame, grackleModel, lookThrough, machineGun, show, supplyCrate } from '../src/grackle'
-import { fittedPart, kitCase, speakerModel, streetEntrance } from '../src/kitArt'
+import { fittedPart, gogglesCase, kitCase, speakerModel, streetEntrance } from '../src/kitArt'
 import { batteryPack, kits, type Kit, type Player, type Vehicle } from '../src/sim'
 import { kitName, mariachi } from '../src/upgrades'
 import { packedWing } from '../src/paramotor'
@@ -16,7 +16,7 @@ import { animateWing, wingModel } from '../src/wingModel'
 import { openGear, openModels } from './armoury'
 
 // Made while the files were still on their way, as at the start of a run.
-const early = { kit: kitCase('flame'), grackle: grackleModel(), cockpit: cockpitFrame(), wing: wingModel(false), pad: chargePad(), balloon: balloonModel(), door: streetEntrance() }
+const early = { kit: kitCase('flame'), grackle: grackleModel(), cockpit: cockpitFrame(), wing: wingModel(false), pad: chargePad(), balloon: balloonModel(), door: streetEntrance(), goggles: gogglesCase() }
 const before = new T.Box3().setFromObject(early.grackle)
 await openModels()
 const names = await openGear()
@@ -48,7 +48,7 @@ test('every upgrade has a modelled case that stands on the ground and fits its f
 
 test('models keep to their allowance, near and far', () => {
   const most: Record<string, [number, number]> = {
-    Grackle: [60000, 9000], Paramotor: [34000, 6000], 'Street entrance': [16000, 1400], 'Charging pad': [16000, 1800],
+    Grackle: [60000, 9000], Paramotor: [34000, 6000], 'Street entrance': [16000, 1400], 'Charging pad': [16000, 1800], 'Night vision goggles': [12000, 2200],
   }
   for (const name of names) {
     const [near, far] = most[name] ?? (name.startsWith('Kit ') ? [9000, 1800] : [60000, 9000])

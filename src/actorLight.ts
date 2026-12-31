@@ -202,6 +202,12 @@ outgoingLight+=closeWeight*fuzz*(.66*bounce+.25*incident)*vec3(.82,.91,1.);
 
 // Same world UV and edge fade as the road bake. Reconstruct the fragment
 // position from the Lambert view vector, including bone and instance motion.
+/** Tells the night vision goggles (src/heatShade.ts) that this is no lamp, however pale it is in their own beam. */
+export const noLamp = `
+#ifdef HEAT
+if (heatOn.x < 0.) heat = 0.;
+#endif
+`
 // Upward-facing surfaces catch more lamp light than the shadow under a jaw.
 // A cool sky reflection preserves separation on the unlit side of a street.
 export const nightLight = `
@@ -220,6 +226,7 @@ if (actorNight > .001) {
   vec3 lit = vec3(1.18,.76,.39) * lamp * up;
   outgoingLight += actorNight * distanceFade * diffuseColor.rgb * (cool+lit);
 }
+${noLamp}
 #include <opaque_fragment>
 `
 
@@ -741,8 +748,8 @@ export class ActorLight {
   private lamps = { value: null as T.Texture | null }
 
   /** amount: how much of a night it is. Without an atlas no street lamp is lit. */
-  set(amount: number, atlas: T.Texture | null) {
-    this.night.value = T.MathUtils.clamp(amount, 0, 2)
+  set(amount: number, atlas: T.Texture | null, keen = 1) {
+    this.night.value = T.MathUtils.clamp(amount, 0, 2) * keen
     this.lamps.value = atlas ?? unlit
   }
 
