@@ -3892,11 +3892,12 @@ export class Simulation extends City{
   if(on&&!l.on)this.fx('reload',p,'Payload')
   l.on=on
   if(on)l.spent+=dt
-  else if(this.plugged(p))l.spent=Math.max(own.ammo<full?-whole:0,l.spent-dt*imager.last/imager.refill)
+  // Not at the eye: it would come on, go flat and come on again.
+  else if(!this.raised(p)&&this.plugged(p))l.spent=Math.max(own.ammo<full?-whole:0,l.spent-dt*imager.last/imager.refill)
   if(Math.abs(l.spent)<whole-1e-6)return
   own.ammo-=Math.sign(l.spent)*imager.step
   l.spent=0
-  if(!own.ammo)this.fx('pickup',p,'Note:The thermal imager is flat. Any motor vehicle charges it')
+  if(!own.ammo)this.fx('pickup',p,'Note:The thermal imager is flat. '+(this.plugged(p)?'It charges once you lower it':'Any motor vehicle charges it'))
  }
  /** Whether what they sit in or stand by would charge it. */
  plugged(p:Player){
