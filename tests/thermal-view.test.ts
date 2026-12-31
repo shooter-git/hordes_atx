@@ -33,6 +33,15 @@ test('every shader of our own says how warm it is, or is not drawn for a thermal
   }
 })
 
+test('back from another picture, the shadows are asked for before the street is culled for them', () => {
+  // Afterwards, a phone's kept shadows had only what stood in view, until one had walked eight metres.
+  const code = readFileSync('src/render.ts', 'utf8'),
+    prepare = code.slice(code.indexOf('private prepareScene()'), code.indexOf('  render() {')),
+    present = code.slice(code.indexOf('private present('), code.indexOf('private seeing('))
+  assert.ok(prepare.indexOf('this.sun.shadow.needsUpdate = true') > 0 && prepare.indexOf('this.sun.shadow.needsUpdate = true') < prepare.indexOf('this.streetShadow.prepare('))
+  assert.ok(present.includes('this.night.release()') && !present.includes('shadow.needsUpdate'))
+})
+
 test('the city holds the heat of the day in the evening and none of it before dawn', () => {
   const { heatOn, heatSun, heatAir } = heatUniforms
   const at = (hour: number, wet = 0) => {

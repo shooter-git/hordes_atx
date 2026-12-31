@@ -150,7 +150,7 @@ test('eyes get used to the dark over some seconds, in few steps, and lose it at 
   go(false, 0.4)
   assert.equal(eyes.keen, 0)
   // A shot before they are used to it does not help them.
-  eyes.update(true, true, 0.2)
+  eyes.update(true, true, 2)
   assert.equal(eyes.keen, 0)
 })
 
