@@ -23,7 +23,7 @@ import { setupOf } from '../opening'
 import { newPace, type Pace } from '../pace'
 import { home } from '../saves'
 import { Line, usual } from './line'
-import { known, rescue, type Command, type Guest, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
+import { known, rescue, species, type Command, type Guest, type Kind, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
 import { gear as kits } from '../upgrades'
 import {
   extraKeys,
@@ -105,7 +105,6 @@ const fallen = 10
 const holds = 10
 // Nobody that far off is drawn going faster than this (metres a second).
 const quick = 8
-const usualHp = 90
 // Bodies that have lain this long (seconds) come after the living, and are gone after so long (src/sim.ts).
 const lain = 3
 const life = 240
@@ -140,6 +139,8 @@ const afoot = 16
 const riders = new Set(['spire', 'drowned'])
 // These are nothing without what only a full record tells.
 const common = new Set(['shambler', 'runner', 'crawler', 'heavy'])
+// What each of them can take, as src/sim.ts deals it out (`spawn`): nothing tells of it far off.
+const full = (kind: Kind) => (kind === 'heavy' ? 265 : kind === 'crawler' ? 58 : common.has(kind) ? 90 : species[kind as 'howler'].hp)
 // Once the line falls silent, whoever runs at somebody is looked at for whether
 // they see them: only those this near, as nobody further off gets there in time,
 // and so many in one picture, or that picture would be a long one.
@@ -973,6 +974,8 @@ export class Together {
           r = at ? { ...old, x: at.x, y: at.y, z: at.z } : old
         if (!ids.has(r.id) && !told(r)) s.zombies.push(fallen.get(r.id) ?? body(r, zx[r.id]))
       }
+      // Whoever has come since is known from far off only.
+      for (const m of now.zombies) if (this.distant.has(m.id) && serial(m.id) >= rest.serial) s.zombies.push(m)
       const mine = new Map(s.vehicles.map((v) => [v.id, v]))
       s.vehicles = vehicles.map(known).map((v) => (near.vehicles.has(v.id) ? (mine.get(v.id) ?? v) : v))
       const listed = new Set(s.vehicles.map((v) => v.id))
@@ -1207,7 +1210,9 @@ export class Together {
       const m = byId.get(r.id)
       if (!m) {
         // One this page has never heard of: the rest of it comes when it is nearer.
-        if (r.up && common.has(r.kind)) all.push(body({ ...r, yaw: 0, hp: usualHp, dead: 0, speed: 0, attack: 0, climb: 0, alert: 0, hit: 0, phase: serial(r.id) % 6 }))
+        if (!r.up || !common.has(r.kind)) continue
+        all.push(body({ ...r, yaw: 0, hp: full(r.kind), dead: 0, speed: 0, attack: 0, climb: 0, alert: 0, hit: 0, phase: serial(r.id) % 6 }))
+        this.distant.set(r.id, { ...r, left: 0, at: this.now })
         continue
       }
       const { x, y, z } = r,
@@ -1221,7 +1226,7 @@ export class Together {
       if (m.hp <= 0) {
         // Hit here, and not where the owner had them.
         if (ack < (this.felled.get(r.id) ?? -Infinity) + doubt) continue
-        Object.assign(m, { hp: usualHp, dead: 0 })
+        Object.assign(m, { hp: full(m.kind), dead: 0 })
         delete m.fell
         this.felled.delete(r.id)
       }
@@ -1545,7 +1550,8 @@ function body(r: Record, extra?: Extra) {
   return m
 }
 function dress(m: Zombie, r: Record, extra?: Extra) {
-  Object.assign(m, { hp: r.hp, kind: r.kind, dead: r.dead, speed: r.speed, attack: r.attack, climb: r.climb, alert: r.alert, hit: r.hit })
+  Object.assign(m, { hp: r.hp, kind: r.kind, dead: r.dead, speed: r.speed, attack: r.attack, climb: r.climb, alert: r.alert, hit: r.hit, phase: r.phase })
+  if (r.look !== undefined) m.look = r.look
   for (const k of ['roused', 'knelt'] as const) if (r[k]) m[k] = true
     else delete m[k]
   const fields = m as unknown as { [key: string]: unknown }

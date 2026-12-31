@@ -1104,6 +1104,44 @@ made('one that gets up again after a shot that missed for the host runs to where
   }
 })
 
+made('one first told of from far off takes as much and wears the same as for the host', {}, async () => {
+  const { lines, sim, copy, m, at, fell } = await chased('heavy', 240),
+    { together } = lines.at.get('p2')!,
+    shown = (a: Zombie) => copy.state.zombies.find((z) => z.id === a.id)!
+  // A trooper's clothes.
+  m.look = 24
+  const all = [m, ...(['shambler', 'runner', 'crawler'] as const).map((kind, i) => sim.spawn(at(230 + i * 3), '', kind))]
+  sim.step({})
+  await lines.go(60)
+  assert.ok(!unpackZombies(lines.left.at(-1)!.body.z).length, 'none of them is near enough to be told of in full')
+  assert.deepEqual(all.map((a) => shown(a).hp), all.map((a) => a.hp))
+  // Shot at from there, and missed for the host: up again it takes as much as before. So does one that was near once.
+  const beast = sim.spawn(at(100), '', 'gorger')
+  sim.step({})
+  await lines.go(30)
+  Object.assign(beast, at(238))
+  await lines.go(30)
+  for (const a of [m, beast]) fell(shown(a))
+  await lines.go(6)
+  assert.ok(shown(m).hp <= 0 && shown(beast).hp <= 0)
+  await lines.go(60)
+  assert.deepEqual([m, beast].map((a) => shown(a).hp), [m.hp, beast.hp])
+  // Nearer, all of it is told.
+  Object.assign(m, at(40))
+  await lines.go(30)
+  assert.equal(shown(m).look, 24)
+  assert.ok(Math.abs(shown(m).phase - m.phase) < 0.03)
+  // And so it is for everyone once that friend carries the run on, with one that has come since the last copy of it.
+  while (!together['stored']) await lines.go(6)
+  const late = sim.spawn(at(236), '', 'heavy')
+  sim.step({})
+  while (!shown(late)) await lines.go(1)
+  assert.ok(!together['stored'].includes(late.id))
+  together['takeOver'](copy)
+  assert.equal(shown(m).look, 24)
+  assert.equal(shown(late)?.hp, late.hp, 'nobody is gone')
+})
+
 made('an older host is told nothing of what has come, as its page would refuse the commands with it', {}, async () => {
   const lines = await Lines.open(['p1', 'p2'])
   const hear = lines.ears.get('p2snap')!
