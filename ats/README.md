@@ -37,7 +37,10 @@ All the Spaces build. The host module connects to the app through its SDK
   still until the city is in, since moving them takes most of a slow processor.
 - **Start:** every run begins under the canopy of the Blackwell-Thurman Criminal Justice Center
   (a start point added by the host module; the start picker is hidden).
-- **Screen:** the app's menu button keeps the top-left 56 px; touch targets are at least 44 px.
+- **Screen:** on an iPhone's home screen the picture fills the whole screen, behind the clock too
+  (`underStatusBar`); words and buttons start where the app says the clock ends
+  (`--portal-safe-*`, read by `--safe-t` and the others in `src/style.css`). The app's menu button
+  keeps the top-left 56 px inside those edges; touch targets are at least 44 px.
 - **Quality:** Low on phones and tablets, and on the app's low tier; Medium on the others. A phone
   keeps settings of its own, so High picked on a computer doesn't follow the person there.
 - **A run cut short:** the note a phone keeps of how its last run ended goes with the player's

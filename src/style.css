@@ -10,7 +10,7 @@
   --line: #f6eee228;
   --mono: 'IBM Plex Mono', monospace;
   --bar: 'Barlow Condensed', sans-serif;
-  --pad: max(6.5vw, env(safe-area-inset-left));
+  --pad: max(6.5vw, var(--safe-l));
   font-family: var(--bar);
   background: var(--black);
   color: var(--milk);
@@ -612,7 +612,7 @@ input {
 }
 /* Clear of the words in an open panel. */
 body:has(#overlay:not([hidden])) #toast {
-  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  top: calc(var(--safe-t) + 8px);
   bottom: auto;
 }
 #notice:empty,
@@ -1707,12 +1707,14 @@ article a {
 }
 
 /* Keep the playfield full bleed. Only interactive and status elements
-   move inside the cutout and the system gesture area. */
+   move inside the cutout and the system gesture area. Inside All the
+   Spaces the app says where those are (--portal-safe-*), since a page in
+   its frame can't see them. */
 :root {
-  --safe-l: env(safe-area-inset-left, 0px);
-  --safe-r: env(safe-area-inset-right, 0px);
-  --safe-t: env(safe-area-inset-top, 0px);
-  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: var(--portal-safe-left, env(safe-area-inset-left, 0px));
+  --safe-r: var(--portal-safe-right, env(safe-area-inset-right, 0px));
+  --safe-t: var(--portal-safe-top, env(safe-area-inset-top, 0px));
+  --safe-b: var(--portal-safe-bottom, env(safe-area-inset-bottom, 0px));
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
   -webkit-user-select: none;
@@ -2500,7 +2502,7 @@ nav :is(#friends,#saves) {text-align:left;white-space:nowrap;letter-spacing:.05e
   position: var(--screen-layer, fixed);
   inset: auto 0 0;
   z-index: 15;
-  padding: 0 0 max(12px, env(safe-area-inset-bottom, 0px));
+  padding: 0 0 max(12px, var(--safe-b));
   background: #060b0cf0;
   pointer-events: none;
 }
@@ -2522,7 +2524,7 @@ nav :is(#friends,#saves) {text-align:left;white-space:nowrap;letter-spacing:.05e
   align-items: center;
   gap: 0.7em;
   min-height: 24px;
-  margin: 11px max(4vw, env(safe-area-inset-right, 0px)) 0 var(--pad);
+  margin: 11px max(4vw, var(--safe-r)) 0 var(--pad);
   font: 600 clamp(16px, 2.3vh, 21px)/1.2 var(--bar);
   color: #f0e9d8;
 }
@@ -2542,15 +2544,15 @@ body:has(#wait) footer {
 }
 /* The menu and its panels stand clear of it. */
 body:has(#wait) #overlay {
-  bottom: calc(50px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(50px + var(--safe-b));
 }
 body:has(#wait) article {
-  max-height: calc(100dvh - 60px - env(safe-area-inset-bottom, 0px) - 4vh);
+  max-height: calc(100dvh - 60px - var(--safe-b) - 4vh);
 }
 /* Room for it is there before it comes, so that no row moves under a finger. */
 @media (max-height: 680px) and (orientation: landscape) {
   #home:not(:has(#friends)) {
-    padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(44px + var(--safe-b));
   }
 }
 @media (min-height: 681px) and (max-height: 800px) and (orientation: landscape) {
@@ -2683,10 +2685,10 @@ body:has(#wait) article {
 }
 @media (max-width: 700px) and (orientation: portrait) {
   body:has(#wait) #overlay {
-    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(74px + var(--safe-b));
   }
   body:has(#wait) article {
-    max-height: calc(100dvh - 82px - env(safe-area-inset-bottom, 0px) - 4vh);
+    max-height: calc(100dvh - 82px - var(--safe-b) - 4vh);
   }
   .loadout .row {
     grid-template-columns: 1fr;
