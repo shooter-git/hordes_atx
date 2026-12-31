@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { beamGlsl, beamUniforms } from './darkness'
+import { heatGlsl, heatUniforms } from './heatShade'
 
 // Every loose speck in the air: smoke, flame, sparks, grit, blood and spray.
 // One pool with a hard cap, drawn as one instanced mesh, so a street on fire
@@ -180,7 +181,8 @@ void main(){
   // A puff the eye passes through thins out instead of filling the screen.
   float near=mix(1.,smoothstep(.12,1.1,far),smoothstep(.15,.6,size));
   vTint=vec4(tint.rgb,tint.a*near*thin);
-  vKind=vec3(kind.y,kind.w,0.);
+  // A picture that is no more than a glow says so.
+  vKind=vec3(kind.y,kind.w,kind.x<.5&&along.w<=0.?1.:0.);
   vFar=length(mv.xyz);
   float n=floor(kind.x+.5);
   vUv=(vec2(mod(n,4.),floor(n/4.))+(c+.5)*.984+.008)/4.;
@@ -189,6 +191,7 @@ void main(){
 const fragment = `
 uniform sampler2D sheet; uniform vec3 ambient, haze; uniform float fog;
 varying vec2 vUv; varying vec4 vTint; varying vec3 vKind; varying float vFar; varying vec3 vBeam;
+${heatGlsl}
 void main(){
   vec2 t=texture2D(sheet,vUv).rg;
   float worn=vKind.y,a,add; vec3 c;
@@ -216,6 +219,17 @@ void main(){
     c=vTint.rgb*clear; a=t.r*vTint.a; add=1.;
   }
   if(a<.004)discard;
+  if(heatOn.x>0.){
+    // Heat goes through smoke, dust and rain. What burns is white, what bleeds
+    // is warm, and a lamp's glow is hardly there.
+    float h=.88;
+    if(vKind.x<.5){h=.55;a*=smoothstep(2.,4.,vTint.r/(max(vTint.g,vTint.b)+.002));}
+    else if(vKind.x<1.5)h=.74+.3*t.r*(1.-worn);
+    else if(vKind.z>.5)a*=.45*step(vTint.b,vTint.g*.9);
+    a=min(1.,a);
+    gl_FragColor=vec4(heatOut(h).rgb*a,a);
+    return;
+  }
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -259,7 +273,7 @@ export class Puffs extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial> {
       blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
       uniforms: {
         sheet: { value: pictures() }, ambient: { value: new T.Color(1, 1, 1) }, haze: { value: new T.Color(1, 1, 1) },
-        fog: { value: 0 }, pixel: { value: 0.002 }, ...beamUniforms,
+        fog: { value: 0 }, pixel: { value: 0.002 }, ...beamUniforms, ...heatUniforms,
       },
     }))
     this.at = at

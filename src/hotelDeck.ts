@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { avenue, inAvenue } from './avenuePlan'
+import { heatGlsl, heatUniforms } from './heatShade'
 import { Batch, type V } from './mesh'
 import {
   daybeds,
@@ -164,7 +165,7 @@ export function hotelWater(lake: T.ShaderMaterial) {
   g.cap(jacintoPool.ring, jacintoPool.water, 0xffffff)
   const { waves, solar, clock, dusk, hazeEdge, skyDeck } = lake.uniforms
   const mat = new T.ShaderMaterial({
-    uniforms: { waves, solar, clock, dusk, hazeEdge, skyDeck },
+    uniforms: { waves, solar, clock, dusk, hazeEdge, skyDeck, ...heatUniforms },
     side: T.DoubleSide,
     vertexShader: `
  #include <logdepthbuf_pars_vertex>
@@ -181,6 +182,7 @@ export function hotelWater(lake: T.ShaderMaterial) {
  uniform float clock,dusk;
  uniform vec3 solar,hazeEdge;
  uniform vec4 skyDeck;
+ ${heatGlsl}
  void main(){
  #include <logdepthbuf_fragment>
  vec3 eye=normalize(cameraPosition-p);
@@ -200,6 +202,8 @@ export function hotelWater(lake: T.ShaderMaterial) {
  gl_FragColor=vec4(mix(floorLight,env,f)+vec3(1.,.92,.75)*shine*2.4,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
+ // It still holds the heat of its heater to a thermal camera.
+ if(heatOn.x>0.)gl_FragColor=heatOut(heatOn.y+.09+.05*a.x);
  }`,
   })
   return g.mesh(mat)

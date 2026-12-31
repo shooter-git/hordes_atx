@@ -22,7 +22,7 @@ const wire = new MeshStandardMaterial({
   depthWrite: false,
   forceSinglePass: true,
 })
-wire.customProgramCacheKey = () => 'yard-wire-v1'
+wire.customProgramCacheKey = () => 'yard-wire-v2'
 wire.onBeforeCompile = (shader) => {
   shader.vertexShader =
     'varying vec2 vWire;\n' +
@@ -44,6 +44,7 @@ wire.onBeforeCompile = (shader) => {
     vec2 coverage=((floor(b)-floor(a))*.074+min(fract(b),.074)-min(fract(a),.074))/pitch;
     coverage=clamp(coverage,0.,1.);
     diffuseColor.a=1.-(1.-coverage.x)*(1.-coverage.y);
+    sheer=diffuseColor.a;
   `
     )
 }

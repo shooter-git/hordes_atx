@@ -167,7 +167,7 @@ const paved = `
 
 export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
   const land = !!road
-  m.customProgramCacheKey = () => (land ? 'terrain-cover' : 'paved-road')
+  m.customProgramCacheKey = () => (land ? 'terrain-cover-2' : 'paved-road-2')
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { mapA: textures[0], mapB: textures[1], solarHour, clouded, soaked, gridPower, lamps: lampAtlas })
     if (road)
@@ -335,6 +335,11 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
    float byLamp=clamp(dot(torchlight,vec3(1.))/max(1e-4,dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,vec3(1.))),0.,1.);
    outgoingLight*=mix(mix(shade,vec3(1.15,1.05,.95),occlusion),vec3(1.),byLamp)*(1.-.36*soaked);
    outgoingLight+=diffuseColor.rgb*vec3(1.2,.7,.28)*gridPower*texture2D(lamps,vLightUV).r*darkness*smoothstep(0.,.015,bakeBorder);
+   // To a thermal camera (src/heatShade.ts): asphalt is warmest, grass coldest,
+   // and the afternoon's shadows still lie on both.
+   if(heatOn.x>0.){
+     heat=heatGround(diffuseColor.rgb,vViewPosition,${land ? 'green-1.1*max(parking*sealed,wide*smoothstep(.26,.97,cover.r))' : '-.8'})+heatSun.w*(A.z+B.x-1.);
+   }
    #include <opaque_fragment>
   `
       )

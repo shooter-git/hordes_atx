@@ -14,7 +14,7 @@ export const laneTag = 1024
 export function streetWear(material: MeshStandardMaterial) {
   finish(material)
   const illuminate = material.onBeforeCompile
-  material.customProgramCacheKey = () => 'paved-road-wear-v3'
+  material.customProgramCacheKey = () => 'paved-road-wear-v4'
   material.onBeforeCompile = (shader, renderer) => {
     illuminate.call(material, shader, renderer)
     Object.assign(shader.uniforms, skyUniforms, { ...weatherUniforms })

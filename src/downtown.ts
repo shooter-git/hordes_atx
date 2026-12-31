@@ -304,6 +304,10 @@ distant.onBeforeCompile = (shader) => {
     diffuseColor.rgb*=.84-.41*windowMask*fade;
     totalEmissiveRadiance+=fade*windowMask*step(.85,panel)*night*gridPower*vec3(.47,.30,.12);`
     )
+    .replace(
+      '#include <opaque_fragment>',
+      'if(heatOn.x>0.)heat=mix(heatOf(diffuseColor.rgb,normal,vViewPosition,0.),heatPane(panel,normal,vViewPosition),windowMask*fade);\n#include <opaque_fragment>'
+    )
 }
 const rowFor = new WeakMap<Building, number>()
 const facade = facadeSkin(night, horizon)

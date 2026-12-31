@@ -108,6 +108,9 @@ export type Wear = {
   wear: { value: T.Vector4 }
   // Head lamps, tail lamps, light-bar phase (0 off), amber.
   lamps: { value: T.Vector4 }
+  // To a thermal camera (src/heatShade.ts): how warm the engine is, the tyres
+  // and what has burnt, and how far along the car the engine sits.
+  warm: { value: T.Vector4 }
   // From inside: the sun's direction in the cabin, and the cabin's shape.
   sun: { value: T.Vector3 }
   room: { value: T.Vector4 }
@@ -149,6 +152,7 @@ export const newWear = (): Wear => ({
   coat: { value: [new T.Color(), new T.Color(), new T.Color()] },
   wear: { value: new T.Vector4(0, 0, 0, 0.5) },
   lamps: { value: new T.Vector4(0, 0, 0, 0) },
+  warm: { value: new T.Vector4(0, 0, 0, -1.5) },
   sun: { value: new T.Vector3(0, 1, 0) },
   room: { value: new T.Vector4(1, -0.36, 0.5, -0.6) },
   // A new Vector4 ends in 1, which would give every car the roof.
@@ -174,7 +178,7 @@ const K = Object.fromEntries(kinds.map((k, i) => [k, i.toFixed(1)]))
 const is = (k: string) => `(abs(vSurf.y-${K[k]})<.5)`
 const varyings = `
 varying vec4 vTone; varying vec4 vSurf; varying vec3 vLocal; varying vec3 vFacing; varying vec2 vSheet; varying float vBent; varying float vScraped;
-uniform vec4 wear; uniform vec4 lamps; uniform sampler2D grit;
+uniform vec4 wear; uniform vec4 lamps; uniform vec4 warm; uniform sampler2D grit;
 uniform vec3 sun; uniform vec4 room; uniform float berth;
 `
 // How far the cage has carried a point, and how crushed the metal is there.
@@ -810,13 +814,31 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       outgoingLight+=glow*(1.-burn);
       `
       }
+      #ifdef HEAT
+      if(heatOn.x>0.){
+        ${
+          glass
+            ? `// Heat does not go through glass, which mirrors a cold sky.
+        heat=heatFar(mix(heatOn.w,heatOn.z,.45-.5*vFacing.y)+.035*warm.x+.03*dirty+.03*web,length(vViewPosition));`
+            : `// Sheet metal is as warm as the air, but over the engine and at the wheels.
+        heat=heatOf(base,normal,vViewPosition,${is('glass')}?.7:.25*metal)-.035-.045*max(vFacing.y,0.);
+        float fore=(vLocal.z-warm.w)/.75,bay=exp(-fore*fore)*(.35+.65*max(vFacing.y,abs(vFacing.z)))*(.75+.25*cloud.r);
+        if(${is('grain')}||gap>.5) bay*=1.35;
+        if(${is('glass')}) bay=0.;
+        float wheel=${is('tyre')}?1.:${is('metal')}&&(dot(vLocal,vLocal)<.16||vLocal.y<.55&&abs(vLocal.x)>.5)?1.5:0.;
+        heat=max(heat,heatFar(heatBody(max(warm.x*bay,warm.y*wheel)),length(vViewPosition)));
+        // Burnt out, it is an oven for some minutes.
+        heat=max(heat,heatBody(warm.z*(.62+.55*cloud.r-.25*max(vFacing.y,0.))));`
+        }
+      }
+      #endif
       #include <opaque_fragment>
       `
     )
     if (glass) f = f.replace('#include <premultiplied_alpha_fragment>', '')
     s.fragmentShader = f0 + varyings + (glass ? 'varying float vDrop; uniform vec4 blow;\n' : holeHead) + 'uniform sampler2D sheetMap; uniform mat3 normalMatrix;\n' + f.replace('void main() {', streetReflection + relief.replace('faceDirection', '(gl_FrontFacing?1.:-1.)') + 'void main() {')
   }
-  m.customProgramCacheKey = () => (glass ? 'fleet-glass' : 'fleet-body') + (inside ? '-in' : '') + (m.defines?.CRUMPLE !== undefined ? 1 : 0)
+  m.customProgramCacheKey = () => (glass ? 'fleet-glass-2' : 'fleet-body-2') + (inside ? '-in' : '') + (m.defines?.CRUMPLE !== undefined ? 1 : 0)
 }
 
 /** Shadows of a bent vehicle: its own depth, bent the same way. */

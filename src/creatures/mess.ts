@@ -75,7 +75,7 @@ export class Mess extends T.Group {
   }
   private ink(ragged: number, wet: boolean, eye = false, soft = eye ? 0.02 : 0.62) {
     const mat = new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: !eye, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
-    mat.customProgramCacheKey = () => 'creature-mess'
+    mat.customProgramCacheKey = () => 'creature-mess-2'
     mat.onBeforeCompile = (s) => {
       // How ragged its edge is, how soft, whether it is wet, whether it faces the eye.
       s.uniforms.ink = { value: new T.Vector4(ragged, soft, wet ? 1 : 0, eye ? 1 : 0) }
@@ -87,6 +87,8 @@ export class Mess extends T.Group {
           .replace('#include <color_fragment>', '#include <color_fragment>\nfloat c = cover(vSpot, vOwn.y, ink.x, ink.y); if (c * vOwn.x < .01) discard; diffuseColor.a = c * vOwn.x; float curd = grain(vSpot * 7. + vOwn.y); diffuseColor.rgb *= mix(1., .45 + 1.1 * curd * curd, ink.z);')
           .replace(
             '#include <opaque_fragment>',
+            // To a thermal camera what is wet is still warm, and dust is not there.
+            '#ifdef HEAT\nheat = heatBody(ink.z > .5 ? .5 : .1); sheer = ink.w > .5 && ink.z < .5 ? 0. : diffuseColor.a;\n#endif\n' +
             'if (ink.z > .5) { vec3 b = reflect(normalize(-vViewPosition), normalize(normal + .35 * (vec3(grain(vSpot * 9.), grain(vSpot * 9. + 7.), .5) - .5))); outgoingLight += (.05 + .5 * pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.)) * max(0., b.y + .3) * vec3(.62, .68, .74) * c * (.2 + reflectedLight.indirectDiffuse * 3.); }\n#include <opaque_fragment>'
           )
     }

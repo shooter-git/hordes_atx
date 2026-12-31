@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { wind } from './balloon'
+import { heatGlsl, heatUniforms } from './heatShade'
 import { skyUniforms } from './skyLight'
 
 // Smoke standing over the town from fires nobody is putting out. Each column
@@ -49,6 +50,7 @@ void main(){
 const fragment = `
 uniform float time,dark;uniform vec3 hazeEdge,hazeZenith,hazeGlow,hazeSun;uniform vec2 toLight;
 varying vec2 vAt;varying float vUp,vShown,vSeed,vHaze;
+${heatGlsl}
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float value(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
@@ -66,6 +68,13 @@ void main(){
   float edge=abs(vAt.x)*1.12,body=1.-edge-(.66-n)*1.25;
   float a=smoothstep(.0,.42,body)*mix(.96,.5,smoothstep(.1,.9,vUp))*smoothstep(1.,.58,vUp)*vShown;
   if(a<.006)discard;
+  if(heatOn.x>0.){
+    // To a thermal camera only the fire, and what has just left it, is there.
+    float core=exp(-vUp*12.)*(.45+n)*(1.-.4*edge);
+    a*=smoothstep(.04,.4,core);
+    gl_FragColor=vec4(heatOut(.34+.9*core).rgb,a);
+    return;
+  }
   // Sooty where it leaves the fire, browner and thinner above, lit on one side.
   float shade=clamp(.5+(n-m)*2.4,0.,1.);
   vec3 soot=mix(vec3(.035,.032,.03),vec3(.15,.135,.122),smoothstep(.0,.8,vUp));
@@ -133,7 +142,7 @@ export class Plumes extends T.Mesh<T.BufferGeometry, T.ShaderMaterial> {
     super(g, new T.ShaderMaterial({
       vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, side: T.DoubleSide,
       uniforms: {
-        ...skyUniforms, lean: { value: new T.Vector4() }, shown: { value: plumes.map(() => 0) }, density: { value: 0 },
+        ...skyUniforms, ...heatUniforms, lean: { value: new T.Vector4() }, shown: { value: plumes.map(() => 0) }, density: { value: 0 },
         time: { value: 0 }, dark: { value: 0 }, toLight: { value: new T.Vector2() },
       },
     }))

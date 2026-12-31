@@ -902,7 +902,7 @@ export class Sound {
     // A line of news is read, not heard.
     if(e.id==='news'||e.id==='herd')break
     // Switching weapons racks the action; loose items rattle.
-    if(arms(e.name)&&arms(e.name)!.kind!=='melee')this.play('rack',b,t,.4,1.1,mine)
+    if(arms(e.name)&&!['melee','imager'].includes(arms(e.name)!.kind))this.play('rack',b,t,.4,1.1,mine)
     else this.play('pickup',b,t,.5,1,mine)
     break
    case 'win':{

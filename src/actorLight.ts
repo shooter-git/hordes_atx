@@ -1,3 +1,4 @@
+import { heatDot } from './heatShade'
 import { cast, portraits, portraitStrength, faceColor } from './complexion'
 import { outfit } from './garments'
 import { atlasU, atlasV } from './surface'
@@ -38,6 +39,9 @@ varying vec4 vDetail;
 uniform vec4 panels[12];
 attribute vec3 region;
 attribute vec4 palette;
+varying float vWarm;
+uniform vec4 heatOn;
+uniform float heatDot;
 uniform vec3 skinTones[${crowdLooks}], hairTones[${crowdLooks}], denim[${crowdLooks}];
 uniform int stumps[6];
 highp vec3 posedAt(highp uvec2 q) {
@@ -80,6 +84,8 @@ int area = int(region.x);
 // troopers have pale ones.
 bool hatted = (look == 25 || look == 26) && area == 2 && position.y > 1.69;
 bool jacket = variant%3==0;
+// How warm it is lies behind the point of the same number (src/thermal.ts).
+vWarm = fract(palette.w)*(area==1 || area==2 || (area==5 && !jacket) ? .95 : area==4 ? .45 : .7)*(.8+.22*smoothstep(.2,1.3,position.y));
 vec3 dye = palette.rgb;
 // The starved men go bare to the waist, and are as pale from afar as close up.
 bool bare = look==5 || look==11;
@@ -142,6 +148,8 @@ if (hatted) {
   if (position.y<1.73) transformed += (own-middle)+(.050*uv.x*uv.x-.034)*up;
   else transformed += abs(uv.x)>.9 ? .7*(own-middle)-.030*up : abs(uv.x)<.1 ? .5*(own-middle)+.022*up : .36*(own-middle)+.052*up;
 }
+// A warm body far off still fills one of a thermal camera's few squares.
+if(heatOn.x>0.) transformed += normalize(objectNormal)*clamp(.85*heatDot*distance(cameraPosition,instanceMatrix[3].xyz)-.1,0.,.6);
 `
 
 const distantColor = `
@@ -162,6 +170,9 @@ if(vDetail.z<-.01) {
 // A hat: shade under the brim, a dark band round the foot of the crown.
 if(vDetail.w>1.) diffuseColor.rgb*=1.-.6*smoothstep(1.34,1.40,vDetail.w)*(1.-.75*smoothstep(1.54,1.62,vDetail.w));
 else if(vDetail.w>0.) diffuseColor.rgb*=mix(1.,.3,smoothstep(.15,.5,vDetail.w));
+#ifdef HEAT
+heat=heatFar(heatBody(vWarm*(.8+.24*abs(dot(normalize(vNormal),normalize(vViewPosition))))),length(vViewPosition));
+#endif
 `
 
 // The cloth and hair atlas uses the upper half, with the white unmapped
@@ -242,6 +253,7 @@ export const hookTexel = 139
 // flat: an iPhone rewrites the whole index for each draw that has a flat one.
 const deadVaryings = `
 varying vec4 vOwn, vDye, vRest;
+varying float vWarm;
 `
 // A patch and a badge are stiff, and the sleeve's folds swallowed letters: under
 // those of a force the sleeve is round and the chest flat. Each corner keeps
@@ -312,6 +324,7 @@ transformed = firm;
   if (dress.a > ${parts.cord}.5) transformed = vec3(0., 1.2, 0.);
 #endif
 vOwn = own;
+vWarm = build.w;
 vDye = dress;
 vRest = vec4(rest, 0.);
 `
@@ -671,6 +684,24 @@ float softRim = 1. - max(0., dot(normalize(vViewPosition), normal));
 outgoingLight += softRim * softRim * .5 * (reflectedLight.indirectDiffuse + .35 * reflectedLight.directDiffuse);
 `
 
+// To a thermal camera (src/heatShade.ts): skin bright and the face brightest,
+// cloth between it and the air, what is worn over that nearly cold. A wound is
+// as hot as the blood still is, and the edges have cooled.
+const deadHeat = `
+#ifdef HEAT
+if (heatOn.x > 0.) {
+  float share = part == ${parts.head} || part == ${parts.mouth} ? 1. : flesh ? .9 : part == ${parts.eyes} ? .8 : part == ${parts.hair} ? .5 : cloth ? .66 : part >= ${parts.gear} ? .22 : .42;
+  share += .22 * wet + (cloth || flesh ? .22 * (.4 - sqrt(dot(diffuseColor.rgb, vec3(.21, .72, .07)))) : 0.) - .24 * softRim * softRim;
+  // Blood is warmest in the trunk and the neck, slow to reach hands and shins,
+  // and shows through in blotches.
+  share *= .84 + .2 * smoothstep(.3, .06, abs(vRest.x)) * smoothstep(.8, 1.3, vRest.y);
+  share -= flesh ? .2 * step(.17, abs(vRest.x)) * smoothstep(.98, .76, vRest.y) + .16 * smoothstep(.6, .15, vRest.y) : 0.;
+  share += .3 * (heatGrain(vRest.xyz * vec3(17., 8., 17.) + vOwn.x * 31.) - .5) * (flesh ? 1. : .3) + .1 * (heatGrain(vRest.xyz * 46.) - .5);
+  heat = heatFar(heatBody(vWarm * share), length(vViewPosition));
+}
+#endif
+`
+
 // A lamp held above the eyes leaves a hanging face black. This much comes back
 // off the ground and the clothes under it, so a face can be read before a fight.
 // No more from a flash at its nose than from one a metre off. The headlamp
@@ -724,7 +755,7 @@ export class ActorLight {
   /** `plain` leaves out the finest marks, for a phone. */
   sculpt(mat: T.MeshStandardMaterial, plain = false) {
     if (plain) mat.defines = { ...mat.defines, PLAIN: '' }
-    mat.customProgramCacheKey = () => 'infected-dead-v10'
+    mat.customProgramCacheKey = () => 'infected-dead-v11'
     mat.onBeforeCompile = (s) => {
       s.uniforms.actorLamps = this.lamps
       s.uniforms.actorNight = this.night
@@ -744,7 +775,7 @@ export class ActorLight {
           .replace('#include <color_fragment>', deadColour)
           .replace('#include <roughnessmap_fragment>', deadRoughness)
           .replace('#include <normal_fragment_maps>', smoothed)
-          .replace('#include <opaque_fragment>', softEdge + faceFill + nightLight)
+          .replace('#include <opaque_fragment>', softEdge + deadHeat + faceFill + nightLight)
     }
   }
 
@@ -759,7 +790,7 @@ export class ActorLight {
       stumps: number[]
     }
   ) {
-    mat.customProgramCacheKey = () => (animation ? 'infected-crowd-v6' : 'infected-near-v3')
+    mat.customProgramCacheKey = () => (animation ? 'infected-crowd-v7' : 'infected-near-v4')
     mat.onBeforeCompile = (s) => {
       s.uniforms.actorLamps = this.lamps
       s.uniforms.actorNight = this.night
@@ -782,19 +813,20 @@ export class ActorLight {
           'uniform sampler2D portraits; uniform float portraitStrength;\n' +
           s.fragmentShader
             .replace('#include <color_fragment>', faceColor)
-            .replace('#include <opaque_fragment>', surfaceLight + '\n#include <opaque_fragment>')
+            .replace('#include <opaque_fragment>', surfaceLight + '\n#ifdef HEAT\nheat=heatFar(heatBody(.5),length(vViewPosition));\n#endif\n#include <opaque_fragment>')
         return
       }
       s.uniforms.anim = { value: animation.texture }
       s.uniforms.panels = { value: panels }
       s.uniforms.garments = { value: animation.cloth }
       s.fragmentShader =
-        'uniform sampler2D garments,portraits;uniform float portraitStrength;varying vec4 vDetail;\n' +
+        'uniform sampler2D garments,portraits;uniform float portraitStrength;varying vec4 vDetail;varying float vWarm;\n' +
         s.fragmentShader.replace('#include <color_fragment>', distantColor)
       s.uniforms.skinTones = { value: animation.skin }
       s.uniforms.hairTones = { value: animation.hair }
       s.uniforms.denim = { value: animation.pants }
       s.uniforms.stumps = { value: animation.stumps }
+      s.uniforms.heatDot = heatDot
       s.vertexShader =
         farAnimation +
         s.vertexShader

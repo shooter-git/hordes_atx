@@ -22,6 +22,7 @@ import * as mates from './mates'
 import { dist } from './city'
 import { ammoCrate, batteryPack, recall, stretch, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, helpUp, patchUp, fitted as kitFitted, vehicleModes, mariachi, weapons } from './sim'
 import { balloonName, balloonSpec, wind } from './balloon'
+import { imager } from './thermal'
 import { drawn, hands, openCraft, sighting, wingMode, wingModes } from './openCraft'
 import { gear as kitGear, kitByName, kits as kitSpecs, modeName } from './upgrades'
 import { checkpoint, former, kept, list, type Entry, type Where } from './saves'
@@ -1277,10 +1278,25 @@ function adrift(v: Vehicle, p: Player, altitude: number, sim: Simulation, input:
     '<br>Wind to ' + toward(0) + ' · higher ' + toward(balloonSpec.look) + (low ? ' · lower ' + toward(-balloonSpec.look) : '') + '</small>' + held
   )
 }
+/** The battery of the thermal imager, in place of rounds. */
+const charged = (left: number, filling = false) =>
+  `<i class="cell${left <= 20 ? ' warn' : ''}" style="--left:${left}%"></i><strong>${left}</strong><span class="muted">%${filling ? ' ' + bolt : ''}</span>`
+// What the thermal imager shows on its picture. With nothing left in its
+// battery the glass is dark.
+function sensor(lens: HTMLElement, p: Player) {
+  const left = p.gear[p.slot].ammo,
+    now = left + (p.lens?.black ? ' black' : '')
+  if (lens.dataset.sensor === now) return
+  lens.dataset.sensor = now
+  lens.dataset.cells = String(Math.ceil(left / 20))
+  lens.dataset.greys = p.lens?.black ? 'black' : 'white'
+  lens.querySelector('.greys')!.textContent = p.lens?.black ? 'Black hot' : 'White hot'
+}
 // The weapon in the hands of someone aboard an open craft.
 function inHand(p: Player) {
   const muted = (s: string) => '<span class="muted">' + s + '</span>',
     a = p.gear[p.slot]
+  if (a.name === imager.name) return muted(a.name + ' ') + charged(a.ammo)
   if (weapons[a.name].kind === 'melee') return muted(a.name + ' · no room to swing')
   return muted(a.name + ' ') + (p.reload ? 'Reloading' : '<strong>' + a.ammo + '</strong> <b>/</b> ' + muted(String(a.reserve)))
 }
@@ -1391,7 +1407,14 @@ export function hud(
   if (zoomed) {
     lens.dataset.shape = focus.kind
     lens.style.opacity = String(focus.opacity)
-    lens.style.setProperty('--enter', String(1.23 - 0.23 * focus.progress))
+    // The screen comes nearer as it is raised; a scope's picture draws in.
+    const camera = focus.kind === 'imager'
+    lens.style.setProperty('--enter', String(camera ? 0.4 + 0.6 * focus.progress : 1.23 - 0.23 * focus.progress))
+    if (camera) {
+      sensor(lens, p)
+      // On its way up and down the glass is dark.
+      lens.toggleAttribute('data-live', focus.concealed)
+    }
     const power = focus.scale.toFixed(1).replace(/\.0$/, '') + '×'
     if ($('power').textContent !== power) $('power').textContent = power
   }
@@ -1403,10 +1426,12 @@ export function hud(
   // On a phone in the air, the district box gives way to the aircraft panel;
   // the map still names the district.
   $('bearing').hidden = zoomed
+  // The gun sight has a frame of its own, and a phone no room for one.
+  $('nose').hidden = zoomed || input.touch || !flying?.thermal || ride?.driver !== p.id
   $('heading').hidden = zoomed || (input.touch && !!flying)
   const sighted = zoomed || (own && p.aim && p.reload <= 0 && !!sightOf(item.name).line)
   $('cross').hidden = !own || sighted
-  if (zoomed && focus.kind === 'round') {
+  if (zoomed && (focus.kind === 'round' || focus.kind === 'imager')) {
     lens.style.setProperty('--dx', focus.drift.x.toFixed(3))
     lens.style.setProperty('--dy', focus.drift.y.toFixed(3))
   }
@@ -1415,9 +1440,10 @@ export function hud(
     const wide = Math.round(Math.min(1.9, 1 + scatter(p) * 34) * 50) / 50
     if (wide !== crossWide) $('cross').style.setProperty('--wide', String((crossWide = wide)))
   }
-  // The gun sight is a camera picture, not a scope: keep the notices.
+  // The gun sight is a camera picture, not a scope: keep the notices. Beside
+  // the imager's screen there is room for them.
   $('markers').hidden = $('prompt').hidden = zoomed
-  $('notice').hidden = zoomed && focus.kind !== 'sight'
+  $('notice').hidden = zoomed && focus.kind !== 'sight' && focus.kind !== 'imager'
   if (input.touch) {
     const panel = $('touch')
     const phase = p.rig?.phase
@@ -1435,7 +1461,10 @@ export function hud(
     // A driver has Fire only for a kit it works, and it says what that does.
     const kit = driving === 'true' && ride && ride.hp > 0 ? (selected(ride) ?? '') : ''
     if (panel.dataset.kit !== kit) panel.dataset.kit = kit
-    const fires = grip === 'controls' ? 'Draw' : !kit || kit === 'bowgun' ? 'Fire' : kit === 'hose' || kit === 'foam' ? 'Spray' : modeName[kit]
+    // With the thermal imager in the hands two buttons work the camera.
+    const eye = own && item.name === imager.name && (!ride || wingMode(ride) === hands) ? (sim.looking(p) ? 'on' : 'off') : ''
+    if (panel.dataset.eye !== eye) panel.dataset.eye = eye
+    const fires = grip === 'controls' ? 'Draw' : eye ? 'Invert' : !kit || kit === 'bowgun' ? 'Fire' : kit === 'hose' || kit === 'foam' ? 'Spray' : modeName[kit]
     const trigger = panel.querySelector('.fire')!
     if (trigger.textContent !== fires) trigger.textContent = fires
     const horn = String(!!ride && ride.hp > 0 && !!horns[ride.name])
@@ -1443,6 +1472,8 @@ export function hud(
     const several = String(!!ride && openCraft(ride) && wingModes(ride).length > 1)
     if (panel.dataset.kits !== several) panel.dataset.kits = several
     const button = panel.querySelector('.aim')
+    const aims = eye ? 'Look' : 'Aim'
+    if (button && button.textContent !== aims) button.textContent = aims
     if (button?.getAttribute('aria-pressed') !== String(p.aim))
       button?.setAttribute('aria-pressed', String(p.aim))
   }
@@ -1511,6 +1542,14 @@ export function hud(
       info = 0.3
       html('notice', 'Charging at ' + pad.name + ' &nbsp; / &nbsp; ' + Math.floor(ride.air.battery * 100) + '%')
     }
+  }
+  // The thermal imager filling up at a pad while something else is in the
+  // hands. A vehicle has it on its panel.
+  const drained = p.gear.find((a) => a.name === imager.name && a.ammo < 100),
+    filling = drained && !sim.raised(p) && sim.plugged(p) ? drained.ammo : undefined
+  if (filling !== undefined && drained !== item && !p.vehicle && !p.seat && free()) {
+    info = 0.3
+    html('notice', 'Charging the thermal imager &nbsp; / &nbsp; ' + filling + '%')
   }
   // Calls and recovery from a charging pad.
   const word = (name: string) => events.some((e) => e.type === 'pickup' && e.name === name)
@@ -1656,13 +1695,17 @@ export function hud(
           Math.ceil(car.hp) +
           '% · ' +
           Math.abs(car.speed * 2.237).toFixed() +
-          '&nbsp;mph</small>' +
+          '&nbsp;mph' +
+          (filling === undefined ? '' : ' · imager ' + filling + '%') +
+          '</small>' +
           equipped(car, sim)
       : '<small>' +
           item.name +
           (full ? ' · ' + p.kills + ' kills' : '') +
           '</small>' +
-          (p.reload
+          (item.name === imager.name
+            ? charged(item.ammo, filling !== undefined)
+            : p.reload
             ? 'Reloading'
             : '<strong>' +
               item.ammo +
@@ -1734,21 +1777,6 @@ export function hud(
       mark({ ...a, z: a.z + a.d / 2 - 1 }, 'Exit', 50, 2.3)
     } else if (p.roof === a.id) mark({ x: a.roofX, y: a.roofY, z: a.roofZ }, down + ' Lobby', 100, 1.6)
     else if (!p.inside && !p.roof) mark(a.door, up + ' Entry', 45, 3.6)
-  }
-  // The thermal camera reads warm bodies through roofs, walls and the dark.
-  const ride0 = s.vehicles.find((v) => v.id === p.vehicle)
-  if (ride0?.air?.thermal) {
-    const range = kitGear.thermal.range
-    const warm = (sim.active ?? s.zombies)
-      .filter((m) => m.hp > 0 && Math.abs(m.x - p.x) < range && Math.abs(m.z - p.z) < range && dist(m, p) < range)
-      .sort((a, b) => dist(a, p) - dist(b, p))
-      .slice(0, kitGear.thermal.max)
-    for (const m of warm) {
-      const at = m.inside ? (sim.access.find((a) => a.id === m.inside) ?? m) : m
-      const v = new Vector3(m.inside ? m.x : at.x, m.y + 1, m.inside ? m.z : at.z).project(camera)
-      if (v.z > 1 || v.z < 0 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) continue
-      markers += '<span class="heat' + (m.kind === 'brood' || m.kind === 'gorger' ? ' big' : '') + '" style="left:' + ((v.x + 1) * 50).toFixed(2) + '%;top:' + ((1 - v.y) * 50).toFixed(2) + '%"></span>'
-    }
   }
   // Pilots see the three nearest supply drops; walkers only a close one.
   const drops = s.pickups

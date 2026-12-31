@@ -59,7 +59,7 @@ const limbFrame=`
 function wooded(kind:'limb'|'leaf'){
   const m=finish(new T.MeshLambertMaterial({side:T.DoubleSide}))
   const shared=()=>'FINE_DETAIL' in (m.defines??{})
-  m.customProgramCacheKey=()=>'tree-'+(shared()?'whole':kind)
+  m.customProgramCacheKey=()=>'tree-2'+(shared()?'whole':kind)
   m.onBeforeCompile=s=>{
     const limb=(test:string)=>shared()?`bool limb=${test};`:`const bool limb=${kind==='limb'};`
     s.uniforms.wind=breeze
@@ -139,6 +139,8 @@ function wooded(kind:'limb'|'leaf'){
           outgoingLight+=diffuseColor.rgb*vec3(1.06,1.1,.5)*directionalLights[0].color*(through*through*through)*.16;
         }
       #endif
+      // To a thermal camera (src/heatShade.ts) leaves are as cool as the air, and bark hardly warmer: a trunk is as tall as somebody standing.
+      if(heatOn.x>0.)heat=heatFar(limb?heatOn.z-.02+.04*(.4-diffuseColor.g):mix(heatOn.w,heatOn.z,.55)+.34*(.24-sqrt(diffuseColor.g))+.02*normal.y,length(vViewPosition));
       #include <opaque_fragment>`)
   }
   return m
