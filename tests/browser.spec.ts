@@ -169,6 +169,15 @@ test('deploy, route input and HUD by ID, inspect map, save and restore', async (
     document.getElementById('back')!.click()
   })
   await expect(page.locator('#overlay')).toBeHidden()
+  // Opened and shut before the browser has said that the pointer is free, which
+  // once brought up the pause menu.
+  await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(true)
+  await page.evaluate(() => {
+    for (let i = 0; i < 2; i++) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM' }))
+  })
+  await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(true)
+  await page.waitForTimeout(500)
+  await expect(page.locator('#overlay')).toBeHidden()
   await page.keyboard.press('Escape')
   await expect(page.locator('#save')).toBeVisible()
   await checkProfile(page)

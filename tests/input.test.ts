@@ -527,6 +527,58 @@ test('the view from an open craft stops at the shoulder and holds its target thr
   assert.ok(Math.abs(input.yaw - yaw + 0.1) < 1e-9)
 })
 
+test('a menu shut before the browser says the pointer is free leaves the run on, and Escape still pauses it', async (t) => {
+  const { input, doc, world } = await controls(t),
+    asked: string[] = [],
+    pointer = doc as unknown as { pointerLockElement: unknown; exitPointerLock: () => void }
+  let wanted = 0,
+    freed = 0
+  Object.assign(input, { menu: (s: string) => asked.push(s) })
+  Object.assign(world, { requestPointerLock: () => void wanted++ })
+  const says = (element: unknown) => {
+    pointer.pointerLockElement = element
+    doc.dispatchEvent(new Event('pointerlockchange'))
+  }
+  const shut = () => {
+    input.active = true
+    input.lock()
+  }
+  for (const atOnce of [true, false]) {
+    // Chromium gives it up at once and says so later, twice at times; Safari when it says so.
+    pointer.exitPointerLock = () => {
+      freed++
+      if (atOnce) pointer.pointerLockElement = null
+    }
+    says(world)
+    wanted = 0
+    input.free()
+    assert.equal(input.active, false)
+    shut()
+    says(null)
+    says(null)
+    assert.deepEqual(asked, [])
+    assert.equal(wanted, 1, 'the pointer is asked for once again')
+    says(world)
+    // Shut once it was free.
+    input.free()
+    says(null)
+    shut()
+    assert.equal(wanted, 2)
+    // Opened again before it was given: a menu wants it free.
+    input.free()
+    freed = 0
+    says(world)
+    assert.equal(freed, 1)
+    says(null)
+    shut()
+    says(world)
+    assert.deepEqual(asked, [])
+    // Let go of by the browser: they pressed Escape.
+    says(null)
+    assert.deepEqual(asked.splice(0), ['pause'])
+  }
+})
+
 test('Escape leaves a key that is waiting as it was, and Pause alone can be given it', async (t) => {
   const { key, input, cfg } = await controls(t),
     { defaults } = await import('../src/input'),

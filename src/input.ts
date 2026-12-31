@@ -233,6 +233,10 @@ export class Input {
   private vehicle = ''
   private room = ''
   private roof = ''
+  /** The pointer is the game's: it was given, and the game has not let go of it since. */
+  private grip = false
+  /** Wanted back while the browser was still letting go of it. */
+  private again = false
   constructor(
     private menu: (s: string) => void,
     /** False for a key that is the browser's own to act on. `keys`: from a keyboard. */
@@ -348,7 +352,19 @@ export class Input {
       if (document.hidden) interrupt()
     })
     document.addEventListener('pointerlockchange', () => {
-      if (!document.pointerLockElement && this.active && !this.touch && !this.pad) this.menu('pause')
+      const { grip, again } = this
+      this.grip = this.again = false
+      if (document.pointerLockElement) {
+        // Given after a menu has opened: a menu wants it free.
+        if (this.active) this.grip = true
+        else document.exitPointerLock?.()
+        return
+      }
+      if (!this.active || this.touch || this.pad) return
+      // The word of it comes late, once or twice. What the game let go of for a
+      // menu that is shut again already is no wish to pause.
+      if (grip) this.menu('pause')
+      else if (again) this.lock()
     })
     document.addEventListener('contextmenu', (e) => e.preventDefault())
     const touch = $('touch')
@@ -547,15 +563,25 @@ export class Input {
       { passive: true }
     )
   }
+  /** Lets go of the pointer for a menu. */
+  free() {
+    this.active = false
+    this.grip = this.again = false
+    document.exitPointerLock?.()
+  }
   lock() {
-    if (Input.pointerLock && !this.touch && !this.pad && !document.pointerLockElement)
-      try {
-        $('world')
-          .requestPointerLock?.()
-          ?.catch(() => {})
-      } catch {
-        /* drag aiming */
-      }
+    if (!Input.pointerLock || this.touch || this.pad) return
+    if (document.pointerLockElement) {
+      this.again = !this.grip
+      return
+    }
+    try {
+      $('world')
+        .requestPointerLock?.()
+        ?.catch(() => {})
+    } catch {
+      /* drag aiming */
+    }
   }
   private want(what: 'lamp' | 'goggles' | 'offered') {
     const now = performance.now()

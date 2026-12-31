@@ -181,8 +181,7 @@ function turnTo(list: HTMLSelectElement, n: number) {
   list.dispatchEvent(new Event('change', { bubbles: true }))
 }
 function stop() {
-  input.active = false
-  document.exitPointerLock?.()
+  input.free()
   sound.pause(true)
 }
 function play() {
