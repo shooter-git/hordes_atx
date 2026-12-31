@@ -13,6 +13,7 @@ import { Gait, type Build } from './gait'
 import { glove } from './gloves'
 import { compacts, hip, Spring } from './handling'
 import { Hands } from './hands'
+import { goggles } from './lamp'
 import { eyeIn } from './openCraft'
 import { bazooka, launcher } from './launchers'
 import { personOf, trades, type Look } from './people'
@@ -869,6 +870,36 @@ export type Scene = {
   seat?: readonly (number | undefined)[]
 }
 
+// Goggles on the brow, turned on their hinge: down before the eyes, or up out of the way.
+const raisedBy = 2.1,
+  turnTime = 0.2
+class Visor extends T.Mesh {
+  /** 1 before the eyes. */
+  down?: number
+  // `eyes`: midway between them, from the joint of head and neck.
+  constructor(private eyes: V3) {
+    super(undefined, armoury)
+    this.name = 'goggles'
+    this.visible = false
+    this.receiveShadow = true
+  }
+  wear(p: Player, dt: number, away: number, small: boolean, seated: boolean) {
+    // Whoever comes into view already has them the way they are.
+    const to = p.goggles === 'down' ? 1 : 0
+    this.down = p.goggles && this.down !== undefined ? clamp(this.down + clamp(to - this.down, -dt / turnTime, dt / turnTime), 0, 1) : to
+    this.visible = !!p.goggles && !seated && away < 45
+    if (!this.visible) return
+    const model = arsenal(goggles, !small && away < 7 ? 'full' : 'low'),
+      tubes = model?.parts.get('tubes'),
+      pin = model?.pivots.hinge
+    if (!tubes || !pin) return (this.visible = false)
+    this.geometry = tubes
+    this.quaternion.setFromAxisAngle(sideways, raisedBy * (1 - ease(this.down)))
+    tmp.set(...pin.at)
+    this.position.copy(tmp).negate().applyQuaternion(this.quaternion).add(tmp).add(this.eyes)
+  }
+}
+
 export class Survivor extends T.Group {
   readonly gait: Gait
   readonly rig: Rig
@@ -877,6 +908,7 @@ export class Survivor extends T.Group {
   readonly body: T.SkinnedMesh
   readonly arms = new Arms()
   private readonly burden = new Burden(true)
+  private readonly visor: Visor
   /** The gloves, left then right, and how firmly each has hold of the weapon. */
   readonly fists = [new T.Mesh(), new T.Mesh()]
   readonly hold = [1, 1]
@@ -997,6 +1029,8 @@ export class Survivor extends T.Group {
     this.burden.position.set(-0.35, -0.36, 0.03)
     this.burden.scale.setScalar(0.8)
     bones[0].add(this.burden)
+    this.visor = new Visor(vec().addVectors(this.rig.at[20], this.rig.at[21]).multiplyScalar(0.5).sub(this.rig.at[2]))
+    bones[2].add(this.visor)
     this.body.updateMatrixWorld(true)
     this.body.bind(new T.Skeleton(bones))
     this.body.frustumCulled = false
@@ -1441,9 +1475,11 @@ export class Survivor extends T.Group {
       held.multiply(Q.setFromEuler(E.set(-0.9 * stowed, 0, 0)))
     }
     // The cheek comes down to the stock: the neck bends until the eye is behind the sights.
+    // Not with goggles before the eyes: aimed up, the rear one would go through a lens.
     const crane = at.crane.set(0, 0, 0)
-    if (hold?.stock && a && !down) {
-      crane.copy(stay.position).negate().applyQuaternion(R.copy(stay.quaternion).invert()).applyQuaternion(held).add(inhand).add(tmp.set(-0.03, 0.016, 0.02).applyQuaternion(line)).sub(eye).multiplyScalar(a).clampLength(0, hold.over ? 0.12 : 0.085)
+    const upright = 1 - (this.visor.down ?? 0)
+    if (hold?.stock && a && upright && !down) {
+      crane.copy(stay.position).negate().applyQuaternion(R.copy(stay.quaternion).invert()).applyQuaternion(held).add(inhand).add(tmp.set(-0.03, 0.016, 0.02).applyQuaternion(line)).sub(eye).multiplyScalar(a * upright).clampLength(0, hold.over ? 0.12 : 0.085)
       const neck = tmp.copy(this.nape).applyQuaternion(turns[15]),
         to = tmp2.copy(neck).add(crane)
       turns[15].premultiply(Q.identity().slerp(R.setFromUnitVectors(neck.clone().normalize(), tmp3.copy(to).normalize()), 0.8))
@@ -1642,6 +1678,7 @@ export class Survivor extends T.Group {
     // ---- What to draw ----
     const close = !s.small && s.away < 26,
       bare = wing || seated
+    this.visor.wear(p, dt, s.away, s.small, bare)
     if (p.role !== this.role) {
       this.role = p.role
       this.far = own(bodyFor(this.look, true, p.role).far)

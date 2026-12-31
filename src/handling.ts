@@ -3,6 +3,7 @@ import { launcher, stays } from './launchers'
 import { feelOf } from './recoil'
 import { along, beats, between, cast, hump, idle, kinds, racked, reload, still, stroke, strokes, type Work } from './reloads'
 import { palm, thrust } from './shove'
+import { browed, browTime, visor } from './brow'
 import { Fall } from './fall'
 import { sightOf } from './sights'
 import { Swing, toss } from './strikes'
@@ -153,6 +154,10 @@ export class Handling {
   private jerkX = new Spring(30, 0.3)
   // Seconds since a shove.
   private pushed = 9
+  // The goggles as they were, seconds since they were turned, and how much of a hand is at them.
+  private visored?: boolean
+  private turned = 9
+  private atBrow = 0
   private reach = new T.Vector3()
   private level = new T.Quaternion()
   // This player's own body, and a blow to it going through the arms.
@@ -169,7 +174,7 @@ export class Handling {
   private take(name: string) {
     this.name = name
     this.raise = 0
-    this.since = 9
+    this.since = this.turned = 9
     this.shots = 0
     this.aim = this.sprint = this.tube = this.lying = this.reloading = this.rev = 0
     this.away = 0
@@ -494,6 +499,7 @@ export class Handling {
         w.leftFree = Math.max(w.leftFree, out.free)
       }
     }
+    this.reachUp(p.goggles === 'down', dt, gun, busy || fired || !!out)
 
     // ---- The head ----
     const swing = this.swing?.active ? clamp(1 - Math.abs(this.swing.past) * 7, 0, 1) : 0
@@ -503,6 +509,24 @@ export class Handling {
     this.head.pitch = drop * 0.03 + kx * 0.02 - swing * 0.008 * (0.4 + heft)
     this.head.yaw = 0
     this.head.roll = -lean * 0.0011 + kr * 0.03 + ty * 0.0012 + s * 0.004 * beat
+  }
+  /** The free hand to the goggles as they are turned (src/brow.ts): one's own only, and never in the way of anything. */
+  private reachUp(down: boolean, dt: number, gun: boolean, wanted: boolean) {
+    const w = this.work
+    this.turned += dt
+    if (this.visored !== undefined && down !== this.visored && !this.afar && gun && !(this.body && this.body.motion < 1)) this.turned = 0
+    this.visored = down
+    if (wanted || w.leftFree) this.turned = 9
+    const k = (this.atBrow = Math.max(browed(this.turned), this.atBrow - dt / browTime.drop))
+    if (!k) return
+    const back = this.q.copy(this.quaternion).invert(), at = this.reach.set(visor.x, visor.y, visor.z).sub(this.position).applyQuaternion(back)
+    const e = this.euler.setFromQuaternion(back.multiply(this.level.setFromEuler(this.euler.set(visor.rx, visor.ry, visor.rz))))
+    // Between here and wherever a reload already has it.
+    const free = 1 - (1 - w.leftFree) * (1 - k), part = k / free
+    const mid = (a: number, b: number) => a + (b - a) * part
+    w.left = { x: mid(w.left.x, at.x), y: mid(w.left.y, at.y), z: mid(w.left.z, at.z), rx: mid(w.left.rx, e.x), ry: mid(w.left.ry, e.y), rz: mid(w.left.rz, e.z) }
+    if (part > 0.5) w.fist = 'mag'
+    w.leftFree = free
   }
   // Something let go turns over once on its way down, and is somebody else's to
   // draw when the hands have the next thing (or the same again) in them.
