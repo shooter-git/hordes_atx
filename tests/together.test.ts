@@ -418,6 +418,8 @@ class Lines {
   readonly busy: { [id: string]: (tick: number) => boolean } = {}
   /** And at the ticks at which the next picture comes before what has come in. */
   readonly deaf: { [id: string]: (tick: number) => boolean } = {}
+  /** What happens on a friend's own page with their next picture. */
+  readonly own: { [id: string]: Sfx[] } = {}
   /** Ticks under way, for each message anew. */
   way = () => 1.5
   readonly said: { from: string; body: { s: number; c: unknown[]; k?: number }; to: string }[] = []
@@ -499,12 +501,12 @@ class Lines {
       await null
       for (const [id, { together, sim }] of this.at) {
         if (this.hidden.has(id)) continue
-        const mine: Sfx[] = together.owns() ? (events = [...events, ...(each?.(i) ?? [])]) : [],
+        const mine: Sfx[] = together.owns() ? (events = [...events, ...(each?.(i) ?? [])]) : (this.own[id]?.splice(0) ?? []),
           n = every[id] ?? 1
         owed[id] = (owed[id] ?? 0) + 1
         if (this.busy[id]?.(this.tick)) continue
-        // As src/main.ts does it: every step that is owed, and a picture of a tenth of a second at most.
-        const steps = owed[id]
+        // As src/main.ts does it: every step that is owed, up to half a second of them, and a picture of a tenth of a second at most.
+        const steps = Math.min(30, owed[id])
         owed[id] = 0
         for (let k = 0; k < steps; k++) {
           sim.state.tick++
@@ -800,8 +802,16 @@ async function chased(kind: Kind, from: number) {
     const z = copy.state.zombies.find((a) => a.id === m.id)
     return z ? along(z) : NaN
   }
-  return { lines, sim, copy, m, at, shown }
+  // The friend shoots it, and for the host that shot goes past it.
+  const fell = (z: Zombie) => {
+    Object.assign(z, { hp: 0, dead: 1 / 60 })
+    ;(lines.own.p2 ??= []).push({ type: 'hit', id: z.id, name: 'torso', by: 'p2', kill: true, x: z.x, y: z.y, z: z.z })
+  }
+  return { lines, sim, copy, m, at, shown, fell }
 }
+
+// They fire it, as their own page says.
+const fired = (name: string): Sfx => ({ type: 'shot', id: 'p2', name, x: 0, y: 0, z: 0 })
 
 made('through a silence of the line a runner runs on, and stops at arm’s reach', {}, async () => {
   for (const [from, still] of [[16, 0], [7, 0], [16, 1]]) {
@@ -1063,6 +1073,232 @@ made('those there is no room for in a snapshot go on far off, and are no nearer 
     const mine = shown(runner.id)!
     assert.ok(Math.hypot(mine.x - runner.x, mine.z - runner.z) < (rate ? 9 : 5), `it is ${Math.hypot(mine.x - runner.x, mine.z - runner.z)} m from there`)
   }
+})
+
+made('one that gets up again after a shot that missed for the host runs to where it is, and does not leap', {}, async () => {
+  for (const [way, rate] of [[3, undefined], [9, undefined], [6, 0.4]] as const) {
+    const { lines, copy, m, at, shown, fell } = await chased('runner', 20)
+    lines.way = () => way
+    if (rate) lines.rate.p2 = rate
+    let d = 20
+    const seen: number[] = [],
+      up: boolean[] = [],
+      off: number[] = [],
+      mine = () => copy.state.zombies.find((a) => a.id === m.id)
+    const go = (ticks: number) =>
+      lines.go(
+        ticks,
+        () => void Object.assign(m, at((d += 6 / 60)), { speed: 6 }),
+        () => void (seen.push(shown()), up.push(!!mine() && mine()!.hp > 0), off.push(shown() - d)),
+      )
+    await go(180)
+    const usual = Math.max(...off.slice(90))
+    seen.length = up.length = off.length = 0
+    fell(mine()!)
+    await go(120)
+    const rose = up.indexOf(true)
+    assert.ok(rose > 10 && !up.slice(0, rose).some(Boolean) && up.slice(rose).every(Boolean), 'it fell, and got up once')
+    assert.ok(Math.abs(seen[rose - 1] - seen[0]) < 0.05, 'and lay still')
+    // What it ran meanwhile it makes up in half a second, faster than it runs but no more than that.
+    const most = Math.max(...seen.slice(rose + 5).map((v, i) => v - seen[rose + i - 1]))
+    assert.ok(most < 1.7, `it went ${most} m in a tenth of a second, ${way} ticks each way`)
+    assert.ok(Math.max(...off.slice(rose)) < usual + 0.3, `it was shown ${Math.max(...off.slice(rose))} m ahead, and is ${usual} on the whole`)
+    assert.ok(Math.abs(off[rose + 36] - off[119]) < 0.6, `after 0.6 s it is ${off[rose + 36]} m from there`)
+  }
+})
+
+made('whoever falls to a bolt falls once, though the commands reach the host in a heap', {}, async () => {
+  for (const [gun, flight, stall, hits, next] of [['Crossbow', 14, 31, true], ['Crossbow', 18, 34, true], ['Compound bow', 20, 31, true], ['Crossbow', 14, 31, true, 'Pistol'], ['Crossbow', 14, 31, false], ['Pistol', 0, 31, true]] as const) {
+    const { lines, sim, copy, m, fell } = await chased('shambler', 24),
+      host = lines.at.get('p1')!.together as unknown as { queues: Map<string, { seq: number }> },
+      friend = lines.at.get('p2')!.together as unknown as { seq: number }
+    lines.way = () => 6
+    for (const s of [sim, copy]) Object.assign(s.state.players.p2, { gear: [{ name: gun, ammo: 5, reserve: 5 }], slot: 0 })
+    await lines.go(120)
+    // The line stands still for a moment just as the friend shoots, and the host works it off two and three commands a tick.
+    const from = lines.tick,
+      shot = friend.seq + 1,
+      up = [true]
+    lines.deaf.p1 = (t) => t < from + stall
+    ;(lines.own.p2 ??= []).push(fired(gun))
+    let used = Infinity
+    await lines.go(
+      150,
+      () => {
+        if (used === Infinity && host.queues.get('p2')!.seq >= shot) used = lines.tick
+        if (hits && lines.tick >= used + flight) Object.assign(m, { hp: 0, dead: (lines.tick - used - flight + 1) / 60 })
+      },
+      () => {
+        const z = copy.state.zombies.find((a) => a.id === m.id)!
+        // Someone quick has the next weapon up before the bolt is there.
+        if (next) for (const s of [sim, copy]) s.state.players.p2.gear[0].name = next
+        if (lines.tick === from + flight + 1) {
+          fell(z)
+          // And they shoot at somebody else.
+          lines.own.p2!.push(fired(gun))
+        }
+        up.push(z.hp > 0)
+      },
+    )
+    assert.ok(used > from + 25 && used < from + stall + 9, `the host used it after ${used - from} ticks`)
+    const changes = up.filter((v, i) => i && v !== up[i - 1]).length
+    assert.equal(changes, hits ? 1 : 2, `with a ${gun} it fell and got up ${changes} times`)
+    // One that was missed does not lie there for long.
+    if (!hits) assert.ok(up.lastIndexOf(false) - up.indexOf(false) < 60, `for ${up.lastIndexOf(false) - up.indexOf(false)} ticks`)
+  }
+})
+
+made('whoever a bolt missed is soon up again, also where the host draws fewer than two pictures a second', {}, async () => {
+  // The bolt is there after 14 ticks. After ten seconds it is no longer that one that kills.
+  for (const flight of [14, 600]) {
+    const times = 5
+    let lay = 0
+    for (let i = 0; i < times; i++) {
+      const { lines, sim, copy, m, fell } = await chased('shambler', 24)
+      lines.way = () => 3
+      for (const s of [sim, copy]) Object.assign(s.state.players.p2, { gear: [{ name: 'Crossbow', ammo: 5, reserve: 5 }], slot: 0 })
+      // Of each picture's time such a page makes up half a second, and is farther behind with every one.
+      lines.busy.p1 = (t) => t % 40 > 0
+      await lines.go(60 * 12 + i * 8)
+      const from = lines.tick
+      ;(lines.own.p2 ??= []).push(fired('Crossbow'))
+      await lines.go(flight + 240, undefined, () => {
+        const z = copy.state.zombies.find((a) => a.id === m.id)!
+        if (lines.tick === from + flight + 1) fell(z)
+        else if (z.hp <= 0) lay++
+      })
+      assert.ok(copy.state.zombies.find((a) => a.id === m.id)!.hp > 0, 'it is up again')
+    }
+    assert.ok(lay / times < 50, `it lay for ${lay / times} ticks on the whole`)
+  }
+})
+
+made('whoever a bolt missed is soon up again, also when the friend had only just come back into the run', {}, async () => {
+  for (const [way, wait, phase] of [[3, 1, 2], [3, 3, 2], [9, 1, 2], [9, 3, 2], [6, 1, 0]]) {
+    const { lines, copy, m, fell } = await chased('shambler', 24)
+    lines.way = () => way
+    await lines.go(60 * 20 + phase)
+    // Until the host has the first command, it says it has none.
+    ;(lines.at.get('p2')!.together as unknown as { back(): void }).back()
+    await lines.go(wait)
+    const from = lines.tick
+    let lay = 0
+    ;(lines.own.p2 ??= []).push(fired('Crossbow'))
+    await lines.go(240, undefined, () => {
+      const z = copy.state.zombies.find((a) => a.id === m.id)!
+      if (lines.tick === from + 15) fell(z)
+      else if (z.hp <= 0) lay++
+    })
+    assert.ok(lay > 5 && lay < 60, `it lay for ${lay} ticks, with ${way} each way and the shot ${wait} after coming back`)
+  }
+})
+
+made('one first told of from far off takes as much and wears the same as for the host', {}, async () => {
+  const { lines, sim, copy, m, at, fell } = await chased('heavy', 240),
+    { together } = lines.at.get('p2')!,
+    shown = (a: Zombie) => copy.state.zombies.find((z) => z.id === a.id)!
+  // A trooper's clothes.
+  m.look = 24
+  const all = [m, ...(['shambler', 'runner', 'crawler'] as const).map((kind, i) => sim.spawn(at(230 + i * 3), '', kind))]
+  sim.step({})
+  await lines.go(60)
+  assert.ok(!unpackZombies(lines.left.at(-1)!.body.z).length, 'none of them is near enough to be told of in full')
+  assert.deepEqual(all.map((a) => shown(a).hp), all.map((a) => a.hp))
+  // Shot at from there, and missed for the host: up again it takes as much as before. So does one that was near once.
+  const beast = sim.spawn(at(100), '', 'gorger')
+  sim.step({})
+  await lines.go(30)
+  Object.assign(beast, at(238))
+  await lines.go(30)
+  for (const a of [m, beast]) fell(shown(a))
+  await lines.go(6)
+  assert.ok(shown(m).hp <= 0 && shown(beast).hp <= 0)
+  await lines.go(60)
+  assert.deepEqual([m, beast].map((a) => shown(a).hp), [m.hp, beast.hp])
+  // Nearer, all of it is told.
+  Object.assign(m, at(40))
+  await lines.go(30)
+  assert.equal(shown(m).look, 24)
+  assert.ok(Math.abs(shown(m).phase - m.phase) < 0.03)
+  // And so it is for everyone once that friend carries the run on, with one that has come since the last copy of it.
+  while (!together['stored']) await lines.go(6)
+  const late = sim.spawn(at(236), '', 'heavy')
+  sim.step({})
+  while (!shown(late)) await lines.go(1)
+  assert.ok(!together['stored'].includes(late.id))
+  together['takeOver'](copy)
+  assert.equal(shown(m).look, 24)
+  assert.equal(shown(late)?.hp, late.hp, 'nobody is gone')
+})
+
+made('nobody blinks out at the edge of what there is room for', {}, async () => {
+  const { lines, sim, copy, at } = await chased('shambler', 30),
+    { together } = lines.at.get('p2')!,
+    p = sim.state.players.p2
+  lines.way = () => 7
+  // A street full of them on their way to the friend, who walks to meet them. Runners go through the others both ways.
+  const crowd = Array.from({ length: 400 }, (_, i) => {
+      const pace = i % 4 ? 1.2 : i % 8 ? 4.7 : -4.7
+      return { pace, d: 40 + i * 0.36 + pace * 5, side: ((i * 7) % 11) - 5, m: sim.spawn(at(40), '', i % 4 ? 'shambler' : 'runner') }
+    }),
+    ids = new Set(crowd.map((a) => a.m.id)),
+    away = (m: { x: number; z: number }) => Math.hypot(m.x - p.x, m.z - p.z)
+  // Taken out of the run, wherever it is.
+  const take = (one: (typeof crowd)[number]) => {
+    ids.delete(one.m.id)
+    for (const [list, a] of [[crowd, one], [sim.state.zombies, one.m], [sim.active, one.m]] as [unknown[], unknown][]) list.splice(list.indexOf(a), 1)
+  }
+  let walked = 0
+  const place = () => {
+    walked += 3 / 60
+    Object.assign(p, at(Math.min(30, walked)))
+    for (const a of crowd) {
+      a.d = Math.max(34, a.d - a.pace / 60)
+      Object.assign(a.m, at(a.d), { speed: Math.abs(a.pace) })
+      a.m.x += a.side
+    }
+    // Now and then there is room for some more.
+    if (lines.tick % 50 === 0) for (const a of [...crowd].sort((a, b) => away(a.m) - away(b.m)).slice(0, 6)) take(a)
+  }
+  place()
+  sim.step({})
+  while (!together['stored']) await lines.go(6)
+  // Whoever puts the run away or carries it on at that moment has all of them, in their places.
+  const whole = () => {
+    const mine = new Map(together.entire(copy)!.zombies.map((m) => [m.id, m]))
+    for (const { m } of crowd) {
+      const one = mine.get(m.id)
+      assert.ok(one, `${m.id} is missing, ${away(m)} m off`)
+      assert.ok(Math.hypot(one.x - m.x, one.z - m.z) < 6, `${m.id} is ${Math.hypot(one.x - m.x, one.z - m.z)} m from its place`)
+    }
+  }
+  let shown = new Set<string>(),
+    gone = 0,
+    dropped = 0,
+    looked = 0
+  const here = new Set<string>()
+  await lines.go(60 * 12, place, () => {
+    const now = new Set(copy.state.zombies.map((m) => m.id))
+    for (const id of shown) if (ids.has(id) && !now.has(id)) gone++
+    shown = now
+    // Those told of in full, and then not.
+    for (const id of ids)
+      if (together['targets'].has(id)) here.add(id)
+      else if (here.delete(id)) {
+        dropped++
+        if (dropped % 3 === 0) looked = lines.tick
+      }
+    if (looked === lines.tick) whole()
+  })
+  assert.ok(dropped > 20, `${dropped} dropped out of ${unpackZombies(lines.left.at(-1)!.body.z).length}`)
+  assert.equal(gone, 0, `${gone} blinked out, of ${dropped} that dropped out`)
+  // One that is taken away for good near there does not stand there for long.
+  await lines.go(30)
+  const rim = lines.left.at(-1)!.body.c[2],
+    last = crowd.find(({ m }) => Math.abs(rim - 4 - away(m)) < 1)!
+  take(last)
+  await lines.go(60 * 5)
+  assert.ok(!copy.state.zombies.some((m) => m.id === last.m.id))
 })
 
 made('an older host is told nothing of what has come, as its page would refuse the commands with it', {}, async () => {

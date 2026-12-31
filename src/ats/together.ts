@@ -23,7 +23,7 @@ import { setupOf } from '../opening'
 import { newPace, type Pace } from '../pace'
 import { home } from '../saves'
 import { Line, usual } from './line'
-import { known, rescue, type Command, type Guest, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
+import { arms, known, rescue, species, type Command, type Guest, type Kind, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
 import { gear as kits } from '../upgrades'
 import {
   extraKeys,
@@ -105,7 +105,11 @@ const fallen = 10
 const holds = 10
 // Nobody that far off is drawn going faster than this (metres a second).
 const quick = 8
-const usualHp = 90
+// One that drops out at the edge of the full list may be drawn so much nearer
+// (metres) than it is. It stays there till its turn among those far off comes,
+// within so many snapshots.
+const edge = 8
+const soon = 12
 // Bodies that have lain this long (seconds) come after the living, and are gone after so long (src/sim.ts).
 const lain = 3
 const life = 240
@@ -140,6 +144,8 @@ const afoot = 16
 const riders = new Set(['spire', 'drowned'])
 // These are nothing without what only a full record tells.
 const common = new Set(['shambler', 'runner', 'crawler', 'heavy'])
+// What each of them can take, as src/sim.ts deals it out (`spawn`): nothing tells of it far off.
+const full = (kind: Kind) => (kind === 'heavy' ? 265 : kind === 'crawler' ? 58 : common.has(kind) ? 90 : species[kind as 'howler'].hp)
 // Once the line falls silent, whoever runs at somebody is looked at for whether
 // they see them: only those this near, as nobody further off gets there in time,
 // and so many in one picture, or that picture would be a long one.
@@ -154,6 +160,13 @@ const slow = 0.3
 const astray = 1e-4
 // What a shot does here it does for the owner with the same command, give or take so many ticks.
 const doubt = 8
+// But a bolt flies by the owner's ticks. Commands that had to wait there are used
+// two and three a tick, and are past the hit before it lands. So with a bow the
+// ticks count, from the one that used the shot. None is under way for longer than
+// so many.
+const flight = 180
+// If it missed there they get up, and are where the owner has them after so long (seconds).
+const rise = 0.5
 // A correction larger than this (metres) is made at once, not eased in.
 const jump = 2
 const tick = 1 / 60
@@ -190,9 +203,13 @@ export class Together {
   private targets = new Map<string, Course>()
   private others = new Map<string, Player>()
   // Those far off: where the owner has them, the seconds left to get there, and when that was heard.
-  private distant = new Map<string, Far & { left: number; at: number }>()
+  // `more`: nothing was yet, and one of so many snapshots has to say it is still there.
+  private distant = new Map<string, Far & { left: number; at: number; more?: number }>()
+  // The last shot of this player, if it was a bolt, and those the owner has not used yet.
+  private loosed?: Bolt
+  private bolts = new Set<Bolt>()
   // Whom this player has killed here, with the command it was done by.
-  private felled = new Map<string, number>()
+  private felled = new Map<string, { at: number; bolt?: Bolt }>()
   // Vehicles others drive: where the owner last had each, and its way since the time before.
   private cars = new Map<string, Course>()
   // How many more of the infected may be looked at with this picture (`runOn`).
@@ -640,11 +657,14 @@ export class Together {
       this.outbox = []
     }
     for (const e of events)
-      if (e.type === 'hit' && e.kill && e.by === local) {
-        this.felled.set(e.id, this.seq)
-        const m = sim.state.zombies.find((m) => m.id === e.id),
-          course = this.targets.get(e.id)
-        if (m && course) Object.assign(course, pose(m), { still: true })
+      if (e.type === 'shot' && e.id === local) {
+        this.loosed = arms(e.name)?.kind === 'bolt' ? { at: this.seq, behind: -Infinity } : undefined
+        if (this.loosed) this.bolts.add(this.loosed)
+      } else if (e.type === 'hit' && e.kill && e.by === local) {
+        const { loosed } = this
+        this.felled.set(e.id, { at: this.seq, bolt: loosed && this.seq - loosed.at < flight ? loosed : undefined })
+        const course = this.targets.get(e.id)
+        if (course) course.lies = true
       }
     // The puppet's step made this player's own sounds; the world's come from the owner.
     const mine = new Set([local, sim.state.players[local]?.vehicle || local])
@@ -971,8 +991,10 @@ export class Together {
         // The copy is older than the last word of where those far off are.
         const at = zx[old.id]?.inside || zx[old.id]?.roof ? undefined : this.distant.get(old.id),
           r = at ? { ...old, x: at.x, y: at.y, z: at.z } : old
-        if (!ids.has(r.id) && !told(r)) s.zombies.push(fallen.get(r.id) ?? body(r, zx[r.id]))
+        if (!ids.has(r.id) && (at || !told(r))) s.zombies.push(fallen.get(r.id) ?? body(r, zx[r.id]))
       }
+      // Whoever has come since is known from far off only.
+      for (const m of now.zombies) if (this.distant.has(m.id) && serial(m.id) >= rest.serial) s.zombies.push(m)
       const mine = new Map(s.vehicles.map((v) => [v.id, v]))
       s.vehicles = vehicles.map(known).map((v) => (near.vehicles.has(v.id) ? (mine.get(v.id) ?? v) : v))
       const listed = new Set(s.vehicles.map((v) => v.id))
@@ -1075,6 +1097,13 @@ export class Together {
     const gap = (hd.h - this.clock) * hd.sp,
       lag = Math.min(0.35, Math.max(0, this.seq - snap.a) * tick)
     if (snap.a > this.begun) this.shortest = Math.min(this.shortest, Math.max(1, this.seq - snap.a) * tick)
+    // An owner that has none of the commands yet, as after a change of owner, says nothing of the bolt.
+    for (const bolt of snap.a ? this.bolts : []) {
+      // It is used between two of these. After a stall the owner is behind the most just then.
+      const behind = hd.t - snap.a
+      bolt.behind = snap.a < bolt.at ? behind : Math.max(bolt.behind, behind)
+      if (snap.a >= bolt.at) this.bolts.delete(bolt)
+    }
     const apart = this.now - this.shown
     this.apart += (apart - this.apart) * (this.apart ? 0.2 : 1)
     this.shown = this.now
@@ -1139,7 +1168,10 @@ export class Together {
     for (const r of unpackZombies(snap.z)) {
       seen.add(r.id)
       let m = byId.get(r.id)
-      const shot = this.felled.get(r.id)
+      const shot = this.felled.get(r.id),
+        last = this.targets.get(r.id),
+        course = heading(plot(last, r, gap, riders.has(r.kind) ? fastest : afoot), last, gap)
+      course.rose = last?.rose
       if (!m) {
         m = body(r, snap.zx[r.id])
         s.zombies.push(m)
@@ -1152,11 +1184,14 @@ export class Together {
           dress(m, r, snap.zx[r.id])
           Object.assign(m, { dead: Math.max(dead + gap, r.dead) }, fell && { fell })
           if (r.dead > lain) this.felled.delete(r.id)
-        } else if (snap.a < shot + doubt) {
+        } else if (!this.used(r.id, snap)) {
           m.dead += gap
+          // How they go on meanwhile is for when they get up.
+          this.targets.set(r.id, { ...course, lies: true })
           continue
         } else {
           this.felled.delete(r.id)
+          course.rose = this.now
           dress(m, r, snap.zx[r.id])
         }
       } else dress(m, r, snap.zx[r.id])
@@ -1165,22 +1200,34 @@ export class Together {
       if (m.attack) m.attack = Math.max(0, m.attack - Math.min(foresight, this.lag))
       // Shown where they will be when what this player does now reaches the
       // owner, or a shot at someone running would pass behind them.
-      const course = heading(plot(this.targets.get(r.id), r, gap, riders.has(r.kind) ? fastest : afoot), this.targets.get(r.id), gap)
       if (r.hp > 0) course.lead = Math.min(foresight, this.lag)
       else course.still = true
       this.targets.set(r.id, course)
     }
-    if (hd.fr) this.afar(unpackFar(hd.fr, center).filter((r) => !seen.has(r.id)), s.zombies, byId, snap.a)
+    for (const id of seen) this.distant.delete(id)
+    // One that has just dropped out at the edge is drawn a little ahead of where
+    // it is, inside it. It is not gone.
+    for (const id of this.targets.keys())
+      if (!seen.has(id)) {
+        const m = byId.get(id),
+          d = m ? dist(m, center) : 0
+        if (m && m.hp > 0 && d > radius - edge) this.distant.set(id, { id, kind: m.kind, up: true, x: m.x, y: m.y, z: m.z, left: 0, at: this.now, ...(d <= radius && { more: soon }) })
+        this.targets.delete(id)
+      }
+    if (hd.fr) this.afar(unpackFar(hd.fr, center).filter((r) => !seen.has(r.id)), s.zombies, byId, snap)
     let kept = 0
     for (const m of s.zombies) {
       const lies = m.hp <= 0 && !seen.has(m.id)
       // A body there was no room for lies on where it fell, for as long as one does.
       if (lies && (m.dead += gap) > life) continue
-      if (seen.has(m.id) || dist(m, center) > (lies ? bodies : radius) || (!lies && this.distant.has(m.id))) s.zombies[kept++] = m
+      const far = this.distant.get(m.id)
+      if (far?.more !== undefined && !far.more--) {
+        this.distant.delete(m.id)
+        continue
+      }
+      if (seen.has(m.id) || dist(m, center) > (lies ? bodies : radius) || (!lies && far)) s.zombies[kept++] = m
     }
     s.zombies.length = kept
-    for (const id of this.targets.keys()) if (!seen.has(id)) this.targets.delete(id)
-    for (const id of seen) this.distant.delete(id)
     s.pickups = s.pickups.filter((k) => dist(k, center) > reach).concat(snap.k)
     for (const [id, ready] of snap.q) {
       const c = s.caches.find((a) => a.id === id)
@@ -1195,14 +1242,22 @@ export class Together {
       events.push({ type, id, name, x, y, z, ...(by ? { by } : {}), ...(kill ? { kill: true } : {}), ...(spot.length === 3 ? { spot: spot as [number, number, number] } : {}) } as Sfx)
   }
 
+  // Whether the shot by which this one fell here must have hit or missed for the owner too.
+  private used(id: string, { a, hd }: Snapshot) {
+    const shot = this.felled.get(id)
+    return !shot || (a > 0 && (shot.bolt ? hd.t - shot.bolt.behind : a) >= shot.at + doubt)
+  }
+
   // Those too far off to be told of in full: each goes on to where it is said to
   // be, in about the time until it is said again.
-  private afar(list: Far[], all: Zombie[], byId: Map<string, Zombie>, ack: number) {
+  private afar(list: Far[], all: Zombie[], byId: Map<string, Zombie>, snap: Snapshot) {
     for (const r of list) {
       const m = byId.get(r.id)
       if (!m) {
         // One this page has never heard of: the rest of it comes when it is nearer.
-        if (r.up && common.has(r.kind)) all.push(body({ ...r, yaw: 0, hp: usualHp, dead: 0, speed: 0, attack: 0, climb: 0, alert: 0, hit: 0, phase: serial(r.id) % 6 }))
+        if (!r.up || !common.has(r.kind)) continue
+        all.push(body({ ...r, yaw: 0, hp: full(r.kind), dead: 0, speed: 0, attack: 0, climb: 0, alert: 0, hit: 0, phase: serial(r.id) % 6 }))
+        this.distant.set(r.id, { ...r, left: 0, at: this.now })
         continue
       }
       const { x, y, z } = r,
@@ -1215,8 +1270,8 @@ export class Together {
       }
       if (m.hp <= 0) {
         // Hit here, and not where the owner had them.
-        if (ack < (this.felled.get(r.id) ?? -Infinity) + doubt) continue
-        Object.assign(m, { hp: usualHp, dead: 0 })
+        if (!this.used(r.id, snap)) continue
+        Object.assign(m, { hp: full(m.kind), dead: 0 })
         delete m.fell
         this.felled.delete(r.id)
       }
@@ -1328,12 +1383,15 @@ export class Together {
     this.looks = looks
     for (const [id, course] of this.targets) {
       const m = byId.get(id)
-      if (!m) continue
+      if (!m || course.lies) continue
       if (m.attack) m.attack = Math.max(0, m.attack - dt)
-      if (course.still) follow(m, course, k)
+      // Whoever gets up again has some way to make up, and runs it.
+      const since = (this.now - (course.rose ?? -Infinity)) / rise,
+        on = since < 1 ? 1 - Math.exp(-dt * 12 * since) : k
+      if (course.still) follow(m, course, on)
       else {
         this.runOn(sim, m, course, people, dt)
-        keepTo(m, course, dt, k, false)
+        keepTo(m, course, dt, on, false)
         // They stop at the people they run for, not beyond.
         for (const p of people) stopAt(m, p, course)
       }
@@ -1416,6 +1474,8 @@ export class Together {
     this.targets.clear()
     this.distant.clear()
     this.felled.clear()
+    this.bolts.clear()
+    this.loosed = undefined
     this.others.clear()
     this.cars.clear()
     this.latest = undefined
@@ -1473,11 +1533,16 @@ function shift(body: { x: number; y: number; z: number }, by: { x: number; y: nu
 
 // A vehicle's way between two snapshots: metres and radians a second.
 // `gap`: the seconds between them. `lasts`: how long it is carried on without
-// another. `after`: whom it is run on after since, and `gone` how far.
+// another. `after`: whom it is run on after since, and `gone` how far. `lies`:
+// it was shot here, and the owner hasn't said yet; `rose`: when it got up again.
 type Course = Pose & {
   vx: number; vy: number; vz: number; spin: number; age: number; lead: number; still: boolean
   gap: number; lasts: number; after?: string; gone: { x: number; y: number; z: number }
+  lies?: boolean; rose?: number
 }
+// With which command a bolt was loosed, and how many ticks the owner was behind with
+// them when it used that one, or is by now.
+type Bolt = { at: number; behind: number }
 const onward = 2
 function plot(last: Course | undefined, v: Pose, gap: number, most = fastest): Course {
   const lasts = Math.max(carried, Math.min(farther, gap * 1.3)),
@@ -1548,7 +1613,8 @@ function body(r: Record, extra?: Extra) {
   return m
 }
 function dress(m: Zombie, r: Record, extra?: Extra) {
-  Object.assign(m, { hp: r.hp, kind: r.kind, dead: r.dead, speed: r.speed, attack: r.attack, climb: r.climb, alert: r.alert, hit: r.hit })
+  Object.assign(m, { hp: r.hp, kind: r.kind, dead: r.dead, speed: r.speed, attack: r.attack, climb: r.climb, alert: r.alert, hit: r.hit, phase: r.phase })
+  if (r.look !== undefined) m.look = r.look
   for (const k of ['roused', 'knelt'] as const) if (r[k]) m[k] = true
     else delete m[k]
   const fields = m as unknown as { [key: string]: unknown }
