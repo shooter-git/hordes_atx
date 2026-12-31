@@ -38,6 +38,19 @@ test('a rocket is heard blocks away, late, as a thump that comes back off the ho
   assert.equal(heard({ type: 'shot', name: 'Scoped rifle' }, 400).played.length, 0)
 })
 
+test('it is duller the farther off it is, and the old one is the deeper of the two', () => {
+  for (const type of ['shot', 'blast'] as const) {
+    const tones = [0, 20, 60, 100, 200].map((d) => heard({ type, name: rocketLauncher }, d).hz)
+    for (const [i, hz] of tones.entries()) assert.ok(!i || hz < tones[i - 1] || hz === 700, tones.join())
+  }
+  // Clip by clip, among those both have.
+  const [now, old] = [rocketLauncher, bazooka].map((name) => heard({ type: 'shot', name }, 0, { mine: true }).played.filter((a) => a.key !== 'swing'))
+  for (const a of now) assert.ok(old.find((b) => b.key === a.key)!.rate < a.rate, a.key)
+  // One's own is the louder.
+  const theirs = heard({ type: 'shot', name: rocketLauncher }, 5).played
+  for (const a of now) assert.ok(theirs.find((b) => b.key === a.key)!.gain < a.gain, a.key)
+})
+
 test('the tube thrown away is heard once, whether or not there is another', () => {
   const swings = (type: 'shot' | 'reload', reserve: number) => heard({ type, name: rocketLauncher }, 0, { mine: true, reserve }).played.filter((a) => a.key === 'swing' && a.t < letGo).length
   assert.deepEqual([swings('shot', 0), swings('shot', 1), swings('reload', 1)], [1, 0, 1])
