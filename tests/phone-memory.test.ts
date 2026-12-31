@@ -35,6 +35,11 @@ test('a run the browser cut short starts the next one light, until a new build',
   const cut = lastRun(shelf)!
   assert.ok(startLean(cut, 'a') && startLean(cut, 'b'))
   assert.match(explain(cut), /^The last run stopped after 0 s of play \(va, Low, 210 MB of graphics\)\. /)
+  // Played with friends, how that went is told as well, and no more of it once they have left.
+  trace.write({ line: 'friend, 0.41 s behind, 4.2 snapshots/s, host 31 pictures/s, 28 pictures/s here' })
+  assert.match(explain(lastRun(shelf)!), /graphics\)\. With friends: friend, 0\.41 s behind, 4\.2 snapshots\/s, host 31 pictures\/s, 28 pictures\/s here\. This one is/)
+  trace.write({ line: undefined })
+  assert.doesNotMatch(explain(lastRun(shelf)!), /friends/)
   // The light run that follows ends well: this build stays light, the next doesn't.
   const light = new Trace(shelf, 'a', true)
   light.write({ stage: 'play' })
