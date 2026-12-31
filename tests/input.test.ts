@@ -840,16 +840,20 @@ test('the lamp and the goggles have a key, a pad button and one touch button, an
   assert.equal(told, 1)
   Object.assign(p, { inside: '', unlit: undefined })
   input.command(p)
-  // Hammered or held, it does not make the picture flicker.
-  let count = 0
-  for (let i = 0; i < 60; i++) {
-    key('KeyG', true, i > 0)
-    if (i % 2) key('KeyG', false)
-    if (input.command(p).head) count++
-    clock += 1000 / 60
+  // Held it is one press, and hammered it does not make the picture flicker.
+  const second = (again: boolean) => {
+    let count = 0
+    for (let i = 0; i < 60; i++) {
+      key('KeyG', true, again && i > 0)
+      if (!again) key('KeyG', false)
+      if (input.command(p).head) count++
+      clock += 1000 / 60
+    }
+    key('KeyG', false)
+    clock += 1000
+    return count
   }
-  assert.ok(count > 0 && count <= 3, String(count))
-  clock += 1000
+  assert.deepEqual([second(true), second(false)], [1, 3])
 
   // One button on glass: out, then the goggles for who has them, then light.
   const tap = () => {
