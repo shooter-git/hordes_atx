@@ -3,6 +3,7 @@ import { fill, modelled, twofold } from './filling'
 import { Batch, lit } from './mesh'
 import { modelledKit, noseOf } from './fleetModel'
 import { hulls, kits, type Kit, type Vehicle } from './sim'
+import { goggles } from './lamp'
 import { kitBody, mariachi } from './upgrades'
 
 // Upgrade kits as found on the street, and as fitted to each vehicle. Model
@@ -51,10 +52,17 @@ export function speakerModel(): T.Group {
 export function gogglesCase(): T.Group {
   const o = new T.Group()
   o.userData.footprint = [0.3, 0.24]
-  const g = new Batch()
-  g.box(rubber, 0, 0.06, 0, 0.3, 0.12, 0.24)
-  o.add(g.mesh(shell))
-  return o
+  return fill(o, () => {
+    const made = twofold(goggles, 16)
+    if (made) {
+      // The pair as it is worn comes in the same model.
+      for (const level of made.children) level.remove(...level.children.filter((m) => m.name === 'tubes'))
+      return o.add(made)
+    }
+    const g = new Batch()
+    g.box(rubber, 0, 0.06, 0, 0.3, 0.12, 0.24)
+    o.add(g.mesh(shell))
+  })
 }
 
 /** The door to a building whose rooms are elsewhere, over the plain shape that
